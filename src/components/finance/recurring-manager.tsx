@@ -20,7 +20,7 @@ import {
 } from "@/app/(lifeos)/finance/actions";
 import type { CategoryOption, FinType, RecurringRow } from "./types";
 import { ACCOUNTS, paiseToInput, sanitizeAmountInput } from "./utils";
-import { Sheet } from "./sheet";
+import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 
 const FREQUENCIES = [
   { value: "monthly", label: "Monthly" },
@@ -566,7 +566,7 @@ export function RecurringManager({
         )}
       </div>
 
-      <Sheet
+      <ResponsiveSheet
         open={newOpen}
         onOpenChange={setNewOpen}
         title="New recurring item"
@@ -580,7 +580,7 @@ export function RecurringManager({
             setNewOpen(false);
           }}
         />
-      </Sheet>
+      </ResponsiveSheet>
     </div>
   );
 }

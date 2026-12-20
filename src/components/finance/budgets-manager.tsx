@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Check, Copy, Plus, Target, Trash2, X } from "lucide-react";
+import { Check, Copy, Pencil, Plus, Target, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,8 +18,8 @@ import {
   deleteBudgetAction,
   setBudgetAction,
 } from "@/app/(lifeos)/finance/actions";
+import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import type { BudgetRow, CategoryOption } from "./types";
-import { Sheet } from "./sheet";
 import { ResponsiveMoney } from "./money-value";
 import { Toast, useToast } from "./toast";
 import { paiseToInput, sanitizeAmountInput } from "./utils";
@@ -36,9 +36,12 @@ function BudgetItemRow({
   onRemoved: (message: string) => void;
 }) {
   const [limit, setLimit] = React.useState(paiseToInput(row.limitPaise));
+  const [editing, setEditing] = React.useState(false);
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [confirming, setConfirming] = React.useState(false);
+  const formRef = React.useRef<HTMLFormElement>(null);
+  const inputRef = React.useRef<HTMLInputElement>(null);
   const Icon = resolveIcon(row.icon);
 
   React.useEffect(() => {
@@ -47,11 +50,33 @@ function BudgetItemRow({
 
   const dirty = parseRupeesToPaise(limit) !== row.limitPaise;
 
-  async function handleSave(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function startEditing() {
+    setLimit(paiseToInput(row.limitPaise));
+    setError(null);
+    setEditing(true);
+    window.requestAnimationFrame(() => {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    });
+  }
+
+  function cancelEditing() {
+    setLimit(paiseToInput(row.limitPaise));
+    setError(null);
+    setEditing(false);
+  }
+
+  async function saveLimit() {
+    if (pending) return;
     const limitPaise = parseRupeesToPaise(limit);
     if (limitPaise === null || limitPaise <= 0) {
-      setError("Enter a valid limit.");
+      setError("Enter a monthly limit above ₹0.");
+      inputRef.current?.focus();
+      return;
+    }
+    if (limitPaise === row.limitPaise) {
+      setEditing(false);
+      setError(null);
       return;
     }
     setPending(true);
@@ -62,7 +87,23 @@ function BudgetItemRow({
       setError(result.error);
       return;
     }
+    setEditing(false);
     onSaved(`${row.name} budget saved`);
+  }
+
+  function handleSave(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void saveLimit();
+  }
+
+  function handleBlur(event: React.FocusEvent<HTMLInputElement>) {
+    if (formRef.current?.contains(event.relatedTarget as Node | null)) return;
+    if (!dirty) {
+      setEditing(false);
+      setError(null);
+      return;
+    }
+    void saveLimit();
   }
 
   async function handleDelete() {
@@ -91,90 +132,144 @@ function BudgetItemRow({
           <Icon className="h-4 w-4" strokeWidth={1.75} style={{ color: areaColorVar(row.color) }} />
         </span>
         <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-            <span className="min-w-0 truncate text-[13.5px] text-text">{row.name}</span>
-            <form onSubmit={handleSave} className="flex items-center gap-1.5">
-              <span className="text-[13px] text-text-muted" aria-hidden="true">
-                ₹
-              </span>
-              <Input
-                aria-label={`${row.name} monthly limit in rupees`}
-                value={limit}
-                onChange={(event) => setLimit(sanitizeAmountInput(event.target.value))}
-                inputMode="decimal"
-                disabled={pending}
-                className="h-11 w-[104px] text-right tabular-nums md:h-8"
-              />
-              {dirty ? (
-                <Button type="submit" variant="outline" size="sm" disabled={pending}>
-                  <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  {pending ? "…" : "Save"}
-                </Button>
-              ) : null}
-            </form>
-            {confirming ? (
-              <span className="flex items-center gap-2 text-[12px] text-text-muted">
-                Remove?
+          <div className="flex items-center justify-between gap-2">
+            <p className="min-w-0 flex-1 truncate text-[13.5px] text-text">{row.name}</p>
+            <div className="flex shrink-0 items-center gap-0.5">
+              {editing ? (
+                <form
+                  ref={formRef}
+                  onSubmit={handleSave}
+                  className="flex items-center gap-0.5 md:gap-1"
+                >
+                  <div className="relative">
+                    <span
+                      className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[13px] text-text-muted"
+                      aria-hidden="true"
+                    >
+                      ₹
+                    </span>
+                    <Input
+                      ref={inputRef}
+                      aria-label={`${row.name} monthly limit in rupees`}
+                      aria-invalid={error ? true : undefined}
+                      value={limit}
+                      onChange={(event) => {
+                        setLimit(sanitizeAmountInput(event.target.value));
+                        if (error) setError(null);
+                      }}
+                      onBlur={handleBlur}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") {
+                          event.preventDefault();
+                          cancelEditing();
+                        }
+                      }}
+                      inputMode="decimal"
+                      disabled={pending}
+                      className="h-11 w-[104px] pl-6 pr-2 text-right tabular-nums md:h-8"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    aria-label={`Save ${row.name} limit`}
+                    disabled={pending}
+                    className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text disabled:opacity-50 md:h-8 md:w-8"
+                  >
+                    {pending ? (
+                      <span className="text-[11px]" aria-hidden="true">
+                        …
+                      </span>
+                    ) : (
+                      <Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Cancel editing ${row.name} limit`}
+                    onClick={cancelEditing}
+                    disabled={pending}
+                    className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text disabled:opacity-50 md:h-8 md:w-8"
+                  >
+                    <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </form>
+              ) : (
                 <button
                   type="button"
-                  onClick={handleDelete}
-                  disabled={pending}
-                  className="font-medium text-danger hover:underline"
+                  onClick={startEditing}
+                  aria-label={`Edit ${row.name} monthly limit, currently ${formatINR(row.limitPaise)}`}
+                  className="group inline-flex h-11 items-center gap-1 rounded-md px-2 text-[13px] font-medium tabular-nums text-text transition-colors duration-150 ease-out hover:bg-bg-muted md:h-8"
                 >
-                  Remove
+                  {formatINR(row.limitPaise)}
+                  <Pencil
+                    className="h-3 w-3 text-text-muted opacity-60 transition-opacity duration-150 ease-out md:opacity-0 md:group-hover:opacity-100 md:group-focus-visible:opacity-100"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                 </button>
+              )}
+              {confirming ? (
+                <span className="flex items-center gap-2 text-[12px] text-text-muted">
+                  Remove?
+                  <button
+                    type="button"
+                    onClick={handleDelete}
+                    disabled={pending}
+                    className="font-medium text-danger hover:underline"
+                  >
+                    Remove
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirming(false)}
+                    className="inline-flex h-11 w-11 items-center justify-center text-text-muted hover:text-text md:h-8 md:w-8"
+                    aria-label="Cancel remove"
+                  >
+                    <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </span>
+              ) : (
                 <button
                   type="button"
-                  onClick={() => setConfirming(false)}
-                  className="inline-flex items-center text-text-muted hover:text-text"
-                  aria-label="Cancel remove"
+                  aria-label={`Remove ${row.name} budget`}
+                  onClick={() => setConfirming(true)}
+                  className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:h-8 md:w-8"
                 >
-                  <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </button>
-              </span>
-            ) : (
-              <button
-                type="button"
-                aria-label={`Remove ${row.name} budget`}
-                onClick={() => setConfirming(true)}
-                className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:h-8 md:w-8"
-              >
-                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
-              <ProgressBar
-                value={Math.min(row.spentPaise, row.limitPaise)}
-                max={row.limitPaise}
-                hideLabel
-                label={`${row.name} budget`}
-                color={
-                  row.status === "over"
-                    ? "var(--danger)"
-                    : row.status === "warning"
-                      ? "var(--warning)"
-                      : "var(--accent)"
-                }
-              />
-              <span
-                className={cn(
-                  "whitespace-nowrap text-right text-[12px] tabular-nums",
-                  row.status === "over"
-                    ? "font-medium text-danger"
-                    : row.status === "warning"
-                      ? "font-medium text-warning"
-                      : "text-text-muted",
-                )}
-              >
-                {row.status === "over" ? `Over by ${formatINR(over)}` : `${formatINR(left)} left`}
-              </span>
+              )}
             </div>
-            <p className="text-[12px] tabular-nums text-text-muted">
-              {formatINR(row.spentPaise)} spent of {formatINR(row.limitPaise)} ·{" "}
-              {Math.round(row.pct)}%
-            </p>
+          </div>
+          <p className="text-[12px] tabular-nums text-text-muted">
+            {formatINR(row.spentPaise)} spent of {formatINR(row.limitPaise)} ·{" "}
+            {Math.round(row.pct)}%
+          </p>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
+            <ProgressBar
+              value={Math.min(row.spentPaise, row.limitPaise)}
+              max={row.limitPaise}
+              hideLabel
+              label={`${row.name} budget`}
+              color={
+                row.status === "over"
+                  ? "var(--danger)"
+                  : row.status === "warning"
+                    ? "var(--warning)"
+                    : "var(--accent)"
+              }
+            />
+            <span
+              className={cn(
+                "whitespace-nowrap text-right text-[12px] tabular-nums",
+                row.status === "over"
+                  ? "font-medium text-danger"
+                  : row.status === "warning"
+                    ? "font-medium text-warning"
+                    : "text-text-muted",
+              )}
+            >
+              {row.status === "over" ? `Over by ${formatINR(over)}` : `${formatINR(left)} left`}
+            </span>
           </div>
           {error ? (
             <p role="alert" className="text-[12px] text-danger">
@@ -357,7 +452,7 @@ export function BudgetsManager({
         ) : null}
       </div>
 
-      <Sheet
+      <ResponsiveSheet
         open={addOpen}
         onOpenChange={setAddOpen}
         title="Add a budget"
@@ -409,7 +504,7 @@ export function BudgetsManager({
             </p>
           ) : null}
         </form>
-      </Sheet>
+      </ResponsiveSheet>
 
       <Toast toast={toast} onDismiss={dismiss} />
     </div>

@@ -18,7 +18,7 @@ import {
   updateSavingsGoalAction,
 } from "@/app/(lifeos)/finance/actions";
 import type { SavingsEntryItem, SavingsGoalProgressItem } from "./types";
-import { Sheet } from "./sheet";
+import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { Toast, useToast } from "./toast";
 import { paiseToInput, sanitizeAmountInput } from "./utils";
 
@@ -577,14 +577,14 @@ export function SavingsManager({
         )}
       </div>
 
-      <Sheet
+      <ResponsiveSheet
         open={newOpen}
         onOpenChange={setNewOpen}
         title="New savings goal"
         description="Set a target and track contributions toward it."
       >
         <AddGoalForm today={today} onDone={() => setNewOpen(false)} />
-      </Sheet>
+      </ResponsiveSheet>
 
       <Toast toast={toast} onDismiss={dismiss} />
     </div>

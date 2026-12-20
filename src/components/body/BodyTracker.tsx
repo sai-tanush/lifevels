@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/dates";
 import { BodyLogForm } from "./BodyLogForm";
 import { deleteBodyMetricAction } from "./actions";
 import { formatMetric } from "./format";
-import { Sheet } from "@/components/finance/sheet";
+import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 
 export type BodyHistoryRow = {
   id: string;
@@ -299,7 +299,7 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
         )}
       </Section>
 
-      <Sheet
+      <ResponsiveSheet
         open={sheetOpen}
         onOpenChange={(open) => {
           setSheetOpen(open);
@@ -325,7 +325,7 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
             setFormKey((value) => value + 1);
           }}
         />
-      </Sheet>
+      </ResponsiveSheet>
     </>
   );
 }
