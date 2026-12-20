@@ -39,31 +39,26 @@ export function questNoticeForState(
 } {
   const label = questLabel(title);
   if (state === "cleared") {
-    const xp = options.rewardXp ?? 0;
     return {
       title: "Quest Cleared",
-      message: `DAILY QUEST: ${label} cleared.${xp > 0 ? ` +${xp} XP banked.` : ""}`,
+      message: "[You have completed the Daily Quest.]",
       tone: "success",
-      autoDismissMs: 4400,
+      autoDismissMs: 4000,
     };
   }
   if (state === "failed") {
     return {
       title: "Penalty Zone",
-      message: `DAILY QUEST: ${label} failed. Penalty Zone active — clear today's quest to recover.`,
+      message: "[WARNING: failing the Daily Quest will result in a penalty.]",
       tone: "danger",
-      autoDismissMs: 4400,
+      autoDismissMs: 4000,
     };
   }
   const remaining = options.remaining;
-  const tail =
-    remaining !== undefined
-      ? `${remaining} objective${remaining === 1 ? "" : "s"} remaining before midnight.`
-      : "Clear every objective before midnight.";
   return {
-    title: "Daily Quest",
-    message: `DAILY QUEST: ${label} has arrived. ${tail}`,
+    title: remaining !== undefined ? `Daily Quest · ${remaining} left` : "Daily Quest",
+    message: `[Daily Quest: ${label} has arrived.]`,
     tone: "info",
-    autoDismissMs: 4400,
+    autoDismissMs: 4000,
   };
 }

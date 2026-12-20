@@ -133,6 +133,13 @@ export function WorkoutLogger({
 
   const muscleKeys = React.useMemo(() => Object.keys(muscleLabels), [muscleLabels]);
 
+  const sessionTypeOptions = React.useMemo(() => {
+    const preferred = ["strength", "cardio", "mobility"].filter((type) =>
+      workoutTypes.includes(type),
+    );
+    return preferred.length > 0 ? preferred : [...workoutTypes].slice(0, 3);
+  }, [workoutTypes]);
+
   const filteredExercises = React.useMemo(() => {
     const query = search.trim().toLowerCase();
     return exercises.filter((exercise) => {
@@ -266,29 +273,27 @@ export function WorkoutLogger({
   ) => {
     for (const pr of result.prs) {
       const label = METRIC_LABELS[pr.metric] ?? pr.metric;
-      const previous =
-        pr.previous != null ? ` · previous ${formatMetricValue(pr.metric, pr.previous)}` : "";
       notify({
-        title: "New Personal Record",
-        message: `${exerciseName} — ${label}: ${formatMetricValue(pr.metric, pr.value)}${previous}. +100 XP`,
+        title: "Personal Record",
+        message: `[New record — ${exerciseName}: ${label} ${formatMetricValue(pr.metric, pr.value)}.]`,
         tone: "success",
-        autoDismissMs: 3600,
+        autoDismissMs: 4000,
       });
     }
     if (result.questCleared) {
       notify({
         title: "Quest Cleared",
-        message: `Daily quest cleared. +${result.xpGained} XP banked.`,
+        message: "[You have completed the Daily Quest.]",
         tone: "success",
-        autoDismissMs: 3600,
+        autoDismissMs: 4000,
       });
     }
     for (const dungeon of result.dungeonsCleared) {
       notify({
         title: "Dungeon Cleared",
-        message: `${dungeon} complete. +500 XP banked.`,
+        message: `[Dungeon cleared: ${dungeon}.]`,
         tone: "success",
-        autoDismissMs: 3600,
+        autoDismissMs: 4000,
       });
     }
   };
@@ -473,17 +478,17 @@ export function WorkoutLogger({
         for (const achievement of finished.achievements) {
           notify({
             title: "Achievement Unlocked",
-            message: `${achievement.name} — ${achievement.description}`,
+            message: `[Achievement unlocked: ${achievement.name}.]`,
             tone: "success",
-            autoDismissMs: 4200,
+            autoDismissMs: 4000,
           });
         }
         if (rankedUp) {
           notify({
             title: "Rank Up",
-            message: `Rank ${finished.rankAfter} attained. New title unlocked.`,
+            message: `[Rank ${finished.rankAfter} attained. New title unlocked.]`,
             tone: "warn",
-            autoDismissMs: 4200,
+            autoDismissMs: 4000,
           });
         }
         router.refresh();
@@ -512,7 +517,10 @@ export function WorkoutLogger({
             </span>
           }
         >
-          <p className="hunter-mono text-[11px] text-[#8FA9CC]">
+          <p className="sys-msg" data-tone="gold">
+            [Workout complete. Rewards have been recorded.]
+          </p>
+          <p className="hunter-mono mt-1 text-[11px] text-[#8FA9CC]">
             {formatDate(summary.date)} · {summary.setCount} set
             {summary.setCount === 1 ? "" : "s"} logged
           </p>
@@ -746,41 +754,46 @@ export function WorkoutLogger({
     );
 
     return (
-      <div className="space-y-5">
+      <div className="mx-auto max-w-[960px] space-y-5">
         <SystemPanel
           eyebrow="Active Workout"
           title={`${active.workout.type} session`}
           tone="gold"
           headerRight={
-            <div className="text-right">
-              <span className="hp-label block">Elapsed</span>
-              <span className="hunter-mono text-[26px] leading-none font-bold text-[#F5C451]">
-                {timerLabel}
-              </span>
-            </div>
+            <span className="hunter-mono inline-flex items-center gap-1.5 text-[9.5px] tracking-[0.16em] text-[#F5C451] uppercase">
+              <span className="hp-notif-pulse inline-block h-1.5 w-1.5 bg-[#F5C451] shadow-[0_0_8px_rgba(245,196,81,0.9)]" aria-hidden="true" />
+              Live
+            </span>
           }
         >
-          <p className="hunter-mono text-[11px] text-[#8FA9CC]">
-            {formatDate(active.workout.date)}
-            {active.workout.notes ? ` · ${active.workout.notes}` : ""}
-          </p>
-
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            {[
-              { label: "Sets", value: formatNumber(active.sets.length) },
-              { label: "Volume", value: `${formatNumber(sessionVolume)} kg` },
-              { label: "Exercises", value: formatNumber(exerciseCount) },
-            ].map((tile) => (
-              <div
-                key={tile.label}
-                className="border border-[#3FA9FF]/18 bg-[#05070F]/50 px-2.5 py-2"
-              >
-                <span className="hp-label block text-[9.5px]">{tile.label}</span>
-                <span className="hunter-mono mt-1 block text-[14px] font-bold text-[#DCEBFF]">
-                  {tile.value}
-                </span>
-              </div>
-            ))}
+          <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
+            <div className="min-w-0">
+              <span className="hp-label block">Elapsed</span>
+              <span className="sys-timer block" aria-label={`Elapsed ${timerLabel}`}>
+                {timerLabel}
+              </span>
+              <p className="hunter-mono mt-1.5 text-[11px] text-[#8FA9CC]">
+                {formatDate(active.workout.date)}
+                {active.workout.notes ? ` · ${active.workout.notes}` : ""}
+              </p>
+            </div>
+            <div className="grid w-full grid-cols-3 gap-2 sm:w-auto sm:min-w-[280px]">
+              {[
+                { label: "Sets", value: formatNumber(active.sets.length) },
+                { label: "Volume", value: `${formatNumber(sessionVolume)} kg` },
+                { label: "Exercises", value: formatNumber(exerciseCount) },
+              ].map((tile) => (
+                <div
+                  key={tile.label}
+                  className="border border-[#3FA9FF]/18 bg-[#05070F]/50 px-2.5 py-2"
+                >
+                  <span className="hp-label block text-[9.5px]">{tile.label}</span>
+                  <span className="hunter-mono mt-1 block text-[14px] font-bold text-[#DCEBFF]">
+                    {tile.value}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
 
           {suggested.length > 0 ? (
@@ -861,18 +874,26 @@ export function WorkoutLogger({
         {selectedExercise ? (
           <SystemPanel
             eyebrow="Set Logger"
-            title={selectedExercise.name}
+            title="Current Exercise"
             headerRight={
-              <div className="flex items-center gap-2">
-                <span className="hunter-mono border border-[#3FA9FF]/25 px-1.5 py-0.5 text-[9.5px] text-[#5CB8FF]">
-                  {selectedExercise.stat}
-                </span>
-                <span className="hunter-mono text-[10px] text-[#8FA9CC]">
-                  {muscleLabels[selectedExercise.muscleGroup] ?? selectedExercise.muscleGroup}
-                </span>
-              </div>
+              <span className="hunter-mono inline-flex h-7 items-center border border-[#3FA9FF]/45 bg-[#3FA9FF]/8 px-2 text-[9.5px] tracking-[0.14em] text-[#7CC7FF] uppercase">
+                Active
+              </span>
             }
           >
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="hunter-display text-[22px] leading-none font-bold text-[#DCEBFF] md:text-[26px]">
+                  {selectedExercise.name}
+                </h3>
+                <p className="hunter-mono mt-1.5 text-[10px] tracking-[0.1em] text-[#8FA9CC] uppercase">
+                  {muscleLabels[selectedExercise.muscleGroup] ?? selectedExercise.muscleGroup}
+                </p>
+              </div>
+              <span className="hunter-mono shrink-0 border border-[#3FA9FF]/40 bg-[#3FA9FF]/8 px-2 py-1 text-[10px] font-bold text-[#7CC7FF]">
+                {selectedExercise.stat}
+              </span>
+            </div>
             {lastSetForSelected ? (
               <p className="hunter-mono mb-3 text-[10px] text-[#8FA9CC]">
                 Prefilled from your last set ({formatSetSummary(lastSetForSelected)}). Adjust to
@@ -1069,28 +1090,28 @@ export function WorkoutLogger({
                     {group.sets.map((set) => (
                       <li
                         key={set.id}
-                        className="flex items-center justify-between gap-2 px-3 py-1.5"
+                        className="set-row border-t border-[#3FA9FF]/10 first:border-t-0"
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="hunter-mono text-[10px] text-[#8FA9CC]">
+                          <span className="hunter-mono flex h-8 w-8 shrink-0 items-center justify-center border border-[#3FA9FF]/20 bg-[#05070F]/70 text-[10px] text-[#8FA9CC]">
                             #{set.setNo}
                           </span>
-                          <span className="hunter-mono truncate text-[12px] text-[#DCEBFF]">
+                          <span className="hunter-mono truncate text-[13px] text-[#DCEBFF]">
                             {formatSetSummary(set)}
                           </span>
                           {prSetIds.includes(set.id) ? (
-                            <span className="hunter-mono shrink-0 border border-[#F5C451]/60 bg-[#F5C451]/12 px-1.5 py-0.5 text-[9px] font-bold text-[#F5C451]">
+                            <span className="hunter-mono shrink-0 border border-[#F5C451]/60 bg-[#F5C451]/12 px-1.5 py-0.5 text-[9px] font-bold text-[#F5C451] shadow-[0_0_8px_rgba(245,196,81,0.3)]">
                               PR
                             </span>
                           ) : null}
                         </div>
-                        <div className="flex shrink-0 items-center">
+                        <div className="set-row-actions">
                           <button
                             type="button"
                             onClick={() => handleRepeatSet(set)}
                             disabled={pending}
                             aria-label={`Add another set like set ${set.setNo} of ${set.exerciseName}`}
-                            className="hp-btn hp-btn-ghost h-11 w-11 px-0"
+                            className="hp-btn hp-btn-ghost px-0"
                           >
                             <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                           </button>
@@ -1099,7 +1120,7 @@ export function WorkoutLogger({
                             onClick={() => handleRemoveSet(set.id)}
                             disabled={pending}
                             aria-label={`Remove set ${set.setNo} of ${set.exerciseName}`}
-                            className="hp-btn hp-btn-ghost h-11 w-11 px-0"
+                            className="hp-btn hp-btn-ghost px-0"
                           >
                             <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                           </button>
@@ -1119,36 +1140,36 @@ export function WorkoutLogger({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[960px] space-y-6">
       <SystemPanel eyebrow="Hunter System" title="Workout Logger">
         <p className="hunter-mono text-[11.5px] leading-relaxed text-[#8FA9CC]">
           Start a session, log sets as you go, and finish to bank XP, daily quest progress and
           personal records.
         </p>
         <div className="mt-4 flex flex-wrap items-end gap-3">
-          <div className="w-full max-w-[190px]">
-            <label htmlFor="start-type" className="hp-label mb-1.5 block">
-              Session type
-            </label>
-            <select
-              id="start-type"
-              value={startType}
-              onChange={(event) => setStartType(event.target.value)}
-              disabled={pending}
-              className="hp-input"
-            >
-              {workoutTypes.map((type) => (
-                <option key={type} value={type}>
+          <div className="w-full sm:w-auto">
+            <span className="hp-label mb-1.5 block">Session type</span>
+            <div className="sys-segment" role="group" aria-label="Session type">
+              {sessionTypeOptions.map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => setStartType(type)}
+                  disabled={pending}
+                  aria-pressed={startType === type}
+                  data-active={startType === type}
+                  className="sys-segment-btn"
+                >
                   {type}
-                </option>
+                </button>
               ))}
-            </select>
+            </div>
           </div>
           <button
             type="button"
             onClick={() => handleStart(null)}
             disabled={pending}
-            className="hp-btn hp-btn-gold"
+            className="hp-btn hp-btn-gold w-full sm:w-auto"
           >
             <Play className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             {pending ? "Starting…" : "Start empty workout"}
@@ -1190,7 +1211,7 @@ export function WorkoutLogger({
                 {template.exercises.map((exercise) => (
                   <li
                     key={exercise}
-                    className="hunter-mono border border-[#3FA9FF]/18 bg-[#05070F]/50 px-2 py-1 text-[10.5px] text-[#8FA9CC]"
+                    className="hunter-mono border border-[#3FA9FF]/20 bg-[#05070F]/50 px-2 py-1 text-[10.5px] text-[#8FA9CC]"
                   >
                     {exercise}
                   </li>
@@ -1200,10 +1221,11 @@ export function WorkoutLogger({
                 type="button"
                 onClick={() => handleStart(template)}
                 disabled={pending}
-                className="hp-btn mt-4 w-full sm:w-auto"
+                aria-label={`Start ${template.name}`}
+                className="hp-btn hp-btn-gold hp-btn-pulse mt-4 w-full"
               >
                 <Play className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                {pending ? "Starting…" : `Start ${template.name}`}
+                {pending ? "Starting…" : "Start"}
               </button>
             </SystemPanel>
           ))}

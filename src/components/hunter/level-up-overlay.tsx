@@ -41,12 +41,25 @@ function StatCounter({
   animate: boolean;
 }) {
   const value = useCountUp(gain, duration, animate);
+  const active = gain > 0;
   return (
-    <div className="border border-[#3FA9FF]/25 bg-[#05070F]/70 px-2 py-2.5 text-center">
-      <span className="hunter-mono block text-[10px] uppercase tracking-[0.16em] text-[#8FA9CC]">
+    <div
+      className="border bg-[#05070F]/75 px-1.5 py-2.5 text-center"
+      style={{
+        borderColor: active ? "rgba(245,196,81,0.35)" : "rgba(63,169,255,0.22)",
+        boxShadow: active ? "inset 0 0 16px rgba(245,196,81,0.08)" : undefined,
+      }}
+    >
+      <span className="hunter-mono block text-[9.5px] tracking-[0.16em] text-[#8FA9CC] uppercase">
         {stat}
       </span>
-      <span className="hunter-mono mt-1 block text-[20px] font-bold text-[#F5C451]">
+      <span
+        className="hunter-mono mt-1 block text-[20px] font-bold"
+        style={{
+          color: active ? "#F5C451" : "#8FA9CC",
+          textShadow: active ? "0 0 12px rgba(245,196,81,0.45)" : undefined,
+        }}
+      >
         +{value}
       </span>
     </div>
@@ -74,7 +87,7 @@ function LevelUpContent({
   closeRef.current = onClose;
 
   React.useEffect(() => {
-    const timer = window.setTimeout(() => closeRef.current(), durationMs + 350);
+    const timer = window.setTimeout(() => closeRef.current(), durationMs + 1100);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" || event.key === "Enter") closeRef.current();
     };
@@ -87,10 +100,10 @@ function LevelUpContent({
 
   return (
     <motion.div
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-[#05070F]/90 px-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[90] flex items-center justify-center overflow-hidden bg-[#05070F]/92 px-4 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
-      aria-label={`Level up. Level ${level}, rank ${rank}.`}
+      aria-label={`Level up. Level ${level}, rank ${rank}. You have leveled up.`}
       onClick={onClose}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -102,40 +115,60 @@ function LevelUpContent({
         aria-hidden="true"
         style={{
           background:
-            "radial-gradient(ellipse 55% 45% at 50% 50%, rgba(245,196,81,0.18), transparent 70%), radial-gradient(ellipse 60% 50% at 50% 100%, rgba(63,169,255,0.14), transparent 75%)",
+            "radial-gradient(ellipse 58% 46% at 50% 50%, rgba(245,196,81,0.2), transparent 70%), radial-gradient(ellipse 70% 55% at 50% 104%, rgba(63,169,255,0.16), transparent 74%)",
         }}
       />
+      <div className="levelup-burst" aria-hidden="true" />
+      <div className="levelup-ring" aria-hidden="true" />
+
       <motion.div
-        className="relative w-full max-w-[460px] text-center"
-        initial={animate ? { scale: 0.9, y: 12 } : { scale: 1, y: 0 }}
+        className="relative w-full max-w-[480px] text-center"
+        initial={animate ? { scale: 0.9, y: 14 } : { scale: 1, y: 0 }}
         animate={animate ? { scale: [0.92, 1.04, 1], y: 0 } : { scale: 1, y: 0 }}
         transition={
-          animate ? { duration: durationMs / 1000, ease: [0.22, 1, 0.36, 1] } : { duration: 0.12 }
+          animate ? { duration: Math.min(1.1, durationMs / 1000), ease: [0.22, 1, 0.36, 1] } : { duration: 0.12 }
         }
       >
-        <p className="hunter-mono text-[11px] uppercase tracking-[0.34em] text-[#3FA9FF]">
+        <motion.p
+          className="hunter-mono text-[10px] tracking-[0.34em] text-[#7CC7FF] uppercase"
+          initial={animate ? { opacity: 0, y: -8 } : false}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, delay: 0.05 }}
+        >
           System Notification
-        </p>
+        </motion.p>
+
         <h2
-          className={`hunter-display mt-3 text-[clamp(42px,13vw,80px)] leading-[0.95] font-bold text-[#F5C451] ${
-            animate ? "hp-levelup-glow" : ""
+          className={`hunter-display mt-2 text-[clamp(40px,12vw,76px)] leading-[0.95] font-bold tracking-[0.14em] text-[#F5C451] ${
+            animate ? "hp-levelup-glow" : "drop-shadow-[0_0_22px_rgba(245,196,81,0.5)]"
           }`}
         >
-          Level Up
+          Level Up!
         </h2>
+
+        <motion.p
+          className="sys-msg mt-2 text-[13px]"
+          data-tone="gold"
+          initial={animate ? { opacity: 0 } : false}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.28, delay: animate ? 0.28 : 0 }}
+        >
+          [You have leveled up.]
+        </motion.p>
+
         <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-          <span className="hunter-mono text-[15px] text-[#DCEBFF]">
+          <span className="hunter-orbital text-[15px] font-bold text-[#FFF4D6] drop-shadow-[0_0_12px_rgba(245,196,81,0.45)]">
             LEVEL {level}
           </span>
           <RankBadge rank={rank} size="md" />
         </div>
         {rankUp ? (
-          <p className="hunter-mono mt-2 text-[11px] uppercase tracking-[0.22em] text-[#F5C451]">
-            Rank Up
+          <p className="hunter-mono mt-2 text-[11px] tracking-[0.24em] text-[#F5C451] uppercase drop-shadow-[0_0_10px_rgba(245,196,81,0.5)]">
+            ◆ Rank Up ◆
           </p>
         ) : null}
 
-        <div className="mx-auto mt-6 grid w-full max-w-[380px] grid-cols-4 gap-2">
+        <div className="mx-auto mt-6 grid w-full max-w-[400px] grid-cols-4 gap-2">
           {STAT_KEYS.map((stat) => (
             <StatCounter
               key={stat}
@@ -147,7 +180,7 @@ function LevelUpContent({
           ))}
         </div>
 
-        <p className="hunter-mono mt-6 text-[10px] uppercase tracking-[0.16em] text-[#8FA9CC]/75">
+        <p className="hunter-mono mt-6 text-[9.5px] tracking-[0.16em] text-[#8FA9CC]/75 uppercase">
           Tap to continue
         </p>
       </motion.div>

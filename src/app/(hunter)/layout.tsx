@@ -1,11 +1,19 @@
 import type { Metadata } from "next";
-import "./hunter.css";
+import { Orbitron } from "next/font/google";
+import "../../components/hunter/hunter.css";
 import { getGymPlayer } from "@/server/gamification";
 import { ensureGymSystem, getPenaltyState } from "@/server/gamification/quests";
 import { getAppSettings } from "@/server/settings";
 import { todayISO } from "@/lib/dates";
 import { SystemProvider } from "@/components/hunter/system-provider";
 import { HunterShell } from "@/components/hunter/hunter-shell";
+
+const orbitron = Orbitron({
+  subsets: ["latin"],
+  weight: ["500", "700", "900"],
+  variable: "--font-orbitron",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -23,7 +31,8 @@ export default async function HunterLayout({ children }: { children: React.React
   const [player, penalty] = await Promise.all([getGymPlayer(), getPenaltyState(today)]);
 
   return (
-    <div className="hunter-root">
+    <div className={`${orbitron.variable} hunter-root`}>
+      <div className="hunter-ambient" aria-hidden="true" />
       <SystemProvider>
         <HunterShell
           player={{
