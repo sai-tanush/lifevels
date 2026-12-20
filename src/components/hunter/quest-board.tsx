@@ -9,6 +9,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  Info,
   Plus,
   RotateCcw,
   Save,
@@ -131,13 +132,15 @@ function StatusTag({ status }: { status: "active" | "cleared" | "failed" }) {
   );
 }
 
-function QuestClearOverlay({
+export function QuestClearOverlay({
   xp,
   title,
+  preview = false,
   onClose,
 }: {
   xp: number;
   title: string;
+  preview?: boolean;
   onClose: () => void;
 }) {
   const reduceMotion = useReducedMotion();
@@ -145,16 +148,16 @@ function QuestClearOverlay({
   closeRef.current = onClose;
 
   React.useEffect(() => {
-    const timer = window.setTimeout(() => closeRef.current(), 2200);
+    const timer = preview ? null : window.setTimeout(() => closeRef.current(), 2200);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" || event.key === "Enter") closeRef.current();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      window.clearTimeout(timer);
+      if (timer !== null) window.clearTimeout(timer);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, []);
+  }, [preview]);
 
   return (
     <motion.div
@@ -240,6 +243,7 @@ export function QuestBoard({
   const [customAmounts, setCustomAmounts] = React.useState<Record<number, string>>({});
   const [customOpenIndex, setCustomOpenIndex] = React.useState<number | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [infoOpen, setInfoOpen] = React.useState(false);
   const [clearedEvent, setClearedEvent] = React.useState<{ xp: number; title: string } | null>(
     null,
   );
@@ -464,7 +468,7 @@ export function QuestBoard({
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <p
-                  className="sys-msg"
+                  className="sys-msg min-w-0 flex-1"
                   data-tone={
                     status === "cleared" ? "gold" : status === "failed" ? "danger" : "cyan"
                   }
@@ -475,14 +479,33 @@ export function QuestBoard({
                       ? "[WARNING: Daily Quest failed. Penalty Zone active.]"
                       : `[Daily Quest: ${label} has arrived.]`}
                 </p>
+                {status === "active" ? (
+                  <span className="sys-info shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setInfoOpen((open) => !open)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") setInfoOpen(false);
+                      }}
+                      aria-label="How quest progress is logged"
+                      aria-expanded={infoOpen}
+                      aria-controls="quest-info-tip"
+                      className="sys-info-btn"
+                    >
+                      <Info className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                    </button>
+                    <span
+                      id="quest-info-tip"
+                      role="tooltip"
+                      className="sys-info-tip"
+                      data-open={infoOpen}
+                    >
+                      Completions logged in the workout logger fill these automatically. Use −, +10,
+                      +25 or ⋯ to log progress by hand.
+                    </span>
+                  </span>
+                ) : null}
               </div>
-
-              {status === "active" ? (
-                <p className="hunter-mono mt-1.5 text-[10.5px] leading-relaxed text-[#8FA9CC]">
-                  Completions logged in the workout logger fill these automatically. Use −, +10, +25
-                  or ⋯ to log progress by hand.
-                </p>
-              ) : null}
 
               <div className="mt-4 mb-2 flex flex-wrap items-center gap-2">
                 <span className="sys-section-label flex-1">Goals</span>
@@ -714,13 +737,11 @@ export function QuestBoard({
                 {dungeons.map((dungeon) => {
                   const row = dungeon.rows[0];
                   const cleared = dungeon.quest.status === "cleared";
-                  const timeLeft = cleared ? "Gate cleared" : dungeonTimeLeft(dungeon.weekEnd, today);
+                  const timeLeft = cleared
+                    ? "Gate cleared"
+                    : dungeonTimeLeft(dungeon.weekEnd, today);
                   return (
-                    <article
-                      key={dungeon.quest.id}
-                      className="dungeon-card"
-                      data-cleared={cleared}
-                    >
+                    <article key={dungeon.quest.id} className="dungeon-card" data-cleared={cleared}>
                       <div className="dungeon-card-head">
                         <DungeonGate cleared={cleared} />
                         <div className="min-w-0 flex-1">
