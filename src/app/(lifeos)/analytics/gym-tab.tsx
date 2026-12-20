@@ -3,14 +3,17 @@ import { Dumbbell } from "lucide-react";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { ChartEmpty, ChartFrame, ChartLegend } from "@/components/charts/chart-frame";
 import { entityColors, muscleColor } from "@/components/charts/entity-colors";
-import { LineTrendChart } from "@/components/charts/line-trend-chart";
-import { GymXpChart } from "@/components/charts/managed-charts";
+import {
+  GymXpChart,
+  LineTrendChart,
+  SessionsPerWeekChart,
+  VolumeByMuscleChart,
+} from "@/components/charts/lazy";
 import { TimelineList } from "@/components/charts/timeline";
 import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import type { AnalyticsPageData } from "@/server/services/analytics";
 import { capitalize, deltaText, fmtHours, fmtNum, rollingAverage } from "./shared";
-import { SessionsPerWeekChart, VolumeByMuscleChart } from "./gym-charts";
 
 export function GymTab({ data }: { data: AnalyticsPageData }) {
   const { range, gym } = data;

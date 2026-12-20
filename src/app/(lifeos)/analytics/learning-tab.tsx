@@ -3,7 +3,7 @@ import { BookOpen } from "lucide-react";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { ChartEmpty, ChartFrame, ChartLegend } from "@/components/charts/chart-frame";
 import { entityColors } from "@/components/charts/entity-colors";
-import { StackedAreaChart } from "@/components/charts/learning-charts";
+import { StackedAreaChart } from "@/components/charts/lazy";
 import { TimelineList } from "@/components/charts/timeline";
 import { YearHeatmap } from "@/components/charts/YearHeatmap";
 import { Section } from "@/components/lifeos/section";

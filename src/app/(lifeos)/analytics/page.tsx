@@ -1,17 +1,71 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { BarChart3 } from "lucide-react";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
-import { getAnalyticsData, type AnalyticsSearchParams } from "@/server/services/analytics";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  getAnalyticsData,
+  type AnalyticsPageData,
+  type AnalyticsSearchParams,
+} from "@/server/services/analytics";
 import { AnalyticsControls } from "./controls";
 import { OverviewTab } from "./overview-tab";
-import { GoalsTab } from "./goals-tab";
-import { HabitsTab } from "./habits-tab";
-import { BodyTab } from "./body-tab";
-import { LearningTab } from "./learning-tab";
-import { FinanceTab } from "./finance-tab";
-import { GymTab } from "./gym-tab";
-import { MoodTab } from "./mood-tab";
+import type { QueryState } from "./query";
+
+const tabPanelLoading = (
+  <div className="space-y-8" aria-busy="true" aria-label="Loading analytics tab">
+    <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      {[0, 1, 2, 3].map((item) => (
+        <div key={item} className="space-y-2">
+          <Skeleton className="h-3 w-16" />
+          <Skeleton className="h-7 w-24" />
+          <Skeleton className="h-3 w-28" />
+        </div>
+      ))}
+    </div>
+    <div className="space-y-3">
+      <Skeleton className="h-4 w-32" />
+      <Skeleton className="h-3.5 w-72 max-w-full" />
+      <Skeleton className="h-[240px] w-full" />
+    </div>
+  </div>
+);
+
+async function AnalyticsTab({ data, query }: { data: AnalyticsPageData; query: QueryState }) {
+  switch (data.tab) {
+    case "overview":
+      return <OverviewTab data={data} query={query} />;
+    case "goals": {
+      const { GoalsTab } = await import("./goals-tab");
+      return <GoalsTab data={data} query={query} />;
+    }
+    case "habits": {
+      const { HabitsTab } = await import("./habits-tab");
+      return <HabitsTab data={data} />;
+    }
+    case "body": {
+      const { BodyTab } = await import("./body-tab");
+      return <BodyTab data={data} />;
+    }
+    case "learning": {
+      const { LearningTab } = await import("./learning-tab");
+      return <LearningTab data={data} />;
+    }
+    case "finance": {
+      const { FinanceTab } = await import("./finance-tab");
+      return <FinanceTab data={data} />;
+    }
+    case "gym": {
+      const { GymTab } = await import("./gym-tab");
+      return <GymTab data={data} />;
+    }
+    case "mood": {
+      const { MoodTab } = await import("./mood-tab");
+      return <MoodTab data={data} />;
+    }
+  }
+}
 
 export const metadata: Metadata = { title: "Analytics" };
 
@@ -42,14 +96,9 @@ export default async function AnalyticsPage({
       <PageHeader icon={BarChart3} title="Analytics" description="How the year is really going." />
       <AnalyticsControls range={data.range} tab={data.tab} />
 
-      {data.tab === "overview" ? <OverviewTab data={data} query={query} /> : null}
-      {data.tab === "goals" ? <GoalsTab data={data} query={query} /> : null}
-      {data.tab === "habits" ? <HabitsTab data={data} /> : null}
-      {data.tab === "body" ? <BodyTab data={data} /> : null}
-      {data.tab === "learning" ? <LearningTab data={data} /> : null}
-      {data.tab === "finance" ? <FinanceTab data={data} /> : null}
-      {data.tab === "gym" ? <GymTab data={data} /> : null}
-      {data.tab === "mood" ? <MoodTab data={data} /> : null}
+      <Suspense fallback={tabPanelLoading}>
+        <AnalyticsTab data={data} query={query} />
+      </Suspense>
     </Page>
   );
 }

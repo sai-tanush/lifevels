@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Target } from "lucide-react";
 import { ChartEmpty, ChartFrame } from "@/components/charts/chart-frame";
 import { GoalBars } from "@/components/charts/goal-bars";
-import { LifeBalanceRadar } from "@/components/charts/radar-chart";
+import { LifeBalanceRadar } from "@/components/charts/lazy";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { Section } from "@/components/lifeos/section";
 import { formatDate } from "@/lib/dates";

@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { ChartEmpty, ChartFrame, ChartLegend } from "@/components/charts/chart-frame";
 import { entityColors } from "@/components/charts/entity-colors";
-import { LineTrendChart } from "@/components/charts/line-trend-chart";
-import { SimpleBarChart } from "@/components/charts/bar-chart";
+import { LineTrendChart, SimpleBarChart } from "@/components/charts/lazy";
 import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import { formatDate } from "@/lib/dates";
