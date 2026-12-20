@@ -17,6 +17,11 @@ import {
 } from "lucide-react";
 import type { Rank } from "@/lib/xp";
 import {
+  RANK_SCALE_ORDER,
+  formatRankScale,
+  scaleRequirements,
+} from "@/lib/quest-scale";
+import {
   decrementQuestAction,
   incrementQuestAction,
   updateTemplateAction,
@@ -30,6 +35,13 @@ import { formatNumber } from "./format";
 import type { DailyTemplateClient, DungeonViewClient, QuestViewClient } from "./types";
 
 const QUEST_UNITS = ["reps", "km", "min", "sec"] as const;
+
+function quickSteps(unit: string): [number, number] {
+  if (unit === "km") return [0.5, 1];
+  if (unit === "min") return [5, 15];
+  if (unit === "sec") return [30, 60];
+  return [10, 25];
+}
 
 function percentFromRows(rows: QuestViewClient["rows"]): number {
   return Math.round(
@@ -327,7 +339,10 @@ export function QuestBoard({
         if (objectiveCompleted || result.cleared) vibrate(30);
         if (result.cleared) {
           claimOnceKey(questNoticeKey(result.view.quest.date, "cleared"));
-          setClearedEvent({ xp: result.xpGained, title: result.view.quest.title });
+          setClearedEvent({
+            xp: result.xpGained,
+            title: questLabel(result.view.quest.title),
+          });
           notify({
             title: "Quest Cleared",
             message: "[You have completed the Daily Quest.]",
@@ -344,11 +359,11 @@ export function QuestBoard({
       .finally(() => setPendingIndex(null));
   };
 
-  const handleDecrement = (index: number) => {
+  const handleDecrement = (index: number, step: number) => {
     if (!quest || quest.quest.status !== "active" || pendingIndex !== null) return;
     const row = quest.rows[index];
     if (!row || row.manual <= 0) return;
-    const amount = Math.min(10, row.manual);
+    const amount = Math.min(step, row.manual);
     setError(null);
     setPendingIndex(index);
 
@@ -451,6 +466,10 @@ export function QuestBoard({
   const activeQuest = quest;
   const label = activeQuest ? questLabel(activeQuest.quest.title) : "Strength Training";
   const status = activeQuest?.quest.status ?? "active";
+  const effectiveRequirements = scaleRequirements(currentTemplate.requirements, rank);
+  const scaleLadder = RANK_SCALE_ORDER.map(
+    (entry) => `${entry.rank} ×${formatRankScale(entry.factor)}`,
+  ).join(" · ");
 
   return (
     <div className="w-full">
@@ -526,6 +545,7 @@ export function QuestBoard({
               <ul className="goal-list mt-3">
                 {activeQuest.rows.map((row) => {
                   const unit = row.requirement.unit;
+                  const [smallStep, largeStep] = quickSteps(unit);
                   const rowPending = pendingIndex === row.index;
                   const customValue = customAmounts[row.index] ?? "";
                   const customOpen = customOpenIndex === row.index;
@@ -560,12 +580,12 @@ export function QuestBoard({
                           >
                             <button
                               type="button"
-                              onClick={() => handleDecrement(row.index)}
+                              onClick={() => handleDecrement(row.index, largeStep)}
                               disabled={pendingIndex !== null || row.manual <= 0}
-                              aria-label={`Decrease ${row.requirement.exercise} manual progress by 10`}
+                              aria-label={`Decrease ${row.requirement.exercise} manual progress by ${formatNumber(Math.min(largeStep, row.manual))}`}
                               title={
                                 row.manual > 0
-                                  ? "Remove 10 manual progress"
+                                  ? `Remove ${formatNumber(Math.min(largeStep, row.manual))} manual progress`
                                   : "No manual progress to remove"
                               }
                               className="goal-step"
@@ -574,23 +594,23 @@ export function QuestBoard({
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleIncrement(row.index, 10)}
+                              onClick={() => handleIncrement(row.index, smallStep)}
                               disabled={pendingIndex !== null}
-                              aria-label={`Add 10 ${unit} to ${row.requirement.exercise}`}
-                              title="Add 10"
+                              aria-label={`Add ${formatNumber(smallStep)} ${unit} to ${row.requirement.exercise}`}
+                              title={`Add ${formatNumber(smallStep)}`}
                               className="goal-step goal-step-add"
                             >
-                              <span aria-hidden="true">+10</span>
+                              <span aria-hidden="true">+{formatNumber(smallStep)}</span>
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleIncrement(row.index, 25)}
+                              onClick={() => handleIncrement(row.index, largeStep)}
                               disabled={pendingIndex !== null}
-                              aria-label={`Add 25 ${unit} to ${row.requirement.exercise}`}
-                              title="Add 25"
+                              aria-label={`Add ${formatNumber(largeStep)} ${unit} to ${row.requirement.exercise}`}
+                              title={`Add ${formatNumber(largeStep)}`}
                               className="goal-step goal-step-add"
                             >
-                              <span aria-hidden="true">+25</span>
+                              <span aria-hidden="true">+{formatNumber(largeStep)}</span>
                             </button>
                             <button
                               type="button"
@@ -695,11 +715,20 @@ export function QuestBoard({
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="hunter-mono text-[10.5px] text-[#8FA9CC]">
-                  Rollover at midnight · Asia/Kolkata
+                  {status === "cleared"
+                    ? "Quest cleared · Resets at midnight · Asia/Kolkata"
+                    : "Rollover at midnight · Asia/Kolkata"}
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Link href="/gym/log" className="hp-btn hp-btn-ghost hp-btn-sm">
-                    Log sets to auto-fill
+                  <Link
+                    href={status === "cleared" ? "/gym/records" : "/gym/log"}
+                    className="hp-btn hp-btn-ghost hp-btn-sm"
+                  >
+                    {status === "cleared"
+                      ? "View records"
+                      : status === "failed"
+                        ? "Start today's workout"
+                        : "Log sets to auto-fill"}
                     <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                   </Link>
                 </div>
@@ -818,37 +847,67 @@ export function QuestBoard({
               <span className="hunter-mono text-[11px] text-[#DCEBFF]">
                 {currentTemplate.title}
               </span>
-              <span className="flex items-center gap-2">
-                <span className="hp-label">Current rank</span>
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="hp-label">Your rank</span>
                 <RankBadge rank={rank} size="sm" />
                 <span className="hunter-mono text-[10.5px] text-[#8FA9CC]">
-                  {rankTitle} ×{rankScale} targets
+                  {rankTitle} · targets ×{formatRankScale(rankScale)}
                 </span>
               </span>
             </div>
 
             {!editorOpen ? (
               <>
-                <ul className="mt-4 flex flex-wrap gap-2">
-                  {currentTemplate.requirements.map((req, index) => (
-                    <li
-                      key={`${req.exercise}-${index}`}
-                      className="hunter-mono border border-[#3FA9FF]/20 bg-[#05070F]/50 px-2.5 py-1.5 text-[11px] text-[#DCEBFF]"
-                    >
-                      {req.exercise}{" "}
-                      <span className="text-[#8FA9CC]">
-                        {formatNumber(req.target)} {req.unit}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <p className="hp-label mb-2 text-[9.5px]">Base targets · Rank E</p>
+                    <ul className="flex flex-wrap gap-2">
+                      {currentTemplate.requirements.map((req, index) => (
+                        <li
+                          key={`${req.exercise}-${index}`}
+                          className="hunter-mono border border-[#3FA9FF]/20 bg-[#05070F]/50 px-2.5 py-1.5 text-[11px] text-[#DCEBFF]"
+                        >
+                          {req.exercise}{" "}
+                          <span className="text-[#8FA9CC]">
+                            {formatNumber(req.target)} {req.unit}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <p className="hp-label mb-2 text-[9.5px]">
+                      Scaled for {rankTitle} · Rank {rank}
+                    </p>
+                    <ul className="flex flex-wrap gap-2">
+                      {effectiveRequirements.map((req, index) => (
+                        <li
+                          key={`${req.exercise}-scaled-${index}`}
+                          className="hunter-mono border border-[#F5C451]/30 bg-[#F5C451]/6 px-2.5 py-1.5 text-[11px] text-[#F5C451]"
+                        >
+                          {req.exercise}{" "}
+                          <span className="text-[#FFE3A1]">
+                            {formatNumber(req.target)} {req.unit}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
                 <p className="hunter-mono mt-3 text-[10.5px] leading-relaxed text-[#8FA9CC]">
-                  Base targets are scaled by rank when a quest is generated. Changes apply from the
-                  next daily generation.
+                  The template stores base targets for Rank E. Each day the System scales them to
+                  your rank — {scaleLadder}. Rank {rank} is active now (×
+                  {formatRankScale(rankScale)}). Edits apply from the next daily generation.
                 </p>
               </>
             ) : (
-              <form onSubmit={handleSaveTemplate} className="mt-4 space-y-4">
+              <>
+                <p className="hunter-mono mt-4 text-[10.5px] leading-relaxed text-[#8FA9CC]">
+                  Enter base targets for Rank E. The System scales them by rank when each daily
+                  quest is generated — {scaleLadder}. Your current rank ({rank} · {rankTitle})
+                  applies ×{formatRankScale(rankScale)}.
+                </p>
+                <form onSubmit={handleSaveTemplate} className="mt-3 space-y-4">
                 <div>
                   <label htmlFor="quest-template-title" className="hp-label mb-1.5 block">
                     Template title
@@ -992,7 +1051,8 @@ export function QuestBoard({
                     {editorError}
                   </p>
                 ) : null}
-              </form>
+                </form>
+              </>
             )}
           </SystemPanel>
         </div>

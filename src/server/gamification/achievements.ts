@@ -149,7 +149,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
 export async function getAchievementSnapshot(date?: string): Promise<AchievementSnapshot> {
   const today = date ?? todayISO((await getAppSettings()).timezone);
 
-  const [workoutRow] = await db.select({ value: count() }).from(workouts);
+  const [workoutRow] = await db
+    .select({ value: count() })
+    .from(workouts)
+    .where(sql`${workouts.durationMin} is not null`);
   const [prRow] = await db.select({ value: count() }).from(personalRecords);
   const [clearedRow] = await db
     .select({ value: count() })

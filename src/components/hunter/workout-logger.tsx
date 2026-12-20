@@ -379,6 +379,7 @@ export function WorkoutLogger({
         setDiscardConfirm(false);
         setSearch("");
         setMuscleFilter("all");
+        window.scrollTo(0, 0);
         const firstSuggested = result.suggested.find((name) =>
           exercises.some((exercise) => exercise.name === name),
         );
@@ -568,6 +569,7 @@ export function WorkoutLogger({
         setPrSetIds([]);
         setDiscardConfirm(false);
         prefillFromSet(null);
+        window.scrollTo(0, 0);
         router.refresh();
       })
       .catch(() => setError("Could not discard the workout."))
@@ -593,6 +595,7 @@ export function WorkoutLogger({
         setPrSetIds([]);
         setDiscardConfirm(false);
         prefillFromSet(null);
+        window.scrollTo(0, 0);
 
         const leveled = finished.levelAfter > baseline.level;
         const rankedUp = finished.rankAfter !== baseline.rank;
@@ -659,7 +662,11 @@ export function WorkoutLogger({
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
               { label: "Duration", value: `${summary.durationMin} min` },
-              { label: "Volume", value: `${formatNumber(summary.volumeKg)} kg` },
+              {
+                label: "Volume",
+                value:
+                  summary.volumeKg > 0 ? `${formatNumber(summary.volumeKg)} kg` : "Bodyweight",
+              },
               { label: "Sets", value: formatNumber(summary.setCount) },
               { label: "XP gained", value: `+${summary.xpTotal}` },
             ].map((tile) => (
@@ -721,8 +728,10 @@ export function WorkoutLogger({
                 ))}
               </div>
               <p className="hunter-mono mt-2 text-[10px] text-[#8FA9CC]">
-                Level {summary.levelBefore} → {summary.levelAfter} · Rank {summary.rankBefore} →{" "}
-                {summary.rankAfter}
+                Level {summary.levelBefore} → {summary.levelAfter}
+                {summary.rankBefore !== summary.rankAfter
+                  ? ` · Rank ${summary.rankBefore} → ${summary.rankAfter}`
+                  : ""}
               </p>
             </div>
           </div>
@@ -931,7 +940,15 @@ export function WorkoutLogger({
                 <div className="grid w-full grid-cols-3 gap-2 sm:w-auto sm:min-w-[280px]">
                   {[
                     { label: "Sets", value: formatNumber(active.sets.length) },
-                    { label: "Volume", value: `${formatNumber(sessionVolume)} kg` },
+                    {
+                      label: "Volume",
+                      value:
+                        active.sets.length === 0
+                          ? "0 kg"
+                          : sessionVolume > 0
+                            ? `${formatNumber(sessionVolume)} kg`
+                            : "Bodyweight",
+                    },
                     { label: "Exercises", value: formatNumber(exerciseCount) },
                   ].map((tile) => (
                     <div
@@ -1240,7 +1257,9 @@ export function WorkoutLogger({
           ) : (
             <span className="hunter-mono hidden min-w-0 flex-1 text-[10px] tracking-[0.1em] text-[#8FA9CC] uppercase sm:block">
               {active.sets.length} set{active.sets.length === 1 ? "" : "s"} ·{" "}
-              {formatNumber(sessionVolume)} kg
+              {active.sets.length > 0 && sessionVolume === 0
+                ? "bodyweight"
+                : `${formatNumber(sessionVolume)} kg`}
             </span>
           )}
           {discardConfirm ? (
@@ -1439,7 +1458,8 @@ export function WorkoutLogger({
                     </p>
                     <p className="hunter-mono text-[10.5px] text-[#8FA9CC]">
                       {workout.durationMin ?? 0} min · {workout.setCount} set
-                      {workout.setCount === 1 ? "" : "s"} · {formatNumber(workout.volumeKg)} kg
+                      {workout.setCount === 1 ? "" : "s"} ·{" "}
+                      {workout.volumeKg > 0 ? `${formatNumber(workout.volumeKg)} kg` : "bodyweight"}
                     </p>
                   </div>
                 </div>

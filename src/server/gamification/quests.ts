@@ -14,6 +14,9 @@ import { addDays, endOfISOWeek, startOfISOWeek } from "@/lib/dates";
 import { award } from "./award";
 import { checkAchievements } from "./achievements";
 import { levelProgress, RANKS, type Rank } from "./curve";
+import { RANK_SCALE, scaleRequirements } from "@/lib/quest-scale";
+
+export { scaleRequirements };
 
 export const DAILY_REWARD_XP = 150;
 export const DAILY_PENALTY_XP = 100;
@@ -22,22 +25,13 @@ export const DUNGEON_VOLUME_EXERCISE = "Total Volume";
 export const DUNGEON_SESSIONS_EXERCISE = "Sessions";
 
 export const DEFAULT_DAILY_REQUIREMENTS: QuestRequirement[] = [
-  { exercise: "Push-ups", target: 100, unit: "reps" },
-  { exercise: "Sit-ups", target: 100, unit: "reps" },
-  { exercise: "Squats", target: 100, unit: "reps" },
-  { exercise: "Running", target: 5, unit: "km" },
+  { exercise: "Push-ups", target: 20, unit: "reps" },
+  { exercise: "Sit-ups", target: 20, unit: "reps" },
+  { exercise: "Squats", target: 20, unit: "reps" },
+  { exercise: "Running", target: 1, unit: "km" },
 ];
 
 export const QUEST_UNITS = ["reps", "km", "min", "sec"] as const;
-
-const RANK_SCALE: Record<Rank, number> = {
-  E: 1,
-  D: 1.15,
-  C: 1.3,
-  B: 1.5,
-  A: 1.75,
-  S: 2,
-};
 
 export type QuestProgressRow = {
   index: number;
@@ -71,20 +65,6 @@ function getGymRankSync(): Rank {
 
 export function rankScaleFor(rank: Rank): number {
   return RANK_SCALE[rank];
-}
-
-export function scaleRequirements(
-  requirements: QuestRequirement[],
-  rank: Rank,
-): QuestRequirement[] {
-  const factor = RANK_SCALE[rank];
-  return requirements.map((req) => {
-    const raw = req.target * factor;
-    let target: number;
-    if (req.unit === "km") target = Math.max(0.5, Math.round(raw * 2) / 2);
-    else target = Math.max(5, Math.round(raw / 5) * 5);
-    return { ...req, target };
-  });
 }
 
 function round2(value: number): number {

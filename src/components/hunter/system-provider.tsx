@@ -116,7 +116,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
  * that types in sequence, then collapses into the normal toast. Claims the active
  * quest notice key so the status page does not repeat the same line.
  */
-export function DailyWelcome({ today }: { today: string }) {
+export function DailyWelcome({ today, silent = false }: { today: string; silent?: boolean }) {
   const { notify } = useHunterSystem();
   const firedRef = React.useRef(false);
 
@@ -125,6 +125,7 @@ export function DailyWelcome({ today }: { today: string }) {
     firedRef.current = true;
     if (!claimOnceKey(`daily-welcome:${today}`)) return;
     claimOnceKey(questNoticeKey(today, "active"));
+    if (silent) return;
     notify({
       title: "System",
       message: "[Daily Quest has arrived.]",
@@ -132,7 +133,7 @@ export function DailyWelcome({ today }: { today: string }) {
       tone: "info",
       autoDismissMs: 4000,
     });
-  }, [notify, today]);
+  }, [notify, silent, today]);
 
   return null;
 }

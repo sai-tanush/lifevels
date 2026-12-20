@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, Dumbbell, Plus, ScrollText } from "lucide-react";
+import { Check, Dumbbell, Plus, ScrollText } from "lucide-react";
 import { formatDate } from "@/lib/dates";
 import { getGymDashboard } from "@/server/services/gym";
 import { STAT_META, getHunterTitles } from "@/server/gamification";
@@ -140,8 +140,8 @@ export default async function GymStatusPage() {
                     height={11}
                   />
                   <p className="hunter-mono mt-1.5 text-[10px] text-[#8FA9CC]">
-                    Best {streak.best}-day streak ·{" "}
-                    {streak.activeToday ? "cleared today" : "clear today's quest to extend"}
+                    {streak.best > 0 ? `Best ${streak.best}-day streak · ` : "No streak yet · "}
+                    {streak.activeToday ? "cleared today" : "clear today's quest to start one"}
                   </p>
                 </div>
                 <div>
@@ -154,7 +154,9 @@ export default async function GymStatusPage() {
                     height={11}
                   />
                   <p className="hunter-mono mt-1.5 text-[10px] text-[#8FA9CC]">
-                    {week.sessions} session{week.sessions === 1 ? "" : "s"} this week
+                    {week.sessions === 0
+                      ? "No sessions yet this week"
+                      : `${week.sessions} session${week.sessions === 1 ? "" : "s"} this week`}
                   </p>
                 </div>
 
@@ -295,8 +297,11 @@ export default async function GymStatusPage() {
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <p className="hunter-mono text-[10.5px] text-[#8FA9CC]">
-                  Reward +{quest.quest.rewardXp} XP · Penalty −{quest.quest.penaltyXp} XP + Penalty
-                  Zone
+                  {questStatus === "cleared"
+                    ? `Reward +${quest.quest.rewardXp} XP banked · Streak protected`
+                    : questStatus === "failed"
+                      ? `Penalty −${quest.quest.penaltyXp} XP · Clear today's quest to exit the Penalty Zone`
+                      : `Reward +${quest.quest.rewardXp} XP · Penalty −${quest.quest.penaltyXp} XP + Penalty Zone`}
                 </p>
               </div>
             </>
@@ -323,15 +328,10 @@ export default async function GymStatusPage() {
           }
         >
           {recent.length === 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="hunter-mono text-[12px] text-[#8FA9CC]">
-                No workouts logged yet. Start your first session to earn XP.
-              </p>
-              <Link href="/gym/log" className="hp-btn hp-btn-ghost hp-btn-sm">
-                Start workout
-                <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-              </Link>
-            </div>
+            <p className="hunter-mono text-[12px] leading-relaxed text-[#8FA9CC]">
+              No workouts logged yet. Start your first session to earn XP and fill today&apos;s
+              quest.
+            </p>
           ) : (
             <ul className="divide-y divide-[#3FA9FF]/12">
               {recent.map((workout) => (
@@ -351,7 +351,8 @@ export default async function GymStatusPage() {
                       </p>
                       <p className="hunter-mono text-[10.5px] text-[#8FA9CC]">
                         {workout.durationMin ?? 0} min · {workout.setCount} set
-                        {workout.setCount === 1 ? "" : "s"} · {formatNumber(workout.volumeKg)} kg
+                        {workout.setCount === 1 ? "" : "s"} ·{" "}
+                        {workout.volumeKg > 0 ? `${formatNumber(workout.volumeKg)} kg` : "bodyweight"}
                       </p>
                     </div>
                   </div>

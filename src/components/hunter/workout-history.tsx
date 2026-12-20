@@ -102,7 +102,8 @@ export function WorkoutHistory({ history }: { history: HistoryWorkout[] }) {
                       </p>
                       <p className="hunter-mono text-[10px] text-[#8FA9CC]">
                         {workout.durationMin ?? 0} min · {workout.setCount} set
-                        {workout.setCount === 1 ? "" : "s"} · {formatNumber(workout.volumeKg)} kg
+                        {workout.setCount === 1 ? "" : "s"} ·{" "}
+                        {workout.volumeKg > 0 ? `${formatNumber(workout.volumeKg)} kg` : "bodyweight"}
                       </p>
                     </div>
                   </div>
