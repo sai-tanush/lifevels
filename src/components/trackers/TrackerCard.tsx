@@ -130,12 +130,17 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
                 aria-pressed={optimistic.loggedToday}
                 className={cn(
                   "h-11 w-full min-w-[104px] sm:w-auto md:h-9",
-                  optimistic.loggedToday && "bg-success text-white hover:bg-success/90",
+                  optimistic.loggedToday &&
+                    "border border-success/50 bg-success/10 text-text hover:bg-success/15",
                 )}
               >
                 {optimistic.loggedToday ? (
                   <>
-                    <Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    <Check
+                      className="h-4 w-4 text-success"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
                     Done today
                   </>
                 ) : (

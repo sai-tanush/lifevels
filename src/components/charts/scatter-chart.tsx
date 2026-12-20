@@ -59,14 +59,20 @@ export function SleepMoodScatter({
     Math.floor((minSleep - 0.3) * 2) / 2,
     Math.ceil((maxSleep + 0.3) * 2) / 2,
   ];
+  const minMood = Math.min(...points.map((point) => point.mood));
+  const maxMood = Math.max(...points.map((point) => point.mood));
+  const summary = `${points.length} ${points.length === 1 ? "day" : "days"} plotted. Sleep ranges from ${minSleep.toFixed(1)} to ${maxSleep.toFixed(1)} hours; mood ranges from ${minMood} to ${maxMood} out of 5.`;
   return (
+    <div className="min-w-0">
     <div
+      role="img"
+      aria-label="Sleep versus mood scatter plot"
       className={cn("w-full min-w-0", !height && CHART_HEIGHT_CLASS)}
       style={height ? { height } : undefined}
     >
       <ResponsiveContainer width="100%" height="100%">
         <ScatterChart margin={{ top: 10, right: 12, left: -8, bottom: 4 }}>
-          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
           <XAxis
             type="number"
             dataKey="sleepHours"
@@ -94,6 +100,8 @@ export function SleepMoodScatter({
           <Scatter data={points} fill={entityColors.mood} fillOpacity={0.55} {...motion} />
         </ScatterChart>
       </ResponsiveContainer>
+    </div>
+    <p className="sr-only">{summary}</p>
     </div>
   );
 }

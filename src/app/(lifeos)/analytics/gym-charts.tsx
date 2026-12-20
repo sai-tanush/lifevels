@@ -15,6 +15,7 @@ import {
 import {
   AXIS_TICK,
   SeriesTooltip,
+  summarizePoints,
   useChartMotion,
 } from "@/components/charts/chart-primitives";
 import { axisFormatter } from "@/components/charts/line-trend-chart";
@@ -67,16 +68,34 @@ export function VolumeByMuscleChart({
 }) {
   const motion = useChartMotion();
   const keys = series.map((entry) => entry.key);
+  const summary = series
+    .map(
+      (entry) =>
+        `${entry.name}: ${summarizePoints(
+          data.map((point) => ({
+            label: point.full ?? point.label,
+            value: typeof point[entry.key] === "number" ? (point[entry.key] as number) : null,
+          })),
+          "kg",
+        )}`,
+    )
+    .join(" ");
 
   return (
-    <div className="w-full min-w-0" style={{ height }}>
+    <div className="min-w-0">
+    <div
+      role="img"
+      aria-label="Volume by muscle group stacked bar chart"
+      className="w-full min-w-0"
+      style={{ height }}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={data}
           margin={{ top: 8, right: 4, left: -8, bottom: 0 }}
           barCategoryGap="22%"
         >
-          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="label"
             tick={AXIS_TICK}
@@ -140,6 +159,8 @@ export function VolumeByMuscleChart({
         </BarChart>
       </ResponsiveContainer>
     </div>
+    <p className="sr-only">{summary}</p>
+    </div>
   );
 }
 
@@ -162,15 +183,29 @@ export function SessionsPerWeekChart({
   height?: number;
 }) {
   const motion = useChartMotion();
+  const summary = `Sessions: ${summarizePoints(
+    data.map((point) => ({ label: point.full ?? point.label, value: point.value })),
+    "number",
+    "sessions",
+  )} 4-week average: ${summarizePoints(
+    data.map((point) => ({ label: point.full ?? point.label, value: point.avg })),
+    "decimal",
+  )}`;
   return (
-    <div className="w-full min-w-0" style={{ height }}>
+    <div className="min-w-0">
+    <div
+      role="img"
+      aria-label="Sessions per week bar chart with 4-week average line"
+      className="w-full min-w-0"
+      style={{ height }}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart
           data={data}
           margin={{ top: 10, right: 8, left: -8, bottom: 0 }}
           barCategoryGap="30%"
         >
-          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="label"
             tick={AXIS_TICK}
@@ -218,6 +253,8 @@ export function SessionsPerWeekChart({
           />
         </ComposedChart>
       </ResponsiveContainer>
+    </div>
+    <p className="sr-only">{summary}</p>
     </div>
   );
 }

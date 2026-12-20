@@ -19,6 +19,7 @@ import {
   SeriesTooltip,
   TooltipCard,
   TooltipRow,
+  summarizePoints,
   useChartMotion,
 } from "./chart-primitives";
 import { cn } from "@/lib/utils";
@@ -41,6 +42,16 @@ export type CashflowPoint = {
 
 export function CashflowBarChart({ data, height }: { data: CashflowPoint[]; height?: number }) {
   const motion = useChartMotion();
+  const summary = [
+    `Income: ${summarizePoints(
+      data.map((point) => ({ label: point.full, value: point.incomePaise })),
+      "inr",
+    )}`,
+    `Expense: ${summarizePoints(
+      data.map((point) => ({ label: point.full, value: point.expensePaise })),
+      "inr",
+    )}`,
+  ].join(" ");
   return (
     <div className="w-full min-w-0">
       <ChartLegend
@@ -50,12 +61,14 @@ export function CashflowBarChart({ data, height }: { data: CashflowPoint[]; heig
         ]}
       />
       <div
+        role="img"
+        aria-label="Income vs expense bar chart"
         className={cn("w-full min-w-0", !height && CHART_HEIGHT_CLASS)}
         style={height ? { height } : undefined}
       >
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 4, right: 4, left: -8, bottom: 0 }} barGap={4}>
-            <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+            <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="label"
               tick={AXIS_TICK}
@@ -96,6 +109,7 @@ export function CashflowBarChart({ data, height }: { data: CashflowPoint[]; heig
           </ComposedChart>
         </ResponsiveContainer>
       </div>
+      <p className="sr-only">{summary}</p>
     </div>
   );
 }
@@ -109,6 +123,16 @@ export type NetWorthPoint = {
 
 export function NetWorthChart({ data, height }: { data: NetWorthPoint[]; height?: number }) {
   const motion = useChartMotion();
+  const summary = [
+    `Net saved: ${summarizePoints(
+      data.map((point) => ({ label: point.full, value: point.netWorthPaise })),
+      "inr",
+    )}`,
+    `Savings contributions: ${summarizePoints(
+      data.map((point) => ({ label: point.full, value: point.savingsPaise })),
+      "inr",
+    )}`,
+  ].join(" ");
   return (
     <div className="w-full min-w-0">
       <ChartLegend
@@ -118,12 +142,14 @@ export function NetWorthChart({ data, height }: { data: NetWorthPoint[]; height?
         ]}
       />
       <div
+        role="img"
+        aria-label="Net saved and savings contributions line chart"
         className={cn("w-full min-w-0", !height && CHART_HEIGHT_CLASS)}
         style={height ? { height } : undefined}
       >
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 4, right: 8, left: -8, bottom: 0 }}>
-            <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+            <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="label"
               tick={AXIS_TICK}
@@ -165,6 +191,7 @@ export function NetWorthChart({ data, height }: { data: NetWorthPoint[]; height?
           </ComposedChart>
         </ResponsiveContainer>
       </div>
+      <p className="sr-only">{summary}</p>
     </div>
   );
 }
@@ -205,6 +232,16 @@ function GymXpTooltip({
 
 export function GymXpChart({ data, height }: { data: GymXpPoint[]; height?: number }) {
   const motion = useChartMotion();
+  const summary = [
+    `XP earned: ${summarizePoints(
+      data.map((point) => ({ label: point.full, value: point.xp })),
+      "xp",
+    )}`,
+    `Level: ${summarizePoints(
+      data.map((point) => ({ label: point.full, value: point.level })),
+      "number",
+    )}`,
+  ].join(" ");
   return (
     <div className="w-full min-w-0">
       <ChartLegend
@@ -214,12 +251,14 @@ export function GymXpChart({ data, height }: { data: GymXpPoint[]; height?: numb
         ]}
       />
       <div
+        role="img"
+        aria-label="XP earned and player level over time"
         className={cn("w-full min-w-0", !height && CHART_HEIGHT_CLASS)}
         style={height ? { height } : undefined}
       >
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 4, right: 10, left: -8, bottom: 0 }}>
-            <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+            <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="label"
               tick={AXIS_TICK}
@@ -286,6 +325,7 @@ export function GymXpChart({ data, height }: { data: GymXpPoint[]; height?: numb
           </ComposedChart>
         </ResponsiveContainer>
       </div>
+      <p className="sr-only">{summary}</p>
     </div>
   );
 }

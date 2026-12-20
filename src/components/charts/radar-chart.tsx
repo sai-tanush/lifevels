@@ -48,15 +48,24 @@ export function LifeBalanceRadar({
   height?: number;
 }) {
   const motion = useChartMotion();
+  const summary = data
+    .map((item) => `${item.name}: ${Math.round(item.score)} out of 100`)
+    .join(". ");
   return (
-    <div className="w-full min-w-0" style={{ height }}>
+    <div className="min-w-0">
+    <div
+      role="img"
+      aria-label="Life balance radar chart by area"
+      className="w-full min-w-0"
+      style={{ height }}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <RadarChart
           data={data}
           outerRadius="66%"
           margin={{ top: 28, right: 52, bottom: 28, left: 52 }}
         >
-          <PolarGrid stroke="var(--border)" />
+          <PolarGrid stroke="var(--chart-grid)" />
           <PolarAngleAxis
             dataKey="name"
             tickLine={false}
@@ -75,6 +84,8 @@ export function LifeBalanceRadar({
           />
         </RadarChart>
       </ResponsiveContainer>
+    </div>
+    <p className="sr-only">{summary || "No balance scores yet."}</p>
     </div>
   );
 }

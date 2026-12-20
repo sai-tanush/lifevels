@@ -17,6 +17,7 @@ import {
   CHART_HEIGHT_CLASS,
   CROSSHAIR_CURSOR,
   SeriesTooltip,
+  summarizePoints,
   useChartMotion,
   type TooltipFormat,
 } from "./chart-primitives";
@@ -75,6 +76,8 @@ export function LineTrendChart({
   connectNulls = false,
   showDots,
   height,
+  ariaLabel,
+  summary,
 }: {
   data: TrendPoint[];
   series: TrendSeries[];
@@ -86,17 +89,40 @@ export function LineTrendChart({
   referenceLine?: { y: number; label?: string };
   connectNulls?: boolean;
   showDots?: boolean;
+  ariaLabel?: string;
+  summary?: string;
 }) {
   const showDot = showDots ?? data.length <= 10;
   const motion = useChartMotion();
+  const defaultLabel =
+    series.length === 1
+      ? `${series[0].name} trend chart`
+      : `Line chart comparing ${series.map((entry) => entry.name).join(" and ")}`;
+  const defaultSummary =
+    series
+      .map((entry) => {
+        const points = data.map((point) => ({
+          label: point.full && typeof point.full === "string" ? point.full : point.label,
+          value:
+            typeof point[entry.key] === "number" ? (point[entry.key] as number) : null,
+        }));
+        return `${entry.name}: ${summarizePoints(points, format, unit)}`;
+      })
+      .join(" ") +
+    (referenceLine
+      ? ` Reference line: ${referenceLine.label ?? String(referenceLine.y)}.`
+      : "");
   return (
+    <div className="min-w-0">
     <div
+      role="img"
+      aria-label={ariaLabel ?? defaultLabel}
       className={cn("w-full min-w-0", !height && CHART_HEIGHT_CLASS)}
       style={height ? { height } : undefined}
     >
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 10, right: 12, left: -8, bottom: 0 }}>
-          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="label"
             tick={AXIS_TICK}
@@ -159,6 +185,8 @@ export function LineTrendChart({
           })}
         </LineChart>
       </ResponsiveContainer>
+    </div>
+    <p className="sr-only">{summary ?? defaultSummary}</p>
     </div>
   );
 }

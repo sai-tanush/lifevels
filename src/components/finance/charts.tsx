@@ -24,6 +24,7 @@ import {
   CROSSHAIR_CURSOR,
   TooltipCard,
   TooltipRow,
+  summarizePoints,
   useChartMotion,
 } from "@/components/charts/chart-primitives";
 import { cn } from "@/lib/utils";
@@ -90,6 +91,13 @@ export type IncomeExpensePoint = {
 
 export function IncomeExpenseChart({ data }: { data: IncomeExpensePoint[] }) {
   const motion = useChartMotion();
+  const summary = `Income: ${summarizePoints(
+    data.map((point) => ({ label: formatMonth(point.month, "short"), value: point.income })),
+    "inr",
+  )} Expense: ${summarizePoints(
+    data.map((point) => ({ label: formatMonth(point.month, "short"), value: point.expense })),
+    "inr",
+  )}`;
   return (
     <div>
       <div className="mb-3 flex items-center gap-4 text-[12px] text-text-muted">
@@ -110,10 +118,14 @@ export function IncomeExpenseChart({ data }: { data: IncomeExpensePoint[] }) {
           Expense
         </span>
       </div>
-      <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
+      <div
+        role="img"
+        aria-label="Monthly income versus expense bar chart"
+        className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -8 }} barGap={4}>
-            <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
+            <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
             <XAxis
               dataKey="month"
               tickFormatter={(value: string) => shortMonthLabel(value)}
@@ -154,6 +166,7 @@ export function IncomeExpenseChart({ data }: { data: IncomeExpensePoint[] }) {
           </BarChart>
         </ResponsiveContainer>
       </div>
+      <p className="sr-only">{summary}</p>
     </div>
   );
 }
@@ -191,11 +204,21 @@ export function CategoryDonutChart({ data }: { data: DonutSlice[] }) {
   }, [data]);
 
   const total = slices.reduce((sum, row) => sum + row.total, 0);
+  const summary = `${formatINR(total)} across ${slices.length} ${slices.length === 1 ? "category" : "categories"}: ${slices
+    .map(
+      (slice) =>
+        `${slice.name} ${total > 0 ? Math.round((slice.total / total) * 100) : 0}% (${formatINR(slice.total)})`,
+    )
+    .join(", ")}.`;
 
   return (
     <div className="@container">
       <div className="grid items-center gap-5 @min-[460px]:grid-cols-[minmax(0,200px)_minmax(0,1fr)]">
-        <div className={cn("relative mx-auto w-full max-w-[200px]", CHART_HEIGHT_CLASS)}>
+        <div
+          role="img"
+          aria-label="Expense by category donut chart"
+          className={cn("relative mx-auto w-full max-w-[200px]", CHART_HEIGHT_CLASS)}
+        >
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
@@ -241,6 +264,7 @@ export function CategoryDonutChart({ data }: { data: DonutSlice[] }) {
           ))}
         </ul>
       </div>
+      <p className="sr-only">{summary}</p>
     </div>
   );
 }
@@ -257,11 +281,20 @@ export type SavingsCurveDatum = {
 
 export function SavingsCurveChart({ data }: { data: SavingsCurveDatum[] }) {
   const motion = useChartMotion();
+  const summary = summarizePoints(
+    data.map((point) => ({ label: formatMonth(point.month, "short"), value: point.totalPaise })),
+    "inr",
+  );
   return (
-    <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
+    <div className="min-w-0">
+    <div
+      role="img"
+      aria-label="Savings over time line chart"
+      className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: -8 }}>
-          <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
+          <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
           <XAxis
             dataKey="month"
             tickFormatter={(value: string) => shortMonthLabel(value)}
@@ -292,6 +325,8 @@ export function SavingsCurveChart({ data }: { data: SavingsCurveDatum[] }) {
           />
         </LineChart>
       </ResponsiveContainer>
+    </div>
+    <p className="sr-only">{summary}</p>
     </div>
   );
 }

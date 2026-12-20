@@ -8,7 +8,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-accent text-white hover:bg-accent-hover",
+        default: "bg-accent-solid text-white hover:bg-accent-solid-hover",
         secondary: "bg-bg-muted text-text hover:bg-border",
         outline: "border border-border bg-bg text-text hover:bg-bg-subtle",
         ghost: "text-text hover:bg-bg-muted",
