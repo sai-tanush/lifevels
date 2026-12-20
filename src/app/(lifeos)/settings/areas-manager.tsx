@@ -3,6 +3,8 @@
 import * as React from "react";
 import { Check, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/lifeos/empty-state";
+import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AREA_COLORS, AREA_COLOR_NAMES, areaColorVar } from "@/lib/area-colors";
@@ -41,14 +43,22 @@ function IconOptions() {
   );
 }
 
-function CreateAreaForm() {
+function CreateAreaForm({ onDone }: { onDone?: () => void }) {
   const [state, formAction, pending] = React.useActionState(createAreaAction, undefined);
+  const doneRef = React.useRef(false);
+
+  React.useEffect(() => {
+    if (state?.success && !doneRef.current) {
+      doneRef.current = true;
+      onDone?.();
+    }
+  }, [state, onDone]);
 
   return (
     <form action={formAction} className="space-y-2">
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_132px_112px_auto] sm:items-end">
+      <div className="space-y-3">
         <div className="space-y-1.5">
-          <Label htmlFor="new-area-name">New area</Label>
+          <Label htmlFor="new-area-name">Name</Label>
           <Input
             id="new-area-name"
             name="name"
@@ -58,22 +68,26 @@ function CreateAreaForm() {
             disabled={pending}
           />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="new-area-icon">Icon</Label>
-          <NativeSelect id="new-area-icon" name="icon" defaultValue="circle" disabled={pending}>
-            <IconOptions />
-          </NativeSelect>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="new-area-icon">Icon</Label>
+            <NativeSelect id="new-area-icon" name="icon" defaultValue="circle" disabled={pending}>
+              <IconOptions />
+            </NativeSelect>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="new-area-color">Color</Label>
+            <NativeSelect id="new-area-color" name="color" defaultValue="gray" disabled={pending}>
+              <ColorOptions />
+            </NativeSelect>
+          </div>
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="new-area-color">Color</Label>
-          <NativeSelect id="new-area-color" name="color" defaultValue="gray" disabled={pending}>
-            <ColorOptions />
-          </NativeSelect>
+        <div className="pt-1">
+          <Button type="submit" disabled={pending}>
+            <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            {pending ? "Adding…" : "Add area"}
+          </Button>
         </div>
-        <Button type="submit" variant="outline" disabled={pending} className="sm:h-9">
-          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-          {pending ? "Adding…" : "Add area"}
-        </Button>
       </div>
       {state?.error ? (
         <p role="alert" className="text-[12px] text-danger">
@@ -190,11 +204,39 @@ function AreaRow({ area }: { area: AreaItem }) {
 }
 
 export function AreasManager({ areas }: { areas: AreaItem[] }) {
+  const [open, setOpen] = React.useState(false);
+
   return (
-    <div className="space-y-5">
-      <CreateAreaForm />
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[12px] tabular-nums text-text-muted">
+          {areas.length} area{areas.length === 1 ? "" : "s"}
+        </p>
+        <ResponsiveSheet
+          open={open}
+          onOpenChange={setOpen}
+          trigger={
+            <Button type="button" variant="outline" size="sm">
+              <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              New area
+            </Button>
+          }
+          title="New area"
+          description="Name, icon and color for a life area."
+        >
+          <CreateAreaForm onDone={() => setOpen(false)} />
+        </ResponsiveSheet>
+      </div>
+
       {areas.length === 0 ? (
-        <p className="text-[13px] text-text-muted">No areas yet. Add one above.</p>
+        <EmptyState
+          title="No areas yet."
+          action={
+            <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
+              Add your first area
+            </Button>
+          }
+        />
       ) : (
         <ul className="divide-y divide-border border-t border-border">
           {areas.map((area) => (

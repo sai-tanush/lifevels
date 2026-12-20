@@ -103,6 +103,7 @@ export default async function GoalsPage({
               defaultLevel={activeLevel}
               defaultPeriod={defaultPeriodForLevel(activeLevel, `${year}-01-01`)}
               submitLabel="Add goal"
+              sheetDescription="Name the goal, pick its level, period and how progress is tracked."
             />
           </div>
         }

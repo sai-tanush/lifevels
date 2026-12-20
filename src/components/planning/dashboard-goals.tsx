@@ -56,10 +56,10 @@ export async function DashboardGoals() {
               Edit vision
             </Link>
           </div>
-          <p className="mt-1 max-w-[720px] text-[15px] leading-snug text-text">{theme}</p>
+          <p className="mt-1 max-w-[720px] text-[16px] leading-snug text-text">{theme}</p>
         </div>
       ) : (
-        <p className="mb-6 text-[12.5px] text-text-muted">
+        <p className="mb-6 text-[12px] text-text-muted">
           No {year} theme set yet.{" "}
           <Link href="/vision" className="text-accent hover:underline">
             Set a theme
@@ -115,7 +115,7 @@ export async function DashboardGoals() {
                       <div className="min-w-0">
                         <Link
                           href={`/goals/${goal.id}`}
-                          className="flex min-w-0 items-center gap-2 text-[13.5px] text-text transition-colors duration-150 ease-out hover:text-accent"
+                          className="flex min-w-0 items-center gap-2 text-[14px] text-text transition-colors duration-150 ease-out hover:text-accent"
                         >
                           <span
                             className="h-2 w-2 shrink-0 rounded-full"
@@ -125,7 +125,7 @@ export async function DashboardGoals() {
                           <span className="truncate">{goal.title}</span>
                         </Link>
                         {area ? (
-                          <p className="mt-0.5 pl-4 text-[11.5px] text-text-muted">{area.name}</p>
+                          <p className="mt-0.5 pl-4 text-[12px] text-text-muted">{area.name}</p>
                         ) : null}
                       </div>
                       <span className="shrink-0 whitespace-nowrap pt-0.5 text-right text-[12px] tabular-nums text-text-muted">

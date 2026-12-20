@@ -243,11 +243,11 @@ export function HabitCheckins({
                 </button>
                 <div className="min-w-0">
                   <p className="text-[14px] leading-snug text-text">{item.name}</p>
-                  <p className="text-[11.5px] text-text-muted">
+                  <p className="text-[12px] text-text-muted">
                     {active ? "Done today" : "Not logged yet"}
                   </p>
                   {error ? (
-                    <p role="alert" className="text-[11.5px] text-danger">
+                    <p role="alert" className="text-[12px] text-danger">
                       {error}
                     </p>
                   ) : null}
@@ -264,12 +264,12 @@ export function HabitCheckins({
           >
             <div className="min-w-0">
               <p className="text-[14px] leading-snug text-text">{item.name}</p>
-              <p className="text-[11.5px] text-text-muted">
+              <p className="text-[12px] text-text-muted">
                 {targetHint ?? "Count"}
                 {value > 0 && item.unit ? ` · logged ${value} ${item.unit}` : ""}
               </p>
               {error ? (
-                <p role="alert" className="text-[11.5px] text-danger">
+                <p role="alert" className="text-[12px] text-danger">
                   {error}
                 </p>
               ) : null}
@@ -325,6 +325,7 @@ export function WinsPanel({ date, initialWins }: { date: string; initialWins: Wi
   const [value, setValue] = React.useState("");
   const [extra, setExtra] = React.useState<WinLite[]>([]);
   const [hidden, setHidden] = React.useState<Set<string>>(new Set());
+  const [removing, setRemoving] = React.useState<Set<string>>(new Set());
   const [error, setError] = React.useState<string | null>(null);
   const [pending, startTransition] = React.useTransition();
 
@@ -349,17 +350,26 @@ export function WinsPanel({ date, initialWins }: { date: string; initialWins: Wi
 
   const remove = (id: string) => {
     setError(null);
-    setHidden((current) => new Set(current).add(id));
+    setRemoving((current) => new Set(current).add(id));
     startTransition(async () => {
       const result = await deleteWinAction(id);
       if (result?.error) {
-        setHidden((current) => {
+        setRemoving((current) => {
           const next = new Set(current);
           next.delete(id);
           return next;
         });
         setError(result.error);
+        return;
       }
+      window.setTimeout(() => {
+        setHidden((current) => new Set(current).add(id));
+        setRemoving((current) => {
+          const next = new Set(current);
+          next.delete(id);
+          return next;
+        });
+      }, 200);
     });
   };
 
@@ -400,23 +410,30 @@ export function WinsPanel({ date, initialWins }: { date: string; initialWins: Wi
           {wins.map((win) => (
             <li
               key={win.id}
-              className="group flex items-start justify-between gap-3 border-b border-border/70 py-2.5 last:border-b-0"
+              className={cn(
+                "motion-row motion-row-enter grid grid-rows-[1fr] border-b border-border/70 last:border-b-0",
+                removing.has(win.id) && "grid-rows-[0fr] opacity-0",
+              )}
             >
-              <div className="flex min-w-0 items-start gap-2.5">
-                <span
-                  className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-success"
-                  aria-hidden="true"
-                />
-                <span className="text-[13.5px] leading-snug text-text">{win.text}</span>
+              <div className="min-h-0 overflow-hidden">
+                <div className="group flex items-start justify-between gap-3 py-2.5">
+                  <div className="flex min-w-0 items-start gap-2.5">
+                    <span
+                      className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-success"
+                      aria-hidden="true"
+                    />
+                    <span className="text-[14px] leading-snug text-text">{win.text}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => remove(win.id)}
+                    aria-label={`Remove win: ${win.text}`}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-danger md:h-8 md:w-8 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => remove(win.id)}
-                aria-label={`Remove win: ${win.text}`}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-danger md:h-8 md:w-8 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
-              >
-                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              </button>
             </li>
           ))}
         </ul>

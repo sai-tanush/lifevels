@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { and, eq, gte, lte, ne } from "drizzle-orm";
 import { ArrowRight, LayoutDashboard } from "lucide-react";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { GymLevelCard } from "@/components/hunter/gym-level-card";
-import { parseISODate, todayISO, yearProgress } from "@/lib/dates";
+import { parseISODate, todayISO, yearPeriod, yearProgress } from "@/lib/dates";
+import { db } from "@/server/db/client";
+import { budgets, goals, trackers } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
+import { getYearVision } from "@/server/services/goals";
+import { getSettingValue, HUNTER_NAME_KEY } from "@/server/gamification/hunterSettings";
+import { plannerYear } from "@/components/planning/goal-periods";
+import { OnboardingChecklist, type OnboardingItem } from "@/components/planning/onboarding-checklist";
 import { DashboardGoals } from "@/components/planning/dashboard-goals";
 import { DashboardToday } from "@/components/planning/dashboard-today";
 import { DashboardHabits } from "@/components/planning/dashboard-habits";
@@ -41,10 +48,48 @@ export default async function DashboardPage() {
   const today = todayISO(timezone);
   const progress = yearProgress(today);
   const description = `${greetingForNow(timezone)} · ${longDateLabel(today)}`;
+  const planYear = plannerYear(today);
+  const { start: yearStart, end: yearEnd } = yearPeriod(planYear);
+  const [yearVision, goalRows, trackerRows, budgetRows, hunterName] = await Promise.all([
+    getYearVision(planYear),
+    db
+      .select({ id: goals.id })
+      .from(goals)
+      .where(
+        and(
+          eq(goals.level, "year"),
+          ne(goals.status, "archived"),
+          gte(goals.periodEnd, yearStart),
+          lte(goals.periodStart, yearEnd),
+        ),
+      ),
+    db.select({ id: trackers.id }).from(trackers).where(eq(trackers.active, true)).limit(1),
+    db.select({ id: budgets.id }).from(budgets).limit(1),
+    getSettingValue(HUNTER_NAME_KEY),
+  ]);
+  const onboardingItems: OnboardingItem[] = [
+    {
+      key: "theme",
+      label: `Set your ${planYear} theme`,
+      href: "/vision",
+      done: yearVision.theme.trim().length > 0,
+    },
+    { key: "goals", label: "Add 3 yearly goals", href: "/goals", done: goalRows.length >= 3 },
+    { key: "trackers", label: "Create your trackers", href: "/hobbies", done: trackerRows.length > 0 },
+    { key: "budgets", label: "Set budgets", href: "/finance/budgets", done: budgetRows.length > 0 },
+    {
+      key: "hunter",
+      label: "Name your Hunter",
+      href: "/gym",
+      done: Boolean(hunterName?.trim() && hunterName.trim() !== "Hunter"),
+    },
+  ];
 
   return (
     <Page width="dashboard">
       <PageHeader icon={LayoutDashboard} title="Dashboard" description={description} />
+
+      <OnboardingChecklist items={onboardingItems} />
 
       <div className="mb-8 md:mb-12">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

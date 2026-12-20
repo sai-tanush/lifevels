@@ -64,7 +64,10 @@ export function QuickAddSheet({ onClose }: { onClose: () => void }) {
         onClick={onClose}
         className="overlay-panel absolute inset-0 bg-black/30"
       />
-      <div className="sheet-panel relative max-h-[88dvh] w-full overflow-y-auto rounded-t-lg border-t border-border bg-bg px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4">
+      <div className="sheet-panel relative max-h-[90dvh] w-full overflow-y-auto rounded-t-lg border-t border-border bg-bg px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3">
+        <div className="mb-2 flex justify-center" aria-hidden="true">
+          <span className="h-1 w-9 rounded-full bg-border" />
+        </div>
         <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
             {active ? (
@@ -77,7 +80,7 @@ export function QuickAddSheet({ onClose }: { onClose: () => void }) {
                 <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
               </button>
             ) : null}
-            <h2 className="truncate text-[13px] font-semibold text-text">
+            <h2 className="truncate text-[16px] font-semibold tracking-[-0.02em] text-text">
               {active ? FORM_TITLES[active] : "Quick add"}
             </h2>
           </div>

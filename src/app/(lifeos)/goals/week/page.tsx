@@ -242,8 +242,7 @@ export default async function WeeklyPlanningPage({
       <Section
         title="This week's goals"
         description="Pick what matters this week."
-      >
-        <div className="space-y-5">
+        action={
           <GoalFormCollapsible
             triggerLabel="Add weekly goal"
             areas={formAreas}
@@ -252,7 +251,11 @@ export default async function WeeklyPlanningPage({
             defaultLevel="week"
             defaultPeriod={week}
             submitLabel="Add week goal"
+            sheetDescription="Pick a goal, parent and metric for this week."
           />
+        }
+      >
+        <div className="space-y-5">
           {weekGoals.length === 0 ? (
             <EmptyState
               icon={Target}
@@ -308,8 +311,8 @@ export default async function WeeklyPlanningPage({
                     className="flex items-center justify-between gap-3 border-b border-border/70 py-2.5 last:border-b-0"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-[13.5px] text-text">{task.title}</p>
-                      <p className="mt-0.5 text-[11.5px] text-text-muted">
+                      <p className="line-clamp-2 break-words text-[14px] text-text">{task.title}</p>
+                      <p className="mt-0.5 text-[12px] text-text-muted">
                         {TASK_PRIORITY_LABELS[task.priority]} · no due date
                       </p>
                     </div>

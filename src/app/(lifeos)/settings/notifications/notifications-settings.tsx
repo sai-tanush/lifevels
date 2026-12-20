@@ -324,7 +324,7 @@ export function RemindersForm({ reminders }: { reminders: ReminderSettingView[] 
           <li key={row.key} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-4">
             <div className="min-w-0 flex-1 basis-[220px]">
               <div className="flex items-center gap-2">
-                <span className="text-[13.5px] font-medium text-text">{row.label}</span>
+                <span className="text-[14px] font-medium text-text">{row.label}</span>
                 {savedKey === row.key ? (
                   <span role="status" className="text-[11px] text-success">
                     Saved

@@ -142,7 +142,7 @@ export default async function CalendarPage({
       />
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="text-[12.5px] text-text-muted">
+        <p className="text-[12px] text-text-muted">
           <span className="tabular-nums text-text">{totalActivity}</span>{" "}
           {totalActivity === 1 ? "entry" : "entries"} logged in {year} · {tasksDone} tasks done ·{" "}
           {winRows.length} wins · {logRows.length} logs
@@ -175,7 +175,7 @@ export default async function CalendarPage({
           return (
             <section key={month} aria-label={monthLabel} className="min-w-0">
               <div className="sticky top-0 z-10 -mx-4 mb-2 flex items-baseline justify-between gap-2 bg-bg px-4 py-2 sm:static sm:mx-0 sm:mb-2.5 sm:bg-transparent sm:px-0 sm:py-0 md:max-w-[248px]">
-                <h2 className="text-[16px] font-semibold leading-snug text-text">{monthLabel}</h2>
+                <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.02em] text-text">{monthLabel}</h2>
                 <span className="shrink-0 text-[11px] tabular-nums text-text-muted">
                   {monthTotal} {monthTotal === 1 ? "entry" : "entries"}
                 </span>

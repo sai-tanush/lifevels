@@ -61,7 +61,8 @@ function GoalTreeRow({
   const color = node.areaColor ? areaColorVar(node.areaColor) : "var(--accent)";
 
   return (
-    <li className="border-b border-border/70 last:border-b-0">
+    <li className="motion-row motion-row-enter grid grid-rows-[1fr] border-b border-border/70 last:border-b-0">
+      <div className="min-h-0 overflow-hidden">
       <div className="flex items-start gap-1">
         {hasChildren ? (
           <button
@@ -90,7 +91,7 @@ function GoalTreeRow({
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <span className="block text-[15px] font-medium leading-snug text-text">
+              <span className="block text-[14px] font-medium leading-snug text-text">
                 {node.title}
               </span>
               <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-text-muted">
@@ -136,6 +137,7 @@ function GoalTreeRow({
       {hasChildren && open ? (
         <GoalTreeRows nodes={node.children} depth={depth + 1} defaultOpenDepth={defaultOpenDepth} />
       ) : null}
+      </div>
     </li>
   );
 }

@@ -24,12 +24,12 @@ export function PageHeader({
         <div className="min-w-0">
           {Icon ? (
             <Icon
-              className="mb-3 h-7 w-7 text-text-muted md:h-10 md:w-10"
+              className="mb-2.5 h-6 w-6 text-text-muted md:h-7 md:w-7"
               strokeWidth={1.5}
               aria-hidden="true"
             />
           ) : null}
-          <h1 className="text-[24px] font-semibold leading-[1.15] tracking-[-0.02em] text-text md:text-[30px]">
+          <h1 className="text-[30px] font-semibold leading-[1.15] tracking-[-0.02em] text-text">
             {title}
           </h1>
           {description ? (

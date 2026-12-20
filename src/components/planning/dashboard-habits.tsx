@@ -65,7 +65,7 @@ export async function DashboardHabits() {
             return (
               <li
                 key={tracker.id}
-                className="flex items-center justify-between gap-3 py-2 text-[13.5px]"
+                className="flex items-center justify-between gap-3 py-2 text-[14px]"
               >
                 <span className="flex min-w-0 items-center gap-2.5">
                   <span
@@ -79,7 +79,7 @@ export async function DashboardHabits() {
                   </span>
                   <span className="truncate text-text">{tracker.name}</span>
                 </span>
-                <span className="shrink-0 text-[11.5px] tabular-nums text-text-muted">
+                <span className="shrink-0 text-[12px] tabular-nums text-text-muted">
                   {detail}
                 </span>
               </li>

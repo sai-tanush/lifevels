@@ -66,12 +66,12 @@ export async function DashboardToday() {
             {openTasks.length > 0 ? (
               <ul className="divide-y divide-border/70">
                 {openTasks.map((task) => (
-                  <li key={task.id} className="flex items-center gap-2.5 py-2 text-[13.5px]">
+                  <li key={task.id} className="flex items-center gap-2.5 py-2 text-[14px]">
                     <span
                       className="h-4 w-4 shrink-0 rounded-full border border-border"
                       aria-hidden="true"
                     />
-                    <span className="min-w-0 flex-1 truncate text-text">{task.title}</span>
+                    <span className="line-clamp-2 min-w-0 flex-1 break-words text-text">{task.title}</span>
                     {task.priority !== "medium" ? (
                       <span className="shrink-0 text-[11px] text-text-muted">
                         {TASK_PRIORITY_LABELS[task.priority]}

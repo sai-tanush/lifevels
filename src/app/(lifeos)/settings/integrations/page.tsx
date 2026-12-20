@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { headers } from "next/headers";
-import { ArrowLeft, Check, Plug, RefreshCw } from "lucide-react";
-import { Page } from "@/components/lifeos/page";
-import { PageHeader } from "@/components/lifeos/page-header";
+import { Check, RefreshCw } from "lucide-react";
 import { Section } from "@/components/lifeos/section";
 import { Button } from "@/components/ui/button";
 import { getGoogleConnectionStatus } from "@/server/integrations/google";
@@ -13,6 +10,7 @@ import {
   saveCalendarsAction,
   syncGoogleAction,
 } from "./actions";
+import { SettingsFrame } from "../settings-frame";
 
 export const metadata: Metadata = { title: "Integrations" };
 export const dynamic = "force-dynamic";
@@ -82,21 +80,11 @@ export default async function IntegrationsSettingsPage({
             : null;
 
   return (
-    <Page width="reading">
-      <PageHeader
-        icon={Plug}
-        title="Integrations"
-        description="Connect Google Calendar."
-        actions={
-          <Link
-            href="/settings"
-            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            Settings
-          </Link>
-        }
-      />
+    <SettingsFrame
+      active="integrations"
+      title="Integrations"
+      description="Connect Google Calendar."
+    >
 
       {successMessage ? (
         <p
@@ -229,7 +217,7 @@ export default async function IntegrationsSettingsPage({
               </div>
 
               <div>
-                <h3 className="mb-1 text-[16px] font-semibold leading-snug tracking-[-0.01em] text-text">
+                <h3 className="mb-1 text-[16px] font-semibold leading-snug tracking-[-0.02em] text-text">
                   Calendars to sync
                 </h3>
                 <p className="mb-3 text-[13px] text-text-muted">
@@ -284,6 +272,6 @@ export default async function IntegrationsSettingsPage({
           )}
         </div>
       </Section>
-    </Page>
+    </SettingsFrame>
   );
 }

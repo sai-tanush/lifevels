@@ -123,6 +123,8 @@
     font-family: var(--font-sans);
     font-size: 15px;
     line-height: 1.5;
+    letter-spacing: -0.011em;
+    font-feature-settings: "cv11", "ss01", "ss03";
   }
 
   @media (min-width: 768px) {
@@ -152,7 +154,7 @@
   h3,
   h4 {
     font-weight: 600;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -246,6 +248,83 @@
 
 .check-pop {
   animation: check-pop 150ms ease-out;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: page-enter 150ms ease-out;
+}
+
+@keyframes row-enter {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+.motion-row {
+  transition-property: grid-template-rows, opacity;
+  transition-duration: 180ms;
+  transition-timing-function: ease-out;
+}
+
+.motion-row-enter {
+  animation: row-enter 180ms ease-out;
+}
+
+@keyframes sheet-slide {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 767px) {
+  .responsive-sheet-content {
+    animation: sheet-slide 200ms ease-out;
+  }
+
+  .menu-surface[data-state="open"] {
+    animation: sheet-slide 200ms ease-out;
+  }
+}
+
+@media (min-width: 768px) {
+  .responsive-sheet-content {
+    animation: overlay-in 140ms ease-out;
+  }
+}
+
+.command-dialog [cmdk-root] {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+@media (max-width: 767px) {
+  .command-dialog [cmdk-root] {
+    flex: 1;
+  }
+}
+
+.command-input:focus-visible {
+  outline: none;
 }
 
 @keyframes skeleton-pulse {
