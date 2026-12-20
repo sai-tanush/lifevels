@@ -22,7 +22,9 @@ import { areas } from "@/server/db/schema";
 import {
   getTrackerDetail,
   isBadmintonTracker,
+  streakUnitLabel,
   trackerKindLabel,
+  type StreakUnit,
 } from "@/server/services/trackers";
 import { getAppSettings } from "@/server/settings";
 
@@ -34,8 +36,21 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: detail ? detail.tracker.name : "Tracker" };
 }
 
-function dayLabel(count: number): string {
-  return `${count} ${count === 1 ? "day" : "days"}`;
+function streakHint(unit: StreakUnit, current: boolean): string {
+  if (unit === "week") {
+    return current ? "Hit the weekly target to extend it." : "Hit the weekly target to start one.";
+  }
+  if (unit === "month") {
+    return current ? "Hit the monthly target to extend it." : "Hit the monthly target to start one.";
+  }
+  return current ? "Keep it going today." : "Log today to start one.";
+}
+
+function bestStreakHint(unit: StreakUnit, hasBest: boolean): string {
+  if (!hasBest) return "No streaks hit yet.";
+  if (unit === "week") return "Longest run of weeks hitting target.";
+  if (unit === "month") return "Longest run of months hitting target.";
+  return "Longest run of consecutive days.";
 }
 
 export default async function TrackerPage({ params }: { params: Params }) {
@@ -107,17 +122,17 @@ export default async function TrackerPage({ params }: { params: Params }) {
         }
       />
 
-      <Section title={`Target · ${period.label}`} description="Progress against the current target period.">
+      <Section title={`Target · ${period.label}`} description="Progress for the current period.">
         <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4">
           <StatTile
             label="Current streak"
-            value={dayLabel(streaks.current)}
-            hint={streaks.current > 0 ? "Keep it going today." : "Log today to start one."}
+            value={streakUnitLabel(streaks.unit, streaks.current)}
+            hint={streakHint(streaks.unit, streaks.current > 0)}
           />
           <StatTile
             label="Best streak"
-            value={dayLabel(streaks.best)}
-            hint={streaks.best > 0 ? "Longest run of consecutive days." : "No consecutive days yet."}
+            value={streakUnitLabel(streaks.unit, streaks.best)}
+            hint={bestStreakHint(streaks.unit, streaks.best > 0)}
           />
           <StatTile label="Target completion" value={completionValue} hint={completionHint} />
           <StatTile
@@ -146,7 +161,7 @@ export default async function TrackerPage({ params }: { params: Params }) {
       {badminton ? (
         <Section
           title="Badminton record"
-          description="Matches and intensity captured with each session."
+          description="Matches and intensity per session."
         >
           <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4">
             <StatTile
@@ -195,11 +210,7 @@ export default async function TrackerPage({ params }: { params: Params }) {
 
       <Section
         title="Add a log"
-        description={
-          badmintonMode
-            ? "Duration is required; add matches and intensity to build the win-rate record."
-            : "Backfill a day or log something today."
-        }
+        description={badmintonMode ? "Duration, matches and intensity." : "Backfill a day or log today."}
       >
         <TrackerLogForm
           tracker={{
@@ -213,7 +224,10 @@ export default async function TrackerPage({ params }: { params: Params }) {
         />
       </Section>
 
-      <Section title="History" description={`${logs.length} ${logs.length === 1 ? "entry" : "entries"}, newest first.`}>
+      <Section
+        title="History"
+        description={`${logs.length} ${logs.length === 1 ? "entry" : "entries"}, newest first.`}
+      >
         <TrackerHistory
           logs={logs.map((log) => ({
             id: log.id,
@@ -265,7 +279,7 @@ export default async function TrackerPage({ params }: { params: Params }) {
       {streaks.current > 0 ? (
         <p className="flex items-center gap-1.5 border-t border-border pt-6 text-[12px] text-text-muted">
           <Flame className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-          {dayLabel(streaks.current)} in a row.
+          {streakUnitLabel(streaks.unit, streaks.current)} in a row.
           {streaks.current >= streaks.best && streaks.best > 1 ? (
             <>
               <Trophy className="ml-1 h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />

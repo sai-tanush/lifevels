@@ -63,7 +63,11 @@ import {
 } from "./finance";
 import { getPlanningSnapshot, type PlanningSnapshot } from "./goals";
 import { listLearningFields } from "./learning";
-import { computeStreaks, listTrackersWithArea } from "./trackers";
+import {
+  computeTrackerStreaks,
+  listTrackersWithArea,
+  type StreakUnit,
+} from "./trackers";
 
 /* -------------------------------------------------------------------------- */
 /* Range + buckets                                                            */
@@ -400,6 +404,7 @@ export type Overview = {
       totalTrackers: number;
       bestCurrent: number;
       bestName: string | null;
+      bestUnit: StreakUnit;
       activeDays: number;
       previousActiveDays: number;
       spark: number[];
@@ -478,6 +483,7 @@ export type StreakRow = {
   color: string;
   current: number;
   best: number;
+  unit: StreakUnit;
   completionPct: number | null;
   totalLabel: string;
 };
@@ -736,22 +742,23 @@ async function getTrackerLogsGrouped(): Promise<{ trackerId: string; date: strin
 
 async function buildTrackerStreaks(today: ISODate) {
   const [trackerRows, logRows] = await Promise.all([listTrackersWithArea(), getTrackerLogsGrouped()]);
-  const datesByTracker = new Map<string, string[]>();
+  const logsByTracker = new Map<string, { date: string; value: number }[]>();
   for (const row of logRows) {
     if (!(row.value > 0)) continue;
-    const list = datesByTracker.get(row.trackerId) ?? [];
-    list.push(row.date);
-    datesByTracker.set(row.trackerId, list);
+    const list = logsByTracker.get(row.trackerId) ?? [];
+    list.push({ date: row.date, value: row.value });
+    logsByTracker.set(row.trackerId, list);
   }
   const streaks = trackerRows.map((tracker) => {
-    const dates = datesByTracker.get(tracker.id) ?? [];
-    const result = computeStreaks(dates, today);
+    const logs = logsByTracker.get(tracker.id) ?? [];
+    const result = computeTrackerStreaks(logs, tracker, today);
     return {
       trackerId: tracker.id,
       name: tracker.name,
       areaColor: tracker.areaColor,
       current: result.current,
       best: result.best,
+      unit: result.unit,
     };
   });
   return { trackerRows, logRows, streaks };
@@ -1021,14 +1028,21 @@ async function getOverview(
   const activeStreaks = trackerData.streaks.filter((item) => item.current > 0);
   const bestCurrent = activeStreaks.reduce(
     (best, item) => (item.current > best.current ? item : best),
-    { trackerId: "", name: null as string | null, areaColor: null as AreaColor | null, current: 0, best: 0 },
+    {
+      trackerId: "",
+      name: null as string | null,
+      areaColor: null as AreaColor | null,
+      current: 0,
+      best: 0,
+      unit: "day" as StreakUnit,
+    },
   );
   const bestName =
     bestCurrent.current > 0
       ? bestCurrent.name
       : trackerData.streaks.reduce(
           (best, item) => (item.best > best.best ? item : best),
-          { trackerId: "", name: null as string | null, current: 0, best: 0 },
+          { trackerId: "", name: null as string | null, current: 0, best: 0, unit: "day" as StreakUnit },
         ).name;
 
   const yearInfo = yearProgress(today);
@@ -1129,6 +1143,7 @@ async function getOverview(
         totalTrackers: trackerData.trackerRows.length,
         bestCurrent: bestCurrent.current,
         bestName: bestName ?? null,
+        bestUnit: bestCurrent.unit,
         activeDays: activeDates.size,
         previousActiveDays: previousActiveDates.size,
         spark: activeSpark,
@@ -1244,18 +1259,36 @@ async function buildInsights(input: InsightInput): Promise<string[]> {
 
   const bestCurrent = input.streaks.reduce(
     (best, item) => (item.current > best.current ? item : best),
-    input.streaks[0] ?? { name: "", current: 0, best: 0, trackerId: "", areaColor: null },
+    input.streaks[0] ?? {
+      name: "",
+      current: 0,
+      best: 0,
+      unit: "day" as StreakUnit,
+      trackerId: "",
+      areaColor: null,
+    },
   );
   const bestEver = input.streaks.reduce(
     (best, item) => (item.best > best.best ? item : best),
-    input.streaks[0] ?? { name: "", current: 0, best: 0, trackerId: "", areaColor: null },
+    input.streaks[0] ?? {
+      name: "",
+      current: 0,
+      best: 0,
+      unit: "day" as StreakUnit,
+      trackerId: "",
+      areaColor: null,
+    },
   );
+  const streakWord = (count: number, unit: StreakUnit) =>
+    `${count} ${unit}${count === 1 ? "" : "s"}`;
   if (bestCurrent && bestCurrent.current > 0) {
     insights.push(
-      `${bestCurrent.name} has your longest active streak at ${bestCurrent.current} ${bestCurrent.current === 1 ? "day" : "days"} (best ${bestCurrent.best}).`,
+      `${bestCurrent.name} has your longest active streak at ${streakWord(bestCurrent.current, bestCurrent.unit)} (best ${streakWord(bestCurrent.best, bestCurrent.unit)}).`,
     );
   } else if (bestEver && bestEver.best > 0) {
-    insights.push(`${bestEver.name} holds your longest streak at ${bestEver.best} days.`);
+    insights.push(
+      `${bestEver.name} holds your longest streak at ${streakWord(bestEver.best, bestEver.unit)}.`,
+    );
   }
 
   const overspent = budgets.filter((row) => row.status === "over");
@@ -1556,11 +1589,9 @@ async function getHabitsAnalytics(
       : ["var(--accent)", "var(--area-green)", "var(--area-orange)", "var(--area-purple)", "var(--area-blue)", "var(--area-pink)"][trackerIndex % 6];
     const bucketValues = new Array<number>(buckets.length).fill(0);
     const activeDates = new Set<string>();
-    const allDates: string[] = [];
     let total = 0;
     for (const log of logs) {
       if (!(log.value > 0)) continue;
-      allDates.push(log.date);
       if (log.date < range.start || log.date > range.end) continue;
       total += log.value;
       activeDates.add(log.date);
@@ -1574,7 +1605,7 @@ async function getHabitsAnalytics(
       tracker.targetPeriod,
       range.days,
     );
-    const streak = computeStreaks(allDates, today);
+    const streak = computeTrackerStreaks(logs, tracker, today);
     const totalLabel = `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(total)}${tracker.unit ? ` ${tracker.unit}` : ""}`;
     trackersResult.push({
       id: tracker.id,
@@ -1597,6 +1628,7 @@ async function getHabitsAnalytics(
       color,
       current: streak.current,
       best: streak.best,
+      unit: streak.unit,
       completionPct,
       totalLabel,
     });

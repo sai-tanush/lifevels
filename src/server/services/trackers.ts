@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import type { AreaColor } from "@/lib/area-colors";
 import {
   addDays,
+  addMonthsToMonth,
   daysInMonth,
   diffDays,
   monthKeyPeriod,
@@ -25,12 +26,15 @@ export type TrackerWithArea = Tracker & {
 
 export type HeatDatum = { date: string; value: number };
 
+export type StreakUnit = "day" | "week" | "month";
+
 export type TrackerSummary = TrackerWithArea & {
   weekTotal: number;
   weekTarget: number | null;
   weekPercent: number;
   currentStreak: number;
   bestStreak: number;
+  streakUnit: StreakUnit;
   loggedToday: boolean;
   todayTotal: number;
   mini: HeatDatum[];
@@ -51,7 +55,7 @@ export type BadmintonStats = {
 export type TrackerDetail = {
   tracker: TrackerWithArea;
   logs: TrackerLog[];
-  streaks: { current: number; best: number };
+  streaks: { current: number; best: number; unit: StreakUnit };
   period: {
     start: string;
     end: string;
@@ -158,6 +162,81 @@ export function computeStreaks(dates: string[], today: string): { current: numbe
   return { current, best };
 }
 
+export function streakUnitFor(
+  tracker: Pick<Tracker, "targetValue" | "targetPeriod">,
+): StreakUnit {
+  if (tracker.targetValue != null && tracker.targetValue > 0 && tracker.targetPeriod !== "day") {
+    return tracker.targetPeriod;
+  }
+  return "day";
+}
+
+export function streakUnitLabel(unit: StreakUnit, count: number): string {
+  return `${count} ${unit}${count === 1 ? "" : "s"}`;
+}
+
+function isNextMonth(previous: string, next: string): boolean {
+  const [prevYear, prevMonth] = previous.split("-").map(Number);
+  const [nextYear, nextMonth] = next.split("-").map(Number);
+  return nextYear * 12 + nextMonth === prevYear * 12 + prevMonth + 1;
+}
+
+/**
+ * Streaks honour the tracker's target period:
+ * - day: consecutive days with an entry
+ * - week/month: consecutive weeks/months whose total met the target
+ */
+export function computeTrackerStreaks(
+  logs: Pick<TrackerLog, "date" | "value">[],
+  tracker: Pick<Tracker, "targetValue" | "targetPeriod">,
+  today: string,
+): { current: number; best: number; unit: StreakUnit } {
+  const unit = streakUnitFor(tracker);
+  if (unit === "day") {
+    const dates = logs.filter((log) => log.value > 0).map((log) => log.date);
+    const result = computeStreaks(dates, today);
+    return { ...result, unit };
+  }
+
+  const target = tracker.targetValue ?? 0;
+  const totals = new Map<string, number>();
+  for (const log of logs) {
+    if (!(log.value > 0)) continue;
+    const key = unit === "week" ? startOfISOWeek(log.date) : log.date.slice(0, 7);
+    totals.set(key, (totals.get(key) ?? 0) + log.value);
+  }
+  const met = new Set<string>();
+  for (const [key, total] of totals) {
+    if (total >= target - 1e-9) met.add(key);
+  }
+
+  const keys = [...met].sort();
+  let best = 0;
+  let run = 0;
+  let previous: string | null = null;
+  for (const key of keys) {
+    const consecutive =
+      previous != null &&
+      (unit === "week" ? diffDays(key, previous) === 7 : isNextMonth(previous, key));
+    run = consecutive ? run + 1 : 1;
+    if (run > best) best = run;
+    previous = key;
+  }
+
+  const stepBack = (key: string): string =>
+    unit === "week"
+      ? addDays(key, -7)
+      : addMonthsToMonth(key as Parameters<typeof addMonthsToMonth>[0], -1);
+  const currentKey = unit === "week" ? startOfISOWeek(today) : today.slice(0, 7);
+  let cursor = met.has(currentKey) ? currentKey : stepBack(currentKey);
+  let current = 0;
+  while (met.has(cursor)) {
+    current += 1;
+    cursor = stepBack(cursor);
+  }
+  return { current, best, unit };
+}
+
 function sumRange(logs: Pick<TrackerLog, "date" | "value">[], start: string, end: string): number {
   let total = 0;
   for (const log of logs) {
@@ -226,7 +305,7 @@ export async function getTrackersOverview(today: string): Promise<TrackerSummary
     const weekTotal = sumRange(logs, weekStart, weekEnd);
     const target = weeklyTarget(tracker, today);
     const dates = logs.map((log) => log.date);
-    const streaks = computeStreaks(dates, today);
+    const streaks = computeTrackerStreaks(logs, tracker, today);
     const todayLogs = logs.filter((log) => log.date === today);
     const todayTotal = todayLogs.reduce((total, log) => total + log.value, 0);
     const miniMap = new Map<string, number>();
@@ -245,6 +324,7 @@ export async function getTrackersOverview(today: string): Promise<TrackerSummary
       weekPercent: target ? Math.min(100, (weekTotal / target) * 100) : 0,
       currentStreak: streaks.current,
       bestStreak: streaks.best,
+      streakUnit: streaks.unit,
       loggedToday: todayLogs.length > 0,
       todayTotal,
       mini,
@@ -311,10 +391,7 @@ export async function getTrackerDetail(
   const completionPct =
     target != null && target > 0 ? Math.round((periodTotal / target) * 100) : null;
 
-  const streaks = computeStreaks(
-    logs.map((log) => log.date),
-    today,
-  );
+  const streaks = computeTrackerStreaks(logs, tracker, today);
 
   const monthly: TrackerMonthTotal[] = monthlyValues.map((value, index) => ({
     month: index + 1,

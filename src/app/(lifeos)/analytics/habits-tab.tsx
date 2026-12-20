@@ -7,7 +7,10 @@ import { YearHeatmap } from "@/components/charts/YearHeatmap";
 import { DataTable } from "@/components/lifeos/data-table";
 import { Section } from "@/components/lifeos/section";
 import type { AnalyticsPageData, StreakRow } from "@/server/services/analytics";
+import type { StreakUnit } from "@/server/services/trackers";
 import { fmtNum } from "./shared";
+
+const STREAK_SHORT: Record<StreakUnit, string> = { day: "d", week: "w", month: "mo" };
 
 export function HabitsTab({ data }: { data: AnalyticsPageData }) {
   const { range, habits } = data;
@@ -16,10 +19,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
 
   return (
     <div className="space-y-8">
-      <Section
-        title="Activity"
-        description="Everything you logged this year, combined into one heatmap."
-      >
+      <Section title="Activity" description="Everything you logged this year.">
         <ChartFrame
           title={`${activityHeatmap.year} activity heatmap`}
           takeaway={
@@ -48,10 +48,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
         </ChartFrame>
       </Section>
 
-      <Section
-        title="Habits & hobbies"
-        description={`Per-tracker totals for ${range.label}.`}
-      >
+      <Section title="Habits & hobbies" description={`Per-tracker totals for ${range.label}.`}>
         {trackers.length === 0 ? (
           <ChartEmpty
             message="No trackers yet. Add a hobby or habit to see it here."
@@ -111,10 +108,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
         )}
       </Section>
 
-      <Section
-        title="Streaks"
-        description="Current and best consecutive-day runs, plus how much of the target was met in the selected range."
-      >
+      <Section title="Streaks" description="Current and best runs that hit target.">
         <DataTable<StreakRow>
           ariaLabel="Tracker streaks"
           rows={streaks}
@@ -141,7 +135,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
               align: "right",
               render: (row) => (
                 <span className={row.current > 0 ? "font-medium text-text" : "text-text-muted"}>
-                  {row.current > 0 ? `${row.current}d` : "—"}
+                  {row.current > 0 ? `${row.current}${STREAK_SHORT[row.unit]}` : "—"}
                 </span>
               ),
             },
@@ -149,7 +143,8 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
               key: "best",
               header: "Best",
               align: "right",
-              render: (row) => `${row.best}d`,
+              render: (row) =>
+                row.best > 0 ? `${row.best}${STREAK_SHORT[row.unit]}` : "—",
             },
             {
               key: "completion",
@@ -166,10 +161,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
         />
       </Section>
 
-      <Section
-        title="Badminton"
-        description="Win rate from matches logged in badminton notes."
-      >
+      <Section title="Badminton" description="Win rate from logged matches.">
         <ChartFrame
           title="Win rate trend"
           takeaway={
