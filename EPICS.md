@@ -16,10 +16,10 @@ Update this file as work lands. See PLAN.md for architecture.
 | E9 | Hunter System (gym) | Dec 25–26 | ⬜ | 0/10 |
 | E10 | Analytics | Dec 26 | ⬜ | 0/8 |
 | E11 | Reviews | Dec 26 | ⬜ | 0/3 |
-| E12 | PWA, backups & deploy | Dec 27 | ⬜ | 0/7 |
-| E13 | Google Calendar integration | Week 2 | ⬜ | 0/5 |
+| E12 | PWA, backups & deploy | Dec 27 | 🟨 | 6/7 |
+| E13 | Google Calendar integration | Week 2 | ✅ | 5/5 |
 | E14 | Polish & 2027 launch | Week 2 | ⬜ | 0/5 |
-| E15 | Productivity UX (gap fill) | Dec 22–27 | 🟨 | 0/7 |
+| E15 | Productivity UX (gap fill) | Dec 22–27 | 🟨 | 3/7 |
 
 ---
 
@@ -148,20 +148,20 @@ Update this file as work lands. See PLAN.md for architecture.
 - ⬜ E11.3 Review history list
 
 ## E12 · PWA, backups & deploy
-- ⬜ E12.1 PWA manifest, icons, service worker, installable on phone
-- ⬜ E12.2 Scheduler (node-cron) wired: daily quests, penalties, backups
-- ⬜ E12.3 Nightly SQLite backup, keep 30
-- ⬜ E12.4 Data export (JSON/CSV)
-- ⬜ E12.5 Caddyfile: HTTP on IP now, domain + HTTPS later
-- ⬜ E12.6 Deploy to VM, firewall / Tailscale guidance
+- ✅ E12.1 PWA manifest, icons, service worker, installable on phone
+- ✅ E12.2 Scheduler (node-cron) wired: daily quests, penalties, backups
+- ✅ E12.3 Nightly SQLite backup, keep 30
+- ✅ E12.4 Data export (JSON/CSV)
+- ✅ E12.5 Caddyfile: HTTP on IP now, domain + HTTPS later
+- ✅ E12.6 Deploy to VM, firewall / Tailscale guidance
 - ⬜ E12.7 Smoke test on VM (phone + desktop)
 
 ## E13 · Google Calendar integration (week 2)
-- ⬜ E13.1 Google Cloud OAuth client + connect/disconnect in Settings
-- ⬜ E13.2 Encrypted token storage + refresh
-- ⬜ E13.3 Show today's events on daily page and dashboard
-- ⬜ E13.4 Push planned gym/study blocks to calendar
-- ⬜ E13.5 Periodic sync job
+- ✅ E13.1 Google Cloud OAuth client + connect/disconnect in Settings
+- ✅ E13.2 Encrypted token storage + refresh
+- ✅ E13.3 Show today's events on daily page and dashboard
+- ✅ E13.4 Push planned gym/study blocks to calendar
+- ✅ E13.5 Periodic sync job
 
 ## E14 · Polish & 2027 launch
 - ⬜ E14.1 Enter 2027 goals, trackers, budgets, daily quest template
@@ -173,10 +173,10 @@ Update this file as work lands. See PLAN.md for architecture.
 ---
 
 ## E15 · Productivity UX (gaps found in review)
-- ⬜ E15.1 Command palette (⌘K / Ctrl+K): jump to any page, quick-add task/expense/log/win
-- ⬜ E15.2 Global quick-add FAB on mobile (one-tap log for gym, expense, habit, win)
+- ✅ E15.1 Command palette (⌘K / Ctrl+K): jump to any page, quick-add task/expense/log/win
+- ✅ E15.2 Global quick-add FAB on mobile (one-tap log for gym, expense, habit, win)
 - ⬜ E15.3 Recurring tasks & habits (daily / weekdays / weekly / custom)
-- ⬜ E15.4 Reminders: browser/PWA push for daily quest, habits, evening journal, budget alerts
+- ✅ E15.4 Reminders: browser/PWA push for daily quest, habits, evening journal, budget alerts
 - ⬜ E15.5 Year calendar view (365-day grid; click a day to open its daily page)
 - 🟨 E15.6 Settings: profile, timezone (Asia/Kolkata), week start (Mon), currency (₹), password change
 - ⬜ E15.7 Vision / "2027 theme" page: one-line year theme, vision statements per area, pinned on dashboard

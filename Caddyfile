@@ -1,7 +1,16 @@
 # Serves plain HTTP on the VM IP until a domain exists.
-# When you have a domain, replace `:80` with it (e.g. planner.example.com)
-# and Caddy will provision HTTPS automatically.
+# Restrict access with the VM firewall (ufw) or Tailscale in the meantime.
 :80 {
 	encode zstd gzip
 	reverse_proxy app:3000
 }
+
+# Once you have a domain, comment out the :80 block above and use this block
+# instead. Caddy obtains and renews HTTPS certificates automatically.
+# Also uncomment the 443 port mappings in docker-compose.yml and run
+# `ufw allow 443/tcp && ufw allow 443/udp`.
+#
+# planner.example.com {
+# 	encode zstd gzip
+# 	reverse_proxy app:3000
+# }
