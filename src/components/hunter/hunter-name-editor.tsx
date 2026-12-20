@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, Pencil, X } from "lucide-react";
 import { renameHunterAction } from "@/app/(hunter)/gym/actions";
 
-export function HunterNameEditor({ name }: { name: string }) {
+export function HunterNameEditor({ name, unset = false }: { name: string; unset?: boolean }) {
   const router = useRouter();
   const [editing, setEditing] = React.useState(false);
   const [value, setValue] = React.useState(name);
@@ -14,8 +14,8 @@ export function HunterNameEditor({ name }: { name: string }) {
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
-    setValue(name);
-  }, [name]);
+    setValue(unset ? "" : name);
+  }, [name, unset]);
 
   React.useEffect(() => {
     if (editing) inputRef.current?.focus();
@@ -23,14 +23,14 @@ export function HunterNameEditor({ name }: { name: string }) {
 
   const startEditing = () => {
     setError(null);
-    setValue(name);
+    setValue(unset ? "" : name);
     setEditing(true);
   };
 
   const cancel = () => {
     setEditing(false);
     setError(null);
-    setValue(name);
+    setValue(unset ? "" : name);
   };
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -66,6 +66,8 @@ export function HunterNameEditor({ name }: { name: string }) {
             maxLength={40}
             disabled={pending}
             aria-label="Hunter name"
+            placeholder="Enter your name"
+            autoComplete="off"
             className="hp-input hunter-display !min-h-[36px] w-[170px] max-w-full !py-0 text-[15px] font-bold tracking-[0.08em] uppercase"
           />
           <button
@@ -92,6 +94,21 @@ export function HunterNameEditor({ name }: { name: string }) {
           </p>
         ) : null}
       </form>
+    );
+  }
+
+  if (unset) {
+    return (
+      <span className="flex min-w-0 items-center">
+        <button
+          type="button"
+          onClick={startEditing}
+          aria-label="Set your hunter name"
+          className="hunter-name-prompt"
+        >
+          [Set your name]
+        </button>
+      </span>
     );
   }
 

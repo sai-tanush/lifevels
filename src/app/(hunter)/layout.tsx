@@ -31,7 +31,10 @@ export default async function HunterLayout({ children }: { children: React.React
   const [player, penalty] = await Promise.all([getGymPlayer(), getPenaltyState(today)]);
 
   return (
-    <div className={`${orbitron.variable} hunter-root`}>
+    <div
+      className={`${orbitron.variable} hunter-root`}
+      data-penalty={penalty.active ? "true" : undefined}
+    >
       <div className="hunter-ambient" aria-hidden="true" />
       <SystemProvider>
         <HunterShell
