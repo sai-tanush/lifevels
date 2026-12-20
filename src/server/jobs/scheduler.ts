@@ -5,6 +5,7 @@ import { db } from "@/server/db/client";
 import { jobRuns } from "@/server/db/schema";
 import { getJob, getJobs } from "./registry";
 import { registerReminderHooks } from "./reminders";
+import { registerModuleHooks } from "./module-hooks";
 
 type SchedulerState = {
   started: boolean;
@@ -67,6 +68,7 @@ export function startScheduler(): void {
   if (globalForScheduler.__plannerScheduler?.started) return;
 
   registerReminderHooks();
+  registerModuleHooks();
   const tasks: ScheduledTask[] = [];
   for (const job of getJobs()) {
     const task = cron.schedule(
