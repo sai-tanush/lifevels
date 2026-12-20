@@ -36,6 +36,8 @@ import {
   getStatBreakdown,
   getStatPointBudget,
   getWeekSummary,
+  RANKS,
+  RANK_TITLES,
   derivedStatFromLoad,
   levelProgress,
   setLoad,
@@ -51,6 +53,7 @@ import {
 } from "@/server/gamification";
 import { computeWeekStreak } from "@/server/gamification/streak";
 import { getClearedQuestDates } from "@/server/gamification/streakData";
+import { getHunterTitle } from "@/server/gamification/hunterSettings";
 
 export type WorkoutType = (typeof WORKOUT_TYPES)[number];
 
@@ -306,6 +309,7 @@ export async function addWorkoutSet(input: {
 
   const completion = await completeReadyQuests(workout.date);
   xpGained += completion.xpGained;
+  await checkAchievements();
 
   return {
     setId: set.id,
@@ -568,6 +572,7 @@ export async function getGymDashboard(): Promise<GymDashboard> {
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
   const system = await ensureGymSystem(today);
+  await checkAchievements();
 
   const [name, player, streak, clearedDates, week, quest, dungeons, recent, penalty, breakdown, statBudget, lastWorkout] =
     await Promise.all([
@@ -628,18 +633,24 @@ export type GymLogData = {
   active: ActiveWorkout | null;
   templates: typeof WORKOUT_TEMPLATES;
   muscleLabels: typeof MUSCLE_LABELS;
+  recent: RecentWorkout[];
 };
 
 export async function getGymLogData(): Promise<GymLogData> {
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
-  const [exerciseRows, active] = await Promise.all([listExercises(), getActiveWorkout(today)]);
+  const [exerciseRows, active, recent] = await Promise.all([
+    listExercises(),
+    getActiveWorkout(today),
+    getRecentWorkouts(5),
+  ]);
   return {
     today,
     exercises: exerciseRows,
     active,
     templates: WORKOUT_TEMPLATES,
     muscleLabels: MUSCLE_LABELS,
+    recent,
   };
 }
 
@@ -658,6 +669,7 @@ export type RecordsData = {
   history: RecentWorkout[];
   achievements: AchievementState[];
   titles: Array<{ title: string; source: string; unlockedAt: string | null }>;
+  activeTitle: string;
   xpSeries: Array<{ date: string; xp: number; total: number; level: number }>;
   muscleVolume: Array<{ muscle: string; label: string; loadKg: number; sets: number }>;
   totals: { workouts: number; prs: number; gymXp: number; volumeKg: number };
@@ -666,6 +678,7 @@ export type RecordsData = {
 export async function getGymRecords(): Promise<RecordsData> {
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
+  await checkAchievements();
 
   const [player, prRows, history, achievements, xpRows, setRows, workoutCountRow, volumeRow] =
     await Promise.all([
@@ -752,9 +765,12 @@ export async function getGymRecords(): Promise<RecordsData> {
     }))
     .sort((a, b) => b.loadKg - a.loadKg);
 
-  const titles: RecordsData["titles"] = [
-    { title: player.title, source: `Rank ${player.rank} title`, unlockedAt: new Date().toISOString() },
-  ];
+  const rankIndex = RANKS.indexOf(player.rank);
+  const titles: RecordsData["titles"] = RANKS.slice(0, rankIndex + 1).map((rank) => ({
+    title: RANK_TITLES[rank],
+    source: `Rank ${rank}`,
+    unlockedAt: null,
+  }));
   for (const achievement of achievements) {
     if (!achievement.def.title || !achievement.unlockedAt) continue;
     if (titles.some((item) => item.title === achievement.def.title)) continue;
@@ -764,6 +780,11 @@ export async function getGymRecords(): Promise<RecordsData> {
       unlockedAt: achievement.unlockedAt,
     });
   }
+  const selectedTitle = await getHunterTitle();
+  const activeTitle =
+    selectedTitle && titles.some((item) => item.title === selectedTitle)
+      ? selectedTitle
+      : player.title;
 
   return {
     today,
@@ -772,6 +793,7 @@ export async function getGymRecords(): Promise<RecordsData> {
     history,
     achievements,
     titles,
+    activeTitle,
     xpSeries,
     muscleVolume,
     totals: {

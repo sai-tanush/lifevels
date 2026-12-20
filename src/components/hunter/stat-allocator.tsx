@@ -80,7 +80,7 @@ export function StatAllocator({
                 </div>
                 <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   <span className="status-stat-value">{totalValue}</span>
-                  <span className="hunter-mono text-[9px] tracking-[0.04em] text-[#8FA9CC]/85">
+                  <span className="hunter-mono text-[9px] tracking-[0.04em] text-[#8FA9CC]">
                     {derived[stat]} base
                     {localAllocated[stat] > 0 ? ` + ${localAllocated[stat]} pts` : ""}
                   </span>
@@ -92,7 +92,8 @@ export function StatAllocator({
                 disabled={!canAllocate}
                 aria-label={`Add one stat point to ${stat}`}
                 title={canAllocate ? `Allocate 1 point to ${stat}` : "No ability points available"}
-                className="hp-btn h-11 w-11 shrink-0 px-0"
+                data-active={canAllocate}
+                className="status-allocate-btn"
               >
                 <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
               </button>

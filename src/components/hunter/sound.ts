@@ -1,4 +1,5 @@
 const STORAGE_KEY = "hunter-system-sound";
+const HAPTICS_KEY = "hunter-system-haptics";
 
 export function readSoundPreference(): boolean {
   try {
@@ -12,6 +13,23 @@ export function readSoundPreference(): boolean {
 export function writeSoundPreference(enabled: boolean): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, enabled ? "on" : "off");
+  } catch {
+    // Storage may be unavailable in private mode.
+  }
+}
+
+export function readHapticsPreference(): boolean {
+  try {
+    const raw = window.localStorage.getItem(HAPTICS_KEY);
+    return raw !== "off";
+  } catch {
+    return true;
+  }
+}
+
+export function writeHapticsPreference(enabled: boolean): void {
+  try {
+    window.localStorage.setItem(HAPTICS_KEY, enabled ? "on" : "off");
   } catch {
     // Storage may be unavailable in private mode.
   }

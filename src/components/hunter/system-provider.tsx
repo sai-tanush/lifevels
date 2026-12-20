@@ -5,7 +5,12 @@ import {
   SystemNotificationHost,
   type NotificationTone,
 } from "./system-notification";
-import { readSoundPreference, writeSoundPreference } from "./sound";
+import {
+  readHapticsPreference,
+  readSoundPreference,
+  writeHapticsPreference,
+  writeSoundPreference,
+} from "./sound";
 import { claimOnceKey } from "./notices";
 
 export type NotifyInput = {
@@ -20,12 +25,18 @@ type SystemContextValue = {
   notify: (input: NotifyInput) => void;
   soundEnabled: boolean;
   toggleSound: () => void;
+  hapticsEnabled: boolean;
+  toggleHaptics: () => void;
+  vibrate: (pattern?: number | number[]) => void;
 };
 
 const SystemContext = React.createContext<SystemContextValue>({
   notify: () => undefined,
   soundEnabled: true,
   toggleSound: () => undefined,
+  hapticsEnabled: true,
+  toggleHaptics: () => undefined,
+  vibrate: () => undefined,
 });
 
 export function useHunterSystem(): SystemContextValue {
@@ -36,11 +47,13 @@ type QueuedNotification = NotifyInput & { id: number };
 
 export function SystemProvider({ children }: { children: React.ReactNode }) {
   const [soundEnabled, setSoundEnabled] = React.useState(true);
+  const [hapticsEnabled, setHapticsEnabled] = React.useState(true);
   const [queue, setQueue] = React.useState<QueuedNotification[]>([]);
   const idRef = React.useRef(1);
 
   React.useEffect(() => {
     setSoundEnabled(readSoundPreference());
+    setHapticsEnabled(readHapticsPreference());
   }, []);
 
   const notify = React.useCallback((input: NotifyInput) => {
@@ -57,13 +70,35 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const toggleHaptics = React.useCallback(() => {
+    setHapticsEnabled((current) => {
+      const next = !current;
+      writeHapticsPreference(next);
+      return next;
+    });
+  }, []);
+
+  const vibrate = React.useCallback(
+    (pattern: number | number[] = 30) => {
+      if (!hapticsEnabled) return;
+      try {
+        if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+          navigator.vibrate(pattern);
+        }
+      } catch {
+        // Vibration unsupported or blocked: ignore.
+      }
+    },
+    [hapticsEnabled],
+  );
+
   const dismissCurrent = React.useCallback(() => {
     setQueue((current) => current.slice(1));
   }, []);
 
   const value = React.useMemo(
-    () => ({ notify, soundEnabled, toggleSound }),
-    [notify, soundEnabled, toggleSound],
+    () => ({ notify, soundEnabled, toggleSound, hapticsEnabled, toggleHaptics, vibrate }),
+    [notify, soundEnabled, toggleSound, hapticsEnabled, toggleHaptics, vibrate],
   );
 
   return (

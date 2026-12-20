@@ -62,6 +62,52 @@ function dungeonRequirementLabel(dungeon: DungeonViewClient): string {
   return row.requirement.exercise;
 }
 
+function dungeonTimeLeft(weekEnd: string, today: string): string {
+  const end = Date.parse(`${weekEnd}T00:00:00Z`);
+  const start = Date.parse(`${today}T00:00:00Z`);
+  if (!Number.isFinite(end) || !Number.isFinite(start)) return "";
+  const days = Math.max(0, Math.round((end - start) / 86_400_000));
+  if (days === 0) return "Ends today";
+  if (days === 1) return "1 day left";
+  return `${days} days left`;
+}
+
+function DungeonGate({ cleared }: { cleared: boolean }) {
+  return (
+    <span className="dungeon-gate" data-cleared={cleared} aria-hidden="true">
+      <svg viewBox="0 0 64 64" className="dungeon-gate-svg" fill="none">
+        <ellipse cx="32" cy="32" rx="29" ry="29" stroke="currentColor" strokeOpacity="0.22" />
+        <ellipse
+          cx="32"
+          cy="32"
+          rx="21"
+          ry="28"
+          stroke="currentColor"
+          strokeOpacity="0.55"
+          strokeWidth="1.2"
+        />
+        <ellipse
+          cx="32"
+          cy="32"
+          rx="13"
+          ry="21"
+          stroke="currentColor"
+          strokeOpacity="0.75"
+          strokeDasharray="3 3"
+        />
+        <path
+          d="M32 20 L42 32 L32 44 L22 32 Z"
+          fill="currentColor"
+          fillOpacity="0.16"
+          stroke="currentColor"
+          strokeWidth="1.4"
+        />
+        <circle cx="32" cy="32" r="2.5" fill="currentColor" />
+      </svg>
+    </span>
+  );
+}
+
 function StatusTag({ status }: { status: "active" | "cleared" | "failed" }) {
   const style =
     status === "cleared"
@@ -149,7 +195,7 @@ function QuestClearOverlay({
             <span>+1 on level up</span>
           </div>
         </div>
-        <p className="hunter-mono mt-4 text-[9.5px] tracking-[0.16em] text-[#8FA9CC]/75 uppercase">
+        <p className="hunter-mono mt-4 text-[9.5px] tracking-[0.16em] text-[#8FA9CC] uppercase">
           Tap to continue
         </p>
       </motion.div>
@@ -187,7 +233,7 @@ export function QuestBoard({
   weekVolumeKg: number;
   weekSessions: number;
 }) {
-  const { notify } = useHunterSystem();
+  const { notify, vibrate } = useHunterSystem();
   const router = useRouter();
   const [quest, setQuest] = React.useState<QuestViewClient | null>(initialQuest);
   const [pendingIndex, setPendingIndex] = React.useState<number | null>(null);
@@ -265,9 +311,16 @@ export function QuestBoard({
           setError(result.error ?? "Could not update the quest.");
           return;
         }
+        const previouslyDone = new Set(
+          previous.rows.filter((item) => item.done).map((item) => item.index),
+        );
+        const objectiveCompleted = result.view.rows.some(
+          (item) => item.done && !previouslyDone.has(item.index),
+        );
         setQuest(result.view);
         setCustomAmounts((current) => ({ ...current, [index]: "" }));
         setCustomOpenIndex((current) => (current === index ? null : current));
+        if (objectiveCompleted || result.cleared) vibrate(30);
         if (result.cleared) {
           claimOnceKey(questNoticeKey(result.view.quest.date, "cleared"));
           setClearedEvent({ xp: result.xpGained, title: result.view.quest.title });
@@ -638,45 +691,51 @@ export function QuestBoard({
           )}
         </div>
         <div className="min-w-0 space-y-6 min-[1100px]:col-start-2 min-[1100px]:row-start-1">
-          <section className="space-y-4">
-            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-              <div>
-                <h2 className="hunter-display text-[20px] leading-tight font-bold text-[#DCEBFF]">
-                  Weekly Dungeons
-                </h2>
-                <p className="hunter-mono mt-1 text-[10.5px] text-[#8FA9CC]">
-                  Gates open when the weekly target is reached · +500 XP each
-                </p>
-              </div>
+          <SystemPanel
+            eyebrow="Weekly Gates"
+            title="Weekly Dungeons"
+            className="min-w-0"
+            headerRight={
               <span className="hunter-mono text-[10.5px] text-[#8FA9CC]">
                 {formatNumber(weekVolumeKg)} kg · {weekSessions} session
                 {weekSessions === 1 ? "" : "s"} this week
               </span>
-            </div>
-
+            }
+          >
+            <p className="hunter-mono mb-4 text-[10.5px] text-[#8FA9CC]">
+              Gates open when the weekly target is reached · +500 XP each
+            </p>
             {dungeons.length === 0 ? (
-              <SystemPanel tone="quiet">
-                <p className="hunter-mono text-[12px] text-[#8FA9CC]">
-                  No dungeons generated for this week yet.
-                </p>
-              </SystemPanel>
+              <p className="hunter-mono text-[12px] text-[#8FA9CC]">
+                No dungeons generated for this week yet.
+              </p>
             ) : (
               <div className="dungeon-grid">
                 {dungeons.map((dungeon) => {
                   const row = dungeon.rows[0];
                   const cleared = dungeon.quest.status === "cleared";
+                  const timeLeft = cleared ? "Gate cleared" : dungeonTimeLeft(dungeon.weekEnd, today);
                   return (
-                    <SystemPanel
+                    <article
                       key={dungeon.quest.id}
-                      eyebrow={`${dungeon.weekStart.slice(5)} → ${dungeon.weekEnd.slice(5)}`}
-                      title={dungeonHeadline(dungeon)}
-                      tone={cleared ? "gold" : "cyan"}
-                      shimmer={cleared}
-                      headerRight={<StatusTag status={dungeon.quest.status} />}
+                      className="dungeon-card"
+                      data-cleared={cleared}
                     >
-                      <p className="hunter-mono text-[10.5px] text-[#8FA9CC]">
-                        {dungeonRequirementLabel(dungeon)}
-                      </p>
+                      <div className="dungeon-card-head">
+                        <DungeonGate cleared={cleared} />
+                        <div className="min-w-0 flex-1">
+                          <p className="hunter-mono text-[9.5px] tracking-[0.14em] text-[#7CC7FF] uppercase">
+                            {dungeon.weekStart.slice(5)} → {dungeon.weekEnd.slice(5)}
+                          </p>
+                          <h3 className="hunter-display mt-0.5 text-[16px] leading-tight font-bold text-[#DCEBFF]">
+                            {dungeonHeadline(dungeon)}
+                          </h3>
+                          <p className="hunter-mono mt-1 text-[10.5px] text-[#8FA9CC]">
+                            {dungeonRequirementLabel(dungeon)}
+                          </p>
+                        </div>
+                        <StatusTag status={dungeon.quest.status} />
+                      </div>
                       {row ? (
                         <>
                           <div className="mt-3">
@@ -694,21 +753,20 @@ export function QuestBoard({
                               +{dungeon.quest.rewardXp} XP
                             </span>
                             <span className="hunter-mono text-[10px] tracking-[0.12em] text-[#8FA9CC] uppercase">
-                              {cleared
-                                ? "Gate cleared"
-                                : row.done
-                                  ? "Gate open"
-                                  : `${formatNumber(Math.max(0, row.target - row.current))} ${row.requirement.unit} to open`}
+                              {timeLeft}
+                              {!cleared && !row.done
+                                ? ` · ${formatNumber(Math.max(0, row.target - row.current))} ${row.requirement.unit} to open`
+                                : ""}
                             </span>
                           </div>
                         </>
                       ) : null}
-                    </SystemPanel>
+                    </article>
                   );
                 })}
               </div>
             )}
-          </section>
+          </SystemPanel>
 
           <SystemPanel
             eyebrow="Configuration"

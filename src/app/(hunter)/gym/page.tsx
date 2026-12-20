@@ -3,12 +3,13 @@ import Link from "next/link";
 import { ArrowRight, Check, Dumbbell, Plus, ScrollText } from "lucide-react";
 import { formatDate } from "@/lib/dates";
 import { getGymDashboard } from "@/server/services/gym";
-import { STAT_META } from "@/server/gamification";
+import { STAT_META, getHunterTitles } from "@/server/gamification";
 import { SystemPanel } from "@/components/hunter/system-panel";
 import { RankBadge } from "@/components/hunter/rank-badge";
 import { XPBar } from "@/components/hunter/xp-bar";
 import { StatAllocator } from "@/components/hunter/stat-allocator";
 import { HunterNameEditor } from "@/components/hunter/hunter-name-editor";
+import { TitlePicker } from "@/components/hunter/title-picker";
 import { NotificationTrigger } from "@/components/hunter/system-provider";
 import { formatNumber } from "@/components/hunter/format";
 import { questNoticeForState, questNoticeKey } from "@/components/hunter/notices";
@@ -23,6 +24,7 @@ function questLabel(title: string): string {
 
 export default async function GymStatusPage() {
   const data = await getGymDashboard();
+  const titleState = await getHunterTitles();
   const rawName = await getSettingValue(HUNTER_NAME_KEY);
   const nameIsSet = Boolean(rawName?.trim());
   const { player, streak, week, quest, dungeons, recent } = data;
@@ -90,7 +92,9 @@ export default async function GymStatusPage() {
             </div>
             <div className="status-field">
               <span className="status-field-label">Title</span>
-              <span className="status-field-value">{player.title}</span>
+              <div className="status-field-value">
+                <TitlePicker options={titleState.options} active={titleState.active} />
+              </div>
             </div>
           </div>
 
@@ -112,7 +116,7 @@ export default async function GymStatusPage() {
                 valueLabel={`${formatNumber(player.xpInto)} / ${formatNumber(player.xpNext)}`}
                 color="#F5C451"
                 height={7}
-                className="mt-1 w-full max-w-[210px]"
+                className="mt-1 w-full"
               />
               <p className="hunter-mono text-[9.5px] tracking-[0.08em] text-[#8FA9CC]/85 uppercase">
                 {data.trainedToday ? "Trained today" : "Not trained today"} ·{" "}

@@ -9,8 +9,10 @@ import {
   allocateStat,
   getDailyQuest,
   getDailyTemplate,
+  getHunterTitles,
   incrementQuestRequirement,
   setHunterName,
+  setHunterTitle,
   updateDailyTemplate,
 } from "@/server/gamification";
 import {
@@ -50,6 +52,23 @@ export async function renameHunterAction(input: {
     await setHunterName(parsed.data.name);
     revalidateGym();
     return { ok: true };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
+export async function setTitleAction(input: {
+  title: string;
+}): Promise<{ ok: boolean; error?: string; title?: string }> {
+  const parsed = z.object({ title: z.string().trim().min(1).max(40) }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Choose an unlocked title." };
+  try {
+    const { options } = await getHunterTitles();
+    const match = options.find((option) => option.title === parsed.data.title);
+    if (!match) return { ok: false, error: "That title is not unlocked yet." };
+    await setHunterTitle(match.title);
+    revalidateGym();
+    return { ok: true, title: match.title };
   } catch (error) {
     return { ok: false, error: errorMessage(error) };
   }

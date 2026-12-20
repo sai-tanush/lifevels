@@ -12,6 +12,7 @@ import {
 } from "@/server/db/schema";
 import { addDays, endOfISOWeek, startOfISOWeek } from "@/lib/dates";
 import { award } from "./award";
+import { checkAchievements } from "./achievements";
 import { levelProgress, RANKS, type Rank } from "./curve";
 
 export const DAILY_REWARD_XP = 150;
@@ -379,6 +380,8 @@ export async function completeReadyQuests(date: string): Promise<{
       dungeonsCleared.push(updated);
     }
   }
+
+  await checkAchievements();
 
   return { dailyCleared, dungeonsCleared, xpGained, dailyXp, dungeonXp };
 }

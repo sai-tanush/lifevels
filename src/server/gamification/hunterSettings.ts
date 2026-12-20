@@ -4,6 +4,7 @@ import { GYM_STATS, settings, type GymStat } from "@/server/db/schema";
 
 export const HUNTER_NAME_KEY = "profile_name";
 export const STAT_ALLOCATIONS_KEY = "hunter.stat_allocations";
+export const HUNTER_TITLE_KEY = "hunter.selected_title";
 export const DEFAULT_HUNTER_NAME = "Hunter";
 
 export type StatMap = Record<GymStat, number>;
@@ -32,6 +33,16 @@ export async function getHunterName(): Promise<string> {
 
 export async function setHunterName(name: string): Promise<void> {
   await setSettingValue(HUNTER_NAME_KEY, name.trim().slice(0, 40));
+}
+
+export async function getHunterTitle(): Promise<string | null> {
+  const raw = await getSettingValue(HUNTER_TITLE_KEY);
+  const title = raw?.trim();
+  return title ? title.slice(0, 40) : null;
+}
+
+export async function setHunterTitle(title: string): Promise<void> {
+  await setSettingValue(HUNTER_TITLE_KEY, title.trim().slice(0, 40));
 }
 
 export async function getStatAllocations(): Promise<StatMap> {

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Dumbbell, Play, Plus, Search, Square, Trash2 } from "lucide-react";
 import type { Rank } from "@/lib/xp";
 import { formatDate } from "@/lib/dates";
-import type { WorkoutSummary } from "@/server/services/gym";
+import type { RecentWorkout, WorkoutSummary } from "@/server/services/gym";
 import {
   addSetAction,
   discardWorkoutAction,
@@ -64,6 +64,7 @@ export function WorkoutLogger({
   templates,
   muscleLabels,
   workoutTypes,
+  recent,
   initialPlayer,
 }: {
   exercises: ExerciseProp[];
@@ -71,10 +72,11 @@ export function WorkoutLogger({
   templates: TemplateProp[];
   muscleLabels: Record<string, string>;
   workoutTypes: readonly string[];
+  recent: RecentWorkout[];
   initialPlayer: { level: number; rank: Rank };
 }) {
   const router = useRouter();
-  const { notify } = useHunterSystem();
+  const { notify, vibrate } = useHunterSystem();
 
   const [active, setActive] = React.useState<ActiveState | null>(initialActive);
   const [suggested, setSuggested] = React.useState<string[]>([]);
@@ -264,6 +266,7 @@ export function WorkoutLogger({
       });
     }
     if (result.questCleared) {
+      vibrate(30);
       notify({
         title: "Quest Cleared",
         message: "[You have completed the Daily Quest.]",
@@ -272,6 +275,7 @@ export function WorkoutLogger({
       });
     }
     for (const dungeon of result.dungeonsCleared) {
+      vibrate(30);
       notify({
         title: "Dungeon Cleared",
         message: `[Dungeon cleared: ${dungeon}.]`,
@@ -1225,6 +1229,53 @@ export function WorkoutLogger({
           ))}
         </div>
       </section>
+
+      <SystemPanel
+        eyebrow="Activity Log"
+        title="Recent Sessions"
+        className="min-w-0 min-[1100px]:col-span-2"
+        headerRight={
+          <Link href="/gym/records" className="hp-btn hp-btn-ghost hp-btn-sm">
+            View all
+            <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+          </Link>
+        }
+      >
+        {recent.length === 0 ? (
+          <p className="hunter-mono text-[12px] text-[#8FA9CC]">
+            No sessions logged yet. Start a workout above and finish it to see it here.
+          </p>
+        ) : (
+          <ul className="divide-y divide-[#3FA9FF]/12">
+            {recent.map((workout) => (
+              <li
+                key={workout.id}
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-3 first:pt-0 last:pb-0"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <Dumbbell
+                    className="h-4 w-4 shrink-0 text-[#3FA9FF]"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <p className="hunter-display truncate text-[14px] font-semibold text-[#DCEBFF]">
+                      {workout.type} · {formatDate(workout.date)}
+                    </p>
+                    <p className="hunter-mono text-[10.5px] text-[#8FA9CC]">
+                      {workout.durationMin ?? 0} min · {workout.setCount} set
+                      {workout.setCount === 1 ? "" : "s"} · {formatNumber(workout.volumeKg)} kg
+                    </p>
+                  </div>
+                </div>
+                <span className="hunter-mono shrink-0 text-[11px] font-bold text-[#F5C451]">
+                  +{workout.xpAwarded} XP
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SystemPanel>
     </div>
   );
 }

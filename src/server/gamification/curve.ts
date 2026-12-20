@@ -25,8 +25,8 @@ export const RANK_TITLES: Record<Rank, string> = {
   D: "Awakened",
   C: "Ranger",
   B: "Vanguard",
-  A: "Champion",
-  S: "Ascendant",
+  A: "Shadowbound",
+  S: "Sovereign",
 };
 
 export const RANK_COLORS: Record<Rank, string> = {
