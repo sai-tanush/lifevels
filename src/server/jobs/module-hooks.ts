@@ -1,5 +1,6 @@
 import { addMonthsToMonth } from "@/lib/dates";
 import { checkMonthBudgetXP, materializeRecurring } from "@/server/services/finance";
+import { generateDailyQuest, resolveQuests } from "@/server/gamification/quests";
 import { addHook } from "./hooks";
 
 let registered = false;
@@ -18,5 +19,14 @@ export function registerModuleHooks(): void {
     if (date.endsWith("-01")) {
       await checkMonthBudgetXP(addMonthsToMonth(date.slice(0, 7), -1));
     }
+  });
+
+  addHook("dailyRollover", async ({ date }) => {
+    await generateDailyQuest(date);
+  });
+
+  // 23:59: unfinished daily quests fail and trigger the Penalty Zone.
+  addHook("dayEnd", async ({ date }) => {
+    await resolveQuests(date);
   });
 }

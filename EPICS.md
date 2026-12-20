@@ -12,8 +12,8 @@ Update this file as work lands. See PLAN.md for architecture.
 | E5 | Hobby trackers & body metrics | Dec 23 | ✅ | 6/6 |
 | E6 | Finance (₹) | Dec 24 | ✅ | 7/7 |
 | E7 | Learning | Dec 24 | ✅ | 5/5 |
-| E8 | Gamification engine | Dec 25 | ⬜ | 0/6 |
-| E9 | Hunter System (gym) | Dec 25–26 | ⬜ | 0/10 |
+| E8 | Gamification engine | Dec 25 | ✅ | 6/6 |
+| E9 | Hunter System (gym) | Dec 25–26 | ✅ | 10/10 |
 | E10 | Analytics | Dec 26 | ⬜ | 0/8 |
 | E11 | Reviews | Dec 26 | ✅ | 3/3 |
 | E12 | PWA, backups & deploy | Dec 27 | 🟨 | 6/7 |
@@ -105,27 +105,27 @@ Update this file as work lands. See PLAN.md for architecture.
 
 ## E8 · Gamification engine
 **Goal:** Shared XP system behind everything.
-- ⬜ E8.1 `xp_events` service: `award(event)` with rules per module
-- ⬜ E8.2 Level curve (`100 × level^1.5`) and rank thresholds (E → S)
-- ⬜ E8.3 Stats (STR/AGI/VIT/END) derived from exercise mapping + allocated points
-- ⬜ E8.4 Streak calculator (shared by trackers and gym)
-- ⬜ E8.5 Achievements registry + unlock checks
-- ⬜ E8.6 Recalculate-all command (rebuild levels from events)
+- ✅ E8.1 `xp_events` service: `award(event)` with rules per module
+- ✅ E8.2 Level curve (`100 × level^1.5`) and rank thresholds (E → S)
+- ✅ E8.3 Stats (STR/AGI/VIT/END) derived from exercise mapping + allocated points
+- ✅ E8.4 Streak calculator (shared by trackers and gym)
+- ✅ E8.5 Achievements registry + unlock checks
+- ✅ E8.6 Recalculate-all command (rebuild levels from events)
 
 **Done when:** Logging anything awards XP and levels are correct after a full recalculation.
 
 ## E9 · Hunter System (gym)
 **Goal:** RPG-style gym tracker that makes you want to train.
-- ⬜ E9.1 Separate dark layout: navy + cyan glow, system font, scanline FX
-- ⬜ E9.2 Status window (level, rank, title, XP bar, stats, allocate points)
-- ⬜ E9.3 Workout logger: exercises, sets, reps, weight, duration; templates
-- ⬜ E9.4 Exercise library (muscle group → stat mapping)
-- ⬜ E9.5 Daily Quest: template, midnight generation, live progress, clear reward
-- ⬜ E9.6 Penalty Zone: failed quest at 23:59 means banner, streak reset, XP debt
-- ⬜ E9.7 Dungeons: weekly challenges with big XP
-- ⬜ E9.8 Personal records detection + "Achievement unlocked" pop-ups
-- ⬜ E9.9 System notification component (typing effect) + level-up/rank-up animations + sound toggle
-- ⬜ E9.10 Gym history + titles/achievements page
+- ✅ E9.1 Separate dark layout: navy + cyan glow, system font, scanline FX
+- ✅ E9.2 Status window (level, rank, title, XP bar, stats, allocate points)
+- ✅ E9.3 Workout logger: exercises, sets, reps, weight, duration; templates
+- ✅ E9.4 Exercise library (muscle group → stat mapping)
+- ✅ E9.5 Daily Quest: template, midnight generation, live progress, clear reward
+- ✅ E9.6 Penalty Zone: failed quest at 23:59 means banner, streak reset, XP debt
+- ✅ E9.7 Dungeons: weekly challenges with big XP
+- ✅ E9.8 Personal records detection + "Achievement unlocked" pop-ups
+- ✅ E9.9 System notification component (typing effect) + level-up/rank-up animations + sound toggle
+- ✅ E9.10 Gym history + titles/achievements page
 
 **Done when:** A workout logged on the phone triggers XP, quest progress and a level-up animation.
 
