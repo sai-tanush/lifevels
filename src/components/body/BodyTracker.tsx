@@ -1,0 +1,251 @@
+"use client";
+
+import * as React from "react";
+import { Pencil, Trash2 } from "lucide-react";
+import { Section } from "@/components/lifeos/section";
+import { Button } from "@/components/ui/button";
+import { formatDate } from "@/lib/dates";
+import { BodyLogForm } from "./BodyLogForm";
+import { deleteBodyMetricAction } from "./actions";
+import { formatMetric } from "./format";
+
+export type BodyHistoryRow = {
+  id: string;
+  date: string;
+  weight: number | null;
+  bodyFat: number | null;
+  waist: number | null;
+  chest: number | null;
+  arm: number | null;
+  sleepHours: number | null;
+  steps: number | null;
+  note: string | null;
+};
+
+type HistoryValue = {
+  label: string;
+  short: string;
+  unit: string;
+  value: number | null;
+};
+
+function rowValues(row: BodyHistoryRow): HistoryValue[] {
+  return [
+    { label: "Weight", short: "Weight", unit: "kg", value: row.weight },
+    { label: "Body fat", short: "Body fat", unit: "%", value: row.bodyFat },
+    { label: "Waist", short: "Waist", unit: "cm", value: row.waist },
+    { label: "Chest", short: "Chest", unit: "cm", value: row.chest },
+    { label: "Arm", short: "Arm", unit: "cm", value: row.arm },
+    { label: "Sleep", short: "Sleep", unit: "h", value: row.sleepHours },
+    { label: "Steps", short: "Steps", unit: "", value: row.steps },
+  ];
+}
+
+function DeleteRowButton({ id }: { id: string }) {
+  const [confirming, setConfirming] = React.useState(false);
+  if (confirming) {
+    return (
+      <form action={deleteBodyMetricAction} className="inline-flex items-center gap-1">
+        <input type="hidden" name="id" value={id} />
+        <span className="text-[12px] text-text-muted">Delete?</span>
+        <Button type="submit" variant="ghost" size="sm" className="h-11 text-danger md:h-8">
+          Yes
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-11 md:h-8"
+          onClick={() => setConfirming(false)}
+        >
+          No
+        </Button>
+      </form>
+    );
+  }
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="h-11 text-text-muted hover:text-danger md:h-8"
+      onClick={() => setConfirming(true)}
+      aria-label="Delete entry"
+    >
+      <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+      <span className="md:hidden">Delete</span>
+    </Button>
+  );
+}
+
+export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryRow[] }) {
+  const [editing, setEditing] = React.useState<BodyHistoryRow | null>(null);
+  const [formKey, setFormKey] = React.useState(0);
+
+  const clearEditing = React.useCallback(() => {
+    setEditing(null);
+    setFormKey((value) => value + 1);
+  }, []);
+
+  const onSaved = React.useCallback(() => {
+    setEditing(null);
+    setFormKey((value) => value + 1);
+  }, []);
+
+  function startEditing(row: BodyHistoryRow) {
+    setEditing(row);
+    setFormKey((value) => value + 1);
+    if (typeof document !== "undefined") {
+      document.getElementById("body-log")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  return (
+    <>
+      <Section
+        id="body-log"
+        title="Log metrics"
+        description="One entry per day. Logging the same date again fills in the fields you enter."
+      >
+        <BodyLogForm
+          key={formKey}
+          today={today}
+          initial={
+            editing
+              ? {
+                  date: editing.date,
+                  weight: editing.weight,
+                  bodyFat: editing.bodyFat,
+                  waist: editing.waist,
+                  chest: editing.chest,
+                  arm: editing.arm,
+                  sleepHours: editing.sleepHours,
+                  steps: editing.steps,
+                  note: editing.note,
+                }
+              : null
+          }
+          onSaved={editing ? onSaved : undefined}
+          onClearEdit={clearEditing}
+        />
+      </Section>
+
+      <Section
+        title="History"
+        description={`${rows.length} ${rows.length === 1 ? "day" : "days"} logged, newest first.`}
+      >
+        {rows.length === 0 ? (
+          <p className="text-[13px] text-text-muted">
+            No entries yet. Log today&apos;s metrics above.
+          </p>
+        ) : (
+          <>
+            <ul className="divide-y divide-border md:hidden">
+              {rows.map((row) => (
+                <li key={row.id} className="py-3 first:pt-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-medium tabular-nums text-text">
+                        {formatDate(row.date)}
+                      </p>
+                      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] tabular-nums text-text-muted">
+                        {rowValues(row)
+                          .filter((item) => item.value != null)
+                          .map((item) => (
+                            <span key={item.label}>
+                              {item.short}{" "}
+                              <span className="text-text">
+                                {formatMetric(item.value as number)}
+                                {item.unit === "%" ? "%" : item.unit ? ` ${item.unit}` : ""}
+                              </span>
+                            </span>
+                          ))}
+                      </div>
+                      {row.note ? (
+                        <p className="mt-1 text-[12px] leading-relaxed text-text-muted">
+                          {row.note}
+                        </p>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="mt-2 flex items-center gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-11 md:h-8"
+                      onClick={() => startEditing(row)}
+                    >
+                      <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      Edit
+                    </Button>
+                    <DeleteRowButton id={row.id} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[720px] border-collapse text-left text-[13px]">
+                <thead>
+                  <tr className="border-b border-border text-[12px] text-text-muted">
+                    <th className="py-2 pr-3 font-medium">Date</th>
+                    {rowValues(rows[0]).map((column) => (
+                      <th key={column.label} className="py-2 pr-3 text-right font-medium">
+                        {column.label}
+                        {column.unit ? ` (${column.unit})` : ""}
+                      </th>
+                    ))}
+                    <th className="py-2 text-right font-medium">
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {rows.map((row) => (
+                    <tr
+                      key={row.id}
+                      className="align-top transition-colors duration-150 ease-out hover:bg-bg-subtle"
+                    >
+                      <td className="py-2.5 pr-3">
+                        <span className="tabular-nums text-text">{formatDate(row.date)}</span>
+                        {row.note ? (
+                          <p className="mt-0.5 max-w-[180px] truncate text-[12px] text-text-muted">
+                            {row.note}
+                          </p>
+                        ) : null}
+                      </td>
+                      {rowValues(row).map((item) => (
+                        <td
+                          key={item.label}
+                          className="py-2.5 pr-3 text-right tabular-nums text-text"
+                        >
+                          {item.value != null ? formatMetric(item.value) : "—"}
+                        </td>
+                      ))}
+                      <td className="py-2 pr-0 text-right">
+                        <div className="flex items-center justify-end gap-0.5">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-11 md:h-8"
+                            onClick={() => startEditing(row)}
+                          >
+                            <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                            Edit
+                          </Button>
+                          <DeleteRowButton id={row.id} />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </Section>
+    </>
+  );
+}

@@ -84,6 +84,13 @@ export type QuestRequirement = {
 };
 export type ReviewAnswers = Record<string, string>;
 export type IntegrationSettings = Record<string, unknown>;
+export type TrackerLogMeta = {
+  durationMin?: number;
+  matchesPlayed?: number;
+  matchesWon?: number;
+  /** 1–5 */
+  intensity?: number;
+};
 
 /* -------------------------------------------------------------------------- */
 /* Core planning                                                              */
@@ -248,6 +255,8 @@ export const trackerLogs = sqliteTable(
     /** Numeric value: 1/0 for bool, count, minutes or number. */
     value: real("value").notNull(),
     note: text("note"),
+    /** Structured extras for presets such as Badminton (matches, intensity). */
+    meta: text("meta", { mode: "json" }).$type<TrackerLogMeta>(),
     createdAt: createdAt(),
   },
   (t) => [
@@ -326,9 +335,10 @@ export const learningSessions = sqliteTable(
   "learning_sessions",
   {
     id: id(),
-    itemId: text("item_id")
-      .notNull()
-      .references(() => learningItems.id, { onDelete: "cascade" }),
+    /** Null for sessions logged against a field directly (no specific item). */
+    itemId: text("item_id").references(() => learningItems.id, { onDelete: "cascade" }),
+    /** The field studied; derived from the item when one is chosen. */
+    fieldId: text("field_id").references(() => learningFields.id, { onDelete: "cascade" }),
     date: text("date").notNull(),
     minutes: integer("minutes").notNull(),
     notes: text("notes"),
@@ -336,7 +346,23 @@ export const learningSessions = sqliteTable(
   },
   (t) => [
     index("learning_sessions_item_idx").on(t.itemId),
+    index("learning_sessions_field_idx").on(t.fieldId),
     index("learning_sessions_date_idx").on(t.date),
+  ],
+);
+
+export const learningNotes = sqliteTable(
+  "learning_notes",
+  {
+    id: id(),
+    date: text("date").notNull(),
+    fieldId: text("field_id").references(() => learningFields.id, { onDelete: "set null" }),
+    text: text("text").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("learning_notes_date_idx").on(t.date),
+    index("learning_notes_field_idx").on(t.fieldId),
   ],
 );
 
@@ -732,6 +758,7 @@ export type BodyMetric = typeof bodyMetrics.$inferSelect;
 export type LearningField = typeof learningFields.$inferSelect;
 export type LearningItem = typeof learningItems.$inferSelect;
 export type LearningSession = typeof learningSessions.$inferSelect;
+export type LearningNote = typeof learningNotes.$inferSelect;
 export type FinCategory = typeof finCategories.$inferSelect;
 export type RecurringTransaction = typeof recurringTransactions.$inferSelect;
 export type Transaction = typeof transactions.$inferSelect;

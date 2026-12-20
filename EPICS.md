@@ -9,9 +9,9 @@ Update this file as work lands. See PLAN.md for architecture.
 | E2 | Life OS shell & dashboard | Dec 21–22 | 🟨 | 5/6 |
 | E3 | Goals & tasks | Dec 22 | ⬜ | 0/7 |
 | E4 | Daily page | Dec 23 | ⬜ | 0/6 |
-| E5 | Hobby trackers & body metrics | Dec 23 | ⬜ | 0/6 |
+| E5 | Hobby trackers & body metrics | Dec 23 | ✅ | 6/6 |
 | E6 | Finance (₹) | Dec 24 | ⬜ | 0/7 |
-| E7 | Learning | Dec 24 | ⬜ | 0/5 |
+| E7 | Learning | Dec 24 | ✅ | 5/5 |
 | E8 | Gamification engine | Dec 25 | ⬜ | 0/6 |
 | E9 | Hunter System (gym) | Dec 25–26 | ⬜ | 0/10 |
 | E10 | Analytics | Dec 26 | ⬜ | 0/8 |
@@ -72,12 +72,12 @@ Update this file as work lands. See PLAN.md for architecture.
 
 ## E5 · Hobby trackers & body metrics
 **Goal:** Generic trackers for badminton, reading, meditation, etc., plus body stats.
-- ⬜ E5.1 Tracker CRUD (bool / count / duration / number, unit, target per day/week/month)
-- ⬜ E5.2 Log entry UI + history list
-- ⬜ E5.3 Per-tracker page: streaks, year heatmap, target completion
-- ⬜ E5.4 Badminton preset (duration, matches, wins)
-- ⬜ E5.5 Body metrics log (weight, body fat, measurements, sleep, steps)
-- ⬜ E5.6 Body trend charts vs. targets
+- ✅ E5.1 Tracker CRUD (bool / count / duration / number, unit, target per day/week/month)
+- ✅ E5.2 Log entry UI + history list
+- ✅ E5.3 Per-tracker page: streaks, year heatmap, target completion
+- ✅ E5.4 Badminton preset (duration, matches, wins)
+- ✅ E5.5 Body metrics log (weight, body fat, measurements, sleep, steps)
+- ✅ E5.6 Body trend charts vs. targets
 
 **Done when:** Badminton and weight can be logged with streaks and charts showing.
 
@@ -95,11 +95,11 @@ Update this file as work lands. See PLAN.md for architecture.
 
 ## E7 · Learning
 **Goal:** Track learning across fields.
-- ⬜ E7.1 Learning fields CRUD (AI/ML, System Design, …)
-- ⬜ E7.2 Items (course / book / topic / project), status, progress %
-- ⬜ E7.3 Study session logging (minutes + notes)
-- ⬜ E7.4 "Today I learned" notes feed
-- ⬜ E7.5 Field page: hours, items done, heatmap
+- ✅ E7.1 Learning fields CRUD (AI/ML, System Design, …)
+- ✅ E7.2 Items (course / book / topic / project), status, progress %
+- ✅ E7.3 Study session logging (minutes + notes)
+- ✅ E7.4 "Today I learned" notes feed
+- ✅ E7.5 Field page: hours, items done, heatmap
 
 **Done when:** Study time per field is visible and courses show progress.
 

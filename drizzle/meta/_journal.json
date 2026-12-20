@@ -15,6 +15,13 @@
       "when": 1797781866309,
       "tag": "0001_open_emma_frost",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797788850744,
+      "tag": "0002_trackers_learning",
+      "breakpoints": true
     }
   ]
 }

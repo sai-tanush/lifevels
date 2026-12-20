@@ -1,0 +1,176 @@
+"use client";
+
+import * as React from "react";
+import { Plus } from "lucide-react";
+import { ICON_OPTIONS } from "@/lib/icons";
+import { Button } from "@/components/ui/button";
+import { Input, NativeSelect } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { createBadmintonPresetAction, createTrackerAction } from "./actions";
+
+export type AreaOption = { id: string; name: string; color: string };
+
+const KIND_OPTIONS = [
+  { value: "bool", label: "Done / yes-no" },
+  { value: "count", label: "Count" },
+  { value: "duration", label: "Duration" },
+  { value: "number", label: "Number" },
+];
+
+export function TrackerCreateForm({
+  areas,
+  hasBadminton,
+}: {
+  areas: AreaOption[];
+  hasBadminton: boolean;
+}) {
+  const [state, formAction, pending] = React.useActionState(createTrackerAction, undefined);
+  const [kind, setKind] = React.useState("duration");
+  const formRef = React.useRef<HTMLFormElement>(null);
+
+  React.useEffect(() => {
+    if (state?.success) {
+      formRef.current?.reset();
+      setKind("duration");
+    }
+  }, [state]);
+
+  return (
+    <div className="space-y-5">
+      <form ref={formRef} action={formAction} className="space-y-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="tracker-name">Name</Label>
+            <Input
+              id="tracker-name"
+              name="name"
+              placeholder="e.g. Reading, Guitar, Water"
+              required
+              maxLength={60}
+              disabled={pending}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="tracker-kind">Kind</Label>
+            <NativeSelect
+              id="tracker-kind"
+              name="kind"
+              value={kind}
+              onChange={(event) => setKind(event.target.value)}
+              disabled={pending}
+            >
+              {KIND_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="tracker-icon">Icon</Label>
+            <NativeSelect id="tracker-icon" name="icon" defaultValue="activity" disabled={pending}>
+              {ICON_OPTIONS.map((option) => (
+                <option key={option.name} value={option.name}>
+                  {option.label}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="tracker-area">Area</Label>
+            <NativeSelect id="tracker-area" name="areaId" defaultValue="" disabled={pending}>
+              <option value="">No area</option>
+              {areas.map((area) => (
+                <option key={area.id} value={area.id}>
+                  {area.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          {kind === "bool" ? (
+            <div className="flex items-end sm:col-span-2 lg:col-span-1">
+              <p className="text-[12px] leading-snug text-text-muted">
+                One tap marks the day done. Weekly progress counts days out of seven.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="space-y-1.5">
+                <Label htmlFor="tracker-unit">Unit</Label>
+                <Input
+                  id="tracker-unit"
+                  name="unit"
+                  placeholder="min, pages, km"
+                  maxLength={24}
+                  disabled={pending}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="tracker-target">Target</Label>
+                <Input
+                  id="tracker-target"
+                  name="targetValue"
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="0"
+                  placeholder="Optional"
+                  disabled={pending}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="tracker-period">Per</Label>
+                <NativeSelect
+                  id="tracker-period"
+                  name="targetPeriod"
+                  defaultValue="week"
+                  disabled={pending}
+                >
+                  <option value="day">Day</option>
+                  <option value="week">Week</option>
+                  <option value="month">Month</option>
+                </NativeSelect>
+              </div>
+            </>
+          )}
+        </div>
+        {kind === "bool" ? (
+          <>
+            <input type="hidden" name="unit" value="" />
+            <input type="hidden" name="targetValue" value="1" />
+            <input type="hidden" name="targetPeriod" value="day" />
+          </>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={pending}>
+            <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            {pending ? "Adding…" : "Add tracker"}
+          </Button>
+          {state?.error ? (
+            <p role="alert" className="text-[12px] text-danger">
+              {state.error}
+            </p>
+          ) : null}
+          {state?.success ? (
+            <p role="status" className="text-[12px] text-success">
+              {state.success}
+            </p>
+          ) : null}
+        </div>
+      </form>
+
+      {!hasBadminton ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border pt-4">
+          <p className="text-[12px] text-text-muted">
+            Playing badminton? The preset adds duration, matches played, matches won and intensity.
+          </p>
+          <form action={createBadmintonPresetAction}>
+            <Button type="submit" variant="outline" size="sm">
+              Add Badminton preset
+            </Button>
+          </form>
+        </div>
+      ) : null}
+    </div>
+  );
+}
