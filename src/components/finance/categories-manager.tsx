@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AREA_COLORS, AREA_COLOR_NAMES, areaColorVar, type AreaColor } from "@/lib/area-colors";
-import { ICON_OPTIONS, resolveIcon } from "@/lib/icons";
+import { ICON_OPTIONS } from "@/lib/icons";
 import {
   createCategoryAction,
   deleteCategoryAction,
@@ -15,6 +15,7 @@ import {
 } from "@/app/(lifeos)/finance/actions";
 import type { FinType } from "./types";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
+import { CategoryIcon } from "./category-icon";
 
 export type CategoryItem = {
   id: string;
@@ -57,7 +58,6 @@ function AddCategoryForm({ onDone }: { onDone?: () => void }) {
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
-  const Icon = resolveIcon(icon);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -86,13 +86,7 @@ function AddCategoryForm({ onDone }: { onDone?: () => void }) {
         <div className="col-span-2 space-y-1.5">
           <Label htmlFor="new-category-name">Name</Label>
           <div className="flex items-center gap-2">
-            <span
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-bg-muted md:h-8 md:w-8"
-              aria-hidden="true"
-              style={{ color: areaColorVar(color) }}
-            >
-              <Icon className="h-4 w-4" strokeWidth={1.75} />
-            </span>
+            <CategoryIcon name={name || "Other"} icon={icon} color={color} size="md" />
             <Input
               id="new-category-name"
               value={name}
@@ -166,7 +160,6 @@ function CategoryRow({ category }: { category: CategoryItem }) {
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
   const [confirming, setConfirming] = React.useState(false);
-  const Icon = resolveIcon(icon);
 
   React.useEffect(() => {
     setName(category.name);
@@ -214,13 +207,7 @@ function CategoryRow({ category }: { category: CategoryItem }) {
     <li className="py-3">
       <form onSubmit={handleSave} className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <span
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-bg-muted md:h-8 md:w-8"
-            style={{ color: areaColorVar(color) }}
-            aria-hidden="true"
-          >
-            <Icon className="h-4 w-4" strokeWidth={1.75} />
-          </span>
+          <CategoryIcon name={name || category.name} icon={icon} color={color} size="md" />
           <Input
             aria-label={`${category.name} name`}
             value={name}

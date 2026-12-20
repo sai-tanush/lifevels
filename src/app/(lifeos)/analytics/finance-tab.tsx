@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/lifeos/empty-state";
 import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import { ResponsiveMoney } from "@/components/finance/money-value";
+import { CategoryIcon } from "@/components/finance/category-icon";
 import { formatDate, formatMonth } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
 import type { AnalyticsPageData, FinanceAnalytics } from "@/server/services/analytics";
@@ -98,6 +99,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
     categoryId: row.categoryId,
     name: row.name,
     color: row.color,
+    icon: row.icon,
     total: row.total,
   }));
 
@@ -287,10 +289,11 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
                     header: "Category",
                     render: (row) => (
                       <span className="flex min-w-0 items-center gap-2">
-                        <span
-                          className="h-2 w-2 shrink-0 rounded-full"
-                          style={{ backgroundColor: `var(--area-${row.color})` }}
-                          aria-hidden="true"
+                        <CategoryIcon
+                          name={row.name}
+                          icon={row.icon}
+                          color={row.color}
+                          size="xs"
                         />
                         <span className="truncate text-text">{row.name}</span>
                       </span>

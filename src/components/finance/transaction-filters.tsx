@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { addMonthsToMonth, formatMonth } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { CategoryOption, FinType } from "./types";
+import { CategoryIcon } from "./category-icon";
 import { shortMonthLabel } from "./utils";
 
 export type TransactionFilterValues = {
@@ -291,6 +292,15 @@ export function TransactionFilters({
                     : "border-border bg-bg text-text hover:bg-bg-subtle",
                 )}
               >
+                {selectedCategory ? (
+                  <CategoryIcon
+                    name={selectedCategory.name}
+                    icon={selectedCategory.icon}
+                    color={selectedCategory.color}
+                    size="xs"
+                    className="h-4 w-4"
+                  />
+                ) : null}
                 <span className="truncate">{categoryLabel}</span>
                 <ChevronDown
                   className="h-3.5 w-3.5 shrink-0 text-text-muted"
@@ -320,6 +330,12 @@ export function TransactionFilters({
                   className={menuItemClass(values.categoryId === category.id)}
                   onSelect={() => update({ categoryId: category.id })}
                 >
+                  <CategoryIcon
+                    name={category.name}
+                    icon={category.icon}
+                    color={category.color}
+                    size="xs"
+                  />
                   <span className="min-w-0 flex-1 truncate">{category.name}</span>
                   {values.categoryId === category.id ? (
                     <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
@@ -338,6 +354,12 @@ export function TransactionFilters({
                   className={menuItemClass(values.categoryId === category.id)}
                   onSelect={() => update({ categoryId: category.id })}
                 >
+                  <CategoryIcon
+                    name={category.name}
+                    icon={category.icon}
+                    color={category.color}
+                    size="xs"
+                  />
                   <span className="min-w-0 flex-1 truncate">{category.name}</span>
                   {values.categoryId === category.id ? (
                     <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />

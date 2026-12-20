@@ -1,4 +1,5 @@
 import { addDays } from "@/lib/dates";
+import { parseRupeesToPaise } from "@/lib/money";
 
 export const ACCOUNTS = ["Cash", "UPI", "Card", "Bank"] as const;
 export type AccountName = (typeof ACCOUNTS)[number];
@@ -23,7 +24,139 @@ export function sanitizeAmountInput(raw: string): string {
   }
   cleaned = cleaned.replace(/^0+(?=\d)/, "");
   if (cleaned.length > 12) cleaned = cleaned.slice(0, 12);
+  if (cleaned.startsWith(".")) cleaned = `0${cleaned}`;
   return cleaned;
+}
+
+/** Indian digit grouping: 120000 → "1,20,000". Expects digits only. */
+export function groupIndianDigits(digits: string): string {
+  if (digits.length <= 3) return digits;
+  const lastThree = digits.slice(-3);
+  const rest = digits.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",");
+  return `${rest},${lastThree}`;
+}
+
+function groupNumberToken(token: string): string {
+  const [integerPart, ...decimalParts] = token.split(".");
+  const grouped = groupIndianDigits(integerPart);
+  if (decimalParts.length === 0) return grouped;
+  return `${grouped}.${decimalParts.join("")}`;
+}
+
+/**
+ * Format a raw amount string for display while typing. Every number token gets
+ * Indian grouping, so "120000" reads "1,20,000" and "1200+80" reads "1,200+80".
+ */
+export function formatMoneyDisplay(raw: string): string {
+  if (!raw) return "";
+  return raw.replace(/\d+(\.\d*)?|\.\d+/g, (token) => groupNumberToken(token));
+}
+
+/** Allowed characters in a money input, optionally permitting + - * / ( ) for quick math. */
+export function sanitizeMoneyInput(raw: string, allowMath = false): string {
+  const stripped = raw.replace(/[₹,\s]/g, "");
+  if (!allowMath) return sanitizeAmountInput(stripped);
+  let cleaned = stripped.replace(/[^\d.+\-*/()]/g, "");
+  cleaned = cleaned.replace(/\d+(\.\d*)?/g, (token) => {
+    const [integerPart, ...decimalParts] = token.split(".");
+    const trimmed = integerPart.replace(/^0+(?=\d)/, "") || "0";
+    if (decimalParts.length === 0) return trimmed;
+    return `${trimmed}.${decimalParts.join("").slice(0, 2)}`;
+  });
+  if (cleaned.length > 48) cleaned = cleaned.slice(0, 48);
+  return cleaned;
+}
+
+/** True when the input looks like a quick-math expression rather than a plain amount. */
+export function hasMathExpression(raw: string): boolean {
+  return /[+\-*/()]/.test(raw.replace(/^[+-]/, ""));
+}
+
+/**
+ * Safely evaluate simple rupee arithmetic ("120+80" → 200). Supports + - * /,
+ * decimals and parentheses. Returns null for invalid or incomplete input.
+ */
+export function evaluateMoneyExpression(raw: string): number | null {
+  const cleaned = raw.replace(/[₹,\s]/g, "");
+  if (!cleaned || !/^[\d.+\-*/()]+$/.test(cleaned)) return null;
+  if (cleaned.length > 48) return null;
+  let index = 0;
+
+  const peek = () => cleaned[index];
+
+  function parseExpression(): number {
+    let value = parseTerm();
+    while (peek() === "+" || peek() === "-") {
+      const operator = cleaned[index++];
+      const right = parseTerm();
+      value = operator === "+" ? value + right : value - right;
+    }
+    return value;
+  }
+
+  function parseTerm(): number {
+    let value = parseFactor();
+    while (peek() === "*" || peek() === "/") {
+      const operator = cleaned[index++];
+      const right = parseFactor();
+      if (operator === "*") {
+        value *= right;
+      } else {
+        if (right === 0) throw new Error("division by zero");
+        value /= right;
+      }
+    }
+    return value;
+  }
+
+  function parseFactor(): number {
+    if (peek() === "+") {
+      index += 1;
+      return parseFactor();
+    }
+    if (peek() === "-") {
+      index += 1;
+      return -parseFactor();
+    }
+    if (peek() === "(") {
+      index += 1;
+      const value = parseExpression();
+      if (peek() !== ")") throw new Error("unbalanced");
+      index += 1;
+      return value;
+    }
+    return parseNumber();
+  }
+
+  function parseNumber(): number {
+    const start = index;
+    while (index < cleaned.length && /[\d.]/.test(cleaned[index])) index += 1;
+    const token = cleaned.slice(start, index);
+    if (!/^(\d+(\.\d*)?|\.\d+)$/.test(token)) throw new Error("number expected");
+    const value = Number(token);
+    if (!Number.isFinite(value)) throw new Error("not finite");
+    return value;
+  }
+
+  try {
+    const value = parseExpression();
+    if (index !== cleaned.length || !Number.isFinite(value)) return null;
+    return Math.round(value * 1_000_000) / 1_000_000;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Convert a user-entered rupee string (optionally a quick-math expression) into
+ * integer paise. Returns null when invalid.
+ */
+export function parseAmountToPaise(raw: string, allowMath = false): number | null {
+  if (!raw.trim()) return null;
+  if (!allowMath) return parseRupeesToPaise(raw);
+  const value = evaluateMoneyExpression(raw);
+  if (value === null) return null;
+  return Math.round(value * 100);
 }
 
 /** Indian short month label, e.g. "2026-12" → "Dec". */
