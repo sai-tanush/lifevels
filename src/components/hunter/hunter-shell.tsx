@@ -16,6 +16,7 @@ import type { Rank } from "@/lib/xp";
 import { RankBadge } from "./rank-badge";
 import { XPBar } from "./xp-bar";
 import { PenaltyBanner } from "./penalty-banner";
+import { formatNumber } from "./format";
 import { useHunterSystem } from "./system-provider";
 import { cn } from "@/lib/utils";
 
@@ -52,7 +53,7 @@ export function HunterShell({
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-40 border-b border-[#3FA9FF]/25 bg-[#05070F]/88 backdrop-blur-md">
+      <header className="hunter-topbar sticky top-0 z-40 backdrop-blur-md">
         <div className="mx-auto flex h-16 w-full max-w-[1120px] items-center gap-2 px-3 sm:px-4 md:gap-4 md:px-6">
           <Link
             href="/dashboard"
@@ -63,11 +64,14 @@ export function HunterShell({
             <span className="hidden sm:inline">Life OS</span>
           </Link>
 
-          <span className="hunter-display hidden text-[13px] font-bold tracking-[0.18em] text-[#DCEBFF]/80 xl:inline">
+          <span className="hunter-display hidden items-center gap-1.5 text-[13px] font-bold tracking-[0.18em] text-[#DCEBFF]/80 xl:inline-flex">
+            <span className="text-[8px] text-[#3FA9FF]" aria-hidden="true">
+              ◆
+            </span>
             Hunter System
           </span>
 
-          <nav aria-label="Hunter System" className="hidden items-center gap-0.5 md:flex">
+          <nav aria-label="Hunter System" className="hidden items-center gap-1 md:flex">
             {NAV_ITEMS.map((item) => {
               const active = isActive(pathname, item.href);
               return (
@@ -75,37 +79,33 @@ export function HunterShell({
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "hunter-display relative inline-flex h-11 items-center px-2.5 text-[12px] font-semibold transition-colors duration-150 lg:px-3",
-                    active
-                      ? "text-[#3FA9FF]"
-                      : "text-[#8FA9CC] hover:bg-[#3FA9FF]/8 hover:text-[#DCEBFF]",
-                  )}
+                  data-active={active}
+                  className="sys-tab"
                 >
                   {item.label}
-                  {active ? (
-                    <span
-                      className="absolute inset-x-2 bottom-0 h-[2px] bg-[#3FA9FF] shadow-[0_0_10px_rgba(63,169,255,0.8)]"
-                      aria-hidden="true"
-                    />
-                  ) : null}
                 </Link>
               );
             })}
           </nav>
 
-          <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 md:flex-none md:gap-3">
-            <span className="hunter-mono shrink-0 text-[11px] font-bold text-[#DCEBFF] sm:text-[12px]">
-              LV {player.level}
+          <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 md:flex-none md:gap-2.5">
+            <span className="hunter-lv" aria-label={`Level ${player.level}`}>
+              <span className="hunter-lv-kicker" aria-hidden="true">
+                LV
+              </span>
+              <span className="hunter-lv-num" aria-hidden="true">
+                {player.level}
+              </span>
             </span>
             <RankBadge rank={player.rank} size="sm" />
             <XPBar
               value={player.xpInto}
               max={player.xpNext}
               color="#F5C451"
-              height={7}
+              height={8}
               hideLabels
-              className="min-w-[44px] max-w-[200px] flex-1 md:w-[150px] md:flex-none lg:w-[190px]"
+              tooltip={`${formatNumber(player.xpInto)} / ${formatNumber(player.xpNext)} XP`}
+              className="min-w-[36px] max-w-[200px] flex-1 md:w-[140px] md:flex-none lg:w-[180px]"
             />
             <button
               type="button"
@@ -113,7 +113,12 @@ export function HunterShell({
               aria-pressed={soundEnabled}
               aria-label={soundEnabled ? "Mute system sounds" : "Unmute system sounds"}
               title={soundEnabled ? "Sound on" : "Sound off"}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-[#3FA9FF]/25 text-[#8FA9CC] transition-colors duration-150 hover:border-[#3FA9FF]/60 hover:bg-[#3FA9FF]/10 hover:text-[#DCEBFF]"
+              className={cn(
+                "inline-flex h-11 w-11 shrink-0 items-center justify-center border transition-colors duration-150",
+                soundEnabled
+                  ? "border-[#3FA9FF]/30 text-[#7CC7FF] hover:border-[#3FA9FF]/60 hover:bg-[#3FA9FF]/10"
+                  : "border-[#3FA9FF]/18 text-[#8FA9CC]/70 hover:border-[#3FA9FF]/40 hover:text-[#DCEBFF]",
+              )}
             >
               {soundEnabled ? (
                 <Volume2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -132,7 +137,7 @@ export function HunterShell({
 
       <nav
         aria-label="Hunter System sections"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-[#3FA9FF]/30 bg-[#05070F]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+        className="sys-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const active = isActive(pathname, item.href);
@@ -142,17 +147,9 @@ export function HunterShell({
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={cn(
-                "relative flex min-h-[58px] flex-col items-center justify-center gap-1 text-[10px] font-semibold uppercase tracking-[0.14em] transition-colors duration-150",
-                active ? "text-[#3FA9FF]" : "text-[#8FA9CC] hover:text-[#DCEBFF]",
-              )}
+              data-active={active}
+              className="sys-bottom-link relative flex min-h-[58px] flex-col items-center justify-center gap-1 text-[10px] font-semibold tracking-[0.14em] uppercase"
             >
-              {active ? (
-                <span
-                  className="absolute inset-x-5 top-0 h-[2px] bg-[#3FA9FF] shadow-[0_0_10px_rgba(63,169,255,0.8)]"
-                  aria-hidden="true"
-                />
-              ) : null}
               <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
               <span className="hunter-display">{item.label}</span>
             </Link>

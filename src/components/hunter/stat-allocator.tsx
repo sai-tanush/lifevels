@@ -50,10 +50,10 @@ export function StatAllocator({
           return;
         }
         notify({
-          title: "Stat increased",
-          message: `${stat} +1. Point allocated.`,
+          title: "Stat Increased",
+          message: `[${stat} increased by 1.]`,
           tone: "success",
-          autoDismissMs: 2800,
+          autoDismissMs: 3000,
         });
         router.refresh();
       })
@@ -67,62 +67,44 @@ export function StatAllocator({
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <span className="hp-label">Stat points available</span>
-        <span
-          className="hunter-mono text-[14px] font-bold"
-          style={{ color: localAvailable > 0 ? "#F5C451" : "#8FA9CC" }}
-        >
-          {localAvailable}
-        </span>
-      </div>
-      <p className="hunter-mono mb-3 text-[10.5px] leading-relaxed text-[#8FA9CC]">
-        1 point per gym level. Base stats grow from logged training load.
-      </p>
-
-      <ul className="space-y-2">
+      <div className="status-stat-grid">
         {STAT_KEYS.map((stat) => {
           const totalValue = derived[stat] + localAllocated[stat];
+          const canAllocate = localAvailable > 0 && pendingStat === null;
           return (
-            <li
-              key={stat}
-              className="flex items-center gap-3 border border-[#3FA9FF]/15 bg-[#05070F]/45 px-3 py-2.5"
-            >
-              <div className="w-14 shrink-0">
-                <span className="hunter-display block text-[18px] leading-none font-bold text-[#DCEBFF]">
-                  {stat}
-                </span>
-                <span className="hunter-mono mt-1 block text-[9px] uppercase tracking-[0.1em] text-[#8FA9CC]">
-                  {meta[stat].label}
-                </span>
-              </div>
+            <div key={stat} className="status-stat">
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="hunter-mono text-[20px] leading-none font-bold text-[#3FA9FF]">
-                    {totalValue}
-                  </span>
-                  <span className="hunter-mono text-[10px] text-[#8FA9CC]">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <span className="status-stat-code">{stat}</span>
+                  <span className="status-stat-name">{meta[stat].label}</span>
+                </div>
+                <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <span className="status-stat-value">{totalValue}</span>
+                  <span className="hunter-mono text-[9px] tracking-[0.04em] text-[#8FA9CC]/85">
                     {derived[stat]} base
                     {localAllocated[stat] > 0 ? ` + ${localAllocated[stat]} pts` : ""}
                   </span>
                 </div>
-                <p className="mt-1 hidden text-[11px] leading-snug text-[#8FA9CC]/85 sm:block">
-                  {meta[stat].blurb}
-                </p>
               </div>
               <button
                 type="button"
                 onClick={() => handleAllocate(stat)}
-                disabled={localAvailable <= 0 || pendingStat !== null}
+                disabled={!canAllocate}
                 aria-label={`Add one stat point to ${stat}`}
-                className="hp-btn h-11 w-11 shrink-0 px-0 text-[18px]"
+                title={canAllocate ? `Allocate 1 point to ${stat}` : "No ability points available"}
+                className="hp-btn h-11 w-11 shrink-0 px-0"
               >
                 <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
               </button>
-            </li>
+            </div>
           );
         })}
-      </ul>
+      </div>
+
+      <div className="status-ap mt-3">
+        <span>Available ability points:</span>
+        <strong>{localAvailable}</strong>
+      </div>
 
       {error ? (
         <p role="alert" className="hunter-mono mt-3 text-[11px] text-[#FF8A95]">

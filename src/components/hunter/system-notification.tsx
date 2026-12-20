@@ -30,10 +30,10 @@ export type SystemNotificationProps = {
 };
 
 const SIGNAL_LABEL: Record<NotificationTone, string> = {
-  info: "SYSTEM",
-  success: "NOTICE",
-  warn: "ALERT",
-  danger: "PENALTY",
+  info: "System",
+  success: "Notice",
+  warn: "Warning",
+  danger: "Penalty",
 };
 
 export function SystemNotification({
@@ -43,7 +43,7 @@ export function SystemNotification({
   soundEnabled = true,
   playSound = true,
   speed = 30,
-  autoDismissMs = 4200,
+  autoDismissMs = 4000,
   onDismiss,
 }: SystemNotificationProps) {
   const reduceMotion = useReducedMotion();
@@ -94,7 +94,7 @@ export function SystemNotification({
           return next;
         });
       }, intervalMs);
-    }, 180);
+    }, 160);
     return () => {
       window.clearTimeout(startTimer);
       if (interval !== null) window.clearInterval(interval);
@@ -106,11 +106,10 @@ export function SystemNotification({
   }, [typed, message.length, doneTyping]);
 
   React.useEffect(() => {
-    if (!doneTyping) return;
     if (autoDismissMs <= 0) return;
     const timer = window.setTimeout(dismiss, autoDismissMs);
     return () => window.clearTimeout(timer);
-  }, [doneTyping, autoDismissMs, dismiss]);
+  }, [autoDismissMs, dismiss, message, title]);
 
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -122,64 +121,59 @@ export function SystemNotification({
 
   const shown = message.slice(0, typed);
   const showCursor = !doneTyping;
+  const heading = title ?? SIGNAL_LABEL[tone];
 
   return (
     <motion.button
       type="button"
       onClick={dismiss}
+      drag="y"
+      dragConstraints={{ top: -28, bottom: 0 }}
+      dragElastic={0.3}
+      onDragEnd={(_, info) => {
+        if (info.offset.y < -14) dismiss();
+      }}
       aria-live="polite"
-      aria-label={`${title ?? SIGNAL_LABEL[tone]}: ${message}. Tap to dismiss.`}
-      className="hp-panel pointer-events-auto relative block w-full cursor-pointer text-left"
+      aria-label={`${heading}: ${message}. Tap or swipe to dismiss.`}
+      className="hp-panel sys-toast pointer-events-auto relative block w-full cursor-pointer"
       style={{ ["--hp-accent" as string]: style.accent }}
-      initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
-      transition={{ duration: reduceMotion ? 0.12 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+      initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -18, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -14, scale: 0.97 }}
+      transition={{ duration: reduceMotion ? 0.12 : 0.22, ease: [0.22, 1, 0.36, 1] }}
     >
-      <div className="flex items-start gap-3">
-        <span
-          className="hunter-mono flex h-6 w-6 shrink-0 items-center justify-center text-[14px] font-bold leading-none"
-          style={{
-            color: style.badgeText,
-            backgroundColor: style.accent,
-            boxShadow: `0 0 12px ${style.accent}88`,
-          }}
-          aria-hidden="true"
-        >
-          !
+      <span
+        className="sys-toast-glyph"
+        style={{
+          color: style.badgeText,
+          backgroundColor: style.accent,
+        }}
+        aria-hidden="true"
+      >
+        !
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="sys-toast-title" style={{ color: style.accent }}>
+          {heading}
         </span>
-        <div className="min-w-0 flex-1">
-          <p
-            className="hunter-mono text-[10.5px] uppercase tracking-[0.16em]"
-            style={{ color: style.accent }}
-          >
-            {title ?? SIGNAL_LABEL[tone]}
-          </p>
-          <p className="hunter-mono mt-1 text-[12.5px] leading-relaxed break-words text-[#DCEBFF]">
-            {shown}
-            {showCursor ? (
-              <span
-                className="ml-0.5 inline-block h-[1em] w-[7px] translate-y-[2px] align-baseline"
-                style={{ backgroundColor: style.accent }}
-                aria-hidden="true"
-              />
-            ) : null}
-          </p>
-          {doneTyping ? (
-            <p className="hunter-mono mt-2 text-[9.5px] uppercase tracking-[0.14em] text-[#8FA9CC]/70">
-              Tap to dismiss
-            </p>
+        <span className="sys-toast-msg">
+          {shown}
+          {showCursor ? (
+            <span
+              className="ml-0.5 inline-block h-[1em] w-[6px] translate-y-[2px] align-baseline"
+              style={{ backgroundColor: style.accent }}
+              aria-hidden="true"
+            />
           ) : null}
-        </div>
-      </div>
+        </span>
+      </span>
     </motion.button>
   );
 }
 
 /**
- * Host that slides notifications in below the Hunter header, one at a time:
- * top-right on desktop (max 420px) and full width minus 16px gutters on mobile,
- * so the top navigation/rank badge and bottom nav stay uncovered.
+ * Host that slides notifications in below the Hunter header, compact and
+ * top-centered with an 8px margin so the header and bottom nav stay clear.
  */
 export function SystemNotificationHost({
   notifications,
@@ -199,8 +193,8 @@ export function SystemNotificationHost({
 }) {
   const current = notifications[0];
   return (
-    <div className="pointer-events-none fixed top-[calc(4rem+12px)] right-2 left-2 z-[80] flex justify-end md:right-6 md:left-auto">
-      <div className="w-full md:w-[420px] md:max-w-[calc(100vw-32px)]">
+    <div className="pointer-events-none fixed top-[calc(4rem+8px)] right-0 left-0 z-[80] flex justify-center px-2">
+      <div className="w-full max-w-[460px] md:max-w-[480px]">
         <AnimatePresence mode="wait" initial={false}>
           {current ? (
             <SystemNotification
@@ -210,7 +204,7 @@ export function SystemNotificationHost({
               tone={current.tone}
               soundEnabled={soundEnabled}
               playSound={current.playSound}
-              autoDismissMs={current.autoDismissMs}
+              autoDismissMs={current.autoDismissMs ?? 4000}
               onDismiss={onDismiss}
             />
           ) : null}

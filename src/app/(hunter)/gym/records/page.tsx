@@ -84,11 +84,11 @@ export default async function GymRecordsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[960px] space-y-6">
       <SystemPanel
         eyebrow="Records"
         title="Hunter Archive"
-        headerRight={<RankBadge rank={player.rank} size="lg" showTitle />}
+        headerRight={<RankBadge rank={player.rank} size="md" showTitle />}
       >
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
@@ -133,48 +133,87 @@ export default async function GymRecordsPage() {
           </div>
         ) : (
           <ul className="space-y-2">
-            {prGroups.map((group) => (
-              <li
-                key={group.exerciseId}
-                className="border border-[#3FA9FF]/15 bg-[#05070F]/45 px-3 py-2.5"
-              >
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <span className="hunter-display text-[15px] leading-tight font-semibold text-[#DCEBFF]">
-                    {group.exerciseName}
-                  </span>
-                  <span className="hunter-mono text-[9.5px] uppercase tracking-[0.1em] text-[#8FA9CC]">
-                    {MUSCLE_LABELS[group.muscleGroup as keyof typeof MUSCLE_LABELS] ??
-                      group.muscleGroup}{" "}
-                    · {formatDate(group.date)}
-                  </span>
-                </div>
-                <div className="mt-2 grid grid-cols-3 gap-2">
-                  <div>
-                    <span className="hp-label block text-[9px]">Max weight</span>
-                    <span className="hunter-mono mt-0.5 block text-[13px] font-bold text-[#F5C451]">
-                      {group.weight != null ? `${formatNumber(group.weight)} kg` : "—"}
+            {prGroups.map((group) => {
+              const estOneRm =
+                group.oneRm ??
+                (group.weight != null &&
+                group.weight > 0 &&
+                group.reps != null &&
+                group.reps > 0
+                  ? Math.round(group.weight * (1 + group.reps / 30) * 10) / 10
+                  : null);
+              const metrics: Array<{ label: string; value: string; color: string }> = [];
+              if (group.weight != null) {
+                metrics.push({
+                  label: "Max weight",
+                  value: `${formatNumber(group.weight)} kg`,
+                  color: "#F5C451",
+                });
+              }
+              if (estOneRm != null) {
+                metrics.push({
+                  label: "Est. 1RM",
+                  value: `${formatNumber(estOneRm)} kg`,
+                  color: "#3FA9FF",
+                });
+              }
+              if (group.reps != null) {
+                metrics.push({
+                  label: "Max reps",
+                  value: formatNumber(group.reps),
+                  color: "#DCEBFF",
+                });
+              }
+              if (group.distance != null) {
+                metrics.push({
+                  label: "Max distance",
+                  value: formatMetricValue("distance", group.distance),
+                  color: "#B57BFF",
+                });
+              }
+              return (
+                <li
+                  key={group.exerciseId}
+                  className="border border-[#3FA9FF]/15 bg-[#05070F]/45 px-3 py-2.5"
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <span className="hunter-display text-[15px] leading-tight font-semibold text-[#DCEBFF]">
+                      {group.exerciseName}
+                    </span>
+                    <span className="hunter-mono text-[9.5px] tracking-[0.1em] text-[#8FA9CC] uppercase">
+                      {MUSCLE_LABELS[group.muscleGroup as keyof typeof MUSCLE_LABELS] ??
+                        group.muscleGroup}{" "}
+                      · {formatDate(group.date)}
                     </span>
                   </div>
-                  <div>
-                    <span className="hp-label block text-[9px]">Est. 1RM</span>
-                    <span className="hunter-mono mt-0.5 block text-[13px] font-bold text-[#3FA9FF]">
-                      {group.oneRm != null ? `${formatNumber(group.oneRm)} kg` : "—"}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="hp-label block text-[9px]">Max reps</span>
-                    <span className="hunter-mono mt-0.5 block text-[13px] font-bold text-[#DCEBFF]">
-                      {group.reps != null ? formatNumber(group.reps) : "—"}
-                    </span>
-                  </div>
-                </div>
-                {group.distance != null ? (
-                  <p className="hunter-mono mt-2 text-[10.5px] text-[#3FA9FF]">
-                    Max distance: {formatMetricValue("distance", group.distance)}
-                  </p>
-                ) : null}
-              </li>
-            ))}
+                  {metrics.length > 0 ? (
+                    <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-2 sm:flex sm:flex-wrap">
+                      {metrics.map((metric) => (
+                        <div
+                          key={metric.label}
+                          className="min-w-0 border-l border-[#3FA9FF]/25 pl-2 sm:min-w-[108px] sm:flex-1"
+                        >
+                          <span className="hp-label block text-[9px]">{metric.label}</span>
+                          <span
+                            className="hunter-mono mt-0.5 block text-[13px] font-bold"
+                            style={{
+                              color: metric.color,
+                              textShadow: `0 0 10px ${metric.color}33`,
+                            }}
+                          >
+                            {metric.value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="hunter-mono mt-2 text-[10px] text-[#8FA9CC]/80">
+                      No weighted marks yet — bodyweight or timed sets only.
+                    </p>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </SystemPanel>
@@ -276,39 +315,33 @@ export default async function GymRecordsPage() {
             const Icon = ACHIEVEMENT_ICONS[def.icon] ?? Trophy;
             if (!unlockedAt) {
               return (
-                <li
-                  key={def.key}
-                  className="flex items-start gap-3 border border-[#3FA9FF]/12 bg-[#0A1224]/40 p-3.5 opacity-60"
-                >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#3FA9FF]/20 text-[#8FA9CC]">
+                <li key={def.key} className="achv-card" aria-label="Locked achievement">
+                  <span className="achv-icon">
                     <Lock className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
                     <p className="hunter-display text-[14px] font-semibold text-[#8FA9CC]">???</p>
-                    <p className="hunter-mono mt-1 text-[10px] text-[#8FA9CC]/80">???</p>
-                    <p className="hunter-mono mt-1.5 text-[9px] uppercase tracking-[0.12em] text-[#8FA9CC]/60">
-                      Locked
+                    <p className="hunter-mono mt-1 text-[10px] leading-relaxed text-[#8FA9CC]/75">
+                      Locked achievement
                     </p>
+                    <p className="achv-lock-glyph mt-1.5">◆ Locked</p>
                   </div>
                 </li>
               );
             }
             return (
-              <li
-                key={def.key}
-                className="flex items-start gap-3 border border-[#F5C451]/35 bg-[#F5C451]/5 p-3.5 shadow-[0_0_10px_rgba(245,196,81,0.12)]"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#F5C451]/50 bg-[#F5C451]/10 text-[#F5C451]">
+              <li key={def.key} className="achv-card achv-card-unlocked">
+                <span className="achv-icon">
                   <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <p className="hunter-display text-[14px] font-semibold text-[#F5C451]">
+                  <p className="hunter-display text-[14px] font-semibold text-[#F5C451] drop-shadow-[0_0_10px_rgba(245,196,81,0.35)]">
                     {def.name}
                   </p>
                   <p className="hunter-mono mt-1 text-[10px] leading-relaxed text-[#DCEBFF]">
                     {def.description}
                   </p>
-                  <p className="hunter-mono mt-1.5 text-[9px] uppercase tracking-[0.1em] text-[#8FA9CC]">
+                  <p className="hunter-mono mt-1.5 text-[9px] tracking-[0.1em] text-[#8FA9CC] uppercase">
                     Unlocked {formatDate(unlockedAt.slice(0, 10))}
                     {def.title ? ` · Title: ${def.title}` : ""}
                   </p>

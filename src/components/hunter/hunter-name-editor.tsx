@@ -57,8 +57,8 @@ export function HunterNameEditor({ name }: { name: string }) {
 
   if (editing) {
     return (
-      <form onSubmit={submit} className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
+      <form onSubmit={submit} className="min-w-0 space-y-1">
+        <div className="flex flex-wrap items-center gap-1.5">
           <input
             ref={inputRef}
             value={value}
@@ -66,24 +66,24 @@ export function HunterNameEditor({ name }: { name: string }) {
             maxLength={40}
             disabled={pending}
             aria-label="Hunter name"
-            className="hp-input hunter-display w-[220px] max-w-full text-[20px] font-bold uppercase tracking-[0.08em]"
+            className="hp-input hunter-display !min-h-[36px] w-[170px] max-w-full !py-0 text-[15px] font-bold tracking-[0.08em] uppercase"
           />
           <button
             type="submit"
             disabled={pending}
-            className="hp-btn hp-btn-gold h-11 w-11 px-0"
+            className="hp-btn hp-btn-gold !min-h-[36px] h-9 w-9 px-0"
             aria-label="Save name"
           >
-            <Check className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
+            <Check className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={cancel}
             disabled={pending}
-            className="hp-btn hp-btn-ghost h-11 w-11 px-0"
+            className="hp-btn hp-btn-ghost !min-h-[36px] h-9 w-9 px-0"
             aria-label="Cancel name edit"
           >
-            <X className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+            <X className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
         {error ? (
@@ -96,18 +96,18 @@ export function HunterNameEditor({ name }: { name: string }) {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <h1 className="hunter-display text-[30px] leading-none font-bold text-[#DCEBFF] md:text-[38px]">
+    <span className="flex min-w-0 items-center gap-1.5">
+      <h1 className="hunter-display m-0 min-w-0 truncate text-[16px] leading-none font-bold text-[#DCEBFF] md:text-[18px]">
         {name}
       </h1>
       <button
         type="button"
         onClick={startEditing}
         aria-label="Edit hunter name"
-        className="hp-btn hp-btn-ghost h-11 w-11 px-0"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-transparent text-[#8FA9CC] transition-colors duration-150 hover:border-[#3FA9FF]/40 hover:bg-[#3FA9FF]/10 hover:text-[#7CC7FF]"
       >
-        <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+        <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
       </button>
-    </div>
+    </span>
   );
 }
