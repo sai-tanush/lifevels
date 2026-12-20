@@ -37,7 +37,7 @@ import { sortTasks } from "@/server/services/tasks";
 import { GoalFormCollapsible } from "@/components/planning/goal-form";
 import { GoalTree } from "@/components/planning/goal-tree";
 import { buildGoalTree } from "@/components/planning/goal-tree-data";
-import { QuickAddTask, TaskList } from "@/components/planning/task-controls";
+import { TaskCollection } from "@/components/planning/task-controls";
 import { TASK_PRIORITY_LABELS } from "@/components/planning/task-utils";
 import { ScheduleTaskButton } from "@/components/planning/weekly-planner";
 
@@ -242,8 +242,8 @@ export default async function WeeklyPlanningPage({
           </div>
         ) : (
           <p className="text-[13px] leading-relaxed text-text-muted">
-            Nothing logged last week yet. Your first recap will appear here once tasks, goals
-            and check-ins start rolling in.
+            Nothing logged last week yet. Your first recap will appear here once tasks, goals and
+            check-ins start rolling in.
           </p>
         )}
       </Section>
@@ -295,26 +295,25 @@ export default async function WeeklyPlanningPage({
         description={`${weekTasks.length} planned${weekDone > 0 ? ` · ${weekDone} done` : ""}`}
       >
         <div className="space-y-5">
-          <QuickAddTask
-            today={today}
-            defaultDueDate={targetDate}
-            placeholder="Add a task…"
+          <TaskCollection
+            tasks={weekTasks}
+            goals={goalOptions}
+            areas={areaOptions}
+            quickAdd={{ today, defaultDueDate: targetDate, placeholder: "Add a task…" }}
+            emptyState={
+              <EmptyState
+                icon={ListChecks}
+                title="No tasks this week yet."
+                action={
+                  backlogTasks.length > 0 ? (
+                    <Button asChild variant="outline" size="sm">
+                      <Link href="/tasks?view=backlog">Open backlog</Link>
+                    </Button>
+                  ) : undefined
+                }
+              />
+            }
           />
-          {weekTasks.length === 0 ? (
-            <EmptyState
-              icon={ListChecks}
-              title="No tasks this week yet."
-              action={
-                backlogTasks.length > 0 ? (
-                  <Button asChild variant="outline" size="sm">
-                    <Link href="/tasks?view=backlog">Open backlog</Link>
-                  </Button>
-                ) : undefined
-              }
-            />
-          ) : (
-            <TaskList tasks={weekTasks} goals={goalOptions} areas={areaOptions} />
-          )}
 
           {backlogTasks.length > 0 ? (
             <div className="pt-2">

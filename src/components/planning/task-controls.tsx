@@ -1,13 +1,24 @@
 "use client";
 
 import * as React from "react";
-import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronRight, MoreHorizontal, Plus, Repeat, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  Check,
+  ChevronRight,
+  MoreHorizontal,
+  Plus,
+  Repeat,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { addDays, parseISODate, relativeDayLabel, todayISO } from "@/lib/dates";
 import { areaColorVar } from "@/lib/area-colors";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/components/lifeos/toast";
 import type { TaskPriority, TaskStatus } from "@/server/db/schema";
 import {
   deleteTaskAction,
@@ -49,48 +60,51 @@ const PRIORITY_RING: Record<TaskPriority, string> = {
   low: "border-text-muted/60",
 };
 
-export function TaskCheckbox({
-  taskId,
-  done,
+export function useTaskDoneToggle(taskId: string, serverDone: boolean) {
+  const toast = useToast();
+  const [optimisticDone, setOptimisticDone] = React.useOptimistic(
+    serverDone,
+    (_current, next: boolean) => next,
+  );
+  const [pending, startTransition] = React.useTransition();
+
+  const toggle = React.useCallback(
+    (next: boolean) => {
+      if (pending) return;
+      startTransition(async () => {
+        setOptimisticDone(next);
+        const result = await toggleTaskAction(taskId, next);
+        if (result?.error) {
+          toast.error(result.error);
+        }
+      });
+    },
+    [pending, setOptimisticDone, taskId, toast],
+  );
+
+  return { done: optimisticDone, toggle, pending };
+}
+
+export function TaskCheckboxButton({
+  checked,
   title,
   priority = "medium",
   onToggle,
   className,
 }: {
-  taskId: string;
-  done: boolean;
+  checked: boolean;
   title: string;
   priority?: TaskPriority;
-  onToggle?: (next: boolean) => void;
+  onToggle: () => void;
   className?: string;
 }) {
-  const [checked, setChecked] = React.useState(done);
-  const [, startTransition] = React.useTransition();
-
-  React.useEffect(() => {
-    setChecked(done);
-  }, [done]);
-
-  const toggle = () => {
-    const next = !checked;
-    setChecked(next);
-    onToggle?.(next);
-    startTransition(async () => {
-      const result = await toggleTaskAction(taskId, next);
-      if (result?.error) {
-        setChecked(!next);
-        onToggle?.(!next);
-      }
-    });
-  };
-
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={checked}
       aria-label={checked ? `Reopen ${title}` : `Complete ${title}`}
-      onClick={toggle}
+      onClick={onToggle}
       className={cn(
         "relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] bg-bg transition-colors duration-150 ease-out after:absolute after:-inset-3 after:content-['']",
         checked
@@ -99,17 +113,49 @@ export function TaskCheckbox({
         className,
       )}
     >
-      {checked ? (
-        <Check className="check-pop h-3 w-3" strokeWidth={3} aria-hidden="true" />
-      ) : null}
+      {checked ? <Check className="check-pop h-3 w-3" strokeWidth={3} aria-hidden="true" /> : null}
     </button>
   );
 }
 
-function parseNaturalDate(
-  input: string,
-  today: string,
-): { title: string; dueDate: string | null } {
+export function TaskCheckbox({
+  taskId,
+  done,
+  title,
+  priority = "medium",
+  className,
+}: {
+  taskId: string;
+  done: boolean;
+  title: string;
+  priority?: TaskPriority;
+  className?: string;
+}) {
+  const { done: checked, toggle } = useTaskDoneToggle(taskId, done);
+
+  return (
+    <TaskCheckboxButton
+      checked={checked}
+      title={title}
+      priority={priority}
+      onToggle={() => toggle(!checked)}
+      className={className}
+    />
+  );
+}
+
+const TaskOptimisticContext = React.createContext<((task: TaskItem) => void) | null>(null);
+
+export type QuickAddTaskConfig = {
+  today?: string;
+  defaultDueDate?: string | null;
+  defaultGoalId?: string | null;
+  defaultAreaId?: string | null;
+  placeholder?: string;
+  showDueHint?: boolean;
+};
+
+function parseNaturalDate(input: string, today: string): { title: string; dueDate: string | null } {
   const match =
     /\b(today|tomorrow|next\s+week|(?:next\s+)?(?:mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?))\s*$/i.exec(
       input,
@@ -146,17 +192,12 @@ export function QuickAddTask({
   defaultAreaId = null,
   placeholder = "Add a task…",
   showDueHint = true,
-}: {
-  today?: string;
-  defaultDueDate?: string | null;
-  defaultGoalId?: string | null;
-  defaultAreaId?: string | null;
-  placeholder?: string;
-  showDueHint?: boolean;
-}) {
+}: QuickAddTaskConfig) {
   const [value, setValue] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [pending, startTransition] = React.useTransition();
+  const addOptimisticTask = React.useContext(TaskOptimisticContext);
+  const toast = useToast();
 
   const parsed = parseNaturalDate(value, today);
   const hint = parsed.dueDate ?? defaultDueDate;
@@ -165,19 +206,33 @@ export function QuickAddTask({
     event.preventDefault();
     const title = parsed.title.trim();
     if (!title || pending) return;
+    const dueDate = parsed.dueDate ?? defaultDueDate;
+    const previousValue = value;
+    setValue("");
+    setError(null);
     startTransition(async () => {
+      addOptimisticTask?.({
+        id: `optimistic-task-${Date.now()}`,
+        title,
+        description: null,
+        priority: "medium",
+        dueDate,
+        status: "todo",
+        goalId: defaultGoalId,
+        areaId: defaultAreaId,
+        recurrenceRule: null,
+      });
       const result = await quickAddTaskAction({
         title,
-        dueDate: parsed.dueDate ?? defaultDueDate,
+        dueDate,
         goalId: defaultGoalId,
         areaId: defaultAreaId,
       });
       if ("error" in result) {
+        setValue(previousValue);
         setError(result.error);
-        return;
+        toast.error(result.error);
       }
-      setValue("");
-      setError(null);
     });
   };
 
@@ -209,6 +264,43 @@ export function QuickAddTask({
         </p>
       ) : null}
     </form>
+  );
+}
+
+export function TaskCollection({
+  tasks,
+  goals,
+  areas,
+  quickAdd,
+  emptyState,
+  showGoal = true,
+  className = "space-y-4",
+}: {
+  tasks: TaskItem[];
+  goals: GoalOption[];
+  areas: AreaOption[];
+  quickAdd?: QuickAddTaskConfig;
+  emptyState?: React.ReactNode;
+  showGoal?: boolean;
+  className?: string;
+}) {
+  const [optimisticTasks, addOptimisticTask] = React.useOptimistic<TaskItem[], TaskItem>(
+    [],
+    (current, task) => [task, ...current],
+  );
+  const combined = React.useMemo(() => [...optimisticTasks, ...tasks], [optimisticTasks, tasks]);
+
+  return (
+    <TaskOptimisticContext.Provider value={addOptimisticTask}>
+      <div className={className}>
+        {quickAdd ? <QuickAddTask {...quickAdd} /> : null}
+        {combined.length === 0 ? (
+          (emptyState ?? null)
+        ) : (
+          <TaskList tasks={combined} goals={goals} areas={areas} showGoal={showGoal} />
+        )}
+      </div>
+    </TaskOptimisticContext.Provider>
   );
 }
 
@@ -267,7 +359,9 @@ export function RecurrenceField({
                 onClick={() => toggleDay(day)}
                 className={cn(
                   "h-8 min-w-10 rounded-md px-2 text-[12px] transition-colors duration-150 ease-out",
-                  active ? "bg-accent-solid text-on-accent" : "bg-bg-muted text-text-muted hover:text-text",
+                  active
+                    ? "bg-accent-solid text-on-accent"
+                    : "bg-bg-muted text-text-muted hover:text-text",
                 )}
               >
                 {label}
@@ -425,10 +519,13 @@ export function TaskRow({
   const [removed, setRemoved] = React.useState(false);
   const [removing, setRemoving] = React.useState(false);
   const serverDone = task.status === "done";
-  const [done, setDone] = React.useState(serverDone);
+  const { done, toggle: toggleDone } = useTaskDoneToggle(task.id, serverDone);
+  const toast = useToast();
   const [dueDate, setDueDate] = React.useState(task.dueDate);
   const [rescheduling, setRescheduling] = React.useState(false);
-  const [rescheduleDate, setRescheduleDate] = React.useState(task.dueDate ?? addDays(todayISO(), 1));
+  const [rescheduleDate, setRescheduleDate] = React.useState(
+    task.dueDate ?? addDays(todayISO(), 1),
+  );
   const [rescheduleError, setRescheduleError] = React.useState<string | null>(null);
   const [scheduling, setScheduling] = React.useState(false);
   const [revealed, setRevealed] = React.useState(false);
@@ -445,10 +542,6 @@ export function TaskRow({
     active: boolean;
     lock: "none" | "h" | "v";
   } | null>(null);
-
-  React.useEffect(() => {
-    setDone(serverDone);
-  }, [serverDone]);
 
   React.useEffect(() => {
     setDueDate(task.dueDate);
@@ -479,11 +572,7 @@ export function TaskRow({
 
   const completeTask = () => {
     if (done) return;
-    setDone(true);
-    startTransition(async () => {
-      const result = await toggleTaskAction(task.id, true);
-      if (result?.error) setDone(false);
-    });
+    toggleDone(true);
   };
 
   const remove = () => {
@@ -493,6 +582,7 @@ export function TaskRow({
       const result = await deleteTaskAction(task.id);
       if (result?.error) {
         setRemoving(false);
+        toast.error(result.error);
         return;
       }
       window.setTimeout(() => setRemoved(true), 200);
@@ -509,6 +599,7 @@ export function TaskRow({
       setScheduling(false);
       if (result?.error) {
         setRescheduleError(result.error);
+        toast.error(result.error);
         return;
       }
       setDueDate(rescheduleDate);
@@ -662,12 +753,11 @@ export function TaskRow({
           >
             <div className="flex items-start gap-3">
               <span className="mt-0.5" data-no-swipe>
-                <TaskCheckbox
-                  taskId={task.id}
-                  done={done}
+                <TaskCheckboxButton
+                  checked={done}
                   priority={task.priority}
                   title={task.title}
-                  onToggle={setDone}
+                  onToggle={() => toggleDone(!done)}
                 />
               </span>
               <div className="min-w-0 flex-1">
@@ -773,10 +863,7 @@ export function TaskRow({
                 ) : null}
               </div>
               {confirming ? (
-                <div
-                  className="flex shrink-0 items-center gap-2 text-[12px]"
-                  data-no-swipe
-                >
+                <div className="flex shrink-0 items-center gap-2 text-[12px]" data-no-swipe>
                   <button
                     type="button"
                     onClick={remove}
@@ -917,23 +1004,22 @@ const BOARD_STATUSES: Array<{ value: TaskStatus; label: string }> = [
 ];
 
 export function TaskStatusControls({ task }: { task: TaskItem }) {
-  const [status, setStatus] = React.useState(task.status);
-  const [, startTransition] = React.useTransition();
-
-  React.useEffect(() => {
-    setStatus(task.status);
-  }, [task.status]);
+  const toast = useToast();
+  const [status, setOptimisticStatus] = React.useOptimistic(
+    task.status,
+    (_current, next: TaskStatus) => next,
+  );
+  const [pending, startTransition] = React.useTransition();
 
   const index = BOARD_STATUSES.findIndex((entry) => entry.value === status);
 
   const move = (direction: -1 | 1) => {
     const next = BOARD_STATUSES[index + direction];
-    if (!next) return;
-    const previous = status;
-    setStatus(next.value);
+    if (!next || pending) return;
     startTransition(async () => {
+      setOptimisticStatus(next.value);
       const result = await setTaskStatusAction(task.id, next.value);
-      if (result?.error) setStatus(previous);
+      if (result?.error) toast.error(result.error);
     });
   };
 

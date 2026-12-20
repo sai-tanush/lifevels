@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { quickAddTaskAction } from "@/app/(lifeos)/tasks/actions";
 import { addWinAction } from "@/app/(lifeos)/daily/actions";
 import { FOCUS_QUICK_ADD_EVENT } from "@/components/lifeos/shortcuts";
+import { useViewTransitionNavigate } from "@/components/lifeos/view-transition";
 
 const navButtonClass =
   "inline-flex h-11 w-11 items-center justify-center rounded-md border border-border bg-bg text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-8 md:w-8";
@@ -25,7 +25,7 @@ function compactDateLabel(date: string): string {
 }
 
 export function DateNav({ date, className }: { date: string; className?: string }) {
-  const router = useRouter();
+  const navigate = useViewTransitionNavigate();
   const today = todayISO();
   const prev = addDays(date, -1);
   const next = addDays(date, 1);
@@ -52,11 +52,7 @@ export function DateNav({ date, className }: { date: string; className?: string 
         onClick={openPicker}
         className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-bg px-2.5 text-[13px] font-medium tabular-nums text-text transition-colors duration-150 ease-out hover:bg-bg-subtle md:h-8"
       >
-        <CalendarDays
-          className="h-4 w-4 text-text-muted"
-          strokeWidth={1.75}
-          aria-hidden="true"
-        />
+        <CalendarDays className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
         {compactDateLabel(date)}
       </button>
       <input
@@ -68,7 +64,7 @@ export function DateNav({ date, className }: { date: string; className?: string 
         className="sr-only"
         onChange={(event) => {
           const nextDate = event.target.value;
-          if (nextDate) router.push(`/daily/${nextDate}`);
+          if (nextDate) navigate(`/daily/${nextDate}`);
         }}
       />
       <Link href={`/daily/${next}`} aria-label="Next day" className={navButtonClass}>

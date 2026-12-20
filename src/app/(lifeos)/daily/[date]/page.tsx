@@ -7,17 +7,12 @@ import { EmptyState } from "@/components/lifeos/empty-state";
 import { Page } from "@/components/lifeos/page";
 import { Section } from "@/components/lifeos/section";
 import { Button } from "@/components/ui/button";
-import {
-  formatDateWithWeekday,
-  isValidISODate,
-  relativeDayLabel,
-  todayISO,
-} from "@/lib/dates";
+import { formatDateWithWeekday, isValidISODate, relativeDayLabel, todayISO } from "@/lib/dates";
 import { db } from "@/server/db/client";
 import { areas, goals } from "@/server/db/schema";
 import { sortTasks } from "@/server/services/tasks";
 import { getDailyPageData } from "@/server/services/daily";
-import { QuickAddTask, TaskList } from "@/components/planning/task-controls";
+import { TaskCollection, TaskList } from "@/components/planning/task-controls";
 import { DailyQuickAdd, DateNav } from "@/components/planning/daily-nav";
 import { HabitCheckins, Top3Editor, WinsPanel } from "@/components/planning/daily-plan";
 import { JournalEditor, ReflectionPanel } from "@/components/planning/daily-reflection";
@@ -94,42 +89,31 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
         </div>
       </header>
 
-      <Section
-        title="Top 3"
-        description="Three things worth doing today."
-      >
+      <Section title="Top 3" description="Three things worth doing today.">
         <Top3Editor key={`top3-${date}`} date={date} initialItems={data.top3} />
       </Section>
 
       <CalendarSection date={date} />
 
-      <Section
-        title="Tasks"
-        description={isToday ? "Due today." : "Due this day."}
-      >
+      <Section title="Tasks" description={isToday ? "Due today." : "Due this day."}>
         <div className="space-y-4">
-          <QuickAddTask
-            today={today}
-            defaultDueDate={date}
-            placeholder="Add a task…"
+          <TaskCollection
+            tasks={sortTasks(data.tasks)}
+            goals={goalOptions}
+            areas={areaOptions}
+            quickAdd={{ today, defaultDueDate: date, placeholder: "Add a task…" }}
+            emptyState={
+              <EmptyState
+                icon={ListChecks}
+                title="No tasks for this day."
+                action={
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/tasks?view=backlog">Open backlog</Link>
+                  </Button>
+                }
+              />
+            }
           />
-          {data.tasks.length === 0 ? (
-            <EmptyState
-              icon={ListChecks}
-              title="No tasks for this day."
-              action={
-                <Button asChild variant="outline" size="sm">
-                  <Link href="/tasks?view=backlog">Open backlog</Link>
-                </Button>
-              }
-            />
-          ) : (
-            <TaskList
-              tasks={sortTasks(data.tasks)}
-              goals={goalOptions}
-              areas={areaOptions}
-            />
-          )}
           {isToday && data.overdue.length > 0 ? (
             <div className="pt-2">
               <h3 className="mb-1 text-[12px] font-medium text-text-muted">
@@ -141,10 +125,7 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
         </div>
       </Section>
 
-      <Section
-        title="Habits"
-        description="Daily check-ins."
-      >
+      <Section title="Habits" description="Daily check-ins.">
         {habitItems.length === 0 ? (
           <EmptyState
             icon={Activity}
@@ -168,10 +149,7 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
         />
       </Section>
 
-      <Section
-        title="Mood & energy"
-        description="A quick 1–5 check-in."
-      >
+      <Section title="Mood & energy" description="A quick 1–5 check-in.">
         <ReflectionPanel
           key={`reflection-${date}`}
           date={date}
@@ -181,7 +159,11 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
       </Section>
 
       <Section title="Journal" description="Notes for the day.">
-        <JournalEditor key={`journal-${date}`} date={date} initialJournal={data.entry?.journal ?? ""} />
+        <JournalEditor
+          key={`journal-${date}`}
+          date={date}
+          initialJournal={data.entry?.journal ?? ""}
+        />
       </Section>
     </Page>
   );

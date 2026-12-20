@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Command } from "cmdk";
 import {
@@ -18,6 +17,7 @@ import {
   Sun,
 } from "lucide-react";
 import { NAV_GROUPS } from "@/components/lifeos/nav-items";
+import { useViewTransitionNavigate } from "@/components/lifeos/view-transition";
 import { NAV_SHORTCUTS, OPEN_SHORTCUTS_EVENT } from "@/components/lifeos/shortcuts";
 import { TaskMiniForm, WinMiniForm } from "./quick-forms";
 
@@ -125,7 +125,7 @@ function RowEnterHint() {
 }
 
 export function CommandPalette() {
-  const router = useRouter();
+  const navigate = useViewTransitionNavigate();
   const { theme, setTheme } = useTheme();
   const [open, setOpen] = React.useState(false);
   const [mode, setMode] = React.useState<CreateMode>("list");
@@ -185,9 +185,9 @@ export function CommandPalette() {
   const go = React.useCallback(
     (href: string) => {
       close();
-      router.push(href);
+      navigate(href);
     },
-    [close, router],
+    [close, navigate],
   );
 
   return (
@@ -201,7 +201,11 @@ export function CommandPalette() {
       {mode === "list" ? (
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex shrink-0 items-center gap-2.5 border-b border-border px-3.5 max-md:pt-[env(safe-area-inset-top)]">
-            <Search className="h-4 w-4 shrink-0 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
+            <Search
+              className="h-4 w-4 shrink-0 text-text-muted"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
             <Command.Input
               value={search}
               onValueChange={setSearch}
@@ -234,7 +238,11 @@ export function CommandPalette() {
                       onSelect={() => go(item.href)}
                       className={itemClass}
                     >
-                      <Icon className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
+                      <Icon
+                        className="h-4 w-4 text-text-muted"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
                       <span className="min-w-0 flex-1 truncate">{item.label}</span>
                       {shortcut ? (
                         <kbd className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-[4px] border border-border bg-bg-subtle px-1.5 py-0.5 font-mono text-[10px] leading-none text-text-muted">
@@ -263,7 +271,11 @@ export function CommandPalette() {
                     onSelect={() => go(page.href)}
                     className={itemClass}
                   >
-                    <Icon className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
+                    <Icon
+                      className="h-4 w-4 text-text-muted"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
                     <span className="min-w-0 flex-1 truncate">{page.label}</span>
                     <span className="ml-auto shrink-0 font-mono text-[10px] text-text-muted">
                       {page.href}
@@ -339,11 +351,19 @@ export function CommandPalette() {
                     }}
                     className={itemClass}
                   >
-                    <Icon className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
+                    <Icon
+                      className="h-4 w-4 text-text-muted"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
                     <span className="min-w-0 flex-1 truncate">{item.label}</span>
                     <span className="ml-auto flex shrink-0 items-center gap-2">
                       {active ? (
-                        <Check className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
+                        <Check
+                          className="h-4 w-4 text-text-muted"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
                       ) : null}
                       <RowEnterHint />
                     </span>
