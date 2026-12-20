@@ -48,7 +48,7 @@ export default async function GoalsPage({
   const [snapshot, trackerRows] = await Promise.all([
     getPlanningSnapshot(),
     db
-      .select({ id: trackers.id, name: trackers.name })
+      .select({ id: trackers.id, name: trackers.name, unit: trackers.unit })
       .from(trackers)
       .orderBy(asc(trackers.sortOrder), asc(trackers.name)),
   ]);
@@ -62,10 +62,7 @@ export default async function GoalsPage({
     periodStart: goal.periodStart,
     periodEnd: goal.periodEnd,
   }));
-  const metricSources = [
-    ...STATIC_METRIC_SOURCES.map((option) => ({ value: option.value, label: option.label })),
-    ...trackerMetricSources(trackerRows),
-  ];
+  const metricSources = [...STATIC_METRIC_SOURCES, ...trackerMetricSources(trackerRows)];
 
   const yearGoals = snapshot.goals.filter(
     (goal) => goal.periodStart <= yearEnd && goal.periodEnd >= yearStart,
@@ -103,7 +100,7 @@ export default async function GoalsPage({
               defaultLevel={activeLevel}
               defaultPeriod={defaultPeriodForLevel(activeLevel, `${year}-01-01`)}
               submitLabel="Add goal"
-              sheetDescription="Name the goal, pick its level, period and how progress is tracked."
+              sheetDescription="Name the goal, pick its period and choose how progress is tracked."
             />
           </div>
         }
@@ -117,18 +114,26 @@ export default async function GoalsPage({
           key: level,
           label: `${GOAL_LEVEL_LABELS[level]} goals`,
           href: level === "year" ? "/goals" : `/goals?level=${level}`,
-          meta: counts[level],
+          meta: counts[level] > 0 ? counts[level] : undefined,
         }))}
       />
 
       {snapshot.goals.length === 0 ? (
         <EmptyState
           icon={Target}
-          title="No goals yet."
+          title={`No goals for ${year} yet.`}
           action={
-            <Button asChild variant="outline" size="sm">
-              <Link href="/goals/week">Plan this week</Link>
-            </Button>
+            <GoalFormCollapsible
+              triggerLabel="Add your first goal"
+              triggerVariant="default"
+              areas={areaOptions}
+              parents={parentOptions}
+              metricSources={metricSources}
+              defaultLevel="year"
+              defaultPeriod={defaultPeriodForLevel("year", `${year}-01-01`)}
+              submitLabel="Add goal"
+              sheetDescription="Name the goal, pick its period and choose how progress is tracked."
+            />
           }
         />
       ) : groups.length === 0 ? (
@@ -141,9 +146,17 @@ export default async function GoalsPage({
                 <Link href="/goals">View year goals</Link>
               </Button>
             ) : (
-              <Button asChild variant="outline" size="sm">
-                <Link href="/goals/week">Plan this week</Link>
-              </Button>
+              <GoalFormCollapsible
+                triggerLabel="Add a year goal"
+                triggerVariant="outline"
+                areas={areaOptions}
+                parents={parentOptions}
+                metricSources={metricSources}
+                defaultLevel="year"
+                defaultPeriod={defaultPeriodForLevel("year", `${year}-01-01`)}
+                submitLabel="Add goal"
+                sheetDescription="Name the goal, pick its period and choose how progress is tracked."
+              />
             )
           }
         />

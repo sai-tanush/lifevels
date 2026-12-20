@@ -17,6 +17,7 @@ import {
   yearOf,
 } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import { plannerYear } from "@/components/planning/goal-periods";
 import { db } from "@/server/db/client";
 import { tasks as tasksTable, trackerLogs, wins as winsTable } from "@/server/db/schema";
 
@@ -55,11 +56,12 @@ export default async function CalendarPage({
   const params = await searchParams;
   const today = todayISO();
   const currentYear = yearOf(today);
+  const planningYear = plannerYear(today);
   const parsedYear = Number(params.year);
   const year =
     Number.isInteger(parsedYear) && parsedYear >= 2020 && parsedYear <= 2100
       ? parsedYear
-      : currentYear;
+      : planningYear;
   const yearStart = `${year}-01-01`;
   const yearEnd = `${year}-12-31`;
   const startTs = new Date(startOfDayTimestamp(yearStart));
@@ -127,10 +129,10 @@ export default async function CalendarPage({
                 <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </Button>
-            {year !== 2027 ? (
+            {year !== planningYear ? (
               <Button asChild variant="ghost" size="sm" className="px-2 text-[12px]">
-                <Link href="/calendar?year=2027" aria-label="Jump to 2027">
-                  2027
+                <Link href={`/calendar?year=${planningYear}`} aria-label={`Jump to ${planningYear}`}>
+                  {planningYear}
                 </Link>
               </Button>
             ) : null}
@@ -139,11 +141,31 @@ export default async function CalendarPage({
       />
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="text-[12px] text-text-muted">
-          <span className="tabular-nums text-text">{totalActivity}</span>{" "}
-          {totalActivity === 1 ? "entry" : "entries"} logged in {year} · {tasksDone} tasks done ·{" "}
-          {winRows.length} wins · {logRows.length} logs
-        </p>
+        {totalActivity === 0 ? (
+          <p className="text-[12px] leading-relaxed text-text-muted">
+            Nothing logged in {year} yet.
+            {year === currentYear ? (
+              <>
+                {" "}
+                <Link
+                  href={`/daily/${today}`}
+                  className="font-medium text-accent-text hover:underline"
+                >
+                  Log today&apos;s first entry
+                </Link>
+                .
+              </>
+            ) : null}
+          </p>
+        ) : (
+          <p className="text-[12px] text-text-muted">
+            <span className="tabular-nums text-text">{totalActivity}</span>{" "}
+            {totalActivity === 1 ? "entry" : "entries"} logged in {year} · {tasksDone} task
+            {tasksDone === 1 ? "" : "s"} done · {winRows.length} win
+            {winRows.length === 1 ? "" : "s"} · {logRows.length} log
+            {logRows.length === 1 ? "" : "s"}
+          </p>
+        )}
         <div className="flex items-center gap-1 text-[11px] text-text-muted">
           <span>Less</span>
           {[0, 1, 2, 3, 4].map((level) => (
@@ -176,9 +198,11 @@ export default async function CalendarPage({
             <section key={month} aria-label={monthLabel} className="min-w-0">
               <div className="sticky top-0 z-10 -mx-4 mb-2 flex items-baseline justify-between gap-2 bg-bg px-4 py-2 sm:static sm:mx-0 sm:mb-2.5 sm:bg-transparent sm:px-0 sm:py-0 md:max-w-[248px]">
                 <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.02em] text-text">{monthLabel}</h2>
-                <span className="shrink-0 text-[11px] tabular-nums text-text-muted">
-                  {monthTotal} {monthTotal === 1 ? "entry" : "entries"}
-                </span>
+                {monthTotal > 0 ? (
+                  <span className="shrink-0 text-[11px] tabular-nums text-text-muted">
+                    {monthTotal} {monthTotal === 1 ? "entry" : "entries"}
+                  </span>
+                ) : null}
               </div>
               <div className="grid grid-cols-7 gap-1 md:max-w-[248px] md:gap-[3px]">
                 {WEEKDAYS.map((weekday) => (

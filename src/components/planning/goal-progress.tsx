@@ -2,11 +2,81 @@ import * as React from "react";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { formatINR } from "@/lib/money";
 import { cn } from "@/lib/utils";
-import type { Goal } from "@/server/db/schema";
+import type { Goal, GoalLevel } from "@/server/db/schema";
 import type { GoalProgress, ProgressPoint } from "@/server/services/goals";
+
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+const SHORT_MONTH_NAMES = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 export function formatNumber(value: number): string {
   return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(value);
+}
+
+/** Plain-language period phrase for formulas: "in 2027", "in Q1 2027", "in January 2027". */
+export function goalPeriodPhrase(level: GoalLevel, periodStart: string): string {
+  const year = periodStart.slice(0, 4);
+  const month = Number(periodStart.slice(5, 7));
+  switch (level) {
+    case "year":
+      return `in ${year}`;
+    case "quarter":
+      return `in Q${Math.floor((month - 1) / 3) + 1} ${year}`;
+    case "month":
+      return `in ${MONTH_NAMES[month - 1] ?? ""} ${year}`.replace(/\s+/g, " ").trim();
+    case "week": {
+      const day = Number(periodStart.slice(8, 10));
+      return `in the week of ${day} ${SHORT_MONTH_NAMES[month - 1] ?? ""} ${year}`;
+    }
+  }
+}
+
+/** "Progress = gym sessions in 2027 ÷ 200". */
+export function metricFormula({
+  level,
+  periodStart,
+  target,
+  preview,
+  money = false,
+}: {
+  level: GoalLevel;
+  periodStart: string;
+  target: number | null;
+  preview: string;
+  money?: boolean;
+}): string {
+  const period = goalPeriodPhrase(level, periodStart);
+  if (target === null || !Number.isFinite(target)) {
+    return `Progress = ${preview} ${period} ÷ your target`;
+  }
+  const targetText = money ? formatINR(Math.round(target * 100)) : formatNumber(target);
+  return `Progress = ${preview} ${period} ÷ ${targetText}`;
 }
 
 export function formatMetricNumber(goal: Goal, value: number): string {
@@ -79,7 +149,7 @@ export function Sparkline({
           className,
         )}
       >
-        Not enough history yet.
+        History builds as days pass — check back tomorrow.
       </div>
     );
   }

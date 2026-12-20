@@ -48,6 +48,7 @@ import {
 import {
   Sparkline,
   formatMetricNumber,
+  metricFormula,
   progressSourceLabel,
   progressValueLabel,
 } from "@/components/planning/goal-progress";
@@ -71,7 +72,7 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
   const [snapshot, trackerRows] = await Promise.all([
     getPlanningSnapshot(),
     db
-      .select({ id: trackers.id, name: trackers.name })
+      .select({ id: trackers.id, name: trackers.name, unit: trackers.unit })
       .from(trackers)
       .orderBy(asc(trackers.sortOrder), asc(trackers.name)),
   ]);
@@ -114,13 +115,32 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
     periodStart: row.periodStart,
     periodEnd: row.periodEnd,
   }));
-  const metricSources = [
-    ...STATIC_METRIC_SOURCES.map((option) => ({ value: option.value, label: option.label })),
-    ...trackerMetricSources(trackerRows),
-  ];
+  const metricSources = [...STATIC_METRIC_SOURCES, ...trackerMetricSources(trackerRows)];
 
   const childLevel = nextChildLevel(goal.level);
-  const metricLabel = metricSourceLabel(goal.metricSource);
+  const metricLabel = metricSourceLabel(goal.metricSource, trackerRows);
+  const metricOption = metricSources.find((option) => option.value === goal.metricSource);
+  const metricFormulaText =
+    goal.metricSource && metricLabel
+      ? metricFormula({
+          level: goal.level,
+          periodStart: goal.periodStart,
+          target: goal.targetValue,
+          preview: metricOption?.preview ?? metricLabel,
+          money: goal.metricSource.startsWith("finance."),
+        })
+      : null;
+  const rollupParts: string[] = [];
+  if (progress.childCount > 0) {
+    rollupParts.push(`${progress.childCount} sub-goal${progress.childCount === 1 ? "" : "s"}`);
+  }
+  if (progress.taskCount > 0) {
+    rollupParts.push(`${progress.taskCount} linked task${progress.taskCount === 1 ? "" : "s"}`);
+  }
+  const rollupDescription =
+    rollupParts.length === 0
+      ? "Averages sub-goals and linked tasks."
+      : `Averaged from ${rollupParts.join(" and ")}.`;
 
   return (
     <Page>
@@ -196,44 +216,44 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
                 <span className="text-text-muted">Open-ended</span>
               )}
             </PropertyRow>
-            <PropertyRow icon={Repeat} label="Track automatically">
+            <PropertyRow icon={Repeat} label="Track automatically from">
               {metricLabel ? (
                 <span>{metricLabel}</span>
+              ) : progress.source === "rollup" ? (
+                <span className="text-text-muted">Roll-up from sub-goals and tasks</span>
               ) : (
-                <span className="text-text-muted">No — manual or roll-up</span>
+                <span className="text-text-muted">Manual — you update progress</span>
               )}
             </PropertyRow>
-            <PropertyRow icon={Target} label="Progress">
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <div className="w-full max-w-[300px]">
-                    <ProgressBar
-                      value={progress.pct}
-                      max={100}
-                      hideLabel
-                      label={`${goal.title} progress`}
-                      color={progressColor}
-                    />
-                  </div>
-                  <span className="text-[12px] tabular-nums text-text-muted">
-                    {progressValueLabel(goal, progress)}
-                  </span>
-                  <span className="text-[12px] text-text-muted">
-                    · {progressSourceLabel(progress.source)}
-                  </span>
+            <PropertyRow icon={Target} label="Progress" className="items-start">
+              <div className="min-w-0 space-y-2">
+                <div className="w-full max-w-[320px]">
+                  <ProgressBar
+                    value={progress.pct}
+                    max={100}
+                    hideLabel
+                    label={`${goal.title} progress`}
+                    color={progressColor}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] tabular-nums text-text-muted">
+                  <span>{progressValueLabel(goal, progress)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{progressSourceLabel(progress.source)}</span>
                 </div>
                 {progress.source === "manual" ? (
                   <ManualProgressControl goalId={goal.id} value={goal.manualProgress} />
+                ) : progress.source === "metric" ? (
+                  <div className="space-y-0.5">
+                    {metricFormulaText ? (
+                      <p className="text-[12px] leading-relaxed text-text">{metricFormulaText}</p>
+                    ) : null}
+                    <p className="text-[12px] text-text-muted">
+                      Updates automatically from {metricLabel ?? "the bound metric"}.
+                    </p>
+                  </div>
                 ) : (
-                  <p className="text-[12px] text-text-muted">
-                    {progress.source === "metric"
-                      ? `Live from ${metricLabel ?? "the bound metric"} for this period.`
-                      : `Averaged from ${progress.childCount} sub-goal${
-                          progress.childCount === 1 ? "" : "s"
-                        } and ${progress.taskCount} linked task${
-                          progress.taskCount === 1 ? "" : "s"
-                        }.`}
-                  </p>
+                  <p className="text-[12px] text-text-muted">{rollupDescription}</p>
                 )}
               </div>
             </PropertyRow>
@@ -268,20 +288,21 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
         />
       </div>
 
-      <Section title="Sub-goals" description="Child goals count toward progress.">
+      <Section
+        title="Sub-goals"
+        description={
+          goal.metricSource
+            ? "Break this goal down. Progress still comes from the metric."
+            : "Child goals count toward progress."
+        }
+      >
         {children.length === 0 ? (
           <div className="space-y-4">
             <EmptyState
               icon={Target}
               title="No sub-goals yet."
               action={
-                childLevel ? (
-                  <Button asChild variant="outline" size="sm">
-                    <Link href={`/goals?level=${childLevel}`}>
-                      Browse {GOAL_LEVEL_LABELS[childLevel].toLowerCase()} goals
-                    </Link>
-                  </Button>
-                ) : (
+                childLevel ? undefined : (
                   <Button asChild variant="outline" size="sm">
                     <Link href="/goals">View all goals</Link>
                   </Button>
@@ -291,6 +312,7 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
             {childLevel ? (
               <GoalFormCollapsible
                 triggerLabel={`Add ${GOAL_LEVEL_LABELS[childLevel].toLowerCase()} goal`}
+                triggerVariant="default"
                 areas={formAreas}
                 parents={formParents}
                 metricSources={metricSources}
@@ -325,9 +347,13 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
 
       <Section
         title="Linked tasks"
-        description={`${linkedTasks.length} linked${
-          progress.source === "rollup" ? ` · ${progress.doneTaskCount} done` : ""
-        }`}
+        description={
+          linkedTasks.length === 0
+            ? "Keep the next actions attached to this goal."
+            : `${linkedTasks.length} linked${
+                progress.source === "rollup" ? ` · ${progress.doneTaskCount} done` : ""
+              }`
+        }
       >
         <div className="space-y-4">
           <QuickAddTask
