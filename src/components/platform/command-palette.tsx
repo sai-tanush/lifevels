@@ -9,6 +9,7 @@ import {
   Bell,
   Check,
   Database,
+  Keyboard,
   Monitor,
   Moon,
   Plug,
@@ -17,6 +18,7 @@ import {
   Sun,
 } from "lucide-react";
 import { NAV_GROUPS } from "@/components/lifeos/nav-items";
+import { NAV_SHORTCUTS, OPEN_SHORTCUTS_EVENT } from "@/components/lifeos/shortcuts";
 import { TaskMiniForm, WinMiniForm } from "./quick-forms";
 
 export const OPEN_PALETTE_EVENT = "planner:open-palette";
@@ -129,32 +131,45 @@ export function CommandPalette() {
   const [mode, setMode] = React.useState<CreateMode>("list");
   const [search, setSearch] = React.useState("");
   const [mounted, setMounted] = React.useState(false);
+  const lastFocusedRef = React.useRef<HTMLElement | null>(null);
 
   React.useEffect(() => {
     setMounted(true);
   }, []);
 
-  React.useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setOpen((value) => !value);
-      }
-    };
-    const onOpenEvent = () => setOpen(true);
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener(OPEN_PALETTE_EVENT, onOpenEvent);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener(OPEN_PALETTE_EVENT, onOpenEvent);
-    };
+  const openPalette = React.useCallback(() => {
+    lastFocusedRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setOpen(true);
   }, []);
 
   const close = React.useCallback(() => {
     setOpen(false);
     setMode("list");
     setSearch("");
+    const previous = lastFocusedRef.current;
+    lastFocusedRef.current = null;
+    if (previous) {
+      window.setTimeout(() => previous.focus(), 0);
+    }
   }, []);
+
+  React.useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        if (open) close();
+        else openPalette();
+      }
+    };
+    const onOpenEvent = () => openPalette();
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener(OPEN_PALETTE_EVENT, onOpenEvent);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener(OPEN_PALETTE_EVENT, onOpenEvent);
+    };
+  }, [close, open, openPalette]);
 
   const handleOpenChange = React.useCallback(
     (next: boolean) => {
@@ -210,6 +225,7 @@ export function CommandPalette() {
               >
                 {group.items.map((item) => {
                   const Icon = item.icon;
+                  const shortcut = NAV_SHORTCUTS[item.href];
                   return (
                     <Command.Item
                       key={item.href}
@@ -220,9 +236,15 @@ export function CommandPalette() {
                     >
                       <Icon className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
                       <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                      <span className="ml-auto shrink-0 font-mono text-[10px] text-text-muted">
-                        {item.href}
-                      </span>
+                      {shortcut ? (
+                        <kbd className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-[4px] border border-border bg-bg-subtle px-1.5 py-0.5 font-mono text-[10px] leading-none text-text-muted">
+                          {shortcut.join(" ")}
+                        </kbd>
+                      ) : (
+                        <span className="ml-auto shrink-0 font-mono text-[10px] text-text-muted">
+                          {item.href}
+                        </span>
+                      )}
                       <RowEnterHint />
                     </Command.Item>
                   );
@@ -252,7 +274,7 @@ export function CommandPalette() {
               })}
             </Command.Group>
 
-            <Command.Separator className="my-1 h-px bg-border" />
+            <div aria-hidden="true" className="my-1 h-px bg-border" />
 
             <Command.Group heading="Create" className={groupClass}>
               {CREATE_ITEMS.map((item) => (
@@ -277,7 +299,30 @@ export function CommandPalette() {
               ))}
             </Command.Group>
 
-            <Command.Separator className="my-1 h-px bg-border" />
+            <Command.Group heading="Help" className={groupClass}>
+              <Command.Item
+                value="Keyboard shortcuts"
+                keywords={["keys", "shortcuts", "help", "?"]}
+                onSelect={() => {
+                  close();
+                  window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT));
+                }}
+                className={itemClass}
+              >
+                <Keyboard
+                  className="h-4 w-4 text-text-muted"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 flex-1 truncate">Keyboard shortcuts</span>
+                <kbd className="ml-auto inline-flex shrink-0 items-center rounded-[4px] border border-border bg-bg-subtle px-1.5 py-0.5 font-mono text-[10px] leading-none text-text-muted">
+                  ?
+                </kbd>
+                <RowEnterHint />
+              </Command.Item>
+            </Command.Group>
+
+            <div aria-hidden="true" className="my-1 h-px bg-border" />
 
             <Command.Group heading="Theme" className={groupClass}>
               {THEME_ITEMS.map((item) => {
@@ -298,7 +343,7 @@ export function CommandPalette() {
                     <span className="min-w-0 flex-1 truncate">{item.label}</span>
                     <span className="ml-auto flex shrink-0 items-center gap-2">
                       {active ? (
-                        <Check className="h-3.5 w-3.5 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
+                        <Check className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
                       ) : null}
                       <RowEnterHint />
                     </span>
@@ -308,7 +353,7 @@ export function CommandPalette() {
             </Command.Group>
           </Command.List>
           <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-3.5 py-2 text-[11px] text-text-muted max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
-            <span>↑↓ to navigate · ↵ to open · esc</span>
+            <span>↑↓ to navigate · ↵ to open · ? shortcuts · esc</span>
           </div>
         </div>
       ) : (

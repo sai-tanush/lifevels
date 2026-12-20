@@ -20,7 +20,7 @@ export default function TasksLoading() {
       <SectionSkeleton titleClass="w-28" action>
         <div className="space-y-4">
           <Skeleton className="h-11 w-full rounded-md md:h-9" />
-          <div className="divide-y divide-border/70">
+          <div className="divide-y divide-border">
             {[0, 1, 2, 3].map((row) => (
               <div key={row} className="flex items-start gap-3 py-3">
                 <Skeleton className="h-5 w-5 shrink-0 rounded-full" />

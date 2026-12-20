@@ -25,7 +25,7 @@ export default async function LoginPage({
         <h1 className="mt-4 text-[20px] font-semibold leading-tight tracking-[-0.02em] text-text">
           Planvel
         </h1>
-        <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
+        <p className="mt-1 text-pretty text-[13px] leading-relaxed text-text-muted">
           Enter your password to continue.
         </p>
       </div>

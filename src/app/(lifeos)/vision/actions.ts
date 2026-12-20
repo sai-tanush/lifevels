@@ -40,3 +40,32 @@ export async function saveVisionAction(_prev: FormState, formData: FormData): Pr
   revalidatePath("/goals");
   return { success: "Vision saved." };
 }
+
+
+const areaVisionSchema = z.object({
+  year: z.coerce.number().int().min(2020).max(2100),
+  areaId: z.string().min(1),
+  statement: z.string().trim().max(2000, "Keep the vision under 2000 characters."),
+});
+
+export async function saveAreaVisionAction(input: {
+  year: number;
+  areaId: string;
+  statement: string;
+}): Promise<{ error?: string; success?: boolean }> {
+  const parsed = areaVisionSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Check the vision text." };
+  }
+
+  try {
+    await saveAreaVision(parsed.data.year, parsed.data.areaId, parsed.data.statement);
+  } catch {
+    return { error: "Could not save the vision. Try again." };
+  }
+
+  revalidatePath("/vision");
+  revalidatePath("/dashboard");
+  revalidatePath("/goals");
+  return { success: true };
+}

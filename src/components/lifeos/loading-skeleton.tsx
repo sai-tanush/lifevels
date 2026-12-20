@@ -85,7 +85,7 @@ export function RowsSkeleton({
 }) {
   const rowWidths = widths ?? ROW_WIDTHS;
   return (
-    <div className={cn("divide-y divide-border/70", className)}>
+    <div className={cn("divide-y divide-border", className)}>
       {Array.from({ length: rows }).map((_, index) => (
         <div key={index} className="flex items-center gap-3 py-3">
           {leading ? (

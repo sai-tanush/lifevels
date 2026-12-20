@@ -41,7 +41,7 @@ export async function DashboardGoals() {
           className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
         >
           Open goals
-          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         </Link>
       }
     >
@@ -61,7 +61,7 @@ export async function DashboardGoals() {
       ) : (
         <p className="mb-6 text-[12px] text-text-muted">
           No {year} theme set yet.{" "}
-          <Link href="/vision" className="text-accent hover:underline">
+          <Link href="/vision" className="text-accent-text hover:underline">
             Set a theme
           </Link>
         </p>
@@ -115,7 +115,7 @@ export async function DashboardGoals() {
                       <div className="min-w-0">
                         <Link
                           href={`/goals/${goal.id}`}
-                          className="flex min-w-0 items-center gap-2 text-[14px] text-text transition-colors duration-150 ease-out hover:text-accent"
+                          className="flex min-w-0 items-center gap-2 text-[14px] text-text transition-colors duration-150 ease-out hover:text-accent-text"
                         >
                           <span
                             className="h-2 w-2 shrink-0 rounded-full"

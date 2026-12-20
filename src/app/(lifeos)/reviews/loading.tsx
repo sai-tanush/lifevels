@@ -8,7 +8,7 @@ export default function ReviewsLoading() {
       <HeaderSkeleton titleClass="w-28" />
 
       <SectionSkeleton titleClass="w-28">
-        <div className="divide-y divide-border/70">
+        <div className="divide-y divide-border">
           {[0, 1, 2, 3].map((row) => (
             <div key={row} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
               <div className="min-w-0 space-y-1.5">
@@ -39,7 +39,7 @@ export default function ReviewsLoading() {
       </SectionSkeleton>
 
       <SectionSkeleton titleClass="w-16">
-        <div className="divide-y divide-border/70">
+        <div className="divide-y divide-border">
           {[0, 1].map((row) => (
             <div key={row} className="flex items-start justify-between gap-3 py-3">
               <div className="min-w-0 flex-1 space-y-1.5">

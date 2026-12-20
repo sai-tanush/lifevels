@@ -254,7 +254,7 @@ export function DevicePushSettings({
                 onClick={sendTest}
                 disabled={busy !== null}
               >
-                <Send className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <Send className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 {busy === "test" ? "Sending…" : "Send test"}
               </Button>
             ) : null}

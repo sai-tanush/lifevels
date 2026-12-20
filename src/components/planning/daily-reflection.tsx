@@ -68,7 +68,7 @@ export function ReflectionPanel({
               }
               className={cn(
                 "h-11 min-w-0 flex-1 rounded-[4px] text-[13px] font-medium tabular-nums transition-colors duration-150 ease-out",
-                selected ? "bg-accent text-white" : "text-text-muted hover:bg-bg hover:text-text",
+                selected ? "bg-accent-solid text-on-accent" : "text-text-muted hover:bg-bg hover:text-text",
               )}
             >
               {value}

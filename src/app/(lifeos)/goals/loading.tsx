@@ -4,7 +4,7 @@ import { HeaderSkeleton } from "@/components/lifeos/loading-skeleton";
 
 function GoalRowsSkeleton({ rows = 3 }: { rows?: number }) {
   return (
-    <ul className="divide-y divide-border/70">
+    <ul className="divide-y divide-border">
       {Array.from({ length: rows }).map((_, index) => (
         <li key={index} className="py-3">
           <div className="px-1">

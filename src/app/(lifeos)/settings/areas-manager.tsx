@@ -156,7 +156,7 @@ function AreaRow({ area }: { area: AreaItem }) {
             </NativeSelect>
           </div>
           <Button type="submit" variant="outline" size="sm" disabled={pending}>
-            <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             {pending ? "Saving…" : "Save"}
           </Button>
         </div>
@@ -194,7 +194,7 @@ function AreaRow({ area }: { area: AreaItem }) {
             onClick={() => setConfirming(true)}
             className="inline-flex items-center gap-1.5 text-text-muted transition-colors duration-150 ease-out hover:text-danger"
           >
-            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             Delete
           </button>
         )}

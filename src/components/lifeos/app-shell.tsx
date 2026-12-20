@@ -4,11 +4,13 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart3, ChevronRight, Menu, Plus, Search, Sun, Target, X } from "lucide-react";
+import * as Dialog from "@radix-ui/react-dialog";
 import { cn } from "@/lib/utils";
 import { CommandPalette, openCommandPalette } from "@/components/platform/command-palette";
 import { QuickAddSheet } from "@/components/platform/quick-add-sheet";
 import { NAV_GROUPS } from "./nav-items";
 import { SidebarNav } from "./sidebar-nav";
+import { KeyboardShortcuts } from "./keyboard-shortcuts";
 
 const SIDEBAR_STORAGE_KEY = "planner:sidebar-collapsed";
 
@@ -24,6 +26,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [quickAddOpen, setQuickAddOpen] = React.useState(false);
   const [tabBarHidden, setTabBarHidden] = React.useState(false);
   const lastScrollY = React.useRef(0);
+  const lastFocusedRef = React.useRef<HTMLElement | null>(null);
 
   React.useEffect(() => {
     try {
@@ -81,27 +84,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const overlayOpen = drawerOpen || quickAddOpen;
-  React.useEffect(() => {
-    if (!overlayOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setDrawerOpen(false);
-        setQuickAddOpen(false);
-      }
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [overlayOpen]);
+  const rememberFocus = () => {
+    lastFocusedRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  };
+
+  const restoreFocus = (event: Event) => {
+    event.preventDefault();
+    lastFocusedRef.current?.focus();
+  };
 
   return (
     <div className="min-h-dvh bg-bg text-text">
       <aside
+        aria-label="Primary sidebar"
         className={cn(
           "fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-border bg-bg-subtle md:flex",
           hydrated && "transition-[width] duration-150 ease-out",
@@ -132,39 +128,46 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <MobileTabBar
         pathname={pathname}
         hidden={tabBarHidden}
-        onMore={() => setDrawerOpen(true)}
-        onAdd={() => setQuickAddOpen(true)}
+        onMore={() => {
+          rememberFocus();
+          setDrawerOpen(true);
+        }}
+        onAdd={() => {
+          rememberFocus();
+          setQuickAddOpen(true);
+        }}
       />
 
-      {drawerOpen ? (
-        <div
-          className="fixed inset-0 z-50 md:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navigation"
-        >
-          <button
-            type="button"
-            aria-label="Close navigation"
-            onClick={() => setDrawerOpen(false)}
-            className="overlay-panel absolute inset-0 bg-black/30"
-          />
-          <div className="drawer-panel absolute inset-y-0 left-0 flex w-[280px] max-w-[85vw] flex-col border-r border-border bg-bg-subtle">
-            <button
-              type="button"
-              aria-label="Close navigation"
-              onClick={() => setDrawerOpen(false)}
-              className="absolute right-2 top-2.5 z-10 flex h-9 w-9 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text"
-            >
-              <X className="h-4 w-4" strokeWidth={1.75} />
-            </button>
+      <Dialog.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="overlay-panel fixed inset-0 z-50 bg-black/30 md:hidden" />
+          <Dialog.Content
+            onCloseAutoFocus={restoreFocus}
+            className="drawer-panel fixed inset-y-0 left-0 z-50 flex w-[280px] max-w-[85vw] flex-col border-r border-border bg-bg-subtle outline-none md:hidden"
+          >
+            <Dialog.Title className="sr-only">Navigation</Dialog.Title>
+            <Dialog.Description className="sr-only">Jump to a page.</Dialog.Description>
+            <Dialog.Close asChild>
+              <button
+                type="button"
+                aria-label="Close navigation"
+                className="absolute right-2 top-2.5 z-10 flex h-9 w-9 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text"
+              >
+                <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </Dialog.Close>
             <SidebarNav onNavigate={() => setDrawerOpen(false)} />
-          </div>
-        </div>
-      ) : null}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
-      {quickAddOpen ? <QuickAddSheet onClose={() => setQuickAddOpen(false)} /> : null}
+      <QuickAddSheet
+        open={quickAddOpen}
+        onClose={() => setQuickAddOpen(false)}
+        onCloseAutoFocus={restoreFocus}
+      />
       <CommandPalette />
+      <KeyboardShortcuts />
     </div>
   );
 }
@@ -176,7 +179,7 @@ function TopBar({ pathname }: { pathname: string }) {
   const label = current?.label ?? "Planvel";
 
   return (
-    <div className="sticky top-0 z-20 hidden h-12 bg-bg md:block">
+    <header className="sticky top-0 z-20 hidden h-12 bg-bg md:block">
       <div className="flex h-full px-12 text-[12px] lg:px-24">
         <div className="mx-auto flex h-full w-full max-w-[960px] items-center gap-1.5">
           <Link
@@ -186,7 +189,7 @@ function TopBar({ pathname }: { pathname: string }) {
             Planvel
           </Link>
           <ChevronRight
-            className="h-3.5 w-3.5 text-text-muted/70"
+            className="h-4 w-4 text-text-muted/70"
             strokeWidth={1.75}
             aria-hidden="true"
           />
@@ -196,10 +199,10 @@ function TopBar({ pathname }: { pathname: string }) {
           <button
             type="button"
             onClick={openCommandPalette}
-            aria-label="Search and commands"
             className="ml-auto flex h-8 items-center gap-2 rounded-md px-2 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text"
           >
-            <Search className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <Search className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            <span className="sr-only">Search and commands</span>
             <span className="hidden lg:inline">Search</span>
             <kbd className="rounded-[4px] border border-border px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
               ⌘K
@@ -207,7 +210,7 @@ function TopBar({ pathname }: { pathname: string }) {
           </button>
         </div>
       </div>
-    </div>
+    </header>
   );
 }
 
@@ -229,7 +232,7 @@ function MobileTabBar({
   const tabClass = (active: boolean) =>
     cn(
       "flex min-w-0 flex-col items-center justify-center gap-0.5 text-[10px] transition-colors duration-150 ease-out",
-      active ? "font-semibold text-accent" : "font-medium text-text-muted hover:text-text",
+      active ? "font-semibold text-accent-text" : "font-medium text-text-muted hover:text-text",
     );
 
   return (
@@ -245,7 +248,7 @@ function MobileTabBar({
         className={tabClass(todayActive)}
         aria-current={todayActive ? "page" : undefined}
       >
-        <Sun className="h-5 w-5" strokeWidth={todayActive ? 2 : 1.75} aria-hidden="true" />
+        <Sun className="h-[18px] w-[18px]" strokeWidth={todayActive ? 2 : 1.75} aria-hidden="true" />
         <span>Today</span>
       </Link>
       <Link
@@ -253,7 +256,7 @@ function MobileTabBar({
         className={tabClass(goalsActive)}
         aria-current={goalsActive ? "page" : undefined}
       >
-        <Target className="h-5 w-5" strokeWidth={goalsActive ? 2 : 1.75} aria-hidden="true" />
+        <Target className="h-[18px] w-[18px]" strokeWidth={goalsActive ? 2 : 1.75} aria-hidden="true" />
         <span>Goals</span>
       </Link>
       <button
@@ -262,7 +265,7 @@ function MobileTabBar({
         aria-label="Quick add"
         className="flex items-center justify-center"
       >
-        <span className="-translate-y-4 flex h-12 w-12 items-center justify-center rounded-full bg-accent text-white transition-transform duration-150 ease-out active:scale-95">
+        <span className="-translate-y-4 flex h-12 w-12 items-center justify-center rounded-full bg-accent-solid text-on-accent transition-transform duration-150 ease-out active:scale-95">
           <Plus className="h-5 w-5" strokeWidth={2.25} aria-hidden="true" />
         </span>
       </button>
@@ -272,14 +275,14 @@ function MobileTabBar({
         aria-current={analyticsActive ? "page" : undefined}
       >
         <BarChart3
-          className="h-5 w-5"
+          className="h-[18px] w-[18px]"
           strokeWidth={analyticsActive ? 2 : 1.75}
           aria-hidden="true"
         />
         <span>Analytics</span>
       </Link>
       <button type="button" onClick={onMore} className={tabClass(false)} aria-label="More pages">
-        <Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+        <Menu className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
         <span>More</span>
       </button>
     </nav>

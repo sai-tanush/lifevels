@@ -32,7 +32,6 @@ export function SidebarNav({
         <Link
           href="/dashboard"
           onClick={onNavigate}
-          aria-label="Planvel dashboard"
           className="flex min-w-0 items-center gap-2.5"
         >
           <BrandMark />
@@ -52,7 +51,7 @@ export function SidebarNav({
             openCommandPalette();
           }}
           title={collapsed ? "Search (⌘K)" : undefined}
-          aria-label="Search and commands"
+          aria-label={collapsed ? "Search and commands" : undefined}
           className={cn(
             "flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-[13px] font-normal text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:h-8",
             collapsed && "w-8 justify-center px-0",
@@ -61,6 +60,7 @@ export function SidebarNav({
           <Search className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           {!collapsed ? (
             <>
+              <span className="sr-only">Search and commands</span>
               <span>Search</span>
               <kbd className="ml-auto rounded-[4px] border border-border px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
                 ⌘K

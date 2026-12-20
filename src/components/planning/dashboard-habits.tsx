@@ -33,7 +33,7 @@ export async function DashboardHabits() {
           className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
         >
           Open today
-          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         </Link>
       }
     >
@@ -48,7 +48,7 @@ export async function DashboardHabits() {
           }
         />
       ) : (
-        <ul className="divide-y divide-border/70">
+        <ul className="divide-y divide-border">
           {habits.map(({ tracker, log }) => {
             const value = log?.value ?? 0;
             const done = value > 0;
@@ -71,7 +71,7 @@ export async function DashboardHabits() {
                   <span
                     className={cn(
                       "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border",
-                      done ? "border-accent bg-accent text-white" : "border-border",
+                      done ? "border-accent bg-accent-solid text-on-accent" : "border-border",
                     )}
                     aria-hidden="true"
                   >

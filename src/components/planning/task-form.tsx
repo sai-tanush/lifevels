@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { saveTaskAction } from "@/app/(lifeos)/tasks/actions";
 import { RecurrenceField } from "./task-controls";
+import { OPEN_NEW_TASK_EVENT } from "@/components/lifeos/shortcuts";
 import { TASK_PRIORITY_OPTIONS } from "./task-utils";
 
 export type TaskFormGoal = { id: string; title: string };
@@ -168,6 +169,12 @@ export function NewTaskPanel({
   triggerLabel?: string;
 }) {
   const [open, setOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    const openSheet = () => setOpen(true);
+    window.addEventListener(OPEN_NEW_TASK_EVENT, openSheet);
+    return () => window.removeEventListener(OPEN_NEW_TASK_EVENT, openSheet);
+  }, []);
 
   return (
     <ResponsiveSheet

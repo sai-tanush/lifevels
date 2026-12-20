@@ -27,7 +27,7 @@ export default function VisionLoading() {
         <div className="border-t border-border pt-8 md:pt-12">
           <Skeleton className="h-4 w-24" />
           <Skeleton className="mt-1.5 h-3 w-64 max-w-full" />
-          <div className="mt-4 divide-y divide-border/70">
+          <div className="mt-4 divide-y divide-border">
             {[0, 1, 2].map((row) => (
               <div key={row} className="grid gap-2.5 py-5 md:grid-cols-[180px_minmax(0,1fr)] md:gap-6">
                 <Skeleton className="mt-1 h-4 w-28" />

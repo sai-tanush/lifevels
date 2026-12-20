@@ -93,14 +93,14 @@ export default async function ReviewsPage() {
               return (
                 <li
                   key={review.id}
-                  className="flex items-start justify-between gap-3 border-b border-border/70 py-3 last:border-b-0"
+                  className="flex items-start justify-between gap-3 border-b border-border py-3 last:border-b-0"
                 >
                   <Link
                     href={`/reviews/${review.type}/${review.periodStart}`}
                     className="min-w-0 flex-1 group"
                   >
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                      <span className="text-[14px] font-medium text-text transition-colors duration-150 ease-out group-hover:text-accent">
+                      <span className="text-[14px] font-medium text-text transition-colors duration-150 ease-out group-hover:text-accent-text">
                         {REVIEW_TEMPLATES[review.type].label}
                       </span>
                       <span className="text-[12px] tabular-nums text-text-muted">
