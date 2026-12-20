@@ -20,6 +20,7 @@ import { XPBar } from "./xp-bar";
 import { PenaltyBanner } from "./penalty-banner";
 import { formatNumber } from "./format";
 import { DailyWelcome, useHunterSystem } from "./system-provider";
+import { AwakeningOverlay } from "./awakening-overlay";
 import { DevPreviewOverlays, useDevPreviewKind } from "./dev-preview";
 import { cn } from "@/lib/utils";
 
@@ -37,11 +38,15 @@ function isActive(pathname: string, href: string): boolean {
 
 export function HunterShell({
   today,
+  isNewPlayer = false,
+  hunterName = "Hunter",
   player,
   penaltyDebt,
   children,
 }: {
   today: string;
+  isNewPlayer?: boolean;
+  hunterName?: string;
   player: {
     level: number;
     rank: Rank;
@@ -159,10 +164,12 @@ export function HunterShell({
       </header>
 
       <main className="mx-auto w-full max-w-[1120px] flex-1 px-3 pt-5 pb-28 sm:px-4 md:px-6 md:pt-8 md:pb-14">
-        <DailyWelcome today={today} />
+        <DailyWelcome today={today} silent={isNewPlayer} />
         {showPenalty ? <PenaltyBanner debt={penaltyDebt ?? 50} className="mb-5" /> : null}
         {children}
       </main>
+
+      <AwakeningOverlay isNewPlayer={isNewPlayer} initialName={hunterName} today={today} />
 
       <DevPreviewOverlays
         kind={previewKind}

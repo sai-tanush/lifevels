@@ -67,7 +67,7 @@ export const WORKOUT_TEMPLATES: Array<{
     key: "push",
     name: "Push",
     type: "strength",
-    exercises: ["Bench Press", "Overhead Press", "Lateral Raise", "Tricep Pushdown"],
+    exercises: ["Push-ups", "Bench Press", "Overhead Press", "Lateral Raise"],
   },
   {
     key: "pull",

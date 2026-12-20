@@ -105,10 +105,10 @@ const SEED_EXERCISES: Array<{ name: string; muscleGroup: MuscleGroup; stat: GymS
 ];
 
 const DAILY_QUEST_REQUIREMENTS: QuestRequirement[] = [
-  { exercise: "Push-ups", target: 100, unit: "reps" },
-  { exercise: "Sit-ups", target: 100, unit: "reps" },
-  { exercise: "Squats", target: 100, unit: "reps" },
-  { exercise: "Running", target: 5, unit: "km" },
+  { exercise: "Push-ups", target: 20, unit: "reps" },
+  { exercise: "Sit-ups", target: 20, unit: "reps" },
+  { exercise: "Squats", target: 20, unit: "reps" },
+  { exercise: "Running", target: 1, unit: "km" },
 ];
 
 const DEFAULT_SETTINGS: Array<{ key: string; value: string }> = [

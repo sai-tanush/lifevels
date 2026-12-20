@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Orbitron } from "next/font/google";
 import "../../components/hunter/hunter.css";
-import { getGymPlayer } from "@/server/gamification";
+import { getGymPlayer, getHunterName } from "@/server/gamification";
 import { ensureGymSystem, getPenaltyState } from "@/server/gamification/quests";
+import { HUNTER_NAME_KEY, getSettingValue } from "@/server/gamification/hunterSettings";
 import { getAppSettings } from "@/server/settings";
 import { todayISO } from "@/lib/dates";
 import { SystemProvider } from "@/components/hunter/system-provider";
@@ -28,7 +29,13 @@ export default async function HunterLayout({ children }: { children: React.React
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
   await ensureGymSystem(today);
-  const [player, penalty] = await Promise.all([getGymPlayer(), getPenaltyState(today)]);
+  const [player, penalty, hunterName, rawName] = await Promise.all([
+    getGymPlayer(),
+    getPenaltyState(today),
+    getHunterName(),
+    getSettingValue(HUNTER_NAME_KEY),
+  ]);
+  const isNewPlayer = player.xpTotal === 0 && !rawName?.trim();
 
   return (
     <div
@@ -39,6 +46,8 @@ export default async function HunterLayout({ children }: { children: React.React
       <SystemProvider>
         <HunterShell
           today={today}
+          isNewPlayer={isNewPlayer}
+          hunterName={hunterName}
           player={{
             level: player.level,
             rank: player.rank,

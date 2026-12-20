@@ -60,6 +60,7 @@ type PrGroup = {
 export default async function GymRecordsPage() {
   const data = await getGymRecords();
   const { player, totals } = data;
+  const isFresh = totals.workouts === 0 && totals.prs === 0;
 
   const prGroups: PrGroup[] = [];
   for (const pr of data.prs) {
@@ -94,24 +95,44 @@ export default async function GymRecordsPage() {
           headerRight={<RankBadge rank={player.rank} size="md" showTitle />}
           className="min-w-0 min-[1100px]:col-start-1 min-[1100px]:row-start-1"
         >
-          <div className="grid grid-cols-2 gap-2">
-            {[
-              { label: "Level / Rank", value: `Lv ${player.level} · ${player.rank}` },
-              { label: "Gym XP", value: formatNumber(totals.gymXp) },
-              { label: "Workouts", value: formatNumber(totals.workouts) },
-              { label: "Volume lifted", value: `${formatNumber(totals.volumeKg)} kg` },
-            ].map((tile) => (
-              <div
-                key={tile.label}
-                className="border border-[#3FA9FF]/18 bg-[#05070F]/50 px-3 py-2.5"
-              >
-                <span className="hp-label block text-[9.5px]">{tile.label}</span>
-                <span className="hunter-mono mt-1 block text-[15px] font-bold text-[#DCEBFF]">
-                  {tile.value}
-                </span>
-              </div>
-            ))}
-          </div>
+          {isFresh ? (
+            <div>
+              <p className="sys-msg text-[12px]" data-tone="cyan">
+                [No records yet. Complete a workout to begin.]
+              </p>
+              <p className="hunter-mono mt-2 text-[10.5px] leading-relaxed text-[#8FA9CC]">
+                Finish one session to unlock your first XP, personal records and the First Blood
+                achievement.
+              </p>
+              <Link href="/gym/log" className="hp-btn hp-btn-gold hp-btn-sm mt-3">
+                <Plus className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
+                Log first workout
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { label: "Level / Rank", value: `Lv ${player.level} · ${player.rank}` },
+                { label: "Gym XP", value: formatNumber(totals.gymXp) },
+                { label: "Workouts", value: formatNumber(totals.workouts) },
+                {
+                  label: "Volume lifted",
+                  value:
+                    totals.volumeKg > 0 ? `${formatNumber(totals.volumeKg)} kg` : "Bodyweight",
+                },
+              ].map((tile) => (
+                <div
+                  key={tile.label}
+                  className="border border-[#3FA9FF]/18 bg-[#05070F]/50 px-3 py-2.5"
+                >
+                  <span className="hp-label block text-[9.5px]">{tile.label}</span>
+                  <span className="hunter-mono mt-1 block text-[15px] font-bold text-[#DCEBFF]">
+                    {tile.value}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="mt-4">
             <XPBar
               value={player.xpInto}
@@ -129,32 +150,47 @@ export default async function GymRecordsPage() {
           title="XP & level over time"
           className="min-w-0 min-[1100px]:col-start-2 min-[1100px]:row-start-1"
         >
-          <p className="hunter-mono mb-3 text-[10.5px] text-[#8FA9CC]">
-            Last 30 days · daily XP · gold ◆ = level up
-          </p>
           {data.xpSeries.length === 0 ? (
-            <p className="hunter-mono py-8 text-center text-[11.5px] text-[#8FA9CC]">
-              Log a workout to start charting XP and level progress.
-            </p>
+            <div className="py-6">
+              <p className="sys-msg text-[12px]" data-tone="cyan">
+                [No XP logged yet. Complete a workout to begin.]
+              </p>
+              <p className="hunter-mono mt-2 text-[10.5px] leading-relaxed text-[#8FA9CC]">
+                Daily XP, level-ups and progress over the last 30 days will chart here.
+              </p>
+            </div>
           ) : (
-            <XPLevelChart data={data.xpSeries} />
+            <>
+              <p className="hunter-mono mb-3 text-[10.5px] text-[#8FA9CC]">
+                Last 30 days · daily XP · gold ◆ = level up
+              </p>
+              <XPLevelChart data={data.xpSeries} />
+            </>
           )}
         </SystemPanel>
 
         <SystemPanel
           eyebrow="Training"
-          title="Volume per muscle group"
+          title="Training load by muscle group"
           className="min-w-0 min-[1100px]:col-start-2 min-[1100px]:row-start-2"
         >
-          <p className="hunter-mono mb-3 text-[10.5px] text-[#8FA9CC]">
-            {formatNumber(totals.volumeKg)} kg lifted all-time across logged sets
-          </p>
           {data.muscleVolume.length === 0 ? (
-            <p className="hunter-mono py-8 text-center text-[11.5px] text-[#8FA9CC]">
-              No sets logged yet. Volume by muscle group appears here after your first session.
-            </p>
+            <div className="py-6">
+              <p className="sys-msg text-[12px]" data-tone="cyan">
+                [No sets logged yet. Complete a workout to begin.]
+              </p>
+              <p className="hunter-mono mt-2 text-[10.5px] leading-relaxed text-[#8FA9CC]">
+                Training load by muscle group appears here after your first session.
+              </p>
+            </div>
           ) : (
-            <MuscleVolumeChart data={data.muscleVolume} />
+            <>
+              <p className="hunter-mono mb-3 text-[10.5px] text-[#8FA9CC]">
+                {formatNumber(totals.volumeKg)} kg weighted volume all-time · includes bodyweight
+                and timed sets
+              </p>
+              <MuscleVolumeChart data={data.muscleVolume} />
+            </>
           )}
         </SystemPanel>
 
@@ -164,12 +200,15 @@ export default async function GymRecordsPage() {
           className="min-w-0 min-[1100px]:col-start-1 min-[1100px]:row-start-3"
         >
           {prGroups.length === 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="hunter-mono text-[12px] text-[#8FA9CC]">
-                No personal records yet. Log your first set to set a baseline.
+            <div>
+              <p className="sys-msg text-[12px]" data-tone="cyan">
+                [No records yet. Complete a workout to begin.]
               </p>
-              <Link href="/gym/log" className="hp-btn hp-btn-ghost">
-                <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              <p className="hunter-mono mt-2 text-[10.5px] leading-relaxed text-[#8FA9CC]">
+                Your best weight, reps and distance for each exercise will live here.
+              </p>
+              <Link href="/gym/log" className="hp-btn hp-btn-ghost hp-btn-sm mt-3">
+                <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                 Log workout
               </Link>
             </div>
@@ -263,9 +302,14 @@ export default async function GymRecordsPage() {
           className="min-w-0 min-[1100px]:col-start-2 min-[1100px]:row-start-3"
         >
           {data.history.length === 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="hunter-mono text-[12px] text-[#8FA9CC]">No finished workouts yet.</p>
-              <Link href="/gym/log" className="hp-btn hp-btn-gold">
+            <div>
+              <p className="sys-msg text-[12px]" data-tone="cyan">
+                [No records yet. Complete a workout to begin.]
+              </p>
+              <p className="hunter-mono mt-2 text-[10.5px] leading-relaxed text-[#8FA9CC]">
+                Finished sessions are grouped by week with duration, volume and XP earned.
+              </p>
+              <Link href="/gym/log" className="hp-btn hp-btn-gold hp-btn-sm mt-3">
                 Start workout
                 <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
               </Link>
@@ -332,10 +376,7 @@ export default async function GymRecordsPage() {
                     </span>
                     <div className="min-w-0">
                       <p className="hunter-display text-[14px] font-semibold text-[#B7C8E0]">???</p>
-                      <p className="hunter-mono mt-1 text-[10px] leading-relaxed text-[#8FA9CC]">
-                        Locked achievement
-                      </p>
-                      <p className="achv-lock-glyph mt-1.5">◆ {def.hint}</p>
+                      <p className="achv-lock-glyph mt-2">◆ {def.hint}</p>
                     </div>
                   </li>
                 );
