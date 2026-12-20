@@ -1,3 +1,4 @@
+import type * as React from "react";
 import Link from "next/link";
 import { ArrowRight, Lightbulb } from "lucide-react";
 import { ChartEmpty, ChartFrame, ChartLegend } from "@/components/charts/chart-frame";
@@ -12,8 +13,23 @@ import { StatTile } from "@/components/lifeos/stat-tile";
 import { formatINR } from "@/lib/money";
 import type { AnalyticsPageData } from "@/server/services/analytics";
 import { GoalsView } from "./goals-view";
-import type { QueryState } from "./controls";
+import type { QueryState } from "./query";
 import { deltaText, fmtHours, fmtNum } from "./shared";
+
+const NUMERIC_TOKEN =
+  /(₹[\d,]+(?:\.\d+)?(?:\s?(?:L|Cr|k))?|\b\d+(?:\.\d+)?(?:%|st|nd|rd|th)?(?:\s?(?:XP|kg|h|days?|pts|pp))?)/g;
+
+function emphasiseNumbers(text: string): React.ReactNode[] {
+  return text.split(NUMERIC_TOKEN).map((part, index) =>
+    index % 2 === 1 ? (
+      <span key={index} className="font-semibold tabular-nums text-text">
+        {part}
+      </span>
+    ) : (
+      <span key={index}>{part}</span>
+    ),
+  );
+}
 
 export function OverviewTab({
   data,
@@ -134,8 +150,9 @@ export function OverviewTab({
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-7 md:grid-cols-4">
         <StatTile
+          className="h-full [&>div:last-child]:mt-auto"
           label="Player level"
           value={`Lv ${tiles.level.level} · ${tiles.level.rank}`}
           delta={levelDelta.text}
@@ -144,6 +161,7 @@ export function OverviewTab({
           sparkline={<Sparkline values={tiles.level.xpSpark} color={entityColors.xp} />}
         />
         <StatTile
+          className="h-full [&>div:last-child]:mt-auto"
           label="Active streaks"
           value={`${tiles.streaks.activeCount} active`}
           delta={
@@ -156,6 +174,7 @@ export function OverviewTab({
           sparkline={<Sparkline values={tiles.streaks.spark} color={entityColors.hobbies} />}
         />
         <StatTile
+          className="h-full [&>div:last-child]:mt-auto"
           label="Tasks done"
           value={fmtNum(tiles.tasks.current)}
           delta={tasksDelta.text}
@@ -168,6 +187,7 @@ export function OverviewTab({
           sparkline={<Sparkline values={tiles.tasks.spark} color={entityColors.tasks} />}
         />
         <StatTile
+          className="h-full [&>div:last-child]:mt-auto"
           label="Wins"
           value={fmtNum(tiles.wins.current)}
           delta={winsDelta.text}
@@ -180,6 +200,7 @@ export function OverviewTab({
           sparkline={<Sparkline values={tiles.wins.spark} color={entityColors.wins} />}
         />
         <StatTile
+          className="h-full [&>div:last-child]:mt-auto"
           label="Gym sessions"
           value={fmtNum(tiles.gym.current)}
           delta={gymDelta.text}
@@ -192,6 +213,7 @@ export function OverviewTab({
           sparkline={<Sparkline values={tiles.gym.spark} color={entityColors.gym} />}
         />
         <StatTile
+          className="h-full [&>div:last-child]:mt-auto"
           label="Study hours"
           value={fmtHours(tiles.study.current)}
           delta={studyDelta.text}
@@ -204,6 +226,7 @@ export function OverviewTab({
           sparkline={<Sparkline values={tiles.study.spark} color={entityColors.study} />}
         />
         <StatTile
+          className="h-full [&>div:last-child]:mt-auto"
           label="Net saved"
           value={formatINR(tiles.finance.netPaise)}
           delta={netDelta.text}
@@ -217,7 +240,7 @@ export function OverviewTab({
         />
       </div>
 
-      <div className="rounded-lg bg-bg-subtle px-4 py-4">
+      <div className="border-l-2 border-accent pl-4">
         <div className="mb-2 flex items-center gap-2 text-[12px] font-medium text-text-muted">
           <Lightbulb className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           Insights
@@ -225,12 +248,8 @@ export function OverviewTab({
         {insights.length > 0 ? (
           <ul className="space-y-2">
             {insights.map((insight) => (
-              <li key={insight} className="flex items-start gap-2.5 text-[13.5px] leading-snug text-text">
-                <span
-                  className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
-                  aria-hidden="true"
-                />
-                <span>{insight}</span>
+              <li key={insight} className="text-[13.5px] leading-relaxed text-text">
+                {emphasiseNumbers(insight)}
               </li>
             ))}
           </ul>

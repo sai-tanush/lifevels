@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { TrackerSummary } from "@/server/services/trackers";
 import { MiniHeatmap } from "./MiniHeatmap";
-import { formatValue, suggestedQuickValue } from "./format";
+import { formatValue } from "./format";
 import { quickLogTrackerAction, toggleBoolTrackerAction } from "./actions";
 
 type Optimistic = { weekTotal: number; loggedToday: boolean };
@@ -54,7 +54,7 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
     weekTarget && weekTarget > 0
       ? `${formatValue(optimistic.weekTotal)} / ${formatValue(weekTarget)}${tracker.unit ? ` ${tracker.unit}` : ""}`
       : `${formatValue(optimistic.weekTotal)}${tracker.unit ? ` ${tracker.unit}` : ""}`;
-  const placeholder = suggestedQuickValue(tracker.targetValue, tracker.targetPeriod);
+  const placeholder = tracker.unit || "Value";
 
   return (
     <li className="py-4 first:pt-2">
@@ -141,8 +141,14 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
                   optimistic.loggedToday && "bg-success text-white hover:bg-success/90",
                 )}
               >
-                <Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                {optimistic.loggedToday ? "Done today" : "Log today"}
+                {optimistic.loggedToday ? (
+                  <>
+                    <Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    Done today
+                  </>
+                ) : (
+                  "Log"
+                )}
               </Button>
             </form>
           ) : (
@@ -157,20 +163,17 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
                   step="any"
                   min="0"
                   required
-                  placeholder={placeholder || "0"}
+                  placeholder={placeholder}
                   aria-label={`${tracker.name} value for today`}
-                  className="w-[76px] px-2 text-right tabular-nums"
+                  className="w-[88px] px-2 text-right tabular-nums placeholder:text-[12px]"
                   disabled={pending}
                 />
-                {tracker.unit ? (
-                  <span className="w-8 shrink-0 text-[12px] text-text-muted">{tracker.unit}</span>
-                ) : null}
                 <Button
                   type="submit"
                   variant="outline"
                   size="sm"
                   disabled={pending}
-                  className="h-11 min-w-[44px] md:h-8"
+                  className="h-11 min-w-[52px] md:h-8"
                 >
                   {pending ? "…" : "Log"}
                 </Button>

@@ -10,7 +10,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AXIS_TICK, SeriesTooltip, type TooltipFormat } from "./chart-primitives";
+import { AXIS_TICK, CHART_HEIGHT_CLASS, SeriesTooltip, type TooltipFormat } from "./chart-primitives";
+import { cn } from "@/lib/utils";
 import { axisFormatter } from "./line-trend-chart";
 
 export type BarPoint = { label: string; full?: string; value: number };
@@ -20,7 +21,6 @@ export function SimpleBarChart({
   color,
   format = "number",
   unit,
-  height = 200,
   yWidth = 40,
   showYAxis = true,
   xTickGap = 16,
@@ -35,7 +35,7 @@ export function SimpleBarChart({
   xTickGap?: number;
 }) {
   return (
-    <div className="w-full min-w-0" style={{ height }}>
+    <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 4, left: showYAxis ? -8 : 0, bottom: 0 }} barCategoryGap="28%">
           <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
@@ -86,7 +86,6 @@ export function StackedBarChart({
   series,
   format = "number",
   unit,
-  height = 240,
   yWidth = 48,
 }: {
   data: StackedPoint[];
@@ -97,7 +96,7 @@ export function StackedBarChart({
   yWidth?: number;
 }) {
   return (
-    <div className="w-full min-w-0" style={{ height }}>
+    <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 4, left: -8, bottom: 0 }} barCategoryGap="26%">
           <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />

@@ -216,7 +216,7 @@ export function YearHeatmap({ data, year, color, unit, className }: YearHeatmapP
       {tip ? (
         <div
           role="status"
-          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-border bg-bg px-2 py-1 text-[12px] leading-snug text-text shadow-[var(--shadow-popover)] tabular-nums"
+          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg border border-border bg-popover px-3 py-2 text-[12px] leading-snug text-popover-foreground shadow-[var(--shadow-popover)] tabular-nums"
           style={{ left: tip.x, top: tip.y }}
         >
           <span className="text-text-muted">{formatDate(tip.date)}</span>

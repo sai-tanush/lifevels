@@ -2266,6 +2266,10 @@ async function getGymAnalytics(range: AnalyticsRange): Promise<GymAnalytics> {
     minutes: bucketMinutes[index],
   }));
 
+  const volumeBucketKind: BucketKind = "week";
+  const volumeBuckets = buildBuckets_for(range, volumeBucketKind);
+  const volumeLookup = buildBucketLookup(volumeBuckets, range);
+  const volumeIndex = bucketIndex(volumeBuckets);
   const muscleTotals = new Map<string, number>();
   const muscleBucket = new Map<string, number[]>();
   for (const row of volumeRows) {
@@ -2274,31 +2278,40 @@ async function getGymAnalytics(range: AnalyticsRange): Promise<GymAnalytics> {
     muscleTotals.set(row.muscleGroup, (muscleTotals.get(row.muscleGroup) ?? 0) + volume);
     let values = muscleBucket.get(row.muscleGroup);
     if (!values) {
-      values = new Array<number>(trainingBuckets.length).fill(0);
+      values = new Array<number>(volumeBuckets.length).fill(0);
       muscleBucket.set(row.muscleGroup, values);
     }
-    const key = trainingLookup.get(row.date);
-    const idx = key ? trainingIndex.get(key) : undefined;
+    const key = volumeLookup.get(row.date);
+    const idx = key ? volumeIndex.get(key) : undefined;
     if (idx != null) values[idx] += volume;
   }
-  const topMuscles = [...muscleTotals.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
-    .map(([key]) => key);
+  const sortedMuscles = [...muscleTotals.entries()].sort((a, b) => b[1] - a[1]);
+  const topMuscles = sortedMuscles.slice(0, 5).map(([key]) => key);
+  const otherMuscles = sortedMuscles.slice(5).map(([key]) => key);
   const muscleSeries = topMuscles.map((key) => ({
     key,
     name: key.replace(/_/g, " "),
     color: muscleColorValue(key),
   }));
+  if (otherMuscles.length > 0) {
+    muscleSeries.push({ key: "other", name: "other", color: "var(--area-gray)" });
+  }
   const volumePoints =
     topMuscles.length > 0
-      ? trainingBuckets.map((bucket, index) => {
+      ? volumeBuckets.map((bucket, index) => {
           const point: SeriesPoint = {
             label: bucket.label,
             full: bucket.full,
           };
           for (const key of topMuscles) {
             point[key] = Math.round(muscleBucket.get(key)?.[index] ?? 0);
+          }
+          if (otherMuscles.length > 0) {
+            let other = 0;
+            for (const key of otherMuscles) {
+              other += muscleBucket.get(key)?.[index] ?? 0;
+            }
+            point.other = Math.round(other);
           }
           return point;
         })

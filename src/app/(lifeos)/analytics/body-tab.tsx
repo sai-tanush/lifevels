@@ -134,7 +134,14 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
             })}
           </div>
         ) : (
-          <ChartEmpty message={`No measurements logged in ${range.label}.`} />
+          <ChartEmpty
+            message={`No measurements logged in ${range.label}.`}
+            action={
+              <Link href="/body" className="text-[13px] font-medium text-accent hover:underline">
+                Log measurements
+              </Link>
+            }
+          />
         )}
       </Section>
 

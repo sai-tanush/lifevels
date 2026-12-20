@@ -1,9 +1,13 @@
+"use client";
+
+import * as React from "react";
 import Link from "next/link";
+import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRight, CalendarRange } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { AnalyticsTab } from "@/server/services/analytics";
-import type { AnalyticsRange } from "@/server/services/analytics";
+import { analyticsHref, type QueryState } from "./query";
 
 export const TAB_LINKS: { key: AnalyticsTab; label: string }[] = [
   { key: "overview", label: "Overview" },
@@ -23,37 +27,31 @@ const RANGE_OPTIONS: { key: "week" | "month" | "quarter" | "year"; label: string
   { key: "year", label: "Year" },
 ];
 
-export type QueryState = {
-  range: AnalyticsRange;
-  tab: AnalyticsTab;
-};
-
-export function analyticsHref(
-  state: QueryState,
-  overrides: { tab?: AnalyticsTab; rangeKey?: string; from?: string; to?: string; compare?: boolean },
-): string {
-  const params = new URLSearchParams();
-  const rangeKey = overrides.rangeKey ?? state.range.key;
-  const tab = overrides.tab ?? state.tab;
-  const compare = overrides.compare ?? state.range.compare;
-  params.set("range", rangeKey);
-  if (rangeKey === "custom") {
-    params.set("from", overrides.from ?? state.range.start);
-    params.set("to", overrides.to ?? state.range.end);
-  }
-  if (tab !== "overview") params.set("tab", tab);
-  if (!compare) params.set("compare", "0");
-  return `/analytics?${params.toString()}`;
-}
+const SCROLL_FADE =
+  "overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%-16px),transparent)]";
 
 export function AnalyticsControls({ range, tab }: QueryState) {
+  const [sheetOpen, setSheetOpen] = React.useState(false);
+  const tabsRef = React.useRef<HTMLElement>(null);
+  const activeTabRef = React.useRef<HTMLAnchorElement>(null);
+
+  React.useEffect(() => {
+    const nav = tabsRef.current;
+    const el = activeTabRef.current;
+    if (!nav || !el) return;
+    const target = el.offsetLeft - (nav.clientWidth - el.clientWidth) / 2;
+    nav.scrollTo({ left: Math.max(0, target), behavior: "smooth" });
+  }, [tab]);
+
+  const customActive = range.key === "custom";
+
   return (
     <div className="mb-8 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-x-6">
         <div
           role="group"
           aria-label="Date range"
-          className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-bg-subtle p-1"
+          className="grid w-full grid-cols-5 items-center gap-1 rounded-lg bg-bg-subtle p-1 md:inline-flex md:w-auto md:flex-nowrap"
         >
           {RANGE_OPTIONS.map((option) => {
             const active = range.key === option.key;
@@ -63,7 +61,7 @@ export function AnalyticsControls({ range, tab }: QueryState) {
                 href={analyticsHref({ range, tab }, { rangeKey: option.key })}
                 aria-current={active ? "true" : undefined}
                 className={cn(
-                  "inline-flex h-9 items-center rounded-md px-3 text-[13px] font-medium transition-colors duration-150 ease-out md:h-8",
+                  "inline-flex h-10 w-full items-center justify-center rounded-md px-1 text-[12px] font-medium transition-colors duration-150 ease-out md:h-8 md:w-auto md:px-3 md:text-[13px]",
                   active ? "bg-bg text-text shadow-sm" : "text-text-muted hover:text-text",
                 )}
               >
@@ -72,18 +70,94 @@ export function AnalyticsControls({ range, tab }: QueryState) {
             );
           })}
           <Link
-            href={analyticsHref({ range, tab }, { rangeKey: "custom", from: range.start, to: range.end })}
-            aria-current={range.key === "custom" ? "true" : undefined}
+            href={analyticsHref(
+              { range, tab },
+              { rangeKey: "custom", from: range.start, to: range.end },
+            )}
+            aria-current={customActive ? "true" : undefined}
             className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors duration-150 ease-out md:h-8",
-              range.key === "custom"
-                ? "bg-bg text-text shadow-sm"
-                : "text-text-muted hover:text-text",
+              "hidden h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors duration-150 ease-out md:inline-flex",
+              customActive ? "bg-bg text-text shadow-sm" : "text-text-muted hover:text-text",
             )}
           >
             <CalendarRange className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             Custom
           </Link>
+
+          <Dialog.Root open={sheetOpen} onOpenChange={setSheetOpen}>
+            <Dialog.Trigger asChild>
+              <button
+                type="button"
+                aria-current={customActive ? "true" : undefined}
+                className={cn(
+                  "inline-flex h-10 w-full items-center justify-center gap-1 rounded-md px-1 text-[12px] font-medium transition-colors duration-150 ease-out md:hidden",
+                  customActive ? "bg-bg text-text shadow-sm" : "text-text-muted hover:text-text",
+                )}
+              >
+                <CalendarRange className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                Custom
+              </button>
+            </Dialog.Trigger>
+            <Dialog.Portal>
+              <Dialog.Overlay className="fixed inset-0 z-50 bg-black/30" />
+              <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 rounded-t-xl border-t border-border bg-bg p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-popover)] focus:outline-none">
+                <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border" aria-hidden="true" />
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <Dialog.Title className="text-[15px] font-semibold text-text">
+                      Custom range
+                    </Dialog.Title>
+                    <Dialog.Description className="mt-0.5 text-[12px] text-text-muted">
+                      Pick a start and end date for every analytics tab.
+                    </Dialog.Description>
+                  </div>
+                  <Dialog.Close asChild>
+                    <button
+                      type="button"
+                      className="inline-flex h-9 items-center rounded-md px-2 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
+                    >
+                      Cancel
+                    </button>
+                  </Dialog.Close>
+                </div>
+                <form
+                  method="get"
+                  action="/analytics"
+                  className="mt-4 space-y-4"
+                  onSubmit={() => setSheetOpen(false)}
+                >
+                  <input type="hidden" name="range" value="custom" />
+                  {tab !== "overview" ? <input type="hidden" name="tab" value={tab} /> : null}
+                  {!range.compare ? <input type="hidden" name="compare" value="0" /> : null}
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex flex-col gap-1 text-[12px] font-medium text-text-muted">
+                      From
+                      <input
+                        type="date"
+                        name="from"
+                        defaultValue={range.start}
+                        max={range.today}
+                        className="h-11 rounded-md border border-border bg-bg px-3 text-[13px] text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-[12px] font-medium text-text-muted">
+                      To
+                      <input
+                        type="date"
+                        name="to"
+                        defaultValue={range.end}
+                        max={range.today}
+                        className="h-11 rounded-md border border-border bg-bg px-3 text-[13px] text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      />
+                    </label>
+                  </div>
+                  <Button type="submit" className="w-full">
+                    Apply range
+                  </Button>
+                </form>
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-text-muted">
@@ -100,11 +174,11 @@ export function AnalyticsControls({ range, tab }: QueryState) {
         </div>
       </div>
 
-      {range.key === "custom" ? (
+      {customActive ? (
         <form
           method="get"
           action="/analytics"
-          className="flex flex-wrap items-end gap-x-4 gap-y-3"
+          className="hidden flex-wrap items-end gap-x-4 gap-y-3 md:flex"
         >
           <input type="hidden" name="range" value="custom" />
           {tab !== "overview" ? <input type="hidden" name="tab" value={tab} /> : null}
@@ -147,18 +221,23 @@ export function AnalyticsControls({ range, tab }: QueryState) {
       </div>
 
       <nav
+        ref={tabsRef}
         aria-label="Analytics sections"
-        className="-mx-1 flex gap-x-4 overflow-x-auto border-b border-border px-1 pb-0"
+        className={cn(
+          "-mx-4 flex flex-nowrap items-center gap-x-4 border-b border-border px-4 md:-mx-1 md:px-1",
+          SCROLL_FADE,
+        )}
       >
         {TAB_LINKS.map((link) => {
           const active = link.key === tab;
           return (
             <Link
               key={link.key}
+              ref={active ? activeTabRef : undefined}
               href={analyticsHref({ range, tab }, { tab: link.key })}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "-mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 px-0.5 text-[13px] font-medium transition-colors duration-150 ease-out md:min-h-9",
+                "-mb-px inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-0.5 text-[13px] font-medium transition-colors duration-150 ease-out md:min-h-9",
                 active
                   ? "border-text text-text"
                   : "border-transparent text-text-muted hover:text-text",

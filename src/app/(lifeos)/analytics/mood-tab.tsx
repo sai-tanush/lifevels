@@ -137,7 +137,14 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
                 yWidth={32}
               />
             ) : (
-              <ChartEmpty message={`No mood entries in ${range.label}.`} />
+              <ChartEmpty
+                message={`No mood entries in ${range.label}.`}
+                action={
+                  <Link href="/daily" className="text-[13px] font-medium text-accent hover:underline">
+                    Log today
+                  </Link>
+                }
+              />
             )}
           </ChartFrame>
         </div>

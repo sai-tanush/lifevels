@@ -5,6 +5,8 @@ import { formatINR } from "@/lib/money";
 
 export const AXIS_TICK = { fill: "var(--text-muted)", fontSize: 11 };
 
+export const CHART_HEIGHT_CLASS = "h-[180px] md:h-[220px]";
+
 export type TooltipFormat =
   | "number"
   | "decimal"
@@ -92,10 +94,8 @@ export function SeriesTooltip({
           : "";
 
   return (
-    <div className="rounded-lg border border-border bg-popover px-3 py-2 text-[12px] text-popover-foreground shadow-[var(--shadow-popover)]">
-      {heading ? <p className="mb-1 font-medium text-text">{heading}</p> : null}
-      <div className="space-y-0.5 tabular-nums">
-        {payload.map((row, index) => {
+    <TooltipCard heading={heading}>
+      {payload.map((row, index) => {
           const name = nameKey
             ? String(row.payload?.[nameKey] ?? row.name ?? "")
             : String(row.name ?? "");
@@ -106,24 +106,52 @@ export function SeriesTooltip({
               : typeof row.value === "number"
                 ? formatTooltipValue(row.value, format, unit)
                 : String(row.value ?? "");
-          const color = row.color;
           return (
-            <div key={index} className="flex items-center justify-between gap-4">
-              <span className="flex items-center gap-1.5 text-text-muted">
-                {color ? (
-                  <span
-                    className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: color }}
-                    aria-hidden="true"
-                  />
-                ) : null}
-                {name}
-              </span>
-              <span className="text-text">{rendered}</span>
-            </div>
+            <TooltipRow key={index} color={row.color} label={name} value={rendered} />
           );
-        })}
-      </div>
+      })}
+    </TooltipCard>
+  );
+}
+
+/** Shared popover shell for every chart tooltip; keeps radius, surface and type identical. */
+export function TooltipCard({
+  heading,
+  children,
+}: {
+  heading?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-lg border border-border bg-popover px-3 py-2 text-[12px] leading-snug text-popover-foreground shadow-[var(--shadow-popover)]">
+      {heading ? <p className="mb-1 font-medium text-text">{heading}</p> : null}
+      <div className="space-y-0.5 tabular-nums">{children}</div>
+    </div>
+  );
+}
+
+export function TooltipRow({
+  label,
+  value,
+  color,
+}: {
+  label: React.ReactNode;
+  value: React.ReactNode;
+  color?: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <span className="flex items-center gap-1.5 text-text-muted">
+        {color ? (
+          <span
+            className="h-2 w-2 shrink-0 rounded-full"
+            style={{ backgroundColor: color }}
+            aria-hidden="true"
+          />
+        ) : null}
+        {label}
+      </span>
+      <span className="text-text">{value}</span>
     </div>
   );
 }

@@ -50,7 +50,7 @@ export default async function LearningPage() {
                     href={`/learning/${field.id}`}
                     className="-mx-2 flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5 rounded-md px-2 py-3.5 transition-colors duration-150 ease-out hover:bg-bg-subtle"
                   >
-                    <div className="flex min-w-0 items-start gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
                       <span
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-bg-muted"
                         aria-hidden="true"
@@ -58,31 +58,60 @@ export default async function LearningPage() {
                         <Icon className="h-4 w-4" strokeWidth={1.75} style={{ color }} />
                       </span>
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className="truncate text-[14px] font-medium text-text">
-                            {field.name}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 text-[12px] text-text-muted">
-                          {field.itemCount === 0
-                            ? "No items yet"
-                            : `${field.completedCount} of ${field.itemCount} ${field.itemCount === 1 ? "item" : "items"} done${field.inProgressCount > 0 ? ` · ${field.inProgressCount} in progress` : ""}`}
+                        <span className="block truncate text-[14px] font-medium text-text">
+                          {field.name}
+                        </span>
+                        <p className="mt-0.5 truncate text-[12px] tabular-nums text-text-muted">
+                          {formatHours(field.weekMinutes)} this week ·{" "}
+                          {formatHours(field.monthMinutes)} this month
                         </p>
                       </div>
                     </div>
-                    <div className="flex shrink-0 items-baseline gap-6 pl-11 sm:pl-0">
-                      <div className="text-right">
-                        <div className="text-[11px] text-text-muted">This week</div>
-                        <div className="text-[13px] font-medium tabular-nums text-text">
-                          {formatHours(field.weekMinutes)}
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-[11px] text-text-muted">This month</div>
-                        <div className="text-[13px] font-medium tabular-nums text-text">
-                          {formatHours(field.monthMinutes)}
-                        </div>
-                      </div>
+                    <div className="flex shrink-0 items-center gap-3">
+                      {(() => {
+                        const pct =
+                          field.itemCount > 0
+                            ? Math.round((field.completedCount / field.itemCount) * 100)
+                            : 0;
+                        const circumference = 2 * Math.PI * 14;
+                        return (
+                          <div
+                            className="relative h-9 w-9 shrink-0"
+                            role="img"
+                            aria-label={
+                              field.itemCount > 0
+                                ? `${field.completedCount} of ${field.itemCount} items done`
+                                : "No items yet"
+                            }
+                          >
+                            <svg viewBox="0 0 36 36" className="h-9 w-9 -rotate-90" aria-hidden="true">
+                              <circle
+                                cx="18"
+                                cy="18"
+                                r="14"
+                                fill="none"
+                                stroke="var(--bg-muted)"
+                                strokeWidth="3"
+                              />
+                              {field.itemCount > 0 ? (
+                                <circle
+                                  cx="18"
+                                  cy="18"
+                                  r="14"
+                                  fill="none"
+                                  stroke={color}
+                                  strokeWidth="3"
+                                  strokeLinecap="round"
+                                  strokeDasharray={`${(pct / 100) * circumference} ${circumference}`}
+                                />
+                              ) : null}
+                            </svg>
+                            <span className="absolute inset-0 flex items-center justify-center text-[10px] font-medium tabular-nums text-text">
+                              {field.itemCount > 0 ? `${field.completedCount}/${field.itemCount}` : "—"}
+                            </span>
+                          </div>
+                        );
+                      })()}
                     </div>
                   </Link>
                 </li>
@@ -175,10 +204,18 @@ export default async function LearningPage() {
             })}
           </ul>
         ) : (
-          <p className="text-[13px] text-text-muted">
-            Nothing in progress right now. Open a field to add a course, book, topic or project and
-            mark it in progress.
-          </p>
+          <EmptyState
+            icon={BookOpen}
+            title="Nothing in progress right now."
+            action={
+              <Link
+                href={fields.length > 0 ? `/learning/${fields[0].id}` : "#new-field"}
+                className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline"
+              >
+                {fields.length > 0 ? `Open ${fields[0].name}` : "Add a field"}
+              </Link>
+            }
+          />
         )}
       </Section>
 

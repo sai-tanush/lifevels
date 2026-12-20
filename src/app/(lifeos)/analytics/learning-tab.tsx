@@ -104,7 +104,14 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
               unit="h"
             />
           ) : (
-            <ChartEmpty message={`Nothing logged in ${heatmap.year} yet.`} />
+            <ChartEmpty
+              message={`Nothing logged in ${heatmap.year} yet.`}
+              action={
+                <Link href="/learning" className="text-[13px] font-medium text-accent hover:underline">
+                  Open learning
+                </Link>
+              }
+            />
           )}
         </ChartFrame>
       </Section>

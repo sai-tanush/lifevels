@@ -179,7 +179,14 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
             {donutData.length > 0 ? (
               <CategoryDonutChart data={donutData} />
             ) : (
-              <ChartEmpty message={`No expenses logged in ${range.label}.`} />
+              <ChartEmpty
+                message={`No expenses logged in ${range.label}.`}
+                action={
+                  <Link href="/finance" className="text-[13px] font-medium text-accent hover:underline">
+                    Add a transaction
+                  </Link>
+                }
+              />
             )}
           </ChartFrame>
           <ChartFrame
@@ -190,6 +197,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
                 : `No expenses logged in ${range.label}.`
             }
           >
+            {categories.rows.length > 0 ? (
             <DataTable<CategoryRow>
               ariaLabel="Top spending categories"
               rows={categories.rows.slice(0, 8)}
@@ -227,6 +235,16 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
                 },
               ]}
             />
+            ) : (
+              <ChartEmpty
+                message={`No expenses logged in ${range.label}.`}
+                action={
+                  <Link href="/finance" className="text-[13px] font-medium text-accent hover:underline">
+                    Add a transaction
+                  </Link>
+                }
+              />
+            )}
           </ChartFrame>
         </div>
       </Section>

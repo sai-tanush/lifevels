@@ -10,7 +10,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AXIS_TICK, SeriesTooltip, type TooltipFormat } from "./chart-primitives";
+import { AXIS_TICK, CHART_HEIGHT_CLASS, SeriesTooltip, type TooltipFormat } from "./chart-primitives";
+import { cn } from "@/lib/utils";
 import { axisFormatter } from "./line-trend-chart";
 import type { StackedPoint } from "./bar-chart";
 
@@ -18,7 +19,6 @@ export function StackedAreaChart({
   data,
   series,
   format = "hours",
-  height = 240,
 }: {
   data: StackedPoint[];
   series: { key: string; name: string; color: string }[];
@@ -26,7 +26,7 @@ export function StackedAreaChart({
   height?: number;
 }) {
   return (
-    <div className="w-full min-w-0" style={{ height }}>
+    <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
           <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />

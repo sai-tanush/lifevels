@@ -94,6 +94,14 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
                     <ChartEmpty
                       message={`Nothing logged in ${range.label}.`}
                       minHeight={130}
+                      action={
+                        <Link
+                          href="/hobbies"
+                          className="text-[13px] font-medium text-accent hover:underline"
+                        >
+                          Log
+                        </Link>
+                      }
                     />
                   )}
                 </ChartFrame>

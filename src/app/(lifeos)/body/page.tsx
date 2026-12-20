@@ -10,12 +10,28 @@ import { BodyCharts } from "@/components/body/BodyCharts";
 import { BodyTargetsForm } from "@/components/body/BodyTargetsForm";
 import { BodyTracker } from "@/components/body/BodyTracker";
 import { formatDelta, formatMetric } from "@/components/body/format";
-import { BODY_METRIC_FIELDS, BODY_METRIC_KEYS } from "@/components/body/metrics";
+import {
+  BODY_METRIC_FIELDS,
+  BODY_METRIC_KEYS,
+  type BodyMetricKey,
+} from "@/components/body/metrics";
 import { formatDate, todayISO } from "@/lib/dates";
 import { getBodyOverview } from "@/server/services/body";
 import { getAppSettings } from "@/server/settings";
 
 export const metadata: Metadata = { title: "Body" };
+
+/** Metrics where a lower reading is an improvement for goal-direction colouring. */
+const LOWER_IS_BETTER: ReadonlySet<BodyMetricKey> = new Set(["weight", "bodyFat", "waist"]);
+
+function goalTone(
+  metric: BodyMetricKey,
+  delta: number | null,
+): "positive" | "negative" | "muted" {
+  if (delta == null || delta === 0) return "muted";
+  const lowerIsBetter = LOWER_IS_BETTER.has(metric);
+  return (delta < 0) === lowerIsBetter ? "positive" : "negative";
+}
 
 function unitSuffix(unit: string): string {
   if (!unit) return "";
@@ -59,7 +75,7 @@ export default async function BodyPage() {
       ) : (
         <Section
           title="Latest values"
-          description={`Most recent reading for each metric, compared with 7 and 30 days earlier.${
+          description={`Most recent reading for each metric, compared with 7 days earlier.${
             latestDate ? ` Latest entry ${formatDate(latestDate)}.` : ""
           }`}
         >
@@ -70,10 +86,6 @@ export default async function BodyPage() {
               if (!item) return null;
               const suffix = unitSuffix(config.unit);
               const target = item.target;
-              const thirtyDayText =
-                item.delta30 != null
-                  ? formatDelta(item.delta30, config.unit)
-                  : "not enough history";
               return (
                 <StatTile
                   key={metric}
@@ -84,12 +96,12 @@ export default async function BodyPage() {
                       ? `${formatDelta(item.delta7, config.unit)} vs 7d`
                       : "No 7d baseline"
                   }
-                  deltaTone={item.tone7}
-                  hint={`vs 30d: ${thirtyDayText} · ${
+                  deltaTone={goalTone(metric, item.delta7)}
+                  hint={
                     target != null
-                      ? `target ${formatMetric(target)}${suffix}`
-                      : "no target set"
-                  }`}
+                      ? `Target ${formatMetric(target)}${suffix}`
+                      : "No target set"
+                  }
                 />
               );
             })}
@@ -100,7 +112,7 @@ export default async function BodyPage() {
       {hasChartData ? (
         <Section
           title="Trends"
-          description="Dashed lines mark your targets. Weight also shows a 7-day moving average."
+          description="Dashed lines mark your targets. Weight shows a 7-day moving average; sleep and steps are weekly averages."
         >
           <BodyCharts
             series={series}

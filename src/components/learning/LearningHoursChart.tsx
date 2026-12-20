@@ -11,6 +11,8 @@ import {
   type TooltipContentProps,
 } from "recharts";
 import type { LearningMonthHours } from "@/server/services/learning";
+import { AXIS_TICK, CHART_HEIGHT_CLASS, TooltipCard, TooltipRow } from "@/components/charts/chart-primitives";
+import { cn } from "@/lib/utils";
 import { formatHours, formatMinutesHours } from "./format";
 
 function axisHours(value: number): string {
@@ -23,11 +25,9 @@ function HoursTooltip({ active, payload }: TooltipContentProps) {
   const row = entry?.payload as LearningMonthHours | undefined;
   if (!row) return null;
   return (
-    <div className="rounded-md border border-border bg-bg px-2 py-1 text-[12px] leading-snug text-text shadow-[var(--shadow-popover)] tabular-nums">
-      <span className="text-text-muted">{row.label}</span>
-      <span className="mx-1.5 text-text-muted">·</span>
-      <span className="font-medium">{formatMinutesHours(row.minutes)}</span>
-    </div>
+    <TooltipCard heading={row.label}>
+      <TooltipRow label="Study time" value={formatMinutesHours(row.minutes)} />
+    </TooltipCard>
   );
 }
 
@@ -58,7 +58,7 @@ export function LearningHoursChart({
         </p>
       </div>
       {hasData ? (
-        <div className="h-[220px] w-full min-w-0 md:h-[260px]">
+        <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={data}
@@ -70,15 +70,15 @@ export function LearningHoursChart({
                 dataKey="label"
                 tickLine={false}
                 axisLine={false}
-                tick={{ fill: "var(--text-muted)", fontSize: 11 }}
-                dy={6}
+                tick={AXIS_TICK}
+                tickMargin={8}
                 interval="preserveStartEnd"
               />
               <YAxis
                 dataKey="hours"
                 tickLine={false}
                 axisLine={false}
-                tick={{ fill: "var(--text-muted)", fontSize: 11 }}
+                tick={AXIS_TICK}
                 width={44}
                 tickFormatter={(value) => axisHours(Number(value))}
               />
@@ -97,7 +97,7 @@ export function LearningHoursChart({
           </ResponsiveContainer>
         </div>
       ) : (
-        <p className="text-[13px] text-text-muted">Nothing to plot yet.</p>
+        <p className="text-[13px] text-text-muted">Log a session above to start the chart.</p>
       )}
     </div>
   );
