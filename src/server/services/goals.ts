@@ -168,30 +168,73 @@ export async function resolveMetricValue(
   return resolver(context);
 }
 
-export const STATIC_METRIC_SOURCES = [
-  { value: "gym.sessions.count", label: "Gym sessions (count)" },
-  { value: "gym.level", label: "Gym level" },
-  { value: "finance.savings.total", label: "Savings total (₹)" },
-  { value: "finance.expense.month", label: "Expenses (₹)" },
-  { value: "learning.hours.sum", label: "Learning hours" },
-  { value: "body.weight.latest", label: "Latest weight (kg)" },
-] as const;
+export type MetricSourceOption = {
+  value: string;
+  label: string;
+  /** Lower-case noun phrase used in plain-language previews, e.g. "gym sessions". */
+  preview: string;
+  group: "auto" | "tracker";
+  /** Suggested unit for the form, when the metric has an obvious one. */
+  targetUnit?: string;
+};
+
+export const STATIC_METRIC_SOURCES: MetricSourceOption[] = [
+  { value: "gym.sessions.count", label: "Gym sessions", preview: "gym sessions", group: "auto", targetUnit: "sessions" },
+  { value: "gym.level", label: "Gym level", preview: "your gym level", group: "auto", targetUnit: "level" },
+  { value: "finance.savings.total", label: "Savings", preview: "total savings", group: "auto" },
+  { value: "finance.expense.month", label: "Expenses", preview: "expenses", group: "auto" },
+  { value: "learning.hours.sum", label: "Study hours", preview: "study hours", group: "auto", targetUnit: "hours" },
+  { value: "body.weight.latest", label: "Latest weight", preview: "latest weight", group: "auto", targetUnit: "kg" },
+];
+
+function lowerFirst(value: string): string {
+  const trimmed = value.trim();
+  return trimmed ? trimmed.charAt(0).toLowerCase() + trimmed.slice(1) : trimmed;
+}
+
+function trackerSourceLabel(
+  mode: "sum" | "count",
+  tracker: { name: string; unit?: string | null },
+): string {
+  if (mode === "count") return `${tracker.name} (days logged)`;
+  const unit = tracker.unit?.trim();
+  return unit ? `${tracker.name} (${unit})` : `${tracker.name} (total)`;
+}
 
 export function trackerMetricSources(
-  trackerRows: Array<{ id: string; name: string }>,
-): Array<{ value: string; label: string }> {
+  trackerRows: Array<{ id: string; name: string; unit?: string | null }>,
+): MetricSourceOption[] {
   return trackerRows.flatMap((tracker) => [
-    { value: `tracker.${tracker.id}.sum`, label: `${tracker.name} total` },
-    { value: `tracker.${tracker.id}.count`, label: `${tracker.name} days` },
+    {
+      value: `tracker.${tracker.id}.sum`,
+      label: trackerSourceLabel("sum", tracker),
+      preview: lowerFirst(tracker.name),
+      group: "tracker" as const,
+      targetUnit: tracker.unit?.trim() || undefined,
+    },
+    {
+      value: `tracker.${tracker.id}.count`,
+      label: trackerSourceLabel("count", tracker),
+      preview: `${lowerFirst(tracker.name)} days logged`,
+      group: "tracker" as const,
+      targetUnit: "days",
+    },
   ]);
 }
 
-export function metricSourceLabel(source: string | null | undefined): string | null {
+export function metricSourceLabel(
+  source: string | null | undefined,
+  trackerRows: Array<{ id: string; name: string; unit?: string | null }> = [],
+): string | null {
   if (!source) return null;
   const known = STATIC_METRIC_SOURCES.find((option) => option.value === source);
   if (known) return known.label;
   const match = TRACKER_SOURCE_RE.exec(source);
-  if (match) return match[2] === "count" ? "Tracker days" : "Tracker total";
+  if (match) {
+    const tracker = trackerRows.find((row) => row.id === match[1]);
+    if (tracker) return trackerSourceLabel(match[2] as "sum" | "count", tracker);
+    return match[2] === "count" ? "Tracker days" : "Tracker total";
+  }
   return source;
 }
 
