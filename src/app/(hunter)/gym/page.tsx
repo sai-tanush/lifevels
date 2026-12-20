@@ -11,6 +11,7 @@ import { StatAllocator } from "@/components/hunter/stat-allocator";
 import { HunterNameEditor } from "@/components/hunter/hunter-name-editor";
 import { NotificationTrigger } from "@/components/hunter/system-provider";
 import { formatNumber } from "@/components/hunter/format";
+import { questNoticeForState, questNoticeKey } from "@/components/hunter/notices";
 import type { StatKey } from "@/components/hunter/types";
 
 export const metadata: Metadata = { title: "Status" };
@@ -47,18 +48,15 @@ export default async function GymStatusPage() {
   const questRowsLeft = quest ? quest.rows.filter((row) => !row.done).length : 0;
   const notifications =
     quest && quest.quest.status === "active"
-      ? [
-          {
-            title: "Daily Quest",
-            message: `DAILY QUEST: ${questLabel(quest.quest.title)} is active. ${questRowsLeft} objective${questRowsLeft === 1 ? "" : "s"} remaining before midnight.`,
-            tone: "info" as const,
-          },
-        ]
+      ? [questNoticeForState(quest.quest.title, "active", { remaining: questRowsLeft })]
       : [];
 
   return (
     <div className="space-y-5">
-      <NotificationTrigger items={notifications} onceKey={`${data.today}:status`} />
+      <NotificationTrigger
+        items={notifications}
+        onceKey={quest ? questNoticeKey(data.today, quest.quest.status) : undefined}
+      />
 
       <div className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
         <SystemPanel

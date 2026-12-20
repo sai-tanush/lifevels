@@ -20,6 +20,7 @@ import { SystemPanel } from "./system-panel";
 import { XPBar } from "./xp-bar";
 import { RankBadge } from "./rank-badge";
 import { useHunterSystem } from "./system-provider";
+import { claimOnceKey, questLabel, questNoticeForState, questNoticeKey } from "./notices";
 import { formatNumber } from "./format";
 import type {
   DailyTemplateClient,
@@ -28,10 +29,6 @@ import type {
 } from "./types";
 
 const QUEST_UNITS = ["reps", "km", "min", "sec"] as const;
-
-function questLabel(title: string): string {
-  return title.trim().toLowerCase() === "daily quest" ? "Strength Training" : title;
-}
 
 function dungeonHeadline(dungeon: DungeonViewClient): string {
   const row = dungeon.rows[0];
@@ -197,24 +194,31 @@ export function QuestBoard({
   }, [template]);
 
   const initialLabel = questLabel(initialQuest?.quest.title ?? "Daily Quest");
+  const initialStatus = initialQuest?.quest.status ?? null;
+  const initialRewardXp = initialQuest?.quest.rewardXp ?? 0;
+  const initialRowsLeft = initialQuest
+    ? initialQuest.rows.filter((row) => !row.done).length
+    : 0;
 
   React.useEffect(() => {
     if (announcedRef.current) return;
     announcedRef.current = true;
-    const key = `hunter-seen:${today}:quest-arrived`;
-    try {
-      if (window.sessionStorage.getItem(key) === "1") return;
-      window.sessionStorage.setItem(key, "1");
-    } catch {
-      // still notify
-    }
-    notify({
-      title: "Daily Quest",
-      message: `DAILY QUEST: ${initialLabel} has arrived. Clear every objective before midnight.`,
-      tone: "info",
-      autoDismissMs: 4400,
-    });
-  }, [initialLabel, notify, today]);
+    if (!initialStatus) return;
+    if (!claimOnceKey(questNoticeKey(today, initialStatus))) return;
+    notify(
+      questNoticeForState(initialLabel, initialStatus, {
+        remaining: initialRowsLeft,
+        rewardXp: initialRewardXp,
+      }),
+    );
+  }, [
+    initialLabel,
+    initialRewardXp,
+    initialRowsLeft,
+    initialStatus,
+    notify,
+    today,
+  ]);
 
   const handleIncrement = (index: number, rawAmount: number) => {
     if (!quest || quest.quest.status !== "active" || pendingIndex !== null) return;
@@ -259,6 +263,7 @@ export function QuestBoard({
         setQuest(result.view);
         setCustomAmounts((current) => ({ ...current, [index]: "" }));
         if (result.cleared) {
+          claimOnceKey(questNoticeKey(result.view.quest.date, "cleared"));
           setClearedEvent({ xp: result.xpGained, title: result.view.quest.title });
           notify({
             title: "Quest Cleared",

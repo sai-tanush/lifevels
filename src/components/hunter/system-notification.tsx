@@ -131,9 +131,9 @@ export function SystemNotification({
       aria-label={`${title ?? SIGNAL_LABEL[tone]}: ${message}. Tap to dismiss.`}
       className="hp-panel pointer-events-auto relative block w-full cursor-pointer text-left"
       style={{ ["--hp-accent" as string]: style.accent }}
-      initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -26 }}
+      initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -16 }}
+      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
       transition={{ duration: reduceMotion ? 0.12 : 0.24, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className="flex items-start gap-3">
@@ -176,7 +176,11 @@ export function SystemNotification({
   );
 }
 
-/** Host that slides notifications in at the top of the viewport, one at a time. */
+/**
+ * Host that slides notifications in below the Hunter header, one at a time:
+ * top-right on desktop (max 420px) and full width minus 16px gutters on mobile,
+ * so the top navigation/rank badge and bottom nav stay uncovered.
+ */
 export function SystemNotificationHost({
   notifications,
   soundEnabled,
@@ -195,8 +199,8 @@ export function SystemNotificationHost({
 }) {
   const current = notifications[0];
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-3 z-[80] flex justify-center px-3">
-      <div className="w-[min(100%,460px)]">
+    <div className="pointer-events-none fixed top-[calc(4rem+12px)] right-2 left-2 z-[80] flex justify-end md:right-6 md:left-auto">
+      <div className="w-full md:w-[420px] md:max-w-[calc(100vw-32px)]">
         <AnimatePresence mode="wait" initial={false}>
           {current ? (
             <SystemNotification
