@@ -11,7 +11,7 @@ import {
   Tooltip,
 } from "recharts";
 import { entityColors } from "./entity-colors";
-import { TooltipCard, TooltipRow } from "./chart-primitives";
+import { TooltipCard, TooltipRow, useChartMotion } from "./chart-primitives";
 
 export type RadarDatum = {
   name: string;
@@ -46,6 +46,7 @@ export function LifeBalanceRadar({
   data: RadarDatum[];
   height?: number;
 }) {
+  const motion = useChartMotion();
   return (
     <div className="h-[220px] w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
@@ -68,7 +69,7 @@ export function LifeBalanceRadar({
             fill={entityColors.accent}
             fillOpacity={0.14}
             strokeWidth={1.75}
-            isAnimationActive={false}
+            {...motion}
           />
         </RadarChart>
       </ResponsiveContainer>

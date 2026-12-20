@@ -98,7 +98,7 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
 
       <Section
         title="Progress"
-        description="XP earned per period with player level on the right axis."
+        description="XP earned and player level."
       >
         <ChartFrame title="XP and level over time" takeaway={
           xp.points.length > 0
@@ -122,9 +122,9 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
 
       <Section
         title="Training"
-        description="Volume by muscle group and how often you trained."
+        description="Volume by muscle group and sessions."
       >
-        <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
+        <div className="grid gap-x-10 gap-y-8 min-[1180px]:grid-cols-2">
           <ChartFrame title="Volume by muscle group" takeaway={volumeTakeaway}>
             {volume.points.length > 0 && volumeSeries.length > 0 ? (
               <>
@@ -174,9 +174,9 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
 
       <Section
         title="Records & quests"
-        description="Personal bests and daily quest consistency."
+        description="Personal bests and quests."
       >
-        <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
+        <div className="grid gap-x-10 gap-y-8 min-[1180px]:grid-cols-2">
           <ChartFrame title="Personal records" takeaway={prTakeaway}>
             {prs.length > 0 ? (
               <TimelineList

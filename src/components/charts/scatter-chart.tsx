@@ -11,7 +11,14 @@ import {
   YAxis,
 } from "recharts";
 import { formatDate } from "@/lib/dates";
-import { AXIS_TICK, CHART_HEIGHT_CLASS, TooltipCard, TooltipRow } from "./chart-primitives";
+import {
+  AXIS_TICK,
+  CHART_HEIGHT_CLASS,
+  CROSSHAIR_CURSOR,
+  TooltipCard,
+  TooltipRow,
+  useChartMotion,
+} from "./chart-primitives";
 import { cn } from "@/lib/utils";
 import { entityColors } from "./entity-colors";
 
@@ -44,6 +51,7 @@ export function SleepMoodScatter({
   points: SleepMoodPoint[];
   height?: number;
 }) {
+  const motion = useChartMotion();
   const minSleep = Math.min(...points.map((point) => point.sleepHours));
   const maxSleep = Math.max(...points.map((point) => point.sleepHours));
   const xDomain: [number, number] = [
@@ -78,12 +86,12 @@ export function SleepMoodScatter({
             axisLine={false}
             width={28}
           />
-          <Tooltip content={<ScatterTooltip />} cursor={{ strokeDasharray: "3 3" }} />
+          <Tooltip content={<ScatterTooltip />} cursor={CROSSHAIR_CURSOR} />
           <Scatter
             data={points}
             fill={entityColors.mood}
             fillOpacity={0.55}
-            isAnimationActive={false}
+            {...motion}
           />
         </ScatterChart>
       </ResponsiveContainer>

@@ -64,7 +64,7 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
 
       <Section
         title="Mood & energy"
-        description="Ratings are 1–5. Points are weekly averages (daily for a single week)."
+        description="Ratings out of 5."
       >
         <ChartFrame title="Mood and energy trend" takeaway={trendTakeaway}>
           {hasTrend ? (
@@ -107,7 +107,7 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
 
       <Section
         title="Patterns"
-        description="Simple correlations from the days you logged mood."
+        description="Patterns from the days you logged mood."
       >
         {hints.length > 0 ? (
           <ul className="space-y-2">

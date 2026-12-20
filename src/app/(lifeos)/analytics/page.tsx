@@ -45,7 +45,7 @@ export default async function AnalyticsPage({
       <PageHeader
         icon={BarChart3}
         title="Analytics"
-        description="One page for the whole year: goals, habits, money, body, learning, gym and mood. Pick a range, then explore each area."
+        description="How the year is really going."
       />
       <AnalyticsControls range={data.range} tab={data.tab} />
 

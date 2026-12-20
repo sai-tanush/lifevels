@@ -10,6 +10,8 @@ import { EmptyState } from "@/components/lifeos/empty-state";
 import { FinanceNav } from "@/components/finance/finance-nav";
 import { MonthSwitcher } from "@/components/finance/month-switcher";
 import { CategoryDonutChart, IncomeExpenseChart } from "@/components/finance/charts";
+import { Sparkline } from "@/components/charts/sparkline";
+import { entityColors } from "@/components/charts/entity-colors";
 import { Button } from "@/components/ui/button";
 import { areaColorVar } from "@/lib/area-colors";
 import { resolveIcon } from "@/lib/icons";
@@ -69,6 +71,14 @@ export default async function FinancePage({
         ? `Kept ${formatINR(summary.net)} of ${formatINR(summary.income)} income.`
         : `Spent ${formatINR(-summary.net)} more than came in.`;
 
+  const recentMonths = monthlyTotals.slice(-6);
+  const incomeSpark = recentMonths.map((row) => row.income);
+  const expenseSpark = recentMonths.map((row) => row.expense);
+  const netSpark = recentMonths.map((row) => row.net);
+  const rateSpark = recentMonths.map((row) =>
+    row.income > 0 ? Math.round((row.net / row.income) * 1000) / 10 : 0,
+  );
+
   const addHref = `/finance/transactions?month=${month}&new=1`;
 
   return (
@@ -77,7 +87,7 @@ export default async function FinancePage({
         icon={Wallet}
         title="Finance"
         className="max-md:[&>div:first-child]:flex-nowrap max-md:[&>div:first-child]:gap-x-4 max-md:[&>div:first-child>div:last-child]:mt-7"
-        description="Income, spending, budgets and savings in rupees."
+        description="Money in, money out."
         actions={
           <Button asChild variant="outline" size="sm" className="h-9">
             <Link href={addHref}>
@@ -103,18 +113,21 @@ export default async function FinancePage({
           value={formatINR(summary.income)}
           delta={deltaText(summary.income, previous.income, formatINR)}
           deltaTone={incomeDiff >= 0 ? "positive" : "negative"}
+          sparkline={<Sparkline values={incomeSpark} color={entityColors.income} />}
         />
         <StatTile
           label="Expense"
           value={formatINR(summary.expense)}
           delta={deltaText(summary.expense, previous.expense, formatINR)}
           deltaTone={expenseDiff <= 0 ? "positive" : "negative"}
+          sparkline={<Sparkline values={expenseSpark} color={entityColors.expense} />}
         />
         <StatTile
           label="Net saved"
           value={formatINR(summary.net)}
           delta={deltaText(summary.net, previous.net, formatINR)}
           deltaTone={netDiff >= 0 ? "positive" : "negative"}
+          sparkline={<Sparkline values={netSpark} color={entityColors.netSaved} />}
         />
         <StatTile
           label="Savings rate"
@@ -128,6 +141,7 @@ export default async function FinancePage({
           }
           deltaTone={savingsRateDiff === null ? "muted" : savingsRateDiff >= 0 ? "positive" : "negative"}
           hint={summary.savingsRate === null ? "Log income to see a rate" : undefined}
+          sparkline={<Sparkline values={rateSpark} color={entityColors.savingsRate} />}
         />
       </div>
 
@@ -170,8 +184,8 @@ export default async function FinancePage({
         title="Budget health"
         description={
           budgetHealth.length > 0
-            ? "Spending against monthly limits; warnings at 80% and over at 100%."
-            : "Set monthly limits per expense category to track them here."
+            ? "Spending against monthly limits."
+            : "Set monthly limits per category."
         }
         action={sectionLink(`/finance/budgets?month=${month}`, "Open budgets")}
       >
@@ -239,7 +253,7 @@ export default async function FinancePage({
 
       <Section
         title="Recent transactions"
-        description={`Latest entries in ${formatMonth(month)}.`}
+        description={`Newest in ${formatMonth(month)}.`}
         action={sectionLink(`/finance/transactions?month=${month}`, "View all")}
       >
         {recentTransactions.length === 0 ? (

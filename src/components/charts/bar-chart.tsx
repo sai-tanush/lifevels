@@ -10,7 +10,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AXIS_TICK, CHART_HEIGHT_CLASS, SeriesTooltip, type TooltipFormat } from "./chart-primitives";
+import {
+  AXIS_TICK,
+  CHART_HEIGHT_CLASS,
+  SeriesTooltip,
+  useChartMotion,
+  type TooltipFormat,
+} from "./chart-primitives";
 import { cn } from "@/lib/utils";
 import { axisFormatter } from "./line-trend-chart";
 
@@ -34,6 +40,7 @@ export function SimpleBarChart({
   showYAxis?: boolean;
   xTickGap?: number;
 }) {
+  const motion = useChartMotion();
   return (
     <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
       <ResponsiveContainer width="100%" height="100%">
@@ -68,7 +75,7 @@ export function SimpleBarChart({
             fill={color}
             radius={[2, 2, 0, 0]}
             maxBarSize={24}
-            isAnimationActive={false}
+            {...motion}
           />
         </BarChart>
       </ResponsiveContainer>
@@ -95,6 +102,7 @@ export function StackedBarChart({
   height?: number;
   yWidth?: number;
 }) {
+  const motion = useChartMotion();
   return (
     <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
       <ResponsiveContainer width="100%" height="100%">
@@ -130,7 +138,7 @@ export function StackedBarChart({
               fill={entry.color}
               radius={index === series.length - 1 ? [2, 2, 0, 0] : [0, 0, 0, 0]}
               maxBarSize={24}
-              isAnimationActive={false}
+              {...motion}
             />
           ))}
         </BarChart>

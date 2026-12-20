@@ -55,7 +55,7 @@ export default async function BodyPage() {
       <PageHeader
         icon={HeartPulse}
         title="Body"
-        description="Weight, body fat, measurements, sleep and steps. One entry per day, with deltas and trends against your targets."
+        description="The body, measured."
       />
 
       {totalEntries === 0 ? (
@@ -75,9 +75,7 @@ export default async function BodyPage() {
       ) : (
         <Section
           title="Latest values"
-          description={`Most recent reading for each metric, compared with 7 days earlier.${
-            latestDate ? ` Latest entry ${formatDate(latestDate)}.` : ""
-          }`}
+          description={`Latest reading vs 7 days ago.${latestDate ? ` Updated ${formatDate(latestDate)}.` : ""}`}
         >
           <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
             {metricsWithData.map((metric) => {
@@ -112,7 +110,7 @@ export default async function BodyPage() {
       {hasChartData ? (
         <Section
           title="Trends"
-          description="Dashed lines mark your targets. Weight shows a 7-day moving average; sleep and steps are weekly averages."
+          description="Dashed lines mark targets."
         >
           <BodyCharts
             series={series}
@@ -140,7 +138,7 @@ export default async function BodyPage() {
 
       <Section
         title="Targets"
-        description="Reference lines on the charts and distance from target on the latest values."
+        description="Reference lines on charts."
       >
         <details className="group" open={totalEntries === 0}>
           <summary className="inline-flex cursor-pointer list-none items-center gap-2 text-[13px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text [&::-webkit-details-marker]:hidden">

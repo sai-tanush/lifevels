@@ -54,7 +54,7 @@ export function GoalsView({
   return (
     <Section
       title="Goals"
-      description={`${goals.totals.active} active · ${goals.totals.completed} completed · progress blends metric, roll-up and manual values.`}
+      description={`${goals.totals.active} active · ${goals.totals.completed} completed.`}
       action={showTabLink ? goalsTabLink(query) : null}
     >
       <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">

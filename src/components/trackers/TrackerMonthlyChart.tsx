@@ -11,7 +11,13 @@ import {
   type TooltipContentProps,
 } from "recharts";
 import type { TrackerMonthTotal } from "@/server/services/trackers";
-import { AXIS_TICK, CHART_HEIGHT_CLASS, TooltipCard, TooltipRow } from "@/components/charts/chart-primitives";
+import {
+  AXIS_TICK,
+  CHART_HEIGHT_CLASS,
+  TooltipCard,
+  TooltipRow,
+  useChartMotion,
+} from "@/components/charts/chart-primitives";
 import { cn } from "@/lib/utils";
 import { formatValue } from "./format";
 
@@ -51,6 +57,7 @@ export function TrackerMonthlyChart({
     if (!best || item.value > best.value) best = item;
   }
   const hasData = total > 0;
+  const motion = useChartMotion();
 
   return (
     <div className="min-w-0">
@@ -95,7 +102,7 @@ export function TrackerMonthlyChart({
                 fill={color}
                 radius={[2, 2, 0, 0]}
                 maxBarSize={28}
-                isAnimationActive={false}
+                {...motion}
               />
             </BarChart>
           </ResponsiveContainer>

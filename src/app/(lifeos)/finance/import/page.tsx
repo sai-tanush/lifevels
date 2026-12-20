@@ -24,7 +24,7 @@ export default async function FinanceImportPage() {
       <PageHeader
         icon={Upload}
         title="Import CSV"
-        description="Upload a bank statement CSV, map the columns, preview rows with guessed categories, then import."
+        description="Import a bank statement CSV."
       />
       <FinanceNav />
       <ImportWizard categories={categories} />

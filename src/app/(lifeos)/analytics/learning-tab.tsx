@@ -56,38 +56,67 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
         />
       </div>
 
-      <Section
-        title="Study time"
-        description="Hours logged per field, stacked by week."
-      >
-        <ChartFrame title="Hours per field" takeaway={weeklyTakeaway}>
-          {weekly.points.length > 0 && weekly.fields.length > 0 ? (
-            <>
-              <ChartLegend items={weekly.fields.map((field) => ({ label: field.name, color: field.color }))} />
-              <StackedAreaChart
-                data={weekly.points}
-                series={weekly.fields}
-                format="hours"
-                height={260}
+      <Section title="Study time" description="Hours by field and finished items.">
+        <div className="grid gap-x-10 gap-y-8 min-[1180px]:grid-cols-2">
+          <ChartFrame title="Hours per field" takeaway={weeklyTakeaway}>
+            {weekly.points.length > 0 && weekly.fields.length > 0 ? (
+              <>
+                <ChartLegend
+                  items={weekly.fields.map((field) => ({ label: field.name, color: field.color }))}
+                />
+                <StackedAreaChart
+                  data={weekly.points}
+                  series={weekly.fields}
+                  format="hours"
+                  height={260}
+                />
+              </>
+            ) : (
+              <ChartEmpty
+                message={`No study sessions in ${range.label}.`}
+                action={
+                  <Link href="/learning" className="text-[13px] font-medium text-accent hover:underline">
+                    Log a session
+                  </Link>
+                }
               />
-            </>
-          ) : (
-            <ChartEmpty
-              message={`No study sessions in ${range.label}.`}
-              action={
-                <Link href="/learning" className="text-[13px] font-medium text-accent hover:underline">
-                  Log a session
-                </Link>
-              }
-            />
-          )}
-        </ChartFrame>
+            )}
+          </ChartFrame>
+
+          <ChartFrame
+            title="Items finished"
+            takeaway={
+              finished.length > 0
+                ? `${finished.length} ${finished.length === 1 ? "item" : "items"} finished in ${range.label}.`
+                : `No items finished in ${range.label}.`
+            }
+          >
+            {finished.length > 0 ? (
+              <TimelineList
+                limit={20}
+                items={finished.map((item) => ({
+                  id: item.id,
+                  date: item.date,
+                  title: item.title,
+                  meta: `${capitalize(item.type)} · ${item.fieldName}`,
+                  color: item.fieldColor,
+                }))}
+              />
+            ) : (
+              <ChartEmpty
+                message="Finish a course or book to see it on the timeline."
+                action={
+                  <Link href="/learning" className="text-[13px] font-medium text-accent hover:underline">
+                    Open learning
+                  </Link>
+                }
+              />
+            )}
+          </ChartFrame>
+        </div>
       </Section>
 
-      <Section
-        title="Consistency"
-        description="Daily study time across the year."
-      >
+      <Section title="Consistency" description="Daily study across the year.">
         <ChartFrame
           title={`${heatmap.year} study heatmap`}
           takeaway={
@@ -106,42 +135,6 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
           ) : (
             <ChartEmpty
               message={`Nothing logged in ${heatmap.year} yet.`}
-              action={
-                <Link href="/learning" className="text-[13px] font-medium text-accent hover:underline">
-                  Open learning
-                </Link>
-              }
-            />
-          )}
-        </ChartFrame>
-      </Section>
-
-      <Section
-        title="Finished items"
-        description="Courses, books, topics and projects completed in the selected range."
-      >
-        <ChartFrame
-          title="Items finished"
-          takeaway={
-            finished.length > 0
-              ? `${finished.length} ${finished.length === 1 ? "item" : "items"} finished in ${range.label}.`
-              : `No items finished in ${range.label}.`
-          }
-        >
-          {finished.length > 0 ? (
-            <TimelineList
-              limit={20}
-              items={finished.map((item) => ({
-                id: item.id,
-                date: item.date,
-                title: item.title,
-                meta: `${capitalize(item.type)} · ${item.fieldName}`,
-                color: item.fieldColor,
-              }))}
-            />
-          ) : (
-            <ChartEmpty
-              message="Finish a course or book to see it on the timeline."
               action={
                 <Link href="/learning" className="text-[13px] font-medium text-accent hover:underline">
                   Open learning

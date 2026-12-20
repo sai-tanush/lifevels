@@ -43,7 +43,7 @@ export default async function FinanceBudgetsPage({
       <PageHeader
         icon={Target}
         title="Budgets"
-        description="A monthly limit per expense category. Bars turn amber at 80% and red at 100%."
+        description="Monthly limits per category."
       />
       <FinanceNav />
       <div className="mb-8">

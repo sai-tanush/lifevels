@@ -21,8 +21,10 @@ import { formatINR } from "@/lib/money";
 import {
   AXIS_TICK,
   CHART_HEIGHT_CLASS,
+  CROSSHAIR_CURSOR,
   TooltipCard,
   TooltipRow,
+  useChartMotion,
 } from "@/components/charts/chart-primitives";
 import { cn } from "@/lib/utils";
 import { shortMonthLabel } from "./utils";
@@ -89,6 +91,7 @@ export type IncomeExpensePoint = {
 };
 
 export function IncomeExpenseChart({ data }: { data: IncomeExpensePoint[] }) {
+  const motion = useChartMotion();
   return (
     <div>
       <div className="mb-3 flex items-center gap-4 text-[12px] text-text-muted">
@@ -140,7 +143,7 @@ export function IncomeExpenseChart({ data }: { data: IncomeExpensePoint[] }) {
               fill={INCOME_COLOR}
               radius={[2, 2, 0, 0]}
               maxBarSize={22}
-              animationDuration={180}
+              {...motion}
             />
             <Bar
               dataKey="expense"
@@ -148,7 +151,7 @@ export function IncomeExpenseChart({ data }: { data: IncomeExpensePoint[] }) {
               fill={EXPENSE_COLOR}
               radius={[2, 2, 0, 0]}
               maxBarSize={22}
-              animationDuration={180}
+              {...motion}
             />
           </BarChart>
         </ResponsiveContainer>
@@ -169,6 +172,7 @@ export type DonutSlice = {
 };
 
 export function CategoryDonutChart({ data }: { data: DonutSlice[] }) {
+  const motion = useChartMotion();
   const slices = React.useMemo(() => {
     const top = data.slice(0, 5);
     const restTotal = data.slice(5).reduce((total, row) => total + row.total, 0);
@@ -192,7 +196,7 @@ export function CategoryDonutChart({ data }: { data: DonutSlice[] }) {
 
   return (
     <div className="grid items-center gap-5 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)]">
-      <div className={cn("relative mx-auto w-full max-w-[220px]", CHART_HEIGHT_CLASS)}>
+      <div className={cn("relative mx-auto w-full max-w-[200px] sm:max-w-[220px]", CHART_HEIGHT_CLASS)}>
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
@@ -203,7 +207,7 @@ export function CategoryDonutChart({ data }: { data: DonutSlice[] }) {
               outerRadius={86}
               paddingAngle={1}
               stroke="none"
-              animationDuration={180}
+              {...motion}
             >
               {slices.map((slice) => (
                 <Cell key={slice.name} fill={slice.fill} />
@@ -219,7 +223,7 @@ export function CategoryDonutChart({ data }: { data: DonutSlice[] }) {
           </span>
         </div>
       </div>
-      <ul className="min-w-0 space-y-1.5">
+      <ul className="mx-auto min-w-0 w-full max-w-[320px] space-y-1.5 sm:mx-0 sm:max-w-none">
         {slices.map((slice) => (
           <li key={slice.name} className="flex items-center gap-2 text-[13px]">
             <span
@@ -231,7 +235,7 @@ export function CategoryDonutChart({ data }: { data: DonutSlice[] }) {
             <span className="shrink-0 text-[12px] tabular-nums text-text-muted">
               {total > 0 ? Math.round((slice.total / total) * 100) : 0}%
             </span>
-            <span className="w-[84px] shrink-0 text-right text-[12px] tabular-nums text-text">
+            <span className="w-[74px] shrink-0 text-right text-[12px] tabular-nums text-text sm:w-[84px]">
               {formatINR(slice.total)}
             </span>
           </li>
@@ -252,6 +256,7 @@ export type SavingsCurveDatum = {
 };
 
 export function SavingsCurveChart({ data }: { data: SavingsCurveDatum[] }) {
+  const motion = useChartMotion();
   return (
     <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
       <ResponsiveContainer width="100%" height="100%">
@@ -274,7 +279,7 @@ export function SavingsCurveChart({ data }: { data: SavingsCurveDatum[] }) {
             width={56}
             tickCount={4}
           />
-          <Tooltip content={<ChartTooltip kind="month" />} />
+          <Tooltip cursor={CROSSHAIR_CURSOR} content={<ChartTooltip kind="month" />} />
           <Line
             type="monotone"
             dataKey="totalPaise"
@@ -283,7 +288,7 @@ export function SavingsCurveChart({ data }: { data: SavingsCurveDatum[] }) {
             strokeWidth={2}
             dot={false}
             activeDot={{ r: 3, strokeWidth: 0, fill: "var(--accent)" }}
-            animationDuration={180}
+            {...motion}
           />
         </LineChart>
       </ResponsiveContainer>

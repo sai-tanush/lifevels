@@ -50,7 +50,7 @@ export default async function FinanceRecurringPage() {
       <PageHeader
         icon={Repeat}
         title="Recurring"
-        description="Rent, SIPs and subscriptions. Due entries are generated automatically when you open finance."
+        description="Rent, SIPs and subscriptions."
       />
       <FinanceNav />
       <RecurringManager recurring={recurring} categories={categories} today={today} />

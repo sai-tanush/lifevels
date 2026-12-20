@@ -12,7 +12,14 @@ import {
   YAxis,
 } from "recharts";
 import { formatINR } from "@/lib/money";
-import { AXIS_TICK, CHART_HEIGHT_CLASS, SeriesTooltip, type TooltipFormat } from "./chart-primitives";
+import {
+  AXIS_TICK,
+  CHART_HEIGHT_CLASS,
+  CROSSHAIR_CURSOR,
+  SeriesTooltip,
+  useChartMotion,
+  type TooltipFormat,
+} from "./chart-primitives";
 import { cn } from "@/lib/utils";
 
 export type TrendPoint = { label: string; full?: string } & Record<
@@ -78,6 +85,7 @@ export function LineTrendChart({
   showDots?: boolean;
 }) {
   const showDot = showDots ?? data.length <= 10;
+  const motion = useChartMotion();
   return (
     <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
       <ResponsiveContainer width="100%" height="100%">
@@ -104,7 +112,7 @@ export function LineTrendChart({
             tickFormatter={(value: number) => axisFormatter(format)(Number(value))}
           />
           <Tooltip
-            cursor={{ stroke: "var(--border)" }}
+            cursor={CROSSHAIR_CURSOR}
             content={<SeriesTooltip format={format} unit={unit} />}
           />
           {referenceLine ? (
@@ -139,7 +147,7 @@ export function LineTrendChart({
                 dot={dot ? { r: 2.25, strokeWidth: 0, fill: entry.color } : false}
                 activeDot={{ r: 4, strokeWidth: 0, fill: entry.color }}
                 connectNulls={connectNulls}
-                isAnimationActive={false}
+                {...motion}
               />
             );
           })}

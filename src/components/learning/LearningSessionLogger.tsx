@@ -38,6 +38,7 @@ export function LearningSessionLogger({
     undefined,
   );
   const manualRef = React.useRef<HTMLFormElement>(null);
+  const timerRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     if (startedAt == null) return;
@@ -51,11 +52,21 @@ export function LearningSessionLogger({
     if (manualState?.success) manualRef.current?.reset();
   }, [manualState]);
 
-  function startTimer() {
+  const startTimer = React.useCallback(() => {
     setTimerResult(undefined);
     setElapsed(0);
     setStartedAt(Date.now());
-  }
+  }, []);
+
+  React.useEffect(() => {
+    const onStart = () => {
+      if (savingTimer) return;
+      if (startedAt == null) startTimer();
+      timerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+    window.addEventListener("learning:start-session", onStart);
+    return () => window.removeEventListener("learning:start-session", onStart);
+  }, [savingTimer, startedAt, startTimer]);
 
   function stopTimer() {
     if (startedAt == null || savingTimer) return;
@@ -105,28 +116,30 @@ export function LearningSessionLogger({
         </NativeSelect>
       </div>
 
-      <div className="flex flex-col gap-4 rounded-md border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <div className="flex items-baseline gap-2.5">
+      <div
+        ref={timerRef}
+        className="flex flex-col gap-5 rounded-md border border-border p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+      >
+        <div className="min-w-0 flex-1 space-y-3">
+          <div>
             <span
-              className="text-[26px] font-medium leading-none tracking-[-0.01em] tabular-nums text-text"
+              className="block text-[48px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-text"
               aria-label="Elapsed time"
             >
               {formatClock(elapsed)}
             </span>
-            {running ? (
-              <span className="inline-flex items-center gap-1.5 text-[12px] text-text-muted">
-                <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
-                Session running
-              </span>
-            ) : null}
+            <p className="mt-2 flex items-center gap-1.5 text-[12px] text-text-muted">
+              {running ? (
+                <>
+                  <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+                  Session running
+                </>
+              ) : (
+                "Ready when you are"
+              )}
+            </p>
           </div>
-          <p className="mt-1 text-[12px] text-text-muted">
-            {running
-              ? "Stopping saves the elapsed minutes to this field."
-              : "Start the timer when you begin; stopping saves the minutes."}
-          </p>
-          <div className="mt-3 max-w-[360px]">
+          <div className="max-w-[360px]">
             <Label htmlFor="timer-note" className="sr-only">
               Note for this session
             </Label>
@@ -143,16 +156,32 @@ export function LearningSessionLogger({
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {running ? (
             <>
-              <Button type="button" onClick={stopTimer} disabled={savingTimer}>
+              <Button
+                type="button"
+                onClick={stopTimer}
+                disabled={savingTimer}
+                className="h-12 w-full px-5 text-[14px] sm:w-auto"
+              >
                 <Square className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 {savingTimer ? "Saving…" : "Stop & save"}
               </Button>
-              <Button type="button" variant="ghost" onClick={cancelTimer} disabled={savingTimer}>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={cancelTimer}
+                disabled={savingTimer}
+                className="h-12 sm:h-12"
+              >
                 Cancel
               </Button>
             </>
           ) : (
-            <Button type="button" onClick={startTimer} disabled={savingTimer}>
+            <Button
+              type="button"
+              onClick={startTimer}
+              disabled={savingTimer}
+              className="h-12 w-full px-5 text-[14px] sm:w-auto"
+            >
               <Play className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               Start session
             </Button>

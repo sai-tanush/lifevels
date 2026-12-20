@@ -34,63 +34,86 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
 
   return (
     <div className="space-y-8">
-      <Section
-        title="Weight"
-        description="Daily readings with a 7-day moving average and your target line."
-      >
-        <ChartFrame title="Weight trend" takeaway={weightTakeaway}>
-          {weight.points.length > 0 ? (
-            <>
-              <ChartLegend
-                items={[
-                  { label: "Weight", color: entityColors.weight },
-                  { label: "7-day average", color: entityColors.movingAvg },
-                ]}
-              />
-              <LineTrendChart
-                data={weight.points.map((point) => ({
-                  label: point.label,
-                  full: point.full,
-                  weight: point.weight,
-                  movingAvg: point.movingAvg,
-                }))}
-                series={[
-                  { key: "weight", name: "Weight", color: entityColors.weight },
-                  {
-                    key: "movingAvg",
-                    name: "7-day avg",
-                    color: entityColors.movingAvg,
-                    dashed: true,
-                  },
-                ]}
-                format="decimal"
-                unit="kg"
-                yDomain={paddedDomain(weightValues)}
-                referenceLine={
-                  weight.target != null
-                    ? { y: weight.target, label: `Target ${fmtNum(weight.target, 1)} kg` }
-                    : undefined
+      <Section title="Weight & sleep" description="Daily readings against targets.">
+        <div className="grid gap-x-10 gap-y-8 min-[1180px]:grid-cols-2">
+          <ChartFrame title="Weight trend" takeaway={weightTakeaway}>
+            {weight.points.length > 0 ? (
+              <>
+                <ChartLegend
+                  items={[
+                    { label: "Weight", color: entityColors.weight },
+                    { label: "7-day average", color: entityColors.movingAvg },
+                  ]}
+                />
+                <LineTrendChart
+                  data={weight.points.map((point) => ({
+                    label: point.label,
+                    full: point.full,
+                    weight: point.weight,
+                    movingAvg: point.movingAvg,
+                  }))}
+                  series={[
+                    { key: "weight", name: "Weight", color: entityColors.weight },
+                    {
+                      key: "movingAvg",
+                      name: "7-day avg",
+                      color: entityColors.movingAvg,
+                      dashed: true,
+                    },
+                  ]}
+                  format="decimal"
+                  unit="kg"
+                  yDomain={paddedDomain(weightValues)}
+                  referenceLine={
+                    weight.target != null
+                      ? { y: weight.target, label: `Target ${fmtNum(weight.target, 1)} kg` }
+                      : undefined
+                  }
+                  height={250}
+                />
+              </>
+            ) : (
+              <ChartEmpty
+                message={`No weight entries in ${range.label}.`}
+                action={
+                  <Link href="/body" className="text-[13px] font-medium text-accent hover:underline">
+                    Log weight
+                  </Link>
                 }
-                height={250}
               />
-            </>
-          ) : (
-            <ChartEmpty
-              message={`No weight entries in ${range.label}.`}
-              action={
-                <Link href="/body" className="text-[13px] font-medium text-accent hover:underline">
-                  Log weight
-                </Link>
-              }
-            />
-          )}
-        </ChartFrame>
+            )}
+          </ChartFrame>
+
+          <ChartFrame
+            title="Sleep vs mood"
+            takeaway={
+              sleepMood.hint ?? `Log sleep and mood on the same day to see how they line up.`
+            }
+          >
+            {sleepMood.points.length > 0 ? (
+              <SleepMoodScatter
+                points={sleepMood.points.map((point) => ({
+                  date: point.date,
+                  sleepHours: point.sleepHours,
+                  mood: point.mood,
+                }))}
+                height={240}
+              />
+            ) : (
+              <ChartEmpty
+                message={`No overlapping sleep and mood entries in ${range.label}.`}
+                action={
+                  <Link href="/body" className="text-[13px] font-medium text-accent hover:underline">
+                    Log body metrics
+                  </Link>
+                }
+              />
+            )}
+          </ChartFrame>
+        </div>
       </Section>
 
-      <Section
-        title="Measurements"
-        description="Body fat, waist, chest and arm trends against targets."
-      >
+      <Section title="Measurements" description="Body fat, waist, chest and arm.">
         {measurementsWithData.length > 0 ? (
           <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
             {measurementsWithData.map((item) => {
@@ -143,39 +166,6 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
             }
           />
         )}
-      </Section>
-
-      <Section
-        title="Sleep and mood"
-        description="Each dot is a day with both sleep hours and a mood rating."
-      >
-        <ChartFrame
-          title="Sleep vs mood"
-          takeaway={
-            sleepMood.hint ??
-            `Log sleep and mood on the same day to see how they line up.`
-          }
-        >
-          {sleepMood.points.length > 0 ? (
-            <SleepMoodScatter
-              points={sleepMood.points.map((point) => ({
-                date: point.date,
-                sleepHours: point.sleepHours,
-                mood: point.mood,
-              }))}
-              height={240}
-            />
-          ) : (
-            <ChartEmpty
-              message={`No overlapping sleep and mood entries in ${range.label}.`}
-              action={
-                <Link href="/body" className="text-[13px] font-medium text-accent hover:underline">
-                  Log body metrics
-                </Link>
-              }
-            />
-          )}
-        </ChartFrame>
       </Section>
     </div>
   );
