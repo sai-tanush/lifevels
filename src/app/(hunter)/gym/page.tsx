@@ -12,6 +12,7 @@ import { HunterNameEditor } from "@/components/hunter/hunter-name-editor";
 import { TitlePicker } from "@/components/hunter/title-picker";
 import { NotificationTrigger } from "@/components/hunter/system-provider";
 import { formatNumber } from "@/components/hunter/format";
+import { CountUp } from "@/components/hunter/count-up";
 import { questNoticeForState, questNoticeKey } from "@/components/hunter/notices";
 import { HUNTER_NAME_KEY, getSettingValue } from "@/server/gamification/hunterSettings";
 import type { StatKey } from "@/components/hunter/types";
@@ -109,7 +110,9 @@ export default async function GymStatusPage() {
                 <span className="status-level-label">Level</span>
                 <span className="status-level-num">
                   <span className="sr-only">Level </span>
-                  <span aria-hidden="true">{player.level}</span>
+                  <span aria-hidden="true">
+                    <CountUp value={player.level} duration={220} />
+                  </span>
                 </span>
                 <div className="status-level-rank">
                   <RankBadge rank={player.rank} size="md" showTitle />
@@ -118,14 +121,18 @@ export default async function GymStatusPage() {
                   value={player.xpInto}
                   max={player.xpNext}
                   label="XP"
-                  valueLabel={`${formatNumber(player.xpInto)} / ${formatNumber(player.xpNext)}`}
+                  valueLabel={
+                    <>
+                      <CountUp value={player.xpInto} /> / {formatNumber(player.xpNext)}
+                    </>
+                  }
                   color="#F5C451"
                   height={7}
                   className="mt-1 w-full"
                 />
                 <p className="hunter-mono text-[9.5px] tracking-[0.08em] text-[#8FA9CC] uppercase">
                   {data.trainedToday ? "Trained today" : "Not trained today"} ·{" "}
-                  {formatNumber(player.xpTotal)} total XP
+                  <CountUp value={player.xpTotal} /> total XP
                 </p>
               </div>
 
@@ -135,7 +142,11 @@ export default async function GymStatusPage() {
                     value={hpValue}
                     max={hpMax}
                     label="HP"
-                    valueLabel={`${hpValue}/${hpMax} streak days`}
+                    valueLabel={
+                      <>
+                        <CountUp value={hpValue} />/{hpMax} streak days
+                      </>
+                    }
                     color="#FF4D5E"
                     height={11}
                   />
@@ -149,7 +160,12 @@ export default async function GymStatusPage() {
                     value={week.volumeKg}
                     max={volumeTarget}
                     label="MP"
-                    valueLabel={`${formatNumber(week.volumeKg)}/${formatNumber(volumeTarget)} kg weekly volume`}
+                    valueLabel={
+                      <>
+                        <CountUp value={week.volumeKg} />/
+                        {formatNumber(volumeTarget)} kg weekly volume
+                      </>
+                    }
                     color="#3FA9FF"
                     height={11}
                   />
@@ -262,7 +278,9 @@ export default async function GymStatusPage() {
                       ? "Failed"
                       : "In progress"}
                 </span>
-                <span className="hunter-mono text-[11px] text-[#DCEBFF]">{quest.percent}%</span>
+                <span className="hunter-mono text-[11px] text-[#DCEBFF]">
+                  <CountUp value={quest.percent} suffix="%" />
+                </span>
               </div>
               <XPBar
                 value={quest.percent}
@@ -288,7 +306,8 @@ export default async function GymStatusPage() {
                       <span className="goal-name">{row.requirement.exercise}</span>
                       <span className="goal-dots" aria-hidden="true" />
                       <span className="goal-value" data-done={row.done}>
-                        [{formatNumber(row.current)}/{formatNumber(row.target)}]
+                        [<CountUp value={row.current} />/
+                        {formatNumber(row.target)}]
                       </span>
                     </div>
                   </li>

@@ -122,7 +122,7 @@ export function HunterNameEditor({ name, unset = false }: { name: string; unset?
         type="button"
         onClick={startEditing}
         aria-label="Edit hunter name"
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-transparent text-[#8FA9CC] transition-colors duration-150 hover:border-[#3FA9FF]/40 hover:bg-[#3FA9FF]/10 hover:text-[#7CC7FF]"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-transparent text-[#8FA9CC] transition-colors duration-200 ease-out hover:border-[#3FA9FF]/40 hover:bg-[#3FA9FF]/10 hover:text-[#7CC7FF]"
       >
         <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
       </button>

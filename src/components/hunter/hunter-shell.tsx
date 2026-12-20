@@ -19,6 +19,7 @@ import { RankBadge } from "./rank-badge";
 import { XPBar } from "./xp-bar";
 import { PenaltyBanner } from "./penalty-banner";
 import { formatNumber } from "./format";
+import { CountUp } from "./count-up";
 import { DailyWelcome, useHunterSystem } from "./system-provider";
 import { AwakeningOverlay } from "./awakening-overlay";
 import { DevPreviewOverlays, useDevPreviewKind } from "./dev-preview";
@@ -64,13 +65,76 @@ export function HunterShell({
   const devPenalty = previewKind === "penalty";
   const showPenalty = penaltyDebt !== null || devPenalty;
 
+  React.useEffect(() => {
+    const metas = Array.from(
+      document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'),
+    );
+    const previous = metas.map((meta) => meta.content);
+    let created: HTMLMetaElement | null = null;
+    if (metas.length === 0) {
+      created = document.createElement("meta");
+      created.name = "theme-color";
+      created.content = "#05070F";
+      document.head.appendChild(created);
+    } else {
+      for (const meta of metas) meta.content = "#05070F";
+    }
+    return () => {
+      if (created) {
+        created.remove();
+        return;
+      }
+      metas.forEach((meta, index) => {
+        meta.content = previous[index] ?? "";
+      });
+    };
+  }, [pathname]);
+
+  React.useEffect(() => {
+    const root = document.querySelector<HTMLElement>(".hunter-root");
+    if (!root) return;
+    const cores = navigator.hardwareConcurrency;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const lowPower = reduceMotion || (typeof cores === "number" && cores <= 4);
+    if (lowPower) root.setAttribute("data-low-power", "true");
+
+    let paused = false;
+    let scrollTimer = 0;
+    const setPaused = (next: boolean) => {
+      if (paused === next) return;
+      paused = next;
+      if (next) root.setAttribute("data-ambient-paused", "true");
+      else root.removeAttribute("data-ambient-paused");
+    };
+    const onVisibility = () => {
+      if (document.hidden) setPaused(true);
+      else if (scrollTimer === 0) setPaused(false);
+    };
+    const onScroll = () => {
+      setPaused(true);
+      window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(() => {
+        scrollTimer = 0;
+        if (!document.hidden) setPaused(false);
+      }, 140);
+    };
+    onVisibility();
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(scrollTimer);
+    };
+  }, []);
+
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="hunter-topbar sticky top-0 z-40 backdrop-blur-md">
+      <header className="hunter-topbar sticky top-0 z-40 pt-[env(safe-area-inset-top)] backdrop-blur-none md:backdrop-blur-md">
         <div className="mx-auto flex h-16 w-full max-w-[1120px] items-center gap-2 px-3 sm:px-4 md:gap-4 md:px-6">
           <Link
             href="/dashboard"
-            className="hunter-display inline-flex h-11 shrink-0 items-center gap-1.5 border border-[#3FA9FF]/25 px-2 text-[12px] font-semibold text-[#8FA9CC] transition-colors duration-150 hover:border-[#3FA9FF]/60 hover:bg-[#3FA9FF]/10 hover:text-[#DCEBFF] md:px-3"
+            className="hunter-display inline-flex h-11 shrink-0 items-center gap-1.5 border border-[#3FA9FF]/25 px-2 text-[12px] font-semibold text-[#8FA9CC] transition-colors duration-200 ease-out hover:border-[#3FA9FF]/60 hover:bg-[#3FA9FF]/10 hover:text-[#DCEBFF] md:px-3"
             aria-label="Back to Life OS"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -108,7 +172,7 @@ export function HunterShell({
                 LV
               </span>
               <span className="hunter-lv-num" aria-hidden="true">
-                {player.level}
+                <CountUp value={player.level} duration={220} />
               </span>
             </span>
             <RankBadge rank={player.rank} size="sm" />
@@ -128,7 +192,7 @@ export function HunterShell({
               aria-label={hapticsEnabled ? "Turn off haptics" : "Turn on haptics"}
               title={hapticsEnabled ? "Haptics on" : "Haptics off"}
               className={cn(
-                "inline-flex h-11 w-11 shrink-0 items-center justify-center border transition-colors duration-150",
+                "inline-flex h-11 w-11 shrink-0 items-center justify-center border transition-colors duration-200 ease-out",
                 hapticsEnabled
                   ? "border-[#3FA9FF]/30 text-[#7CC7FF] hover:border-[#3FA9FF]/60 hover:bg-[#3FA9FF]/10"
                   : "border-[#3FA9FF]/18 text-[#8FA9CC] hover:border-[#3FA9FF]/40 hover:text-[#DCEBFF]",
@@ -147,7 +211,7 @@ export function HunterShell({
               aria-label={soundEnabled ? "Mute system sounds" : "Unmute system sounds"}
               title={soundEnabled ? "Sound on" : "Sound off"}
               className={cn(
-                "inline-flex h-11 w-11 shrink-0 items-center justify-center border transition-colors duration-150",
+                "inline-flex h-11 w-11 shrink-0 items-center justify-center border transition-colors duration-200 ease-out",
                 soundEnabled
                   ? "border-[#3FA9FF]/30 text-[#7CC7FF] hover:border-[#3FA9FF]/60 hover:bg-[#3FA9FF]/10"
                   : "border-[#3FA9FF]/18 text-[#8FA9CC] hover:border-[#3FA9FF]/40 hover:text-[#DCEBFF]",
@@ -180,7 +244,7 @@ export function HunterShell({
 
       <nav
         aria-label="Hunter System sections"
-        className="sys-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+        className="sys-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 pb-[env(safe-area-inset-bottom)] backdrop-blur-none md:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const active = isActive(pathname, item.href);

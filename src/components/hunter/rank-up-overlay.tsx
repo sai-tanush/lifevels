@@ -45,7 +45,7 @@ function RankUpContent({
 
   return (
     <motion.div
-      className="fixed inset-0 z-[92] flex items-center justify-center overflow-hidden bg-[#05070F]/95 px-4 backdrop-blur-md"
+      className="fixed inset-0 z-[92] flex items-center justify-center overflow-hidden bg-[#05070F]/95 px-4 hunter-overlay"
       role="dialog"
       aria-modal="true"
       aria-label={`Rank up. Rank ${rank}, ${title}.`}

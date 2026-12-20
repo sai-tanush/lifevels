@@ -102,7 +102,7 @@ function LevelUpContent({
 
   return (
     <motion.div
-      className="fixed inset-0 z-[90] flex items-center justify-center overflow-hidden bg-[#05070F]/92 px-4 backdrop-blur-md"
+      className="fixed inset-0 z-[90] flex items-center justify-center overflow-hidden bg-[#05070F]/92 px-4 hunter-overlay"
       role="dialog"
       aria-modal="true"
       aria-label={`Level up. Level ${level}, rank ${rank}. You have leveled up.`}

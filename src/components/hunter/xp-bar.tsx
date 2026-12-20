@@ -3,6 +3,7 @@
 import * as React from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { CountUp } from "./count-up";
 
 export function XPBar({
   value,
@@ -43,7 +44,11 @@ export function XPBar({
             {label}
           </span>
           <span className="hunter-mono shrink-0 text-[11px] text-[#DCEBFF]">
-            {valueLabel ?? `${value.toLocaleString("en-IN")} / ${max.toLocaleString("en-IN")}`}
+            {valueLabel ?? (
+              <>
+                <CountUp value={value} /> / {max.toLocaleString("en-IN")}
+              </>
+            )}
           </span>
         </div>
       ) : null}

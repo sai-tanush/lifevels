@@ -6,6 +6,7 @@ import { Plus } from "lucide-react";
 import { allocateStatAction } from "@/app/(hunter)/gym/actions";
 import { STAT_KEYS, type StatKey } from "./types";
 import { useHunterSystem } from "./system-provider";
+import { CountUp } from "./count-up";
 
 type StatMeta = Record<StatKey, { label: string; blurb: string }>;
 
@@ -79,7 +80,9 @@ export function StatAllocator({
               </div>
               <div className="status-stat-body">
                 <div className="status-stat-figures">
-                  <span className="status-stat-value">{totalValue}</span>
+                  <span className="status-stat-value">
+                    <CountUp value={totalValue} />
+                  </span>
                   <span className="status-stat-base">
                     {derived[stat]} base
                     {localAllocated[stat] > 0 ? ` + ${localAllocated[stat]} pts` : ""}
@@ -106,7 +109,9 @@ export function StatAllocator({
 
       <div className="status-ap mt-3">
         <span>Available ability points:</span>
-        <strong>{localAvailable}</strong>
+        <strong>
+          <CountUp value={localAvailable} />
+        </strong>
       </div>
 
       {error ? (

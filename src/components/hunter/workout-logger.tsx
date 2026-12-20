@@ -15,6 +15,8 @@ import {
   startWorkoutAction,
 } from "@/app/(hunter)/gym/actions";
 import { SystemPanel } from "./system-panel";
+import { playCue } from "./sound";
+import { CountUp } from "./count-up";
 import { LevelUpOverlay } from "./level-up-overlay";
 import { RankUpOverlay } from "./rank-up-overlay";
 import { useHunterSystem } from "./system-provider";
@@ -209,7 +211,7 @@ export function WorkoutLogger({
   initialPlayer: { level: number; rank: Rank };
 }) {
   const router = useRouter();
-  const { notify, vibrate } = useHunterSystem();
+  const { notify, haptic } = useHunterSystem();
 
   const [active, setActive] = React.useState<ActiveState | null>(initialActive);
   const [suggested, setSuggested] = React.useState<string[]>([]);
@@ -414,20 +416,22 @@ export function WorkoutLogger({
       });
     }
     if (result.questCleared) {
-      vibrate(30);
+      haptic("clear");
       notify({
         title: "Quest Cleared",
         message: "[You have completed the Daily Quest.]",
         tone: "success",
+        cue: "clear",
         autoDismissMs: 4000,
       });
     }
     for (const dungeon of result.dungeonsCleared) {
-      vibrate(30);
+      haptic("clear");
       notify({
         title: "Dungeon Cleared",
         message: `[Dungeon cleared: ${dungeon}.]`,
         tone: "success",
+        cue: "clear",
         autoDismissMs: 4000,
       });
     }
@@ -601,6 +605,8 @@ export function WorkoutLogger({
         const rankedUp = finished.rankAfter !== baseline.rank;
         setBaseline({ level: finished.levelAfter, rank: finished.rankAfter });
         if (leveled || rankedUp) {
+          haptic("levelup");
+          playCue("levelup");
           setLevelUp({
             open: true,
             level: finished.levelAfter,
@@ -622,6 +628,7 @@ export function WorkoutLogger({
             title: "Rank Up",
             message: `[Rank ${finished.rankAfter} attained. New title unlocked.]`,
             tone: "warn",
+            playSound: false,
             autoDismissMs: 4000,
           });
         }
@@ -647,7 +654,7 @@ export function WorkoutLogger({
           tone="gold"
           headerRight={
             <span className="hunter-mono text-[22px] leading-none font-bold text-[#F5C451]">
-              +{summary.xpTotal} XP
+              +<CountUp value={summary.xpTotal} /> XP
             </span>
           }
         >
@@ -668,7 +675,14 @@ export function WorkoutLogger({
                   summary.volumeKg > 0 ? `${formatNumber(summary.volumeKg)} kg` : "Bodyweight",
               },
               { label: "Sets", value: formatNumber(summary.setCount) },
-              { label: "XP gained", value: `+${summary.xpTotal}` },
+              {
+                label: "XP gained",
+                value: (
+                  <>
+                    +<CountUp value={summary.xpTotal} />
+                  </>
+                ),
+              },
             ].map((tile) => (
               <div
                 key={tile.label}
@@ -700,7 +714,7 @@ export function WorkoutLogger({
                     >
                       <span className="text-[#8FA9CC]">{item.label}</span>
                       <span style={{ color: item.xp > 0 ? "#F5C451" : "#8FA9CC" }}>
-                        +{item.xp} XP
+                        +<CountUp value={item.xp} /> XP
                       </span>
                     </li>
                   ))}
@@ -722,7 +736,7 @@ export function WorkoutLogger({
                       className="hunter-mono mt-1 block text-[16px] font-bold"
                       style={{ color: (statGains[stat] ?? 0) > 0 ? "#F5C451" : "#8FA9CC" }}
                     >
-                      +{statGains[stat] ?? 0}
+                      +<CountUp value={statGains[stat] ?? 0} />
                     </span>
                   </div>
                 ))}
@@ -878,7 +892,7 @@ export function WorkoutLogger({
                 key={exercise.id}
                 type="button"
                 onClick={() => selectExercise(exercise.id)}
-                className="flex min-h-11 items-center justify-between gap-2 border px-3 py-2 text-left transition-colors duration-150"
+                className="flex min-h-11 items-center justify-between gap-2 border px-3 py-2 text-left transition-colors duration-200 ease-out"
                 style={{
                   borderColor: selected ? "#3FA9FF" : "rgba(63,169,255,0.16)",
                   backgroundColor: selected ? "rgba(63,169,255,0.16)" : "rgba(5,7,15,0.45)",
