@@ -5,8 +5,8 @@ Update this file as work lands. See PLAN.md for architecture.
 
 | # | Epic | Target | Status | Progress |
 |---|---|---|---|---|
-| E1 | Foundation & infra | Dec 21 | ⬜ | 0/8 |
-| E2 | Life OS shell & dashboard | Dec 21–22 | ⬜ | 0/6 |
+| E1 | Foundation & infra | Dec 21 | ✅ | 8/8 |
+| E2 | Life OS shell & dashboard | Dec 21–22 | 🟨 | 5/6 |
 | E3 | Goals & tasks | Dec 22 | ⬜ | 0/7 |
 | E4 | Daily page | Dec 23 | ⬜ | 0/6 |
 | E5 | Hobby trackers & body metrics | Dec 23 | ⬜ | 0/6 |
@@ -19,31 +19,31 @@ Update this file as work lands. See PLAN.md for architecture.
 | E12 | PWA, backups & deploy | Dec 27 | ⬜ | 0/7 |
 | E13 | Google Calendar integration | Week 2 | ⬜ | 0/5 |
 | E14 | Polish & 2027 launch | Week 2 | ⬜ | 0/5 |
-| E15 | Productivity UX (gap fill) | Dec 22–27 | ⬜ | 0/7 |
+| E15 | Productivity UX (gap fill) | Dec 22–27 | 🟨 | 0/7 |
 
 ---
 
 ## E1 · Foundation & infra
 **Goal:** A running app skeleton with DB, auth and Docker.
-- ⬜ E1.1 Scaffold Next.js 15 + TypeScript + Tailwind + shadcn/ui + ESLint/Prettier
-- ⬜ E1.2 Drizzle + SQLite (WAL) client, migration setup
-- ⬜ E1.3 Full schema for all modules (PLAN.md §4) + first migration
-- ⬜ E1.4 Single-user auth: password hash in env, session cookie, middleware guard, login page
-- ⬜ E1.5 Shared libs: date utils (IST, ISO weeks), ₹ formatter (paise ↔ rupees), zod schemas
-- ⬜ E1.6 Seed script: default areas, finance categories, exercises
-- ⬜ E1.7 Dockerfile + docker-compose (app + Caddy) + .env.example
-- ⬜ E1.8 git init, README with run instructions
+- ✅ E1.1 Scaffold Next.js 15 + TypeScript + Tailwind + shadcn/ui + ESLint/Prettier
+- ✅ E1.2 Drizzle + SQLite (WAL) client, migration setup
+- ✅ E1.3 Full schema for all modules (PLAN.md §4) + first migration
+- ✅ E1.4 Single-user auth: password hash in env, session cookie, middleware guard, login page
+- ✅ E1.5 Shared libs: date utils (IST, ISO weeks), ₹ formatter (paise ↔ rupees), zod schemas
+- ✅ E1.6 Seed script: default areas, finance categories, exercises
+- ✅ E1.7 Dockerfile + docker-compose (app + Caddy) + .env.example
+- ✅ E1.8 git init, README with run instructions
 
 **Done when:** `docker compose up` serves a login page and a protected empty dashboard.
 
 ## E2 · Life OS shell & dashboard
 **Goal:** Notion-style navigation and home page.
-- ⬜ E2.1 Sidebar (collapsible, emoji/icon pages), top bar, breadcrumbs
-- ⬜ E2.2 Light/dark theme, Notion-like typography and spacing
-- ⬜ E2.3 Reusable views: table, board, calendar, progress bar, page header
-- ⬜ E2.4 Areas management (Settings)
-- ⬜ E2.5 Dashboard: today snapshot (top 3, tasks, habits), year progress, gym level card
-- ⬜ E2.6 Mobile layout (bottom nav / drawer)
+- ✅ E2.1 Sidebar (collapsible, emoji/icon pages), top bar, breadcrumbs
+- ✅ E2.2 Light/dark theme, Notion-like typography and spacing
+- 🟨 E2.3 Reusable views: table, board, calendar, progress bar, page header
+- ✅ E2.4 Areas management (Settings)
+- ✅ E2.5 Dashboard: today snapshot (top 3, tasks, habits), year progress, gym level card
+- ✅ E2.6 Mobile layout (bottom nav / drawer)
 
 **Done when:** All module pages are reachable and the dashboard renders on phone and desktop.
 
@@ -178,7 +178,7 @@ Update this file as work lands. See PLAN.md for architecture.
 - ⬜ E15.3 Recurring tasks & habits (daily / weekdays / weekly / custom)
 - ⬜ E15.4 Reminders: browser/PWA push for daily quest, habits, evening journal, budget alerts
 - ⬜ E15.5 Year calendar view (365-day grid; click a day to open its daily page)
-- ⬜ E15.6 Settings: profile, timezone (Asia/Kolkata), week start (Mon), currency (₹), password change
+- 🟨 E15.6 Settings: profile, timezone (Asia/Kolkata), week start (Mon), currency (₹), password change
 - ⬜ E15.7 Vision / "2027 theme" page: one-line year theme, vision statements per area, pinned on dashboard
 
 ## Backlog (post-launch)
