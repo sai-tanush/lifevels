@@ -112,7 +112,7 @@ const THEME_ITEMS = [
 const itemClass =
   "flex min-h-9 cursor-default select-none items-center gap-2.5 rounded-md px-2 text-[13px] text-text outline-none transition-colors duration-150 ease-out data-[selected=true]:bg-bg-muted data-[disabled=true]:opacity-50 [&_svg]:shrink-0";
 const groupClass =
-  "[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.06em] [&_[cmdk-group-heading]]:text-text-muted/90";
+  "[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.06em] [&_[cmdk-group-heading]]:text-text-muted";
 
 export function CommandPalette() {
   const router = useRouter();
@@ -212,7 +212,7 @@ export function CommandPalette() {
                     >
                       <Icon className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
                       <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                      <span className="shrink-0 font-mono text-[10px] text-text-muted/70">
+                      <span className="shrink-0 font-mono text-[10px] text-text-muted">
                         {item.href}
                       </span>
                     </Command.Item>
@@ -234,7 +234,7 @@ export function CommandPalette() {
                   >
                     <Icon className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate">{page.label}</span>
-                    <span className="shrink-0 font-mono text-[10px] text-text-muted/70">
+                    <span className="shrink-0 font-mono text-[10px] text-text-muted">
                       {page.href}
                     </span>
                   </Command.Item>

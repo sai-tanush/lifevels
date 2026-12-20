@@ -13,7 +13,9 @@ export type ScrollTabItem = {
 
 /**
  * Single-row horizontally scrollable tabs for mobile. The scrollbar stays hidden,
- * edges fade only when there is more content, and the active tab is scrolled into view.
+ * a left fade appears only once the row is scrolled (`scrollLeft > 0`), a right fade
+ * only while content remains off-screen to the right, and the active tab is scrolled
+ * into view. Exported for reuse by any horizontal tab/segmented row.
  */
 export function ScrollTabs({
   items,
@@ -57,7 +59,7 @@ export function ScrollTabs({
     updateEdges();
     const frame = window.requestAnimationFrame(updateEdges);
     return () => window.cancelAnimationFrame(frame);
-  }, [activeKey, updateEdges]);
+  }, [activeKey, items.length, updateEdges]);
 
   React.useEffect(() => {
     const el = scrollerRef.current;
@@ -66,11 +68,13 @@ export function ScrollTabs({
     el.addEventListener("scroll", updateEdges, { passive: true });
     const observer = new ResizeObserver(updateEdges);
     observer.observe(el);
+    const frame = window.requestAnimationFrame(updateEdges);
     return () => {
+      window.cancelAnimationFrame(frame);
       el.removeEventListener("scroll", updateEdges);
       observer.disconnect();
     };
-  }, [updateEdges]);
+  }, [items.length, updateEdges]);
 
   const maskImage =
     edges.left && edges.right
@@ -114,3 +118,5 @@ export function ScrollTabs({
     </div>
   );
 }
+
+export default ScrollTabs;

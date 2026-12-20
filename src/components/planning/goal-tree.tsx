@@ -88,49 +88,49 @@ function GoalTreeRow({
           href={`/goals/${node.id}`}
           className="group/row -mx-1 min-w-0 flex-1 rounded-md px-2 py-2.5 transition-colors duration-150 ease-out hover:bg-bg-subtle"
         >
-          <div className="min-w-0">
-            <span className="block text-[15px] font-medium leading-snug text-text">
-              {node.title}
-            </span>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-text-muted">
-              <span className="tabular-nums">{node.periodLabel}</span>
-              <span aria-hidden="true">·</span>
-              <span>{SOURCE_LABELS[node.source]}</span>
-              {hint ? (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className={cn(hint === "Completed" && "text-success")}>{hint}</span>
-                </>
-              ) : null}
-              {depth === 0 && node.areaName ? (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1">
-                    <span
-                      className="h-1.5 w-1.5 rounded-full"
-                      style={{ backgroundColor: color }}
-                      aria-hidden="true"
-                    />
-                    {node.areaName}
-                  </span>
-                </>
-              ) : null}
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <span className="block text-[15px] font-medium leading-snug text-text">
+                {node.title}
+              </span>
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-text-muted">
+                <span className="tabular-nums">{node.periodLabel}</span>
+                <span aria-hidden="true">·</span>
+                <span>{SOURCE_LABELS[node.source]}</span>
+                {hint ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className={cn(hint === "Completed" && "text-success")}>{hint}</span>
+                  </>
+                ) : null}
+                {depth === 0 && node.areaName ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ backgroundColor: color }}
+                        aria-hidden="true"
+                      />
+                      {node.areaName}
+                    </span>
+                  </>
+                ) : null}
+              </div>
             </div>
-          </div>
-          <div className="mt-2.5 flex items-center gap-3">
-            <ProgressBar
-              value={node.pct}
-              max={100}
-              hideLabel
-              size="thin"
-              label={node.title}
-              color={color}
-              className="min-w-0 flex-1"
-            />
-            <span className="shrink-0 whitespace-nowrap text-right text-[12px] tabular-nums text-text-muted">
+            <span className="shrink-0 whitespace-nowrap pt-0.5 text-right text-[12px] tabular-nums text-text-muted">
               {node.valueLabel}
             </span>
           </div>
+          <ProgressBar
+            value={node.pct}
+            max={100}
+            hideLabel
+            size="thin"
+            label={node.title}
+            color={color}
+            className="mt-2 w-full"
+          />
         </Link>
       </div>
       {hasChildren && open ? (

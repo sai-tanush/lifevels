@@ -229,8 +229,10 @@ export default async function IntegrationsSettingsPage({
               </div>
 
               <div>
-                <h3 className="mb-1 text-[13px] font-semibold text-text">Calendars to sync</h3>
-                <p className="mb-3 text-[12px] text-text-muted">
+                <h3 className="mb-1 text-[16px] font-semibold leading-snug tracking-[-0.01em] text-text">
+                  Calendars to sync
+                </h3>
+                <p className="mb-3 text-[13px] text-text-muted">
                   Pick which calendars feed the planner. Changes trigger a fresh sync.
                 </p>
                 {status.availableCalendars.length === 0 ? (

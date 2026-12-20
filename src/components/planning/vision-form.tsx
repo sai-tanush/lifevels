@@ -31,7 +31,7 @@ export function VisionForm({
   const [state, formAction, pending] = React.useActionState(saveVisionAction, undefined);
 
   return (
-    <form action={formAction} className="space-y-10">
+    <form action={formAction} className="space-y-8 md:space-y-12">
       <input type="hidden" name="year" value={year} />
 
       <div className="space-y-5">
@@ -62,7 +62,7 @@ export function VisionForm({
         </div>
       </div>
 
-      <div className="border-t border-border pt-8">
+      <div className="border-t border-border pt-8 md:pt-12">
         <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.01em] text-text">
           Area visions
         </h2>

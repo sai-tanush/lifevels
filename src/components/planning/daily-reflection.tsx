@@ -42,7 +42,7 @@ export function ReflectionPanel({
     current: number | null,
     ariaPrefix: string,
   ) => (
-    <div>
+    <div className="w-full max-w-[420px]">
       <div className="mb-1.5 flex items-baseline justify-between gap-2">
         <span className="text-[13px] font-medium text-text">{label}</span>
         {pending ? <span className="text-[12px] text-text-muted">Saving…</span> : null}
@@ -67,7 +67,7 @@ export function ReflectionPanel({
                 })
               }
               className={cn(
-                "h-11 flex-1 rounded-[4px] text-[13px] font-medium tabular-nums transition-colors duration-150 ease-out",
+                "h-11 min-w-0 flex-1 rounded-[4px] text-[13px] font-medium tabular-nums transition-colors duration-150 ease-out",
                 selected ? "bg-accent text-white" : "text-text-muted hover:bg-bg hover:text-text",
               )}
             >

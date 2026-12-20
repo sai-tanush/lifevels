@@ -17,7 +17,7 @@ export function Section({
   id?: string;
 }) {
   return (
-    <section id={id} className={cn("pb-8 md:pb-10 last:pb-0", className)}>
+    <section id={id} className={cn("pb-8 md:pb-12 last:pb-0", className)}>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.01em] text-text">

@@ -363,6 +363,8 @@ export function WinsPanel({ date, initialWins }: { date: string; initialWins: Wi
     });
   };
 
+  const hasInput = value.trim().length > 0;
+
   return (
     <div>
       <form onSubmit={submit} className="flex items-center gap-2">
@@ -377,7 +379,12 @@ export function WinsPanel({ date, initialWins }: { date: string; initialWins: Wi
           maxLength={300}
           disabled={pending}
         />
-        <Button type="submit" size="default" disabled={pending || value.trim().length === 0}>
+        <Button
+          type="submit"
+          variant={hasInput ? "default" : "outline"}
+          size="default"
+          disabled={pending || !hasInput}
+        >
           {pending ? "Adding…" : "Add"}
         </Button>
       </form>

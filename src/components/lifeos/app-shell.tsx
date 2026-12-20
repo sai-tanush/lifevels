@@ -122,7 +122,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       >
         <TopBar pathname={pathname} />
-        <main className="flex-1 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 md:px-12 md:pb-16 md:pt-0 lg:px-24">
+        <main className="@container flex-1 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 md:px-12 md:pb-16 md:pt-0 lg:px-24">
           {children}
         </main>
       </div>

@@ -175,7 +175,7 @@ export default async function CalendarPage({
           return (
             <section key={month} aria-label={monthLabel} className="min-w-0">
               <div className="sticky top-0 z-10 -mx-4 mb-2 flex items-baseline justify-between gap-2 bg-bg px-4 py-2 sm:static sm:mx-0 sm:mb-2.5 sm:bg-transparent sm:px-0 sm:py-0 md:max-w-[248px]">
-                <h2 className="text-[14px] font-semibold leading-snug text-text">{monthLabel}</h2>
+                <h2 className="text-[16px] font-semibold leading-snug text-text">{monthLabel}</h2>
                 <span className="shrink-0 text-[11px] tabular-nums text-text-muted">
                   {monthTotal} {monthTotal === 1 ? "entry" : "entries"}
                 </span>
@@ -213,7 +213,7 @@ export default async function CalendarPage({
                         "relative flex aspect-square items-center justify-center rounded-[5px] text-[11.5px] tabular-nums transition-[filter,background-color] duration-150 ease-out focus-visible:outline-offset-1 md:text-[11px]",
                         count > 0
                           ? "text-text-muted hover:brightness-[0.97]"
-                          : "bg-bg-subtle text-text-muted/80 hover:bg-bg-muted",
+                          : "bg-bg-subtle text-text-muted hover:bg-bg-muted",
                         isToday &&
                           "font-medium text-text ring-2 ring-accent ring-offset-1 ring-offset-bg",
                       )}

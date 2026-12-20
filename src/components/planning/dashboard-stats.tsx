@@ -22,7 +22,7 @@ export async function DashboardStats() {
   const habitsDone = daily.habits.filter(({ log }) => (log?.value ?? 0) > 0).length;
 
   return (
-    <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 md:mb-10 md:grid-cols-4 md:gap-x-8">
+    <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 @2xl:grid-cols-4 @2xl:gap-x-8 md:mb-12">
       <StatTile
         label="Today's tasks"
         value={`${tasksDone} / ${tasks.length}`}

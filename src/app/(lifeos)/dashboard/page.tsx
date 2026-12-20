@@ -46,7 +46,7 @@ export default async function DashboardPage() {
     <Page width="dashboard">
       <PageHeader icon={LayoutDashboard} title="Dashboard" description={description} />
 
-      <div className="mb-6">
+      <div className="mb-8 md:mb-12">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 className="text-[13px] font-medium text-text">{progress.year} in progress</h2>
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -72,7 +72,7 @@ export default async function DashboardPage() {
 
       <DashboardStats />
 
-      <div className="grid grid-cols-1 gap-x-10 min-[1180px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-x-10 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="min-w-0">
           <DashboardToday />
           <DashboardHabits />

@@ -248,6 +248,20 @@
   animation: check-pop 150ms ease-out;
 }
 
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.skeleton-pulse {
+  animation: skeleton-pulse 1.2s ease-in-out infinite;
+}
+
 /* Consistent focus ring across inputs, buttons and links. Unlayered so it wins over utilities. */
 :where(a, button, input, textarea, select, summary, [role="button"], [role="checkbox"], [role="switch"], [tabindex]):focus-visible {
   outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
