@@ -76,12 +76,14 @@ export default async function FinancePage({
       <PageHeader
         icon={Wallet}
         title="Finance"
+        className="max-md:[&>div:first-child]:flex-nowrap max-md:[&>div:first-child]:gap-x-4 max-md:[&>div:first-child>div:last-child]:mt-7"
         description="Income, spending, budgets and savings in rupees."
         actions={
-          <Button asChild>
+          <Button asChild variant="outline" size="sm" className="h-9">
             <Link href={addHref}>
-              <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              Add transaction
+              <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <span className="sm:hidden">Add</span>
+              <span className="hidden sm:inline">Add transaction</span>
             </Link>
           </Button>
         }

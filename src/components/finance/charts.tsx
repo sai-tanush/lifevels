@@ -18,6 +18,13 @@ import {
 import { areaColorVar } from "@/lib/area-colors";
 import { formatMonth } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
+import {
+  AXIS_TICK,
+  CHART_HEIGHT_CLASS,
+  TooltipCard,
+  TooltipRow,
+} from "@/components/charts/chart-primitives";
+import { cn } from "@/lib/utils";
 import { shortMonthLabel } from "./utils";
 
 /* -------------------------------------------------------------------------- */
@@ -49,36 +56,27 @@ function ChartTooltip({ active, payload, label, kind = "month" }: ChartTooltipPr
         ? String(label)
         : "";
   return (
-    <div className="rounded-lg border border-border bg-popover px-3 py-2 text-[12px] text-popover-foreground shadow-[var(--shadow-popover)]">
-      {heading ? <p className="mb-1 font-medium text-text">{heading}</p> : null}
-      <div className="space-y-0.5 tabular-nums">
-        {payload.map((row, index) => (
-          <div key={index} className="flex items-center justify-between gap-4">
-            <span className="flex items-center gap-1.5 text-text-muted">
-              {row.color ? (
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: row.color }}
-                  aria-hidden="true"
-                />
-              ) : null}
-              {kind === "category"
-                ? String(row.payload?.name ?? row.name ?? "")
-                : String(row.name ?? "")}
-            </span>
-            <span className="text-text">
-              {typeof row.value === "number" ? formatINR(row.value) : String(row.value ?? "")}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
+    <TooltipCard heading={heading}>
+      {payload.map((row, index) => (
+        <TooltipRow
+          key={index}
+          color={row.color}
+          label={
+            kind === "category"
+              ? String(row.payload?.name ?? row.name ?? "")
+              : String(row.name ?? "")
+          }
+          value={
+            typeof row.value === "number" ? formatINR(row.value) : String(row.value ?? "")
+          }
+        />
+      ))}
+    </TooltipCard>
   );
 }
 
 const INCOME_COLOR = "var(--area-green)";
 const EXPENSE_COLOR = "var(--area-orange)";
-const AXIS_TICK = { fill: "var(--text-muted)", fontSize: 11 };
 
 /* -------------------------------------------------------------------------- */
 /* Income vs expense bar chart                                                */
@@ -111,7 +109,7 @@ export function IncomeExpenseChart({ data }: { data: IncomeExpensePoint[] }) {
           Expense
         </span>
       </div>
-      <div className="h-[220px] w-full md:h-[260px]">
+      <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -8 }} barGap={4}>
             <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
@@ -194,7 +192,7 @@ export function CategoryDonutChart({ data }: { data: DonutSlice[] }) {
 
   return (
     <div className="grid items-center gap-5 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)]">
-      <div className="relative mx-auto h-[200px] w-full max-w-[220px]">
+      <div className={cn("relative mx-auto w-full max-w-[220px]", CHART_HEIGHT_CLASS)}>
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
@@ -255,7 +253,7 @@ export type SavingsCurveDatum = {
 
 export function SavingsCurveChart({ data }: { data: SavingsCurveDatum[] }) {
   return (
-    <div className="h-[220px] w-full md:h-[240px]">
+    <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: -8 }}>
           <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />

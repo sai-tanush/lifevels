@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export type MiniHeatmapDatum = { date: string; value: number };
 
 const WEEKS = 12;
-const CELL = 8;
+const CELL = 10;
 const GAP = 2;
 const STEP = CELL + GAP;
 const WIDTH = WEEKS * STEP - GAP;
@@ -44,7 +44,20 @@ export function MiniHeatmap({
   for (let week = 0; week < WEEKS; week += 1) {
     for (let day = 0; day < 7; day += 1) {
       const date = addDays(start, week * 7 + day);
-      if (date > today) continue;
+      if (date > today) {
+        cells.push(
+          <rect
+            key={`${week}-${day}`}
+            x={week * STEP}
+            y={day * STEP}
+            width={CELL}
+            height={CELL}
+            rx={2}
+            fill="transparent"
+          />,
+        );
+        continue;
+      }
       const value = map.get(date) ?? 0;
       if (value > 0) activeDays += 1;
       cells.push(

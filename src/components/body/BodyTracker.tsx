@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { Section } from "@/components/lifeos/section";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/dates";
 import { BodyLogForm } from "./BodyLogForm";
@@ -135,9 +136,17 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
         description={`${rows.length} ${rows.length === 1 ? "day" : "days"} logged, newest first.`}
       >
         {rows.length === 0 ? (
-          <p className="text-[13px] text-text-muted">
-            No entries yet. Log today&apos;s metrics above.
-          </p>
+          <EmptyState
+            title="No entries yet. Log today's metrics above."
+            action={
+              <a
+                href="#body-log"
+                className="text-[13px] font-medium text-accent hover:underline"
+              >
+                Log metrics
+              </a>
+            }
+          />
         ) : (
           <>
             <ul className="divide-y divide-border md:hidden">

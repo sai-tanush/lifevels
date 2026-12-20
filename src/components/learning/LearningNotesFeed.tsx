@@ -22,10 +22,19 @@ function fieldDot(color: string | null): string {
   return areaColorVar(color);
 }
 
+function monthLabel(date: string): string {
+  const [year, month] = date.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "UTC",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(Date.UTC(year, month - 1, 1)));
+}
+
 function NoteRow({ note, showDate }: { note: FeedNote; showDate: boolean }) {
   const [confirming, setConfirming] = React.useState(false);
   return (
-    <li className="flex items-start justify-between gap-3 py-3 first:pt-1">
+    <li className="flex items-start justify-between gap-3 py-2 first:pt-1">
       <div className="min-w-0 flex-1">
         <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-text">{note.text}</p>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-text-muted">
@@ -73,6 +82,17 @@ function NoteRow({ note, showDate }: { note: FeedNote; showDate: boolean }) {
       )}
     </li>
   );
+}
+
+function groupNotesByMonth(notes: FeedNote[]): { key: string; label: string; notes: FeedNote[] }[] {
+  const groups: { key: string; label: string; notes: FeedNote[] }[] = [];
+  for (const note of notes) {
+    const key = note.date.slice(0, 7);
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) last.notes.push(note);
+    else groups.push({ key, label: monthLabel(note.date), notes: [note] });
+  }
+  return groups;
 }
 
 export function LearningNotesFeed({
@@ -156,13 +176,17 @@ export function LearningNotesFeed({
       </div>
 
       {recentNotes.length > 0 ? (
-        <div>
-          <h3 className="text-[13px] font-medium text-text-muted">Earlier</h3>
-          <ul className="mt-2 divide-y divide-border border-t border-border">
-            {recentNotes.map((note) => (
-              <NoteRow key={note.id} note={note} showDate />
-            ))}
-          </ul>
+        <div className="space-y-5">
+          {groupNotesByMonth(recentNotes).map((group) => (
+            <div key={group.key}>
+              <h3 className="text-[12px] font-medium text-text-muted">{group.label}</h3>
+              <ul className="mt-1.5 divide-y divide-border border-t border-border">
+                {group.notes.map((note) => (
+                  <NoteRow key={note.id} note={note} showDate />
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       ) : null}
     </div>
