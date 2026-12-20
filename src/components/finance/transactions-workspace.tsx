@@ -1,0 +1,206 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { Receipt } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/lifeos/empty-state";
+import { formatINR } from "@/lib/money";
+import {
+  deleteTransactionAction,
+  restoreTransactionAction,
+} from "@/app/(lifeos)/finance/actions";
+import { QuickAddTransaction } from "./quick-add-transaction";
+import { TransactionFilters, type TransactionFilterValues } from "./transaction-filters";
+import { TransactionRowItem } from "./transaction-row";
+import { Toast, useToast } from "./toast";
+import type { CategoryOption, TransactionRow } from "./types";
+
+export function TransactionsWorkspace({
+  categories,
+  transactions,
+  today,
+  currentMonth,
+  filters,
+  autoFocus = false,
+}: {
+  categories: CategoryOption[];
+  transactions: TransactionRow[];
+  today: string;
+  currentMonth: string;
+  filters: TransactionFilterValues;
+  autoFocus?: boolean;
+}) {
+  const router = useRouter();
+  const { toast, show, dismiss } = useToast();
+  const [removed, setRemoved] = React.useState<Set<string>>(() => new Set());
+  const [focusTick, setFocusTick] = React.useState(0);
+
+  React.useEffect(() => {
+    setRemoved(new Set());
+  }, [transactions]);
+
+  const visible = transactions.filter((tx) => !removed.has(tx.id));
+  const totals = visible.reduce(
+    (acc, tx) => {
+      if (tx.type === "income") acc.income += tx.amountPaise;
+      else acc.expense += tx.amountPaise;
+      return acc;
+    },
+    { income: 0, expense: 0 },
+  );
+
+  function handleSaved(message: string) {
+    show({ message });
+    router.refresh();
+  }
+
+  async function handleDelete(tx: TransactionRow) {
+    const result = await deleteTransactionAction(tx.id);
+    if (!result.ok) {
+      show({ message: result.error, tone: "error" });
+      return;
+    }
+    const payload = result.data?.transaction;
+    setRemoved((prev) => {
+      const next = new Set(prev);
+      next.add(tx.id);
+      return next;
+    });
+    if (payload) {
+      show({
+        message: "Transaction deleted",
+        actionLabel: "Undo",
+        onAction: () => {
+          void (async () => {
+            const restored = await restoreTransactionAction(payload);
+            if (!restored.ok) {
+              show({ message: restored.error, tone: "error" });
+              return;
+            }
+            setRemoved((prev) => {
+              const next = new Set(prev);
+              next.delete(tx.id);
+              return next;
+            });
+            show({ message: "Transaction restored" });
+            router.refresh();
+          })();
+        },
+      });
+    }
+    router.refresh();
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-lg border border-border p-4 md:p-5">
+        <h3 className="mb-3 text-[14px] font-semibold text-text">Quick add</h3>
+        <QuickAddTransaction
+          categories={categories}
+          today={today}
+          focusTick={focusTick}
+          autoFocus={autoFocus}
+          onSaved={handleSaved}
+        />
+      </div>
+
+      <div className="space-y-4">
+        <TransactionFilters
+          categories={categories}
+          currentMonth={currentMonth}
+          initial={filters}
+        />
+
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[12px] text-text-muted">
+          <p>
+            <span className="tabular-nums text-text">{visible.length}</span> transaction
+            {visible.length === 1 ? "" : "s"}
+          </p>
+          {visible.length > 0 ? (
+            <p className="tabular-nums">
+              In {formatINR(totals.income)} · Out {formatINR(totals.expense)}
+            </p>
+          ) : null}
+        </div>
+
+        {visible.length === 0 ? (
+          <EmptyState
+            icon={Receipt}
+            title={
+              transactions.length === 0
+                ? "No transactions match these filters."
+                : "No transactions in this view."
+            }
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setFocusTick((value) => value + 1)}
+              >
+                Add transaction
+              </Button>
+            }
+          />
+        ) : (
+          <>
+            <div className="hidden border-t border-border md:block">
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr className="text-[12px] text-text-muted">
+                    <th scope="col" className="px-2 py-2 font-medium">
+                      Date
+                    </th>
+                    <th scope="col" className="px-2 py-2 font-medium">
+                      Category
+                    </th>
+                    <th scope="col" className="px-2 py-2 font-medium">
+                      Note
+                    </th>
+                    <th scope="col" className="px-2 py-2 font-medium">
+                      Account
+                    </th>
+                    <th scope="col" className="px-2 py-2 text-right font-medium">
+                      Amount
+                    </th>
+                    <th scope="col" className="w-[84px] px-2 py-2">
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border border-t border-border">
+                  {visible.map((tx) => (
+                    <TransactionRowItem
+                      key={tx.id}
+                      tx={tx}
+                      categories={categories}
+                      variant="table"
+                      onRequestDelete={handleDelete}
+                      onSaved={handleSaved}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <ul className="divide-y divide-border border-t border-border md:hidden">
+              {visible.map((tx) => (
+                <TransactionRowItem
+                  key={tx.id}
+                  tx={tx}
+                  categories={categories}
+                  variant="list"
+                  onRequestDelete={handleDelete}
+                  onSaved={handleSaved}
+                />
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+
+      <Toast toast={toast} onDismiss={dismiss} />
+    </div>
+  );
+}
