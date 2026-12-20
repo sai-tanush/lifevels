@@ -47,13 +47,13 @@ export default async function DataSettingsPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="outline" size="sm">
             <a href="/api/export/json" download>
-              <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               Download JSON
             </a>
           </Button>
           <Button asChild variant="outline" size="sm">
             <a href="/api/export/csv" download>
-              <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               Download CSV (zip)
             </a>
           </Button>
@@ -91,7 +91,7 @@ export default async function DataSettingsPage() {
                 </div>
                 <Button asChild variant="outline" size="sm">
                   <a href={`/api/backups/${encodeURIComponent(backup.filename)}`} download>
-                    <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                     Download
                   </a>
                 </Button>

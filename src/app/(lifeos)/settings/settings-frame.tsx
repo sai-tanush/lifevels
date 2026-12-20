@@ -55,7 +55,7 @@ export function SettingsFrame({
   return (
     <Page>
       <div className="md:grid md:grid-cols-[200px_minmax(0,1fr)] md:items-start md:gap-10">
-        <aside className="hidden md:sticky md:top-16 md:block">
+        <aside aria-label="Settings navigation" className="hidden md:sticky md:top-16 md:block">
           <nav aria-label="Settings sections" className="space-y-0.5">
             {SETTINGS_NAV.map((item) => {
               const Icon = item.icon;
@@ -98,7 +98,7 @@ export function SettingsFrame({
                 href="/settings"
                 className="mb-4 inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text md:hidden"
               >
-                <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 Settings
               </Link>
               <PageHeader icon={icon} title={title} description={description} />

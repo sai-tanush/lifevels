@@ -106,7 +106,7 @@ export function OnboardingChecklist({ items }: { items: OnboardingItem[] }) {
                 <span className="shrink-0 text-[11px] text-text-muted">Done</span>
               ) : (
                 <ChevronRight
-                  className="h-3.5 w-3.5 shrink-0 text-text-muted/70 transition-colors duration-150 ease-out group-hover:text-text"
+                  className="h-4 w-4 shrink-0 text-text-muted/70 transition-colors duration-150 ease-out group-hover:text-text"
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />

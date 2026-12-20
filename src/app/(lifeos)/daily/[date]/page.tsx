@@ -5,7 +5,6 @@ import { asc } from "drizzle-orm";
 import { Activity, ListChecks, Sun } from "lucide-react";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { Page } from "@/components/lifeos/page";
-import { PageHeader } from "@/components/lifeos/page-header";
 import { Section } from "@/components/lifeos/section";
 import { Button } from "@/components/ui/button";
 import {
@@ -71,16 +70,29 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
 
   return (
     <Page width="reading">
-      <PageHeader
-        icon={Sun}
-        title={formatDateWithWeekday(date)}
-        description={`${relativeDayLabel(date, today)} · Plan the day.`}
-        actions={<DateNav date={date} />}
-      />
-
-      <div className="mb-8">
-        <DailyQuickAdd key={`quick-${date}`} date={date} />
-      </div>
+      <header className="mb-6 grid grid-cols-1 gap-y-3 md:mb-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-x-6">
+        <div className="min-w-0">
+          <Sun
+            className="mb-2.5 h-6 w-6 text-text-muted md:h-7 md:w-7"
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
+          <h1 className="text-balance text-[30px] font-semibold leading-[1.15] tracking-[-0.02em] text-text">
+            {formatDateWithWeekday(date)}
+          </h1>
+          <p className="mt-1.5 max-w-[600px] text-pretty text-[14px] leading-relaxed text-text-muted">
+            {relativeDayLabel(date, today)} · Plan the day.
+          </p>
+        </div>
+        <div className="rounded-lg border border-border bg-bg-subtle p-2 md:contents">
+          <div className="md:col-start-2 md:row-start-1 md:flex md:justify-end">
+            <DateNav date={date} className="w-full justify-between md:w-auto md:justify-start" />
+          </div>
+          <div className="mt-2 border-t border-border pt-2 md:col-span-2 md:row-start-2 md:mt-4 md:border-t-0 md:pt-0">
+            <DailyQuickAdd key={`quick-${date}`} date={date} />
+          </div>
+        </div>
+      </header>
 
       <Section
         title="Top 3"

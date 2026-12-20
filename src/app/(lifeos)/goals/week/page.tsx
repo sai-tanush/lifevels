@@ -162,7 +162,7 @@ export default async function WeeklyPlanningPage({
           href="/goals"
           className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
         >
-          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           All goals
         </Link>
       </div>
@@ -308,7 +308,7 @@ export default async function WeeklyPlanningPage({
                 {backlogTasks.slice(0, 20).map((task) => (
                   <li
                     key={task.id}
-                    className="flex items-center justify-between gap-3 border-b border-border/70 py-2.5 last:border-b-0"
+                    className="flex items-center justify-between gap-3 border-b border-border py-2.5 last:border-b-0"
                   >
                     <div className="min-w-0">
                       <p className="line-clamp-2 break-words text-[14px] text-text">{task.title}</p>
@@ -323,7 +323,7 @@ export default async function WeeklyPlanningPage({
               {backlogTasks.length > 20 ? (
                 <p className="mt-2 text-[12px] text-text-muted">
                   Showing 20 of {backlogTasks.length} backlog tasks.{" "}
-                  <Link href="/tasks?view=backlog" className="text-accent hover:underline">
+                  <Link href="/tasks?view=backlog" className="text-accent-text hover:underline">
                     Open backlog
                   </Link>
                 </p>

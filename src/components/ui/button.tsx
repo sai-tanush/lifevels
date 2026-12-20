@@ -8,12 +8,12 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-accent text-white hover:bg-accent-hover",
+        default: "bg-accent-solid text-on-accent hover:bg-accent-solid-hover",
         secondary: "bg-bg-muted text-text hover:bg-border",
         outline: "border border-border bg-bg text-text hover:bg-bg-subtle",
         ghost: "text-text hover:bg-bg-muted",
-        destructive: "bg-danger text-white hover:brightness-95",
-        link: "h-auto p-0 text-accent underline-offset-4 hover:underline",
+        destructive: "bg-danger text-on-danger hover:brightness-95",
+        link: "h-auto p-0 text-accent-text underline-offset-4 hover:underline",
       },
       size: {
         sm: "h-9 px-3 md:h-8",

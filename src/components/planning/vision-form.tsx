@@ -89,7 +89,7 @@ export function VisionForm({
             No areas yet. Add areas in Settings to write a vision for each one.
           </p>
         ) : (
-          <div className="mt-4 divide-y divide-border/70">
+          <div className="mt-4 divide-y divide-border">
             {areas.map((area) => {
               const Icon = resolveIcon(area.icon);
               return (
@@ -180,7 +180,7 @@ export function VisionEditSheet({
       trigger={
         <Button type="button" variant={hasVision ? "outline" : "default"} size="sm">
           {hasVision ? (
-            <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           ) : (
             <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           )}

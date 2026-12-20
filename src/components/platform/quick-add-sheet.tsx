@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import * as Dialog from "@radix-ui/react-dialog";
 import {
   Activity,
   ArrowLeft,
@@ -48,51 +49,66 @@ const FORM_TITLES: Record<FormKey, string> = {
   weight: "Log weight",
 };
 
-export function QuickAddSheet({ onClose }: { onClose: () => void }) {
+export function QuickAddSheet({
+  open,
+  onClose,
+  onCloseAutoFocus,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onCloseAutoFocus?: (event: Event) => void;
+}) {
   const [active, setActive] = React.useState<FormKey | null>(null);
 
+  React.useEffect(() => {
+    if (!open) setActive(null);
+  }, [open]);
+
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end md:hidden"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Quick add"
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
     >
-      <button
-        type="button"
-        aria-label="Close quick add"
-        onClick={onClose}
-        className="overlay-panel absolute inset-0 bg-black/30"
-      />
-      <div className="sheet-panel relative max-h-[90dvh] w-full overflow-y-auto rounded-t-lg border-t border-border bg-bg px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3">
-        <div className="mb-2 flex justify-center" aria-hidden="true">
-          <span className="h-1 w-9 rounded-full bg-border" />
-        </div>
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-1.5">
-            {active ? (
+      <Dialog.Portal>
+        <Dialog.Overlay className="overlay-panel fixed inset-0 z-50 bg-black/30 md:hidden" />
+        <Dialog.Content
+          onCloseAutoFocus={onCloseAutoFocus}
+          className="sheet-panel fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] overflow-y-auto rounded-t-lg border-t border-border bg-bg px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 text-text outline-none md:hidden"
+        >
+          <Dialog.Description className="sr-only">
+            Add a task, win, expense or weight entry, or jump to a log.
+          </Dialog.Description>
+          <div className="mb-2 flex justify-center" aria-hidden="true">
+            <span className="h-1 w-9 rounded-full bg-border" />
+          </div>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5">
+              {active ? (
+                <button
+                  type="button"
+                  onClick={() => setActive(null)}
+                  aria-label="Back to quick add"
+                  className="-ml-1.5 flex h-9 w-9 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text"
+                >
+                  <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              ) : null}
+              <Dialog.Title className="truncate text-[16px] font-semibold tracking-[-0.02em] text-text">
+                {active ? FORM_TITLES[active] : "Quick add"}
+              </Dialog.Title>
+            </div>
+            <Dialog.Close asChild>
               <button
                 type="button"
-                onClick={() => setActive(null)}
-                aria-label="Back to quick add"
-                className="-ml-1.5 flex h-9 w-9 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text"
+                aria-label="Close quick add"
+                className="flex h-9 w-9 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text"
               >
-                <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
+                <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </button>
-            ) : null}
-            <h2 className="truncate text-[16px] font-semibold tracking-[-0.02em] text-text">
-              {active ? FORM_TITLES[active] : "Quick add"}
-            </h2>
+            </Dialog.Close>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close quick add"
-            className="flex h-9 w-9 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text"
-          >
-            <X className="h-4 w-4" strokeWidth={1.75} />
-          </button>
-        </div>
 
         {active === "task" ? (
           <TaskMiniForm autoFocus onDone={onClose} onCancel={() => setActive(null)} />
@@ -143,7 +159,8 @@ export function QuickAddSheet({ onClose }: { onClose: () => void }) {
             })}
           </div>
         )}
-      </div>
-    </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

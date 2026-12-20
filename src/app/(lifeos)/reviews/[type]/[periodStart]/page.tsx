@@ -91,7 +91,7 @@ export default async function ReviewDetailPage({
             href={prevHref}
             className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-8"
           >
-            <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             Previous {unit}
           </Link>
           <Link
@@ -99,7 +99,7 @@ export default async function ReviewDetailPage({
             className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-8"
           >
             Next {unit}
-            <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </Link>
         </div>
         <span className="text-[12px] tabular-nums text-text-muted">

@@ -61,7 +61,7 @@ function GoalTreeRow({
   const color = node.areaColor ? areaColorVar(node.areaColor) : "var(--accent)";
 
   return (
-    <li className="motion-row motion-row-enter grid grid-rows-[1fr] border-b border-border/70 last:border-b-0">
+    <li className="motion-row motion-row-enter grid grid-rows-[1fr] border-b border-border last:border-b-0">
       <div className="min-h-0 overflow-hidden">
       <div className="flex items-start gap-1">
         {hasChildren ? (
@@ -74,7 +74,7 @@ function GoalTreeRow({
           >
             <ChevronRight
               className={cn(
-                "h-3.5 w-3.5 transition-transform duration-150 ease-out",
+                "h-4 w-4 transition-transform duration-150 ease-out",
                 open && "rotate-90",
               )}
               strokeWidth={1.75}

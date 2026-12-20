@@ -24,13 +24,10 @@ export const metadata: Metadata = { title: "Calendar" };
 
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
-const HEAT_COLORS = [
-  "var(--bg-muted)",
-  "color-mix(in srgb, var(--accent) 12%, var(--bg))",
-  "color-mix(in srgb, var(--accent) 28%, var(--bg))",
-  "color-mix(in srgb, var(--accent) 48%, var(--bg))",
-  "color-mix(in srgb, var(--accent) 72%, var(--bg))",
-];
+const HEAT_ALPHA = [0, 8, 18, 32, 52];
+const HEAT_COLORS = HEAT_ALPHA.map((alpha) =>
+  alpha === 0 ? "transparent" : `color-mix(in srgb, var(--accent) ${alpha}%, transparent)`,
+);
 
 function pad2(value: number): string {
   return String(value).padStart(2, "0");
@@ -152,8 +149,11 @@ export default async function CalendarPage({
           {[0, 1, 2, 3, 4].map((level) => (
             <span
               key={level}
-              className="h-2 w-2 rounded-[2px]"
-              style={{ backgroundColor: HEAT_COLORS[level] }}
+              className={cn(
+                "h-2.5 w-2.5 rounded-[2px]",
+                level === 0 && "border border-border",
+              )}
+              style={level > 0 ? { backgroundColor: HEAT_COLORS[level] } : undefined}
               aria-hidden="true"
             />
           ))}
@@ -210,10 +210,10 @@ export default async function CalendarPage({
                         count === 1 ? "entry" : "entries"
                       }`}
                       className={cn(
-                        "relative flex aspect-square items-center justify-center rounded-[5px] text-[11.5px] tabular-nums transition-[filter,background-color] duration-150 ease-out focus-visible:outline-offset-1 md:text-[11px]",
+                        "relative flex aspect-square items-center justify-center rounded-md border text-[11.5px] tabular-nums transition-[filter,background-color,border-color] duration-150 ease-out focus-visible:outline-offset-1 md:text-[11px]",
                         count > 0
-                          ? "text-text-muted hover:brightness-[0.97]"
-                          : "bg-bg-subtle text-text-muted hover:bg-bg-muted",
+                          ? "border-transparent text-text hover:brightness-[0.97] dark:hover:brightness-110"
+                          : "border-border bg-transparent text-text-muted hover:bg-bg-subtle",
                         isToday &&
                           "font-medium text-text ring-2 ring-accent ring-offset-1 ring-offset-bg",
                       )}

@@ -129,7 +129,7 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
           href="/goals"
           className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
         >
-          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           All goals
         </Link>
       </div>
@@ -178,7 +178,7 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
                       ) : null}
                       <Link
                         href={`/goals/${ancestor.id}`}
-                        className="text-text underline-offset-2 transition-colors duration-150 ease-out hover:text-accent hover:underline"
+                        className="text-text underline-offset-2 transition-colors duration-150 ease-out hover:text-accent-text hover:underline"
                       >
                         {ancestor.title}
                       </Link>

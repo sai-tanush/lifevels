@@ -100,10 +100,7 @@ export function Top3Editor({
       {items.map((item, index) => (
         <div
           key={index}
-          className={cn(
-            "flex items-center gap-2.5 rounded-md px-1 py-0.5 transition-[background-color,opacity] duration-150 ease-out hover:bg-bg-subtle focus-within:bg-bg-subtle",
-            done[index] && "opacity-60",
-          )}
+          className="flex items-center gap-2.5 rounded-md px-1 py-0.5 transition-colors duration-150 ease-out hover:bg-bg-subtle focus-within:bg-bg-subtle"
         >
           <span className="w-5 shrink-0 font-mono text-[11px] tabular-nums text-text-muted">
             {String(index + 1).padStart(2, "0")}
@@ -122,7 +119,7 @@ export function Top3Editor({
             className={cn(
               "relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] bg-bg transition-colors duration-150 ease-out after:absolute after:-inset-3 after:content-[''] disabled:opacity-40",
               done[index]
-                ? "border-accent bg-accent text-white"
+                ? "border-accent bg-accent-solid text-on-accent"
                 : "border-text-muted/50 hover:border-text-muted",
             )}
           >
@@ -218,10 +215,7 @@ export function HabitCheckins({
           return (
             <li
               key={item.id}
-              className={cn(
-                "flex items-center justify-between gap-3 border-b border-border/70 py-2.5 transition-opacity duration-150 ease-out last:border-b-0",
-                active && "opacity-60",
-              )}
+              className="flex items-center justify-between gap-3 border-b border-border py-2.5 transition-colors duration-150 ease-out last:border-b-0"
             >
               <div className="flex min-w-0 items-center gap-3">
                 <button
@@ -233,7 +227,7 @@ export function HabitCheckins({
                   className={cn(
                     "relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] bg-bg transition-colors duration-150 ease-out after:absolute after:-inset-3 after:content-['']",
                     active
-                      ? "border-accent bg-accent text-white"
+                      ? "border-accent bg-accent-solid text-on-accent"
                       : "border-text-muted/50 hover:border-text-muted",
                   )}
                 >
@@ -242,7 +236,14 @@ export function HabitCheckins({
                   ) : null}
                 </button>
                 <div className="min-w-0">
-                  <p className="text-[14px] leading-snug text-text">{item.name}</p>
+                  <p
+                    className={cn(
+                      "text-[14px] leading-snug",
+                      active ? "text-text-muted line-through" : "text-text",
+                    )}
+                  >
+                    {item.name}
+                  </p>
                   <p className="text-[12px] text-text-muted">
                     {active ? "Done today" : "Not logged yet"}
                   </p>
@@ -260,7 +261,7 @@ export function HabitCheckins({
         return (
           <li
             key={item.id}
-            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border/70 py-2.5 last:border-b-0"
+            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border py-2.5 last:border-b-0"
           >
             <div className="min-w-0">
               <p className="text-[14px] leading-snug text-text">{item.name}</p>
@@ -281,7 +282,7 @@ export function HabitCheckins({
                 onClick={() => save(item, Math.max(0, value - 1))}
                 className="flex h-11 w-11 items-center justify-center rounded-md border border-border text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-9 md:w-9"
               >
-                <Minus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </button>
               <Input
                 type="number"
@@ -309,7 +310,7 @@ export function HabitCheckins({
                 onClick={() => save(item, value + 1)}
                 className="flex h-11 w-11 items-center justify-center rounded-md border border-border text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-9 md:w-9"
               >
-                <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </button>
             </div>
           </li>
@@ -411,7 +412,7 @@ export function WinsPanel({ date, initialWins }: { date: string; initialWins: Wi
             <li
               key={win.id}
               className={cn(
-                "motion-row motion-row-enter grid grid-rows-[1fr] border-b border-border/70 last:border-b-0",
+                "motion-row motion-row-enter grid grid-rows-[1fr] border-b border-border last:border-b-0",
                 removing.has(win.id) && "grid-rows-[0fr] opacity-0",
               )}
             >
@@ -430,7 +431,7 @@ export function WinsPanel({ date, initialWins }: { date: string; initialWins: Wi
                     aria-label={`Remove win: ${win.text}`}
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-danger md:h-8 md:w-8 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
                   >
-                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 </div>
               </div>

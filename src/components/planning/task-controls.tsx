@@ -94,7 +94,7 @@ export function TaskCheckbox({
       className={cn(
         "relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] bg-bg transition-colors duration-150 ease-out after:absolute after:-inset-3 after:content-['']",
         checked
-          ? "border-accent bg-accent text-white"
+          ? "border-accent bg-accent-solid text-on-accent"
           : cn(PRIORITY_RING[priority], "hover:bg-bg-subtle"),
         className,
       )}
@@ -267,7 +267,7 @@ export function RecurrenceField({
                 onClick={() => toggleDay(day)}
                 className={cn(
                   "h-8 min-w-10 rounded-md px-2 text-[12px] transition-colors duration-150 ease-out",
-                  active ? "bg-accent text-white" : "bg-bg-muted text-text-muted hover:text-text",
+                  active ? "bg-accent-solid text-on-accent" : "bg-bg-muted text-text-muted hover:text-text",
                 )}
               >
                 {label}
@@ -595,7 +595,7 @@ export function TaskRow({
   return (
     <li
       className={cn(
-        "group motion-row motion-row-enter grid grid-rows-[1fr] border-b border-border/70 last:border-b-0",
+        "group motion-row motion-row-enter grid grid-rows-[1fr] border-b border-border last:border-b-0",
         (removing || removed) && "grid-rows-[0fr] opacity-0",
       )}
     >
@@ -653,7 +653,6 @@ export function TaskRow({
             className={cn(
               "relative z-10 touch-pan-y bg-bg py-2.5",
               dragging ? "transition-none" : "transition-transform duration-200 ease-out",
-              done && "opacity-60",
             )}
             style={{ transform: `translateX(${Math.max(0, offset)}px)` }}
             onPointerDown={onPointerDown}
@@ -687,7 +686,7 @@ export function TaskRow({
                   }}
                   aria-expanded={editing}
                   className={cn(
-                    "line-clamp-2 w-full break-words text-left text-[14px] leading-snug transition-colors duration-150 ease-out hover:text-accent",
+                    "line-clamp-2 w-full break-words text-left text-[14px] leading-snug transition-colors duration-150 ease-out hover:text-accent-text",
                     done ? "text-text-muted line-through" : "text-text",
                   )}
                 >
@@ -722,7 +721,7 @@ export function TaskRow({
                   ) : null}
                   {recurrence ? (
                     <span className="inline-flex items-center gap-1">
-                      <Repeat className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+                      <Repeat className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                       {formatRecurrence(recurrence)}
                     </span>
                   ) : null}
@@ -801,7 +800,7 @@ export function TaskRow({
                     aria-label={`Delete ${task.title}`}
                     className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:flex md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
                   >
-                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
                   <div className="relative shrink-0 md:hidden">
                     <button
@@ -823,7 +822,7 @@ export function TaskRow({
                           }}
                           className="flex min-h-10 w-full items-center gap-2 rounded-[4px] px-2 py-2 text-left text-[13px] text-text transition-colors duration-150 ease-out hover:bg-bg-subtle"
                         >
-                          <CalendarDays className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          <CalendarDays className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                           Reschedule
                         </button>
                         <button
@@ -834,7 +833,7 @@ export function TaskRow({
                           }}
                           className="flex min-h-10 w-full items-center gap-2 rounded-[4px] px-2 py-2 text-left text-[13px] text-danger transition-colors duration-150 ease-out hover:bg-bg-subtle"
                         >
-                          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                           Delete
                         </button>
                       </div>
@@ -875,7 +874,7 @@ export function TaskList({
         </ul>
       ) : null}
       {completed.length > 0 ? (
-        <div className={cn(active.length > 0 && "mt-1 border-t border-border/70 pt-1")}>
+        <div className={cn(active.length > 0 && "mt-1 border-t border-border pt-1")}>
           <button
             type="button"
             aria-expanded={showCompleted}
@@ -884,7 +883,7 @@ export function TaskList({
           >
             <ChevronRight
               className={cn(
-                "h-3.5 w-3.5 transition-transform duration-150 ease-out",
+                "h-4 w-4 transition-transform duration-150 ease-out",
                 showCompleted && "rotate-90",
               )}
               strokeWidth={1.75}
@@ -947,7 +946,7 @@ export function TaskStatusControls({ task }: { task: TaskItem }) {
         aria-label="Move to previous column"
         className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text disabled:opacity-30"
       >
-        <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+        <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -956,7 +955,7 @@ export function TaskStatusControls({ task }: { task: TaskItem }) {
         aria-label="Move to next column"
         className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text disabled:opacity-30"
       >
-        <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+        <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
       </button>
     </div>
   );

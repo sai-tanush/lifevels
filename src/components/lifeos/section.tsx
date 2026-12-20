@@ -23,7 +23,7 @@ export function Section({
           <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.02em] text-text">
             {title}
           </h2>
-          {description ? <p className="mt-0.5 text-[13px] text-text-muted">{description}</p> : null}
+          {description ? <p className="mt-0.5 text-pretty text-[13px] text-text-muted">{description}</p> : null}
         </div>
         {action ? <div className="shrink-0 text-[13px]">{action}</div> : null}
       </div>

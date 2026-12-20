@@ -57,7 +57,7 @@ export function DataTable<T>({
           {rows.map((row) => (
             <tr
               key={getRowKey(row)}
-              className="border-b border-border/70 transition-colors duration-150 ease-out last:border-b-0 hover:bg-bg-subtle"
+              className="border-b border-border transition-colors duration-150 ease-out last:border-b-0 hover:bg-bg-subtle"
             >
               {columns.map((column) => (
                 <td

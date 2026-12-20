@@ -32,6 +32,7 @@ export function ResponsiveSheet({
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(false);
   const open = controlledOpen ?? uncontrolledOpen;
   const setOpen = onOpenChange ?? setUncontrolledOpen;
+  const lastFocusedRef = React.useRef<HTMLElement | null>(null);
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -39,6 +40,14 @@ export function ResponsiveSheet({
       <Dialog.Portal>
         <Dialog.Overlay className="overlay-panel fixed inset-0 z-50 bg-black/30" />
         <Dialog.Content
+          onOpenAutoFocus={() => {
+            lastFocusedRef.current =
+              document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            lastFocusedRef.current?.focus();
+          }}
           className={cn(
             "responsive-sheet-content fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col border-t border-border bg-bg text-text shadow-[var(--shadow-dialog)] outline-none md:inset-x-auto md:bottom-auto md:left-1/2 md:top-1/2 md:max-h-[85dvh] md:w-[calc(100vw-2rem)] md:max-w-[560px] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-lg md:border md:pb-0",
             className,

@@ -29,7 +29,7 @@ export async function DashboardToday() {
           className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
         >
           Open today
-          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         </Link>
       }
     >
@@ -64,7 +64,7 @@ export async function DashboardToday() {
           <div>
             <h3 className="mb-1 text-[12px] font-medium text-text-muted">Tasks due</h3>
             {openTasks.length > 0 ? (
-              <ul className="divide-y divide-border/70">
+              <ul className="divide-y divide-border">
                 {openTasks.map((task) => (
                   <li key={task.id} className="flex items-center gap-2.5 py-2 text-[14px]">
                     <span
@@ -82,7 +82,7 @@ export async function DashboardToday() {
               </ul>
             ) : (
               <p className="flex items-center gap-2 py-1 text-[13px] text-text-muted">
-                <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 No tasks due today.
               </p>
             )}

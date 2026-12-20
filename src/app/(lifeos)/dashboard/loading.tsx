@@ -50,7 +50,7 @@ export default function DashboardLoading() {
             </div>
           </SectionSkeleton>
           <SectionSkeleton action>
-            <div className="divide-y divide-border/70">
+            <div className="divide-y divide-border">
               {[0, 1].map((row) => (
                 <div key={row} className="flex items-center justify-between gap-3 py-3">
                   <div className="flex min-w-0 items-center gap-2.5">

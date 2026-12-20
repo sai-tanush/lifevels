@@ -195,7 +195,7 @@ export default async function IntegrationsSettingsPage({
               <div className="flex flex-wrap items-center gap-2">
                 <form action={syncGoogleAction}>
                   <Button type="submit" variant="outline" size="sm">
-                    <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                     Sync now
                   </Button>
                 </form>
@@ -258,7 +258,7 @@ export default async function IntegrationsSettingsPage({
                     </ul>
                     <div className="flex items-center gap-3">
                       <Button type="submit" size="sm">
-                        <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        <Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                         Save calendars
                       </Button>
                       <span className="text-[12px] text-text-muted">

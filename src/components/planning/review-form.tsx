@@ -224,7 +224,7 @@ export function ReviewStartSheet({
         {starts.map((start) => (
           <li
             key={start.type}
-            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border/70 py-3 first:pt-0 last:border-b-0"
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border py-3 first:pt-0 last:border-b-0"
           >
             <div className="min-w-0">
               <p className="text-[14px] font-medium leading-snug text-text">{start.label}</p>

@@ -29,7 +29,7 @@ export function DailyLoading() {
       <SectionSkeleton titleClass="w-20" description={false}>
         <div className="space-y-4">
           <Skeleton className="h-11 w-full rounded-md md:h-9" />
-          <div className="divide-y divide-border/70">
+          <div className="divide-y divide-border">
             {[0, 1, 2].map((row) => (
               <div key={row} className="flex items-start gap-3 py-3">
                 <Skeleton className="h-5 w-5 shrink-0 rounded-full" />
@@ -44,7 +44,7 @@ export function DailyLoading() {
       </SectionSkeleton>
 
       <SectionSkeleton titleClass="w-20">
-        <div className="divide-y divide-border/70">
+        <div className="divide-y divide-border">
           {[0, 1, 2].map((row) => (
             <div key={row} className="flex items-center justify-between gap-3 py-3">
               <div className="flex min-w-0 items-center gap-3">
