@@ -9,6 +9,7 @@ import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { deleteTrackerLogAction, updateTrackerLogAction } from "./actions";
 import { formatValue } from "./format";
+import { useTrackerActivity } from "./TrackerActivityProvider";
 
 export type HistoryLog = {
   id: string;
@@ -250,11 +251,13 @@ export function TrackerHistory({
   tracker: { id: string; kind: string; unit: string };
   badminton: boolean;
 }) {
+  const activity = useTrackerActivity();
+  const rows = activity ? activity.logs : logs;
   const [limit, setLimit] = React.useState(20);
-  if (logs.length === 0) {
+  if (rows.length === 0) {
     return <p className="text-[13px] text-text-muted">No logs yet. Add the first one above.</p>;
   }
-  const visible = logs.slice(0, limit);
+  const visible = rows.slice(0, limit);
   return (
     <div>
       <ul className="divide-y divide-border border-t border-border">
@@ -264,7 +267,7 @@ export function TrackerHistory({
       </ul>
       <ShowMore
         shown={visible.length}
-        total={logs.length}
+        total={rows.length}
         onShowMore={() => setLimit((value) => value + 20)}
       />
     </div>

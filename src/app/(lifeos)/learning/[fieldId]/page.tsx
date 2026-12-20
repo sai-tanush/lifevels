@@ -12,6 +12,7 @@ import { LearningFieldSettings } from "@/components/learning/LearningFieldSettin
 import { LearningHoursChart } from "@/components/learning/LearningHoursChart";
 import { LearningSessionLogger } from "@/components/learning/LearningSessionLogger";
 import { LearningSessionsList } from "@/components/learning/LearningSessionsList";
+import { LearningSessionsProvider } from "@/components/learning/LearningSessionsContext";
 import { LearningSessionSheetButton } from "@/components/learning/LearningSessionSheetButton";
 import { StartSessionButton } from "@/components/learning/StartSessionButton";
 import { formatHours, formatMinutesHours } from "@/components/learning/format";
@@ -46,9 +47,17 @@ export default async function LearningFieldPage({ params }: { params: Params }) 
     counts.total === 0
       ? "No items yet."
       : `${counts.completed} of ${counts.total} ${counts.total === 1 ? "item" : "items"} done.`;
+  const sessionItems = recentSessions.map((session) => ({
+    id: session.id,
+    date: session.date,
+    minutes: session.minutes,
+    itemTitle: session.itemTitle,
+    notes: session.notes,
+  }));
 
   return (
     <Page className="@container">
+      <LearningSessionsProvider initialSessions={sessionItems}>
       <div className="mb-4 flex items-center gap-1.5 text-[12px] text-text-muted">
         <Link
           href="/learning"
@@ -180,15 +189,7 @@ export default async function LearningFieldPage({ params }: { params: Params }) 
             : `${recentSessions.length} ${recentSessions.length === 1 ? "session" : "sessions"}, newest first.`
         }
       >
-        <LearningSessionsList
-          sessions={recentSessions.map((session) => ({
-            id: session.id,
-            date: session.date,
-            minutes: session.minutes,
-            itemTitle: session.itemTitle,
-            notes: session.notes,
-          }))}
-        />
+        <LearningSessionsList sessions={sessionItems} />
       </Section>
 
       <Section title="Field settings" description="Rename, recolor or remove.">
@@ -208,6 +209,7 @@ export default async function LearningFieldPage({ params }: { params: Params }) 
           </div>
         </details>
       </Section>
+      </LearningSessionsProvider>
     </Page>
   );
 }

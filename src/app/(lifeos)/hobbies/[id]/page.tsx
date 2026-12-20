@@ -10,7 +10,8 @@ import { StatTile } from "@/components/lifeos/stat-tile";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { YearHeatmap } from "@/components/charts/YearHeatmap";
 import { TrackerLogForm } from "@/components/trackers/TrackerLogForm";
-import { TrackerHistory } from "@/components/trackers/TrackerHistory";
+import { TrackerHistory, type HistoryLog } from "@/components/trackers/TrackerHistory";
+import { TrackerActivityProvider } from "@/components/trackers/TrackerActivityProvider";
 import { TrackerMonthlyChart } from "@/components/trackers/TrackerMonthlyChart";
 import { TrackerSettingsPanel } from "@/components/trackers/TrackerSettingsPanel";
 import { formatValue } from "@/components/trackers/format";
@@ -97,6 +98,14 @@ export default async function TrackerPage({ params }: { params: Params }) {
     .from(areas)
     .orderBy(asc(areas.sortOrder), asc(areas.name));
 
+  const historyLogs: HistoryLog[] = logs.map((log) => ({
+    id: log.id,
+    date: log.date,
+    value: log.value,
+    note: log.note,
+    meta: log.meta ?? null,
+  }));
+
   const progressMax =
     period.target != null && period.target > 0 ? period.target : Math.max(period.total, 1);
   const completionValue =
@@ -112,6 +121,7 @@ export default async function TrackerPage({ params }: { params: Params }) {
 
   return (
     <Page>
+      <TrackerActivityProvider initialLogs={historyLogs}>
       <div className="mb-4 flex items-center gap-1.5 text-[12px] text-text-muted">
         <Link
           href="/hobbies"
@@ -247,13 +257,7 @@ export default async function TrackerPage({ params }: { params: Params }) {
         description={`${logs.length} ${logs.length === 1 ? "entry" : "entries"}, newest first.`}
       >
         <TrackerHistory
-          logs={logs.map((log) => ({
-            id: log.id,
-            date: log.date,
-            value: log.value,
-            note: log.note,
-            meta: log.meta ?? null,
-          }))}
+          logs={historyLogs}
           tracker={{ id: tracker.id, kind: tracker.kind, unit: tracker.unit }}
           badminton={badmintonMode}
         />
@@ -306,6 +310,7 @@ export default async function TrackerPage({ params }: { params: Params }) {
           ) : null}
         </p>
       ) : null}
+      </TrackerActivityProvider>
     </Page>
   );
 }

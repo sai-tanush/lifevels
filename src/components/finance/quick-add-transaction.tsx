@@ -5,12 +5,27 @@ import { ArrowLeft, Delete, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { areaColorVar } from "@/lib/area-colors";
-import { resolveIcon } from "@/lib/icons";
 import { formatINR } from "@/lib/money";
 import { createTransactionAction } from "@/app/(lifeos)/finance/actions";
+import { Toast, useToast } from "@/components/lifeos/toast";
 import type { CategoryOption, FinType } from "./types";
-import { ACCOUNTS, sanitizeAmountInput } from "./utils";
+import {
+  ACCOUNTS,
+  hasMathExpression,
+  parseAmountToPaise,
+  sanitizeMoneyInput,
+} from "./utils";
+import { categoryVisual } from "./category-visuals";
+import { MoneyInput } from "./money-input";
+
+export type QuickAddDraft = {
+  date: string;
+  amountPaise: number;
+  type: FinType;
+  categoryId: string | null;
+  account: string | null;
+  note: string | null;
+};
 
 export function QuickAddTransaction({
   categories,
@@ -19,6 +34,7 @@ export function QuickAddTransaction({
   autoFocus = false,
   idPrefix = "quick",
   onSaved,
+  onCreate,
 }: {
   categories: CategoryOption[];
   today: string;
@@ -28,7 +44,10 @@ export function QuickAddTransaction({
   /** Keeps element ids unique when the inline and sheet forms are both mounted. */
   idPrefix?: string;
   onSaved: (message: string) => void;
+  /** Performs the save; the workspace adds an optimistic row and rolls it back on error. */
+  onCreate?: (values: QuickAddDraft) => Promise<{ ok: true } | { ok: false; error: string }>;
 }) {
+  const { toast, show, dismiss } = useToast();
   const ids = {
     amount: `${idPrefix}-amount`,
     date: `${idPrefix}-date`,
@@ -97,28 +116,45 @@ export function QuickAddTransaction({
     setCategoryId(null);
   }
 
+  const preview = React.useMemo(() => {
+    if (!amount) return { paise: 0, isExpression: false, valid: true };
+    const paise = parseAmountToPaise(amount, true);
+    return {
+      paise: paise ?? 0,
+      isExpression: hasMathExpression(amount),
+      valid: paise !== null && paise > 0,
+    };
+  }, [amount]);
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsed = Number(amount);
-    if (!amount || !Number.isFinite(parsed) || parsed <= 0) {
-      setError("Enter an amount first.");
+    const amountPaise = parseAmountToPaise(amount, true);
+    if (!amount || amountPaise === null || amountPaise <= 0) {
+      setError(
+        hasMathExpression(amount) ? "Check the amount expression." : "Enter an amount first.",
+      );
       amountRef.current?.focus();
       return;
     }
-    const amountPaise = Math.round(parsed * 100);
-    setError(null);
-    setPending(true);
-    const result = await createTransactionAction({
+    const draft: QuickAddDraft = {
       date,
       amountPaise,
       type,
       categoryId,
       account: account || null,
       note: note.trim() || null,
-    });
+    };
+    setError(null);
+    setPending(true);
+    let result: { ok: true } | { ok: false; error: string };
+    try {
+      result = onCreate ? await onCreate(draft) : await createTransactionAction(draft);
+    } catch {
+      result = { ok: false, error: "Could not save the transaction." };
+    }
     setPending(false);
     if (!result.ok) {
-      setError(result.error);
+      show({ message: result.error, tone: "error" });
       return;
     }
     setAmount("");
@@ -134,11 +170,9 @@ export function QuickAddTransaction({
     } else if (key === "clear") {
       setAmount("");
     } else {
-      setAmount((prev) => sanitizeAmountInput(prev + key));
+      setAmount((prev) => sanitizeMoneyInput(prev + key, true));
     }
   }
-
-  const amountPaisePreview = amount ? Math.round(Number(amount) * 100) : 0;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -149,25 +183,28 @@ export function QuickAddTransaction({
             <span className="text-[22px] font-medium text-text-muted" aria-hidden="true">
               ₹
             </span>
-            <input
+            <MoneyInput
               ref={amountRef}
               id={ids.amount}
               name="amount"
+              allowMath
               value={amount}
-              onChange={(event) => {
-                setAmount(sanitizeAmountInput(event.target.value));
+              onChange={(next) => {
+                setAmount(next);
                 setError(null);
               }}
-              inputMode="decimal"
               enterKeyHint="done"
-              autoComplete="off"
               placeholder="0"
               aria-describedby={error ? ids.error : undefined}
-              className="h-11 w-full min-w-0 bg-transparent text-[26px] font-semibold tracking-[-0.01em] tabular-nums text-text outline-none placeholder:text-text-muted/50"
+              className="h-11 w-full min-w-0 rounded-none border-0 border-b border-transparent bg-transparent px-0 text-[26px] font-semibold tracking-[-0.01em] hover:border-transparent focus-visible:border-transparent focus-visible:ring-0"
             />
           </div>
           <p className="h-4 text-[12px] tabular-nums text-text-muted">
-            {amountPaisePreview > 0 ? formatINR(amountPaisePreview, { decimals: true }) : ""}
+            {preview.paise > 0 && preview.valid
+              ? `${preview.isExpression ? "= " : ""}${formatINR(preview.paise, { decimals: true })}`
+              : preview.isExpression && amount && !preview.valid
+                ? "Keep going…"
+                : ""}
           </p>
         </div>
 
@@ -240,7 +277,8 @@ export function QuickAddTransaction({
         </span>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Category">
           {typeCategories.map((category) => {
-            const Icon = resolveIcon(category.icon);
+            const visual = categoryVisual(category);
+            const Icon = visual.Icon;
             const selected = categoryId === category.id;
             return (
               <button
@@ -257,7 +295,7 @@ export function QuickAddTransaction({
                 <Icon
                   className="h-3.5 w-3.5 shrink-0"
                   strokeWidth={1.75}
-                  style={{ color: areaColorVar(category.color) }}
+                  style={{ color: visual.colorVar }}
                   aria-hidden="true"
                 />
                 {category.name}
@@ -333,6 +371,7 @@ export function QuickAddTransaction({
           {error}
         </p>
       ) : null}
+      <Toast toast={toast} onDismiss={dismiss} />
     </form>
   );
 }

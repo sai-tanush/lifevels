@@ -13,12 +13,14 @@ import { Input } from "@/components/ui/input";
 import type { TrackerSummary } from "@/server/services/trackers";
 import { MiniHeatmap } from "./MiniHeatmap";
 import { formatValue } from "./format";
+import { Toast, useToast } from "@/components/lifeos/toast";
 import { quickLogTrackerAction, toggleBoolTrackerAction } from "./actions";
 
 type Optimistic = { weekTotal: number; loggedToday: boolean };
 
 export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today: string }) {
   const Icon = resolveIcon(tracker.icon);
+  const { toast, show, dismiss } = useToast();
   const color = tracker.areaColor ? areaColorVar(tracker.areaColor) : "var(--accent)";
   const [optimistic, addOptimistic] = React.useOptimistic<Optimistic, Partial<Optimistic>>(
     { weekTotal: tracker.weekTotal, loggedToday: tracker.loggedToday },
@@ -32,13 +34,21 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
           loggedToday: !optimistic.loggedToday,
           weekTotal: Math.max(0, optimistic.weekTotal + (optimistic.loggedToday ? -1 : 1)),
         });
-        return toggleBoolTrackerAction(prev, formData);
+        try {
+          return await toggleBoolTrackerAction(prev, formData);
+        } catch {
+          return { error: "Could not save the check-in. Try again." };
+        }
       }
       const value = Number(String(formData.get("value") ?? ""));
       if (Number.isFinite(value) && value > 0) {
         addOptimistic({ weekTotal: optimistic.weekTotal + value });
       }
-      return quickLogTrackerAction(prev, formData);
+      try {
+        return await quickLogTrackerAction(prev, formData);
+      } catch {
+        return { error: "Could not save the log. Try again." };
+      }
     },
     undefined,
   );
@@ -46,7 +56,8 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
   const formRef = React.useRef<HTMLFormElement>(null);
   React.useEffect(() => {
     if (state?.success) formRef.current?.reset();
-  }, [state]);
+    if (state?.error) show({ message: state.error, tone: "error" });
+  }, [state, show]);
 
   const weekTarget = tracker.weekTarget;
   const progressMax = weekTarget && weekTarget > 0 ? weekTarget : Math.max(optimistic.weekTotal, 1);
@@ -175,15 +186,11 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
                   {pending ? "…" : "Log"}
                 </Button>
               </div>
-              {state?.error ? (
-                <span role="alert" className="text-[12px] text-danger">
-                  {state.error}
-                </span>
-              ) : null}
             </form>
           )}
         </div>
       </div>
+      <Toast toast={toast} onDismiss={dismiss} />
     </li>
   );
 }

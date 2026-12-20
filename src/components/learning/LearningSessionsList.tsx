@@ -4,6 +4,7 @@ import * as React from "react";
 import { ShowMore } from "@/components/lifeos/show-more";
 import { formatDate } from "@/lib/dates";
 import { formatMinutesHours } from "./format";
+import { useLearningSessions } from "./LearningSessionsContext";
 
 export type LearningSessionItem = {
   id: string;
@@ -16,15 +17,17 @@ export type LearningSessionItem = {
 const PAGE_SIZE = 20;
 
 export function LearningSessionsList({ sessions }: { sessions: LearningSessionItem[] }) {
+  const activity = useLearningSessions();
+  const rows = activity ? activity.sessions : sessions;
   const [limit, setLimit] = React.useState(PAGE_SIZE);
-  if (sessions.length === 0) {
+  if (rows.length === 0) {
     return (
       <p className="text-[13px] text-text-muted">
         Nothing yet. Start the timer above or log a session manually.
       </p>
     );
   }
-  const visible = sessions.slice(0, limit);
+  const visible = rows.slice(0, limit);
   return (
     <div>
       <ul className="divide-y divide-border">
@@ -53,7 +56,7 @@ export function LearningSessionsList({ sessions }: { sessions: LearningSessionIt
       </ul>
       <ShowMore
         shown={visible.length}
-        total={sessions.length}
+        total={rows.length}
         onShowMore={() => setLimit((value) => value + PAGE_SIZE)}
       />
     </div>

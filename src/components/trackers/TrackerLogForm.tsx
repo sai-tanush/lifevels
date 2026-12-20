@@ -1,11 +1,15 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { TrackerLogMeta } from "@/server/db/schema";
+import { Toast, useToast } from "@/components/lifeos/toast";
 import { logTrackerAction } from "./actions";
+import { useTrackerActivity } from "./TrackerActivityProvider";
 
 export function TrackerLogForm({
   tracker,
@@ -16,17 +20,65 @@ export function TrackerLogForm({
   badminton: boolean;
   today: string;
 }) {
-  const [state, formAction, pending] = React.useActionState(logTrackerAction, undefined);
+  const router = useRouter();
+  const { toast, show, dismiss } = useToast();
+  const activity = useTrackerActivity();
+  const [state, formAction, pending] = React.useActionState(
+    async (prev: Parameters<typeof logTrackerAction>[0], formData: FormData) => {
+      try {
+        return await logTrackerAction(prev, formData);
+      } catch {
+        return { error: "Could not save the log. Try again." };
+      }
+    },
+    undefined,
+  );
   const formRef = React.useRef<HTMLFormElement>(null);
+  const rollbackRef = React.useRef<(() => void) | null>(null);
 
   React.useEffect(() => {
-    if (state?.success) formRef.current?.reset();
-  }, [state]);
+    if (state?.success) {
+      rollbackRef.current = null;
+      formRef.current?.reset();
+      show({ message: state.success });
+      router.refresh();
+    } else if (state?.error) {
+      rollbackRef.current?.();
+      rollbackRef.current = null;
+      show({ message: state.error, tone: "error" });
+    }
+  }, [state, show, router]);
 
   const isBool = tracker.kind === "bool";
 
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    if (!activity) return;
+    const data = new FormData(event.currentTarget);
+    const date = String(data.get("date") ?? today);
+    const value = isBool ? 1 : Number(String(data.get("value") ?? "0"));
+    const noteRaw = String(data.get("note") ?? "").trim();
+    let meta: TrackerLogMeta | null = null;
+    if (badminton) {
+      const next: TrackerLogMeta = {};
+      if (Number.isFinite(value) && value > 0) next.durationMin = value;
+      for (const key of ["matchesPlayed", "matchesWon", "intensity"] as const) {
+        const raw = String(data.get(key) ?? "").trim();
+        if (!raw) continue;
+        const num = Number(raw);
+        if (Number.isFinite(num)) next[key] = num;
+      }
+      meta = Object.keys(next).length > 0 ? next : null;
+    }
+    rollbackRef.current = activity.addOptimisticLog({
+      date,
+      value: Number.isFinite(value) ? value : 0,
+      note: noteRaw ? noteRaw.slice(0, 500) : null,
+      meta,
+    });
+  }
+
   return (
-    <form ref={formRef} action={formAction} className="space-y-3">
+    <form ref={formRef} action={formAction} onSubmit={handleSubmit} className="space-y-3">
       <input type="hidden" name="trackerId" value={tracker.id} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1.5">
@@ -131,17 +183,8 @@ export function TrackerLogForm({
           <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           {pending ? "Saving…" : "Save log"}
         </Button>
-        {state?.error ? (
-          <p role="alert" className="text-[12px] text-danger">
-            {state.error}
-          </p>
-        ) : null}
-        {state?.success ? (
-          <p role="status" className="text-[12px] text-success">
-            {state.success}
-          </p>
-        ) : null}
       </div>
+      <Toast toast={toast} onDismiss={dismiss} />
     </form>
   );
 }
