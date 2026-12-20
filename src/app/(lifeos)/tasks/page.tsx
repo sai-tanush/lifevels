@@ -186,7 +186,7 @@ export default async function TasksPage({
                 }
               />
             ) : (
-              <div className="space-y-7">
+              <div className="space-y-8">
                 {upcomingGroups.map((group) => {
                   const label =
                     group.date === addDays(today, 1)

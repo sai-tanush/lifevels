@@ -53,7 +53,7 @@ export function GoalStatusControl({
         aria-label="Goal status"
         value={current}
         onChange={(event) => change(event.target.value as GoalStatus)}
-        className="h-11 w-auto min-w-[132px] md:h-8"
+        className="h-11 w-auto min-w-[132px] md:h-9"
       >
         {STATUS_OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>

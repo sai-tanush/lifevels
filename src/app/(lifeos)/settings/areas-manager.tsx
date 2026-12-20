@@ -70,7 +70,7 @@ function CreateAreaForm() {
             <ColorOptions />
           </NativeSelect>
         </div>
-        <Button type="submit" disabled={pending} className="sm:h-9">
+        <Button type="submit" variant="outline" disabled={pending} className="sm:h-9">
           <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           {pending ? "Adding…" : "Add area"}
         </Button>

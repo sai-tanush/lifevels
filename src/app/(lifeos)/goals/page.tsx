@@ -147,7 +147,7 @@ export default async function GoalsPage({
           }
         />
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-8 md:space-y-12">
           {groups.map((group) => {
             const area = group.areaId ? areaById.get(group.areaId) : undefined;
             const nodes = buildGoalTree(snapshot.goals, group.roots, snapshot.progress, areaById);

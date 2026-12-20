@@ -46,6 +46,7 @@ gray, brown, orange, yellow, green, blue, purple, pink, red, at low saturation.
 - Mobile (<768px): no sidebar; bottom tab bar (Today, Goals, +, Analytics, More) + FAB for quick add;
   16px gutters; touch targets ≥ 44px; no horizontal scroll ever
 - Spacing scale: 4, 8, 12, 16, 24, 32, 48, 64. Nothing else
+- Container queries: The Life OS content wrapper is a Tailwind container (`@container` on `<main>` in the app shell). Layouts that depend on available content width (such as the dashboard's two-column grid and stat row) use container variants like `@3xl:grid-cols-2` / `@2xl:grid-cols-4` instead of viewport breakpoints, so they respond to the space left after the 240px sidebar and padding rather than the window width.
 - Radius: 6px controls, 8px popovers/dialogs. No pill-shaped everything
 - Borders: 1px --border, used sparingly. Prefer whitespace and dividers over boxes
 - Shadows: only on popovers, menus and dialogs (`0 4px 16px rgba(15,15,15,.08)`)

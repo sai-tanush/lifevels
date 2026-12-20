@@ -110,24 +110,26 @@ export async function DashboardGoals() {
                 };
                 const color = area ? areaColorVar(area.color) : "var(--accent)";
                 return (
-                  <li key={goal.id} className="space-y-1.5">
+                  <li key={goal.id}>
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          className="h-2 w-2 shrink-0 rounded-full"
-                          style={{ backgroundColor: areaColorVar(area?.color ?? "gray") }}
-                          aria-hidden="true"
-                        />
+                      <div className="min-w-0">
                         <Link
                           href={`/goals/${goal.id}`}
-                          className="truncate text-[13.5px] text-text transition-colors duration-150 ease-out hover:text-accent"
+                          className="flex min-w-0 items-center gap-2 text-[13.5px] text-text transition-colors duration-150 ease-out hover:text-accent"
                         >
-                          {goal.title}
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-full"
+                            style={{ backgroundColor: areaColorVar(area?.color ?? "gray") }}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">{goal.title}</span>
                         </Link>
+                        {area ? (
+                          <p className="mt-0.5 pl-4 text-[11.5px] text-text-muted">{area.name}</p>
+                        ) : null}
                       </div>
-                      <span className="shrink-0 text-[12px] tabular-nums text-text-muted">
+                      <span className="shrink-0 whitespace-nowrap pt-0.5 text-right text-[12px] tabular-nums text-text-muted">
                         {progressValueLabel(goal, progress)}
-                        {area ? ` · ${area.name}` : ""}
                       </span>
                     </div>
                     <ProgressBar
@@ -136,6 +138,7 @@ export async function DashboardGoals() {
                       hideLabel
                       label={goal.title}
                       color={color}
+                      className="mt-2 w-full"
                     />
                   </li>
                 );
