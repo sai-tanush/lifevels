@@ -136,7 +136,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
     outline-offset: 2px;
   }
 
@@ -227,4 +227,35 @@
 
 .overlay-panel {
   animation: overlay-in 140ms ease-out;
+}
+
+@keyframes check-pop {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.check-pop {
+  animation: check-pop 150ms ease-out;
+}
+
+/* Consistent focus ring across inputs, buttons and links. Unlayered so it wins over utilities. */
+:where(a, button, input, textarea, select, summary, [role="button"], [role="checkbox"], [role="switch"], [tabindex]):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  outline-offset: 2px;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  box-shadow: none;
 }

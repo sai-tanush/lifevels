@@ -82,11 +82,11 @@ export default async function IntegrationsSettingsPage({
             : null;
 
   return (
-    <Page>
+    <Page width="reading">
       <PageHeader
         icon={Plug}
         title="Integrations"
-        description="Connect Google Calendar so today's events appear in the planner and planned blocks can be pushed out."
+        description="Connect Google Calendar."
         actions={
           <Link
             href="/settings"
@@ -117,7 +117,7 @@ export default async function IntegrationsSettingsPage({
 
       <Section
         title="Google Calendar"
-        description="Reads the next 30 days of events every 15 minutes and keeps them cached locally."
+        description="Next 30 days, synced every 15 minutes."
       >
         <div className="max-w-[680px] space-y-5">
           <dl className="space-y-1.5 text-[13px]">

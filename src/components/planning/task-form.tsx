@@ -50,7 +50,7 @@ function TaskCreateForm({
         <Input
           id="new-task-title"
           name="title"
-          placeholder="e.g. Send the invoice"
+          placeholder="e.g. Send invoice"
           required
           maxLength={200}
           disabled={pending}

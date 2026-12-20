@@ -41,16 +41,16 @@ export default async function ReviewsPage() {
   const currentWeek = reviewPeriod("week", today);
 
   return (
-    <Page>
+    <Page width="reading">
       <PageHeader
         icon={NotebookPen}
         title="Reviews"
-        description="Close the week, month, quarter or year. Each template pre-fills the period's stats so you can focus on the reflection."
+        description="Look back, then plan forward."
       />
 
       <Section
         title="Start a review"
-        description="Pick a template for the current period, or open any date from the picker below."
+        description="Pick a period to reflect on."
       >
         <ul>
           {starters.map(({ type, period, existing }) => (
@@ -93,8 +93,8 @@ export default async function ReviewsPage() {
         title="History"
         description={
           history.length === 0
-            ? "Saved reviews appear here, newest first."
-            : `${history.length} saved review${history.length === 1 ? "" : "s"}, newest first.`
+            ? "Saved reviews show up here."
+            : `${history.length} saved review${history.length === 1 ? "" : "s"}.`
         }
       >
         {history.length === 0 ? (

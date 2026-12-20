@@ -19,11 +19,11 @@ export default async function NotificationsSettingsPage() {
   ]);
 
   return (
-    <Page>
+    <Page width="reading">
       <PageHeader
         icon={Bell}
         title="Notifications"
-        description="Push reminders for the daily quest, habits, evening journal and budget alerts."
+        description="Reminders that reach your devices."
         actions={
           <Link
             href="/settings"
@@ -35,10 +35,7 @@ export default async function NotificationsSettingsPage() {
         }
       />
 
-      <Section
-        title="This device"
-        description="Enable browser push on this phone or laptop. One account can register several devices."
-      >
+      <Section title="This device" description="Push notifications on this device.">
         <DevicePushSettings
           configured={pushStatus.configured}
           publicKey={pushStatus.publicKey}
@@ -46,10 +43,7 @@ export default async function NotificationsSettingsPage() {
         />
       </Section>
 
-      <Section
-        title="Reminders"
-        description="Toggle each reminder and choose when it fires (Asia/Kolkata)."
-      >
+      <Section title="Reminders" description="Choose what fires, and when.">
         <RemindersForm reminders={reminders} />
       </Section>
     </Page>

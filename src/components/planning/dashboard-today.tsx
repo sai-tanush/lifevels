@@ -36,7 +36,7 @@ export async function DashboardToday() {
       {!hasContent ? (
         <EmptyState
           icon={Sun}
-          title="Nothing planned for today."
+          title="Nothing planned yet."
           action={
             <Button asChild variant="outline" size="sm">
               <Link href="/daily">Plan today</Link>

@@ -160,7 +160,7 @@ export function DailyQuickAdd({ date }: { date: string }) {
               setStatus(null);
               setError(null);
             }}
-            placeholder={mode === "task" ? "Quick add a task" : "Quick add a win"}
+            placeholder={mode === "task" ? "Add a task…" : "Add a win…"}
             aria-label={mode === "task" ? "Quick add task" : "Quick add win"}
             className="pl-3 sm:pl-9 sm:pr-24"
             maxLength={mode === "win" ? 300 : 200}

@@ -144,7 +144,7 @@ export function JournalEditor({ date, initialJournal }: { date: string; initialJ
         onChange={(event) => setValue(event.target.value)}
         rows={10}
         maxLength={20000}
-        placeholder="How did the day go? What happened, what are you thinking about?"
+        placeholder="How did the day go?"
         aria-label={`Journal for ${date}`}
         className="min-h-[220px] resize-y leading-relaxed"
       />

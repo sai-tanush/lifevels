@@ -43,7 +43,7 @@ export default async function DashboardPage() {
   const description = `${greetingForNow(timezone)} · ${longDateLabel(today)}`;
 
   return (
-    <Page>
+    <Page width="dashboard">
       <PageHeader icon={LayoutDashboard} title="Dashboard" description={description} />
 
       <div className="mb-6">
@@ -72,12 +72,18 @@ export default async function DashboardPage() {
 
       <DashboardStats />
 
-      <DashboardToday />
-      <DashboardHabits />
-      <DashboardGoals />
-      <GymLevelCard />
-      <FinanceThisMonthSection />
-      <CalendarSection date={today} title="Today's calendar" />
+      <div className="grid grid-cols-1 gap-x-10 min-[1180px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="min-w-0">
+          <DashboardToday />
+          <DashboardHabits />
+        </div>
+        <div className="min-w-0">
+          <DashboardGoals />
+          <GymLevelCard />
+          <FinanceThisMonthSection />
+          <CalendarSection date={today} title="Today's calendar" />
+        </div>
+      </div>
     </Page>
   );
 }

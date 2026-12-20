@@ -8,6 +8,7 @@ export function ProgressBar({
   valueLabel,
   color,
   hideLabel = false,
+  size = "default",
   className,
 }: {
   value: number;
@@ -19,6 +20,8 @@ export function ProgressBar({
   /** Any CSS color, e.g. `var(--area-green)`. Defaults to the brand accent. */
   color?: string;
   hideLabel?: boolean;
+  /** `thin` renders a 4px bar (goal lists); default is 6px. */
+  size?: "default" | "thin";
   className?: string;
 }) {
   const safeMax = max > 0 ? max : 1;
@@ -41,7 +44,7 @@ export function ProgressBar({
         aria-valuemax={safeMax}
         aria-valuenow={clamped}
         aria-label={typeof label === "string" ? label : undefined}
-        className="h-1.5 w-full overflow-hidden rounded-[2px] bg-bg-muted"
+        className={cn("w-full overflow-hidden rounded-[2px] bg-bg-muted", size === "thin" ? "h-1" : "h-1.5")}
       >
         <div
           className="h-full rounded-[2px] transition-[width] duration-150 ease-out"

@@ -12,7 +12,7 @@ import { addDays, formatDateWithWeekday, formatWeekday, todayISO } from "@/lib/d
 import { db } from "@/server/db/client";
 import { areas, goals, tasks, type Task } from "@/server/db/schema";
 import { sortTasks } from "@/server/services/tasks";
-import { QuickAddTask, TaskRow } from "@/components/planning/task-controls";
+import { QuickAddTask, TaskList } from "@/components/planning/task-controls";
 import { TaskBoard } from "@/components/planning/task-board";
 import { NewTaskPanel } from "@/components/planning/task-form";
 
@@ -101,7 +101,7 @@ export default async function TasksPage({
       <PageHeader
         icon={ListChecks}
         title="Tasks"
-        description="Everything to do, linked to goals and areas. Work from Today, look ahead, or pull from the backlog."
+        description="What needs doing, and when."
       />
 
       <ScrollTabs
@@ -128,34 +128,21 @@ export default async function TasksPage({
           {overdueTasks.length > 0 ? (
             <Section
               title="Overdue"
-              description={`${overdueTasks.length} open task${
-                overdueTasks.length === 1 ? "" : "s"
-              } from earlier days.`}
+              description={`${overdueTasks.length} open from earlier.`}
             >
-              <ul>
-                {overdueTasks.map((task) => (
-                  <TaskRow
-                    key={task.id}
-                    task={task}
-                    goals={goalOptions}
-                    areas={areaOptions}
-                  />
-                ))}
-              </ul>
+              <TaskList tasks={overdueTasks} goals={goalOptions} areas={areaOptions} />
             </Section>
           ) : null}
 
           <Section
             title="Due today"
-            description={`${dueTodayOpen} open · ${todayTasks.length} total · ${formatDateWithWeekday(
-              today,
-            )}`}
+            description={`${dueTodayOpen} open · ${formatDateWithWeekday(today)}`}
           >
             <div className="space-y-4">
               <QuickAddTask
                 today={today}
                 defaultDueDate={today}
-                placeholder="Add a task for today, then press Enter"
+                placeholder="Add a task…"
               />
               {todayTasks.length === 0 ? (
                 <EmptyState
@@ -168,16 +155,7 @@ export default async function TasksPage({
                   }
                 />
               ) : (
-                <ul>
-                  {todayTasks.map((task) => (
-                    <TaskRow
-                      key={task.id}
-                      task={task}
-                      goals={goalOptions}
-                      areas={areaOptions}
-                    />
-                  ))}
-                </ul>
+                <TaskList tasks={todayTasks} goals={goalOptions} areas={areaOptions} />
               )}
             </div>
           </Section>
@@ -188,16 +166,14 @@ export default async function TasksPage({
         <Section
           title="Upcoming"
           description={
-            futureCount === 0
-              ? "Tasks with a future due date, grouped by day."
-              : `${futureCount} task${futureCount === 1 ? "" : "s"} scheduled ahead.`
+            futureCount === 0 ? "Nothing scheduled ahead." : `${futureCount} scheduled ahead.`
           }
         >
           <div className="space-y-4">
             <QuickAddTask
               today={today}
               defaultDueDate={null}
-              placeholder="Add a task — try 'Pay rent tomorrow' or 'Review fri'"
+              placeholder="Add a task…"
             />
             {upcomingGroups.length === 0 ? (
               <EmptyState
@@ -224,16 +200,7 @@ export default async function TasksPage({
                           {group.tasks.length} task{group.tasks.length === 1 ? "" : "s"}
                         </span>
                       </h3>
-                      <ul>
-                        {group.tasks.map((task) => (
-                          <TaskRow
-                            key={task.id}
-                            task={task}
-                            goals={goalOptions}
-                            areas={areaOptions}
-                          />
-                        ))}
-                      </ul>
+                      <TaskList tasks={group.tasks} goals={goalOptions} areas={areaOptions} />
                     </div>
                   );
                 })}
@@ -246,17 +213,13 @@ export default async function TasksPage({
       {view === "backlog" ? (
         <Section
           title="Backlog"
-          description={
-            backlogTasks.length === 0
-              ? "Tasks without a due date live here until you schedule them."
-              : `${backlogTasks.length} task${backlogTasks.length === 1 ? "" : "s"} without a due date.`
-          }
+          description={backlogTasks.length === 0 ? "Unscheduled tasks." : `${backlogTasks.length} unscheduled.`}
         >
           <div className="space-y-4">
             <QuickAddTask
               today={today}
               defaultDueDate={null}
-              placeholder="Add to backlog, then press Enter"
+              placeholder="Add to backlog…"
             />
             {backlogTasks.length === 0 ? (
               <EmptyState
@@ -269,16 +232,7 @@ export default async function TasksPage({
                 }
               />
             ) : (
-              <ul>
-                {backlogTasks.map((task) => (
-                  <TaskRow
-                    key={task.id}
-                    task={task}
-                    goals={goalOptions}
-                    areas={areaOptions}
-                  />
-                ))}
-              </ul>
+              <TaskList tasks={backlogTasks} goals={goalOptions} areas={areaOptions} />
             )}
           </div>
         </Section>
@@ -287,12 +241,12 @@ export default async function TasksPage({
       {view === "board" ? (
         <Section
           title="Board"
-          description="Move tasks across To do, Doing and Done. Checking a task completes it."
+          description="To do, Doing, Done."
         >
           {boardTasks.length === 0 ? (
             <EmptyState
               icon={ListChecks}
-              title="No tasks on the board yet."
+              title="No tasks yet."
               action={
                 <Button asChild variant="outline" size="sm">
                   <Link href="/tasks?view=today">Open Today</Link>

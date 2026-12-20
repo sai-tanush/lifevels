@@ -25,11 +25,11 @@ export const metadata: Metadata = { title: "Calendar" };
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
 const HEAT_COLORS = [
-  "var(--bg-subtle)",
-  "color-mix(in srgb, var(--accent) 16%, var(--bg))",
-  "color-mix(in srgb, var(--accent) 34%, var(--bg))",
-  "color-mix(in srgb, var(--accent) 60%, var(--bg))",
-  "var(--accent)",
+  "var(--bg-muted)",
+  "color-mix(in srgb, var(--accent) 12%, var(--bg))",
+  "color-mix(in srgb, var(--accent) 28%, var(--bg))",
+  "color-mix(in srgb, var(--accent) 48%, var(--bg))",
+  "color-mix(in srgb, var(--accent) 72%, var(--bg))",
 ];
 
 function pad2(value: number): string {
@@ -114,7 +114,7 @@ export default async function CalendarPage({
       <PageHeader
         icon={CalendarDays}
         title="Calendar"
-        description={`${year} at a glance. Each square shades a day by completed tasks, wins and tracker logs — open any day to plan or reflect.`}
+        description="Your year, one square a day."
         actions={
           <div className="flex items-center gap-1.5">
             <Button asChild variant="outline" size="icon">
@@ -147,13 +147,13 @@ export default async function CalendarPage({
           {totalActivity === 1 ? "entry" : "entries"} logged in {year} · {tasksDone} tasks done ·{" "}
           {winRows.length} wins · {logRows.length} logs
         </p>
-        <div className="flex items-center gap-1 text-[11.5px] text-text-muted">
+        <div className="flex items-center gap-1 text-[11px] text-text-muted">
           <span>Less</span>
           {[0, 1, 2, 3, 4].map((level) => (
             <span
               key={level}
-              className={cn("h-2.5 w-2.5 rounded-[3px]", level === 0 && "bg-bg-subtle")}
-              style={level > 0 ? { backgroundColor: HEAT_COLORS[level] } : undefined}
+              className="h-2 w-2 rounded-[2px]"
+              style={{ backgroundColor: HEAT_COLORS[level] }}
               aria-hidden="true"
             />
           ))}
@@ -168,12 +168,19 @@ export default async function CalendarPage({
           const firstIso = isoDate(year, month, 1);
           const firstDow = parseISODate(firstIso).getUTCDay();
           const offset = (firstDow + 6) % 7;
+          let monthTotal = 0;
+          for (let day = 1; day <= total; day += 1) {
+            monthTotal += activity.get(isoDate(year, month, day)) ?? 0;
+          }
           return (
             <section key={month} aria-label={monthLabel} className="min-w-0">
-              <h2 className="sticky top-0 z-10 -mx-4 mb-2 bg-bg px-4 py-2 text-[14px] font-semibold leading-snug text-text sm:static sm:mx-0 sm:mb-2.5 sm:bg-transparent sm:px-0 sm:py-0">
-                {monthLabel}
-              </h2>
-              <div className="grid grid-cols-7 gap-1">
+              <div className="sticky top-0 z-10 -mx-4 mb-2 flex items-baseline justify-between gap-2 bg-bg px-4 py-2 sm:static sm:mx-0 sm:mb-2.5 sm:bg-transparent sm:px-0 sm:py-0 md:max-w-[248px]">
+                <h2 className="text-[14px] font-semibold leading-snug text-text">{monthLabel}</h2>
+                <span className="shrink-0 text-[11px] tabular-nums text-text-muted">
+                  {monthTotal} {monthTotal === 1 ? "entry" : "entries"}
+                </span>
+              </div>
+              <div className="grid grid-cols-7 gap-1 md:max-w-[248px] md:gap-[3px]">
                 {WEEKDAYS.map((weekday) => (
                   <span
                     key={weekday}
@@ -203,12 +210,12 @@ export default async function CalendarPage({
                         count === 1 ? "entry" : "entries"
                       }`}
                       className={cn(
-                        "relative flex aspect-square items-center justify-center rounded-[6px] text-[12px] tabular-nums transition-[filter,background-color] duration-150 ease-out hover:brightness-95 focus-visible:outline-offset-1",
+                        "relative flex aspect-square items-center justify-center rounded-[5px] text-[11.5px] tabular-nums transition-[filter,background-color] duration-150 ease-out focus-visible:outline-offset-1 md:text-[11px]",
                         count > 0
-                          ? "font-medium text-text hover:brightness-95"
-                          : "bg-bg-subtle text-text-muted hover:bg-bg-muted",
-                        level === 4 && "text-white",
-                        isToday && "ring-2 ring-accent ring-offset-1 ring-offset-bg",
+                          ? "text-text-muted hover:brightness-[0.97]"
+                          : "bg-bg-subtle text-text-muted/80 hover:bg-bg-muted",
+                        isToday &&
+                          "font-medium text-text ring-2 ring-accent ring-offset-1 ring-offset-bg",
                       )}
                       style={count > 0 ? { backgroundColor: HEAT_COLORS[level] } : undefined}
                     >

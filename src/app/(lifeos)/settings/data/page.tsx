@@ -40,11 +40,11 @@ export default async function DataSettingsPage() {
   ]);
 
   return (
-    <Page>
+    <Page width="reading">
       <PageHeader
         icon={HardDrive}
         title="Data & backups"
-        description="Export everything, run an on-demand SQLite backup, and see recent scheduled jobs."
+        description="Export, back up, and review jobs."
         actions={
           <Link
             href="/settings"
@@ -56,10 +56,7 @@ export default async function DataSettingsPage() {
         }
       />
 
-      <Section
-        title="Export"
-        description="Download all tables. JSON is a single full snapshot; CSV is one file per table inside a zip."
-      >
+      <Section title="Export" description="JSON snapshot or per-table CSV.">
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="outline" size="sm">
             <a href="/api/export/json" download>
@@ -82,14 +79,11 @@ export default async function DataSettingsPage() {
 
       <Section
         title="Database backups"
-        description="Nightly at 02:30 IST into data/backups, keeping the last 30 copies."
+        description="Nightly at 02:30 IST. Keeps 30."
         action={<BackupNowButton />}
       >
         {backups.length === 0 ? (
-          <EmptyState
-            icon={HardDrive}
-            title="No backups yet. Use “Download DB backup now” to create the first one."
-          />
+          <EmptyState icon={HardDrive} title="No backups yet." />
         ) : (
           <ul className="divide-y divide-border border-y border-border">
             {backups.map((backup) => (
@@ -120,14 +114,9 @@ export default async function DataSettingsPage() {
         </p>
       </Section>
 
-      <Section
-        title="Scheduled jobs"
-        description="Runs every job in Asia/Kolkata: nightly backup, daily rollover, quest resolve, calendar sync and reminders."
-      >
+      <Section title="Scheduled jobs" description="Recent scheduled runs.">
         {recentRuns.length === 0 ? (
-          <EmptyState
-            title="No job runs recorded yet. Jobs log here as their schedules fire."
-          />
+          <EmptyState title="No job runs yet." />
         ) : (
           <ul className="divide-y divide-border border-y border-border">
             {recentRuns.map((run) => (
