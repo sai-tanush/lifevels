@@ -12,7 +12,15 @@ import {
   YAxis,
 } from "recharts";
 import { formatINR } from "@/lib/money";
-import { AXIS_TICK, CHART_HEIGHT_CLASS, SeriesTooltip, TooltipCard, TooltipRow } from "./chart-primitives";
+import {
+  AXIS_TICK,
+  CHART_HEIGHT_CLASS,
+  CROSSHAIR_CURSOR,
+  SeriesTooltip,
+  TooltipCard,
+  TooltipRow,
+  useChartMotion,
+} from "./chart-primitives";
 import { cn } from "@/lib/utils";
 import { ChartLegend } from "./chart-frame";
 import { entityColors } from "./entity-colors";
@@ -37,6 +45,7 @@ export function CashflowBarChart({
   data: CashflowPoint[];
   height?: number;
 }) {
+  const motion = useChartMotion();
   return (
     <div className="w-full min-w-0">
       <ChartLegend
@@ -76,7 +85,7 @@ export function CashflowBarChart({
               fill={entityColors.income}
               radius={[2, 2, 0, 0]}
               maxBarSize={22}
-              isAnimationActive={false}
+              {...motion}
             />
             <Bar
               dataKey="expensePaise"
@@ -84,7 +93,7 @@ export function CashflowBarChart({
               fill={entityColors.expense}
               radius={[2, 2, 0, 0]}
               maxBarSize={22}
-              isAnimationActive={false}
+              {...motion}
             />
           </ComposedChart>
         </ResponsiveContainer>
@@ -106,6 +115,7 @@ export function NetWorthChart({
   data: NetWorthPoint[];
   height?: number;
 }) {
+  const motion = useChartMotion();
   return (
     <div className="w-full min-w-0">
       <ChartLegend
@@ -136,7 +146,7 @@ export function NetWorthChart({
               tickFormatter={(value: number) => formatINR(Number(value), { compact: true })}
             />
             <Tooltip
-              cursor={{ stroke: "var(--border)" }}
+              cursor={CROSSHAIR_CURSOR}
               content={<SeriesTooltip format="inr" />}
             />
             <Line
@@ -147,7 +157,7 @@ export function NetWorthChart({
               strokeWidth={1.75}
               dot={false}
               activeDot={{ r: 4, strokeWidth: 0, fill: entityColors.netWorth }}
-              isAnimationActive={false}
+              {...motion}
             />
             <Line
               type="monotone"
@@ -157,7 +167,7 @@ export function NetWorthChart({
               strokeWidth={1.75}
               dot={false}
               activeDot={{ r: 4, strokeWidth: 0, fill: entityColors.savings }}
-              isAnimationActive={false}
+              {...motion}
             />
           </ComposedChart>
         </ResponsiveContainer>
@@ -206,6 +216,7 @@ export function GymXpChart({
   data: GymXpPoint[];
   height?: number;
 }) {
+  const motion = useChartMotion();
   return (
     <div className="w-full min-w-0">
       <ChartLegend
@@ -265,7 +276,7 @@ export function GymXpChart({
               fill={entityColors.xp}
               radius={[2, 2, 0, 0]}
               maxBarSize={20}
-              isAnimationActive={false}
+              {...motion}
             />
             <Line
               yAxisId="level"
@@ -276,7 +287,7 @@ export function GymXpChart({
               strokeWidth={1.75}
               dot={false}
               activeDot={{ r: 3.5, strokeWidth: 0, fill: entityColors.level }}
-              isAnimationActive={false}
+              {...motion}
             />
           </ComposedChart>
         </ResponsiveContainer>

@@ -106,7 +106,7 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
       <Section
         id="body-log"
         title="Log metrics"
-        description="One entry per day. Logging the same date again fills in the fields you enter."
+        description="One entry per day."
       >
         <BodyLogForm
           key={formKey}

@@ -23,7 +23,7 @@ export default async function FinanceCategoriesPage() {
       <PageHeader
         icon={Tag}
         title="Categories"
-        description="Income and expense categories, each with an icon and color used across charts."
+        description="Categories for income and expense."
       />
       <FinanceNav />
       <CategoriesManager categories={categories} />

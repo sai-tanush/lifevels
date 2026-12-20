@@ -11,7 +11,7 @@ import { CategoryDonutChart } from "@/components/finance/charts";
 import { formatDate, formatMonth } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
 import type { AnalyticsPageData, FinanceAnalytics } from "@/server/services/analytics";
-import { bucketWord, deltaText, savingsRateDelta } from "./shared";
+import { deltaText, savingsRateDelta } from "./shared";
 
 type CategoryRow = FinanceAnalytics["categories"]["rows"][number];
 
@@ -133,48 +133,23 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
         />
       </div>
 
-      <Section title="Cash flow" description="Money in and out over the selected range.">
-        <ChartFrame title="Income vs expense" takeaway={cashflowTakeaway}>
-          {hasCashflow ? (
-            <CashflowBarChart data={cashflow.points} height={250} />
-          ) : (
-            <ChartEmpty
-              message={`No transactions logged in ${range.label}.`}
-              action={
-                <Link href="/finance" className="text-[13px] font-medium text-accent hover:underline">
-                  Add a transaction
-                </Link>
-              }
-            />
-          )}
-        </ChartFrame>
-      </Section>
+      <Section title="Cash flow" description="Money in and out.">
+        <div className="grid gap-x-10 gap-y-8 min-[1180px]:grid-cols-2">
+          <ChartFrame title="Income vs expense" takeaway={cashflowTakeaway}>
+            {hasCashflow ? (
+              <CashflowBarChart data={cashflow.points} height={250} />
+            ) : (
+              <ChartEmpty
+                message={`No transactions logged in ${range.label}.`}
+                action={
+                  <Link href="/finance" className="text-[13px] font-medium text-accent hover:underline">
+                    Add a transaction
+                  </Link>
+                }
+              />
+            )}
+          </ChartFrame>
 
-      <Section
-        title="Wealth"
-        description="Cumulative net saved alongside contributions to savings goals."
-      >
-        <ChartFrame title="Net worth and savings" takeaway={netWorthTakeaway}>
-          {hasNetWorth ? (
-            <NetWorthChart data={netWorth.points} height={250} />
-          ) : (
-            <ChartEmpty
-              message={`No income, expenses or savings entries in ${range.label}.`}
-              action={
-                <Link href="/finance" className="text-[13px] font-medium text-accent hover:underline">
-                  Open finance
-                </Link>
-              }
-            />
-          )}
-        </ChartFrame>
-      </Section>
-
-      <Section
-        title="Spending"
-        description="Where the money went in the selected range."
-      >
-        <div className="space-y-8">
           <ChartFrame title="Category donut" takeaway={donutTakeaway}>
             {donutData.length > 0 ? (
               <CategoryDonutChart data={donutData} />
@@ -189,6 +164,59 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
               />
             )}
           </ChartFrame>
+        </div>
+      </Section>
+
+      <Section title="Wealth" description="Net saved and savings rate.">
+        <div className="grid gap-x-10 gap-y-8 min-[1180px]:grid-cols-2">
+          <ChartFrame title="Net worth and savings" takeaway={netWorthTakeaway}>
+            {hasNetWorth ? (
+              <NetWorthChart data={netWorth.points} height={250} />
+            ) : (
+              <ChartEmpty
+                message={`No income, expenses or savings entries in ${range.label}.`}
+                action={
+                  <Link href="/finance" className="text-[13px] font-medium text-accent hover:underline">
+                    Open finance
+                  </Link>
+                }
+              />
+            )}
+          </ChartFrame>
+
+          <ChartFrame title="Savings rate trend" takeaway={rateTakeaway}>
+            {nonNullRates.length > 0 ? (
+              <LineTrendChart
+                data={ratePoints.map((point) => ({
+                  label: point.label,
+                  full: point.full,
+                  rate: point.rate,
+                }))}
+                series={[{ key: "rate", name: "Savings rate", color: entityColors.savingsRate }]}
+                format="percent"
+                height={220}
+              />
+            ) : (
+              <ChartEmpty
+                message={`Log income in ${range.label} to see the savings rate trend.`}
+                action={
+                  <Link href="/finance" className="text-[13px] font-medium text-accent hover:underline">
+                    Open finance
+                  </Link>
+                }
+              />
+            )}
+          </ChartFrame>
+        </div>
+        {nonNullRates.length > 0 ? (
+          <p className="mt-3 text-[11px] text-text-muted">
+            Periods without income are left blank.
+          </p>
+        ) : null}
+      </Section>
+
+      <Section title="Spending" description="Top categories and budgets.">
+        <div className="grid gap-x-10 gap-y-8 min-[1180px]:grid-cols-2">
           <ChartFrame
             title="Top categories"
             takeaway={
@@ -198,43 +226,43 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
             }
           >
             {categories.rows.length > 0 ? (
-            <DataTable<CategoryRow>
-              ariaLabel="Top spending categories"
-              rows={categories.rows.slice(0, 8)}
-              getRowKey={(row) => row.categoryId ?? row.name}
-              emptyLabel={`No expenses logged in ${range.label}.`}
-              columns={[
-                {
-                  key: "category",
-                  header: "Category",
-                  render: (row) => (
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: `var(--area-${row.color})` }}
-                        aria-hidden="true"
-                      />
-                      <span className="truncate text-text">{row.name}</span>
-                    </span>
-                  ),
-                },
-                {
-                  key: "amount",
-                  header: "Spent",
-                  align: "right",
-                  render: (row) => formatINR(row.total),
-                },
-                {
-                  key: "share",
-                  header: "Share",
-                  align: "right",
-                  render: (row) =>
-                    categories.totalPaise > 0
-                      ? `${Math.round((row.total / categories.totalPaise) * 100)}%`
-                      : "—",
-                },
-              ]}
-            />
+              <DataTable<CategoryRow>
+                ariaLabel="Top spending categories"
+                rows={categories.rows.slice(0, 8)}
+                getRowKey={(row) => row.categoryId ?? row.name}
+                emptyLabel={`No expenses logged in ${range.label}.`}
+                columns={[
+                  {
+                    key: "category",
+                    header: "Category",
+                    render: (row) => (
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: `var(--area-${row.color})` }}
+                          aria-hidden="true"
+                        />
+                        <span className="truncate text-text">{row.name}</span>
+                      </span>
+                    ),
+                  },
+                  {
+                    key: "amount",
+                    header: "Spent",
+                    align: "right",
+                    render: (row) => formatINR(row.total),
+                  },
+                  {
+                    key: "share",
+                    header: "Share",
+                    align: "right",
+                    render: (row) =>
+                      categories.totalPaise > 0
+                        ? `${Math.round((row.total / categories.totalPaise) * 100)}%`
+                        : "—",
+                  },
+                ]}
+              />
             ) : (
               <ChartEmpty
                 message={`No expenses logged in ${range.label}.`}
@@ -246,77 +274,36 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
               />
             )}
           </ChartFrame>
+
+          <ChartFrame
+            title={`Budget vs actual · ${budgetMonthLabel}`}
+            takeaway={budgetTakeaway}
+            action={
+              <Link
+                href={`/finance/budgets?month=${budgets.month}`}
+                className="font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
+              >
+                Manage budgets
+              </Link>
+            }
+          >
+            {budgets.rows.length > 0 ? (
+              <BudgetBulletList rows={budgets.rows} />
+            ) : (
+              <ChartEmpty
+                message={`No budgets set for ${budgetMonthLabel}.`}
+                action={
+                  <Link
+                    href={`/finance/budgets?month=${budgets.month}`}
+                    className="text-[13px] font-medium text-accent hover:underline"
+                  >
+                    Set budgets
+                  </Link>
+                }
+              />
+            )}
+          </ChartFrame>
         </div>
-      </Section>
-
-      <Section
-        title="Budgets"
-        description="Actual spending against the monthly limit, with a tick marking the budget."
-      >
-        <ChartFrame
-          title={`Budget vs actual · ${budgetMonthLabel}`}
-          takeaway={budgetTakeaway}
-          action={
-            <Link
-              href={`/finance/budgets?month=${budgets.month}`}
-              className="font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
-            >
-              Manage budgets
-            </Link>
-          }
-        >
-          {budgets.rows.length > 0 ? (
-            <BudgetBulletList rows={budgets.rows} />
-          ) : (
-            <ChartEmpty
-              message={`No budgets set for ${budgetMonthLabel}.`}
-              action={
-                <Link
-                  href={`/finance/budgets?month=${budgets.month}`}
-                  className="text-[13px] font-medium text-accent hover:underline"
-                >
-                  Set budgets
-                </Link>
-              }
-            />
-          )}
-        </ChartFrame>
-      </Section>
-
-      <Section
-        title="Savings rate"
-        description={`Share of income kept each ${bucketWord(range.bucket)} period.`}
-      >
-        <ChartFrame title="Savings rate trend" takeaway={rateTakeaway}>
-          {nonNullRates.length > 0 ? (
-            <LineTrendChart
-              data={ratePoints.map((point) => ({
-                label: point.label,
-                full: point.full,
-                rate: point.rate,
-              }))}
-              series={[
-                { key: "rate", name: "Savings rate", color: entityColors.savingsRate },
-              ]}
-              format="percent"
-              height={220}
-            />
-          ) : (
-            <ChartEmpty
-              message={`Log income in ${range.label} to see the savings rate trend.`}
-              action={
-                <Link href="/finance" className="text-[13px] font-medium text-accent hover:underline">
-                  Open finance
-                </Link>
-              }
-            />
-          )}
-        </ChartFrame>
-        {nonNullRates.length > 0 ? (
-          <p className="mt-2 text-[11px] text-text-muted">
-            Ratios show latest vs average; periods without income are left blank.
-          </p>
-        ) : null}
       </Section>
     </div>
   );

@@ -77,7 +77,7 @@ export default async function TransactionsPage({
       <PageHeader
         icon={Receipt}
         title="Transactions"
-        description="Fast entry with amount first. Click a row to edit; deleted rows can be undone."
+        description="Every rupee, in and out."
       />
       <FinanceNav />
       <TransactionsWorkspace

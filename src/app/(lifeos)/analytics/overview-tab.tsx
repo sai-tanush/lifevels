@@ -12,9 +12,12 @@ import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import { formatINR } from "@/lib/money";
 import type { AnalyticsPageData } from "@/server/services/analytics";
+import type { StreakUnit } from "@/server/services/trackers";
 import { GoalsView } from "./goals-view";
 import type { QueryState } from "./query";
 import { deltaText, fmtHours, fmtNum } from "./shared";
+
+const STREAK_SHORT: Record<StreakUnit, string> = { day: "d", week: "w", month: "mo" };
 
 const NUMERIC_TOKEN =
   /(₹[\d,]+(?:\.\d+)?(?:\s?(?:L|Cr|k))?|\b\d+(?:\.\d+)?(?:%|st|nd|rd|th)?(?:\s?(?:XP|kg|h|days?|pts|pp))?)/g;
@@ -166,7 +169,7 @@ export function OverviewTab({
           value={`${tiles.streaks.activeCount} active`}
           delta={
             tiles.streaks.bestCurrent > 0
-              ? `Longest ${tiles.streaks.bestCurrent}d${tiles.streaks.bestName ? ` · ${tiles.streaks.bestName}` : ""}`
+              ? `Longest ${tiles.streaks.bestCurrent}${STREAK_SHORT[tiles.streaks.bestUnit]}${tiles.streaks.bestName ? ` · ${tiles.streaks.bestName}` : ""}`
               : "No active streak"
           }
           deltaTone="muted"
@@ -262,10 +265,7 @@ export function OverviewTab({
 
       <GoalsView goals={goals} range={range} query={query} showTabLink />
 
-      <Section
-        title="Activity"
-        description="Every logged action across the year: habits, tasks, wins, workouts, study, money, body and mood."
-      >
+      <Section title="Activity" description="Everything you logged this year.">
         <ChartFrame
           title={`${activityHeatmap.year} activity heatmap`}
           takeaway={
@@ -298,11 +298,8 @@ export function OverviewTab({
         </ChartFrame>
       </Section>
 
-      <Section
-        title="Momentum"
-        description="Task output and how the days felt, shown in the same time buckets."
-      >
-        <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
+      <Section title="Momentum" description="Tasks done and how the days felt.">
+        <div className="grid gap-x-10 gap-y-8 min-[1180px]:grid-cols-2">
           <ChartFrame title="Tasks completed" takeaway={tasksTakeaway}>
             {hasTasks ? (
               <SimpleBarChart

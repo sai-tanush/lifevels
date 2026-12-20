@@ -5,6 +5,30 @@ import { formatINR } from "@/lib/money";
 
 export const AXIS_TICK = { fill: "var(--text-muted)", fontSize: 11 };
 
+export const CROSSHAIR_CURSOR = {
+  stroke: "var(--text-muted)",
+  strokeOpacity: 0.35,
+  strokeWidth: 1,
+};
+
+/** Shared 300ms ease-out enter animation, disabled for prefers-reduced-motion. */
+export function useChartMotion() {
+  const [reduced, setReduced] = React.useState(false);
+  React.useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  if (reduced) return { isAnimationActive: false };
+  return {
+    isAnimationActive: true,
+    animationDuration: 300,
+    animationEasing: "ease-out" as const,
+  };
+}
+
 export const CHART_HEIGHT_CLASS = "h-[180px] md:h-[220px]";
 
 export type TooltipFormat =

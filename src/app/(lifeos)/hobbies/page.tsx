@@ -39,12 +39,12 @@ export default async function HobbiesPage() {
       <PageHeader
         icon={Activity}
         title="Hobbies"
-        description="Badminton, reading, meditation and anything else worth tracking. Log today, see this week against target and watch the streaks build."
+        description="Things you do for joy."
       />
 
       <Section
         title="Trackers"
-        description="One-tap log for today. Weeks run Monday to Sunday."
+        description="One-tap log for today."
       >
         {active.length > 0 ? (
           <ul className="divide-y divide-border">
@@ -69,7 +69,7 @@ export default async function HobbiesPage() {
         )}
       </Section>
 
-      <Section title="New tracker" description="Bool, count, duration or plain numbers.">
+      <Section title="New tracker" description="Bool, count, duration or number.">
         <details id="new-tracker" className="group" open={active.length === 0}>
           <summary className="inline-flex cursor-pointer list-none items-center gap-2 text-[13px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text [&::-webkit-details-marker]:hidden">
             <Plus
@@ -88,7 +88,7 @@ export default async function HobbiesPage() {
       {archived.length > 0 ? (
         <Section
           title="Archived"
-          description="Kept for history. Restore a tracker to log it from the list again."
+          description="Kept for history."
         >
           <ul className="divide-y divide-border">
             {archived.map((tracker) => {

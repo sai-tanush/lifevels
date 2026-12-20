@@ -11,7 +11,13 @@ import {
   type TooltipContentProps,
 } from "recharts";
 import type { LearningMonthHours } from "@/server/services/learning";
-import { AXIS_TICK, CHART_HEIGHT_CLASS, TooltipCard, TooltipRow } from "@/components/charts/chart-primitives";
+import {
+  AXIS_TICK,
+  CHART_HEIGHT_CLASS,
+  TooltipCard,
+  TooltipRow,
+  useChartMotion,
+} from "@/components/charts/chart-primitives";
 import { cn } from "@/lib/utils";
 import { formatHours, formatMinutesHours } from "./format";
 
@@ -46,6 +52,7 @@ export function LearningHoursChart({
     if (!best || item.minutes > best.minutes) best = item;
   }
   const hasData = totalMinutes > 0;
+  const motion = useChartMotion();
 
   return (
     <div className="min-w-0">
@@ -91,7 +98,7 @@ export function LearningHoursChart({
                 fill={color}
                 radius={[2, 2, 0, 0]}
                 maxBarSize={28}
-                isAnimationActive={false}
+                {...motion}
               />
             </BarChart>
           </ResponsiveContainer>

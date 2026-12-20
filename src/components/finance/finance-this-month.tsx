@@ -24,7 +24,7 @@ export async function FinanceThisMonthSection() {
   return (
     <Section
       title="Finance"
-      description={`Income and spending for ${formatMonth(month)}.`}
+      description={`Income and spending in ${formatMonth(month)}.`}
       action={
         <Link
           href="/finance"

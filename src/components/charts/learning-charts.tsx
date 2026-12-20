@@ -10,7 +10,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { AXIS_TICK, CHART_HEIGHT_CLASS, SeriesTooltip, type TooltipFormat } from "./chart-primitives";
+import {
+  AXIS_TICK,
+  CHART_HEIGHT_CLASS,
+  CROSSHAIR_CURSOR,
+  SeriesTooltip,
+  useChartMotion,
+  type TooltipFormat,
+} from "./chart-primitives";
 import { cn } from "@/lib/utils";
 import { axisFormatter } from "./line-trend-chart";
 import type { StackedPoint } from "./bar-chart";
@@ -25,6 +32,7 @@ export function StackedAreaChart({
   format?: TooltipFormat;
   height?: number;
 }) {
+  const motion = useChartMotion();
   return (
     <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
       <ResponsiveContainer width="100%" height="100%">
@@ -48,7 +56,7 @@ export function StackedAreaChart({
             tickFormatter={(value: number) => axisFormatter(format)(Number(value))}
           />
           <Tooltip
-            cursor={{ stroke: "var(--border)" }}
+            cursor={CROSSHAIR_CURSOR}
             content={<SeriesTooltip format={format} />}
           />
           {series.map((entry) => (
@@ -62,7 +70,7 @@ export function StackedAreaChart({
               strokeWidth={1.5}
               fill={entry.color}
               fillOpacity={0.16}
-              isAnimationActive={false}
+              {...motion}
             />
           ))}
         </AreaChart>

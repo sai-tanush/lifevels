@@ -28,15 +28,15 @@ export default async function LearningPage() {
       <PageHeader
         icon={BookOpen}
         title="Learning"
-        description="Courses, books, topics and projects across fields, with study hours and a running feed of what you learned."
+        description="What you're learning."
       />
 
       <Section
         title="Fields"
         description={
           fields.length > 0
-            ? `${formatHours(weekMinutes)} this week · ${formatHours(monthMinutes)} this month across ${fields.length} ${fields.length === 1 ? "field" : "fields"}.`
-            : "Study time this week and this month, per field."
+            ? `${formatHours(weekMinutes)} this week · ${formatHours(monthMinutes)} this month.`
+            : "Study time per field."
         }
       >
         {fields.length > 0 ? (
@@ -137,7 +137,7 @@ export default async function LearningPage() {
 
       <Section
         title="New field"
-        description="Group study by discipline — AI/ML, System Design, a language you're learning."
+        description="Group study by discipline."
       >
         <details id="new-field" className="group" open={fields.length === 0}>
           <summary className="inline-flex cursor-pointer list-none items-center gap-2 text-[13px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text [&::-webkit-details-marker]:hidden">
@@ -156,7 +156,7 @@ export default async function LearningPage() {
 
       <Section
         title="In progress"
-        description="Items you're actively studying, across all fields."
+        description="Items you're actively studying."
       >
         {inProgress.length > 0 ? (
           <ul className="divide-y divide-border">
@@ -221,7 +221,7 @@ export default async function LearningPage() {
 
       <Section
         title="Today I learned"
-        description="A quick line whenever something clicks. Notes stay here as a feed."
+        description="A quick line whenever something clicks."
       >
         <LearningNotesFeed
           fields={fields.map((field) => ({ id: field.id, name: field.name }))}
