@@ -15,7 +15,6 @@ import {
   type BarShapeProps,
 } from "recharts";
 import { useReducedMotion } from "framer-motion";
-import { formatDate } from "@/lib/dates";
 import { formatNumber } from "./format";
 
 const TOOLTIP_CONTENT_STYLE: React.CSSProperties = {
@@ -45,6 +44,17 @@ const TOOLTIP_ITEM_STYLE: React.CSSProperties = {
 function shortDate(value: string): string {
   const [, month, day] = value.split("-");
   return `${day}/${month}`;
+}
+
+/** e.g. "21 Dec" for chart tooltips. */
+function tooltipDate(value: string): string {
+  const [year, month, day] = value.split("-").map(Number);
+  if (!year || !month || !day) return value;
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+  }).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
 type XpPoint = { date: string; xp: number; total: number; level: number };
@@ -88,11 +98,12 @@ function XPChartTooltip({
   if (!active || !point) return null;
   return (
     <div style={TOOLTIP_CONTENT_STYLE}>
-      <div style={TOOLTIP_LABEL_STYLE}>{formatDate(point.date)}</div>
-      <div style={{ ...TOOLTIP_ITEM_STYLE, color: "#7CC7FF", fontWeight: 700 }}>
-        +{formatNumber(point.xp)} XP
+      <div style={{ ...TOOLTIP_ITEM_STYLE, color: "#DCEBFF", fontWeight: 700 }}>
+        <span style={{ color: "#8FA9CC", fontWeight: 400 }}>{tooltipDate(point.date)}</span>
+        <span style={{ color: "#8FA9CC" }}> · </span>
+        <span style={{ color: "#7CC7FF" }}>+{formatNumber(point.xp)} XP</span>
       </div>
-      <div style={{ ...TOOLTIP_ITEM_STYLE, color: "#F5C451", marginTop: 2 }}>
+      <div style={{ ...TOOLTIP_ITEM_STYLE, color: "#F5C451", marginTop: 3, fontSize: 10 }}>
         Level {formatNumber(point.level)}
         {point.levelUp
           ? ` · Level up${point.levelsGained > 1 ? ` +${point.levelsGained}` : ""}`
@@ -104,21 +115,28 @@ function XPChartTooltip({
 
 export function XPLevelChart({ data }: { data: XpPoint[] }) {
   const reduceMotion = useReducedMotion();
-  const points = React.useMemo<XpChartPoint[]>(
-    () =>
-      data.map((point, index) => {
-        const previousLevel = index > 0 ? data[index - 1]!.level : point.level;
-        const levelsGained = Math.max(0, point.level - previousLevel);
-        return { ...point, levelUp: index > 0 && levelsGained > 0, levelsGained };
-      }),
-    [data],
-  );
+  const points = React.useMemo<XpChartPoint[]>(() => {
+    const byDate = new Map<string, XpPoint>();
+    for (const point of data) {
+      const existing = byDate.get(point.date);
+      byDate.set(point.date, existing ? { ...point, xp: existing.xp + point.xp } : point);
+    }
+    return [...byDate.values()].map((point, index, list) => {
+      const previousLevel = index > 0 ? list[index - 1]!.level : point.level;
+      const levelsGained = Math.max(0, point.level - previousLevel);
+      return { ...point, levelUp: index > 0 && levelsGained > 0, levelsGained };
+    });
+  }, [data]);
   const levelUps = React.useMemo(() => points.filter((point) => point.levelUp), [points]);
 
   return (
     <div className="h-[250px] w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={points} margin={{ top: 14, right: 4, left: -8, bottom: 0 }}>
+        <ComposedChart
+          data={points}
+          barCategoryGap="34%"
+          margin={{ top: 14, right: 4, left: -8, bottom: 0 }}
+        >
           <defs>
             <linearGradient id="hunter-xp-bar-grad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#9BD8FF" stopOpacity={0.98} />
@@ -161,7 +179,7 @@ export function XPLevelChart({ data }: { data: XpPoint[] }) {
             dataKey="xp"
             name="XP gained"
             shape={XpBarShape}
-            maxBarSize={14}
+            maxBarSize={12}
             isAnimationActive={!reduceMotion}
             animationDuration={500}
           />

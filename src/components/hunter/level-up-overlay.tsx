@@ -72,6 +72,7 @@ function LevelUpContent({
   rankUp,
   statGains,
   durationMs,
+  preview = false,
   onClose,
 }: {
   level: number;
@@ -79,6 +80,7 @@ function LevelUpContent({
   rankUp: boolean;
   statGains: Partial<Record<StatKey, number>>;
   durationMs: number;
+  preview?: boolean;
   onClose: () => void;
 }) {
   const reduceMotion = useReducedMotion();
@@ -87,16 +89,16 @@ function LevelUpContent({
   closeRef.current = onClose;
 
   React.useEffect(() => {
-    const timer = window.setTimeout(() => closeRef.current(), durationMs + 1100);
+    const timer = preview ? null : window.setTimeout(() => closeRef.current(), durationMs + 1100);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" || event.key === "Enter") closeRef.current();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      window.clearTimeout(timer);
+      if (timer !== null) window.clearTimeout(timer);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [durationMs]);
+  }, [durationMs, preview]);
 
   return (
     <motion.div
@@ -126,7 +128,9 @@ function LevelUpContent({
         initial={animate ? { scale: 0.9, y: 14 } : { scale: 1, y: 0 }}
         animate={animate ? { scale: [0.92, 1.04, 1], y: 0 } : { scale: 1, y: 0 }}
         transition={
-          animate ? { duration: Math.min(1.1, durationMs / 1000), ease: [0.22, 1, 0.36, 1] } : { duration: 0.12 }
+          animate
+            ? { duration: Math.min(1.1, durationMs / 1000), ease: [0.22, 1, 0.36, 1] }
+            : { duration: 0.12 }
         }
       >
         <motion.p
@@ -195,6 +199,7 @@ export function LevelUpOverlay({
   rankUp = false,
   statGains = {},
   durationMs = 1500,
+  preview = false,
   onClose,
 }: {
   open: boolean;
@@ -203,6 +208,7 @@ export function LevelUpOverlay({
   rankUp?: boolean;
   statGains?: Partial<Record<StatKey, number>>;
   durationMs?: number;
+  preview?: boolean;
   onClose: () => void;
 }) {
   return (
@@ -215,6 +221,7 @@ export function LevelUpOverlay({
           rankUp={rankUp}
           statGains={statGains}
           durationMs={durationMs}
+          preview={preview}
           onClose={onClose}
         />
       ) : null}

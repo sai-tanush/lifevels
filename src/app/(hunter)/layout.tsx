@@ -38,6 +38,7 @@ export default async function HunterLayout({ children }: { children: React.React
       <div className="hunter-ambient" aria-hidden="true" />
       <SystemProvider>
         <HunterShell
+          today={today}
           player={{
             level: player.level,
             rank: player.rank,

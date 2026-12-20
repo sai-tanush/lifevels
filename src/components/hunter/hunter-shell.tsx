@@ -19,7 +19,8 @@ import { RankBadge } from "./rank-badge";
 import { XPBar } from "./xp-bar";
 import { PenaltyBanner } from "./penalty-banner";
 import { formatNumber } from "./format";
-import { useHunterSystem } from "./system-provider";
+import { DailyWelcome, useHunterSystem } from "./system-provider";
+import { DevPreviewOverlays, useDevPreviewKind } from "./dev-preview";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
@@ -35,10 +36,12 @@ function isActive(pathname: string, href: string): boolean {
 }
 
 export function HunterShell({
+  today,
   player,
   penaltyDebt,
   children,
 }: {
+  today: string;
   player: {
     level: number;
     rank: Rank;
@@ -52,6 +55,9 @@ export function HunterShell({
 }) {
   const pathname = usePathname();
   const { soundEnabled, toggleSound, hapticsEnabled, toggleHaptics } = useHunterSystem();
+  const previewKind = useDevPreviewKind();
+  const devPenalty = previewKind === "penalty";
+  const showPenalty = penaltyDebt !== null || devPenalty;
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -152,9 +158,17 @@ export function HunterShell({
       </header>
 
       <main className="mx-auto w-full max-w-[1120px] flex-1 px-3 pt-5 pb-28 sm:px-4 md:px-6 md:pt-8 md:pb-14">
-        {penaltyDebt !== null ? <PenaltyBanner debt={penaltyDebt} className="mb-5" /> : null}
+        <DailyWelcome today={today} />
+        {showPenalty ? <PenaltyBanner debt={penaltyDebt ?? 50} className="mb-5" /> : null}
         {children}
       </main>
+
+      <DevPreviewOverlays
+        kind={previewKind}
+        onClose={() => {
+          window.history.replaceState(null, "", window.location.pathname);
+        }}
+      />
 
       <nav
         aria-label="Hunter System sections"

@@ -79,130 +79,136 @@ export default async function GymStatusPage() {
           title="Status"
           className="status-window min-w-0 min-[1100px]:col-start-1 min-[1100px]:row-start-1 min-[1100px]:row-span-2"
         >
-          <div className="status-fields">
-            <div className="status-field">
-              <span className="status-field-label">Name</span>
-              <div className="status-field-value">
-                <HunterNameEditor name={data.name} unset={!nameIsSet} />
+          <div className="status-body">
+            <div className="status-identity">
+              <div className="status-fields">
+                <div className="status-field">
+                  <span className="status-field-label">Name</span>
+                  <div className="status-field-value">
+                    <HunterNameEditor name={data.name} unset={!nameIsSet} />
+                  </div>
+                </div>
+                <div className="status-field">
+                  <span className="status-field-label">Job</span>
+                  <span className="status-field-value">Player</span>
+                </div>
+                <div className="status-field">
+                  <span className="status-field-label">Title</span>
+                  <div className="status-field-value">
+                    <TitlePicker options={titleState.options} active={titleState.active} />
+                  </div>
+                </div>
               </div>
             </div>
-            <div className="status-field">
-              <span className="status-field-label">Job</span>
-              <span className="status-field-value">Player</span>
-            </div>
-            <div className="status-field">
-              <span className="status-field-label">Title</span>
-              <div className="status-field-value">
-                <TitlePicker options={titleState.options} active={titleState.active} />
-              </div>
-            </div>
-          </div>
 
-          <hr className="hp-divider my-4 md:my-5" />
+            <hr className="hp-divider status-rule my-4 md:my-5" />
 
-          <div className="status-main">
-            <div className="status-level">
-              <span className="status-level-label">Level</span>
-              <span className="status-level-num" aria-label={`Level ${player.level}`}>
-                {player.level}
-              </span>
-              <div className="status-level-rank">
-                <RankBadge rank={player.rank} size="md" showTitle />
-              </div>
-              <XPBar
-                value={player.xpInto}
-                max={player.xpNext}
-                label="XP"
-                valueLabel={`${formatNumber(player.xpInto)} / ${formatNumber(player.xpNext)}`}
-                color="#F5C451"
-                height={7}
-                className="mt-1 w-full"
-              />
-              <p className="hunter-mono text-[9.5px] tracking-[0.08em] text-[#8FA9CC]/85 uppercase">
-                {data.trainedToday ? "Trained today" : "Not trained today"} ·{" "}
-                {formatNumber(player.xpTotal)} total XP
-              </p>
-            </div>
-
-            <div className="status-vitals">
-              <div>
-                <XPBar
-                  value={hpValue}
-                  max={hpMax}
-                  label="HP"
-                  valueLabel={`${hpValue}/${hpMax} streak days`}
-                  color="#FF4D5E"
-                  height={11}
-                />
-                <p className="hunter-mono mt-1.5 text-[10px] text-[#8FA9CC]">
-                  Best {streak.best}-day streak ·{" "}
-                  {streak.activeToday ? "cleared today" : "clear today's quest to extend"}
-                </p>
-              </div>
-              <div>
-                <XPBar
-                  value={week.volumeKg}
-                  max={volumeTarget}
-                  label="MP"
-                  valueLabel={`${formatNumber(week.volumeKg)}/${formatNumber(volumeTarget)} kg weekly volume`}
-                  color="#3FA9FF"
-                  height={11}
-                />
-                <p className="hunter-mono mt-1.5 text-[10px] text-[#8FA9CC]">
-                  {week.sessions} session{week.sessions === 1 ? "" : "s"} this week
-                </p>
-              </div>
-
-              <div className="status-fatigue">
-                <span className="hp-label">Fatigue</span>
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="status-fatigue-pips" aria-hidden="true">
-                    {[0, 1, 2, 3].map((index) => (
-                      <span
-                        key={index}
-                        className="status-fatigue-pip"
-                        style={{
-                          borderColor:
-                            index < fatigue.pips ? fatigue.color : "rgba(63,169,255,0.22)",
-                          backgroundColor:
-                            index < fatigue.pips ? fatigue.color : "rgba(63,169,255,0.06)",
-                          boxShadow:
-                            index < fatigue.pips ? `0 0 8px ${fatigue.color}88` : undefined,
-                        }}
-                      />
-                    ))}
-                  </span>
-                  <span
-                    className="hunter-mono text-[11px] font-bold tracking-[0.08em] uppercase"
-                    style={{
-                      color: fatigue.color,
-                      textShadow: `0 0 10px ${fatigue.color}55`,
-                    }}
-                  >
-                    {fatigue.label}
-                  </span>
+            <div className="status-main">
+              <div className="status-level">
+                <span className="status-level-label">Level</span>
+                <span className="status-level-num" aria-label={`Level ${player.level}`}>
+                  {player.level}
                 </span>
+                <div className="status-level-rank">
+                  <RankBadge rank={player.rank} size="md" showTitle />
+                </div>
+                <XPBar
+                  value={player.xpInto}
+                  max={player.xpNext}
+                  label="XP"
+                  valueLabel={`${formatNumber(player.xpInto)} / ${formatNumber(player.xpNext)}`}
+                  color="#F5C451"
+                  height={7}
+                  className="mt-1 w-full"
+                />
+                <p className="hunter-mono text-[9.5px] tracking-[0.08em] text-[#8FA9CC]/85 uppercase">
+                  {data.trainedToday ? "Trained today" : "Not trained today"} ·{" "}
+                  {formatNumber(player.xpTotal)} total XP
+                </p>
+              </div>
+
+              <div className="status-vitals">
+                <div>
+                  <XPBar
+                    value={hpValue}
+                    max={hpMax}
+                    label="HP"
+                    valueLabel={`${hpValue}/${hpMax} streak days`}
+                    color="#FF4D5E"
+                    height={11}
+                  />
+                  <p className="hunter-mono mt-1.5 text-[10px] text-[#8FA9CC]">
+                    Best {streak.best}-day streak ·{" "}
+                    {streak.activeToday ? "cleared today" : "clear today's quest to extend"}
+                  </p>
+                </div>
+                <div>
+                  <XPBar
+                    value={week.volumeKg}
+                    max={volumeTarget}
+                    label="MP"
+                    valueLabel={`${formatNumber(week.volumeKg)}/${formatNumber(volumeTarget)} kg weekly volume`}
+                    color="#3FA9FF"
+                    height={11}
+                  />
+                  <p className="hunter-mono mt-1.5 text-[10px] text-[#8FA9CC]">
+                    {week.sessions} session{week.sessions === 1 ? "" : "s"} this week
+                  </p>
+                </div>
+
+                <div className="status-fatigue">
+                  <span className="hp-label">Fatigue</span>
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="status-fatigue-pips" aria-hidden="true">
+                      {[0, 1, 2, 3].map((index) => (
+                        <span
+                          key={index}
+                          className="status-fatigue-pip"
+                          style={{
+                            borderColor:
+                              index < fatigue.pips ? fatigue.color : "rgba(63,169,255,0.22)",
+                            backgroundColor:
+                              index < fatigue.pips ? fatigue.color : "rgba(63,169,255,0.06)",
+                            boxShadow:
+                              index < fatigue.pips ? `0 0 8px ${fatigue.color}88` : undefined,
+                          }}
+                        />
+                      ))}
+                    </span>
+                    <span
+                      className="hunter-mono text-[11px] font-bold tracking-[0.08em] uppercase"
+                      style={{
+                        color: fatigue.color,
+                        textShadow: `0 0 10px ${fatigue.color}55`,
+                      }}
+                    >
+                      {fatigue.label}
+                    </span>
+                  </span>
+                </div>
               </div>
             </div>
+
+            <hr className="hp-divider status-rule my-4 md:my-5" />
+
+            <div className="status-attrs">
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <span className="sys-section-label flex-1">Attributes</span>
+              </div>
+              <StatAllocator
+                derived={derived}
+                allocated={allocated}
+                available={data.statBudget.available}
+                meta={STAT_META}
+              />
+            </div>
+
+            <hr className="hp-divider status-rule my-4 md:my-5" />
+
+            <p className="hunter-mono status-system text-[11px] leading-relaxed text-[#8FA9CC]">
+              <span className="text-[#5CB8FF]">[SYSTEM]</span> {statusMessage}
+            </p>
           </div>
-
-          <hr className="hp-divider my-4 md:my-5" />
-
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-            <span className="sys-section-label flex-1">Attributes</span>
-          </div>
-          <StatAllocator
-            derived={derived}
-            allocated={allocated}
-            available={data.statBudget.available}
-            meta={STAT_META}
-          />
-
-          <hr className="hp-divider my-4 md:my-5" />
-
-          <p className="hunter-mono text-[11px] leading-relaxed text-[#8FA9CC]">
-            <span className="text-[#5CB8FF]">[SYSTEM]</span> {statusMessage}
-          </p>
         </SystemPanel>
 
         <SystemPanel

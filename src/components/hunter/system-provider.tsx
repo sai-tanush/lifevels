@@ -1,21 +1,19 @@
 "use client";
 
 import * as React from "react";
-import {
-  SystemNotificationHost,
-  type NotificationTone,
-} from "./system-notification";
+import { SystemNotificationHost, type NotificationTone } from "./system-notification";
 import {
   readHapticsPreference,
   readSoundPreference,
   writeHapticsPreference,
   writeSoundPreference,
 } from "./sound";
-import { claimOnceKey } from "./notices";
+import { claimOnceKey, questNoticeKey } from "./notices";
 
 export type NotifyInput = {
   title?: string;
   message: string;
+  lines?: string[];
   tone?: NotificationTone;
   playSound?: boolean;
   autoDismissMs?: number;
@@ -111,6 +109,32 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       />
     </SystemContext.Provider>
   );
+}
+
+/**
+ * First open of the day: greets the player with a two-line System window intro
+ * that types in sequence, then collapses into the normal toast. Claims the active
+ * quest notice key so the status page does not repeat the same line.
+ */
+export function DailyWelcome({ today }: { today: string }) {
+  const { notify } = useHunterSystem();
+  const firedRef = React.useRef(false);
+
+  React.useEffect(() => {
+    if (firedRef.current) return;
+    firedRef.current = true;
+    if (!claimOnceKey(`daily-welcome:${today}`)) return;
+    claimOnceKey(questNoticeKey(today, "active"));
+    notify({
+      title: "System",
+      message: "[Daily Quest has arrived.]",
+      lines: ["[Welcome back, Player.]", "[Daily Quest has arrived.]"],
+      tone: "info",
+      autoDismissMs: 4000,
+    });
+  }, [notify, today]);
+
+  return null;
 }
 
 /**
