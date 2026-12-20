@@ -6,15 +6,13 @@ import { Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { formatINR } from "@/lib/money";
-import {
-  deleteTransactionAction,
-  restoreTransactionAction,
-} from "@/app/(lifeos)/finance/actions";
+import { deleteTransactionAction, restoreTransactionAction } from "@/app/(lifeos)/finance/actions";
 import { QuickAddTransaction } from "./quick-add-transaction";
 import { TransactionFilters, type TransactionFilterValues } from "./transaction-filters";
 import { TransactionRowItem } from "./transaction-row";
 import { Toast, useToast } from "./toast";
 import type { CategoryOption, TransactionRow } from "./types";
+import { groupTransactionsByDate } from "./utils";
 
 export function TransactionsWorkspace({
   categories,
@@ -41,6 +39,7 @@ export function TransactionsWorkspace({
   }, [transactions]);
 
   const visible = transactions.filter((tx) => !removed.has(tx.id));
+  const groups = groupTransactionsByDate(visible, today);
   const totals = visible.reduce(
     (acc, tx) => {
       if (tx.type === "income") acc.income += tx.amountPaise;
@@ -106,11 +105,7 @@ export function TransactionsWorkspace({
       </div>
 
       <div className="space-y-4">
-        <TransactionFilters
-          categories={categories}
-          currentMonth={currentMonth}
-          initial={filters}
-        />
+        <TransactionFilters categories={categories} currentMonth={currentMonth} initial={filters} />
 
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[12px] text-text-muted">
           <p>
@@ -150,9 +145,6 @@ export function TransactionsWorkspace({
                 <thead>
                   <tr className="text-[12px] text-text-muted">
                     <th scope="col" className="px-2 py-2 font-medium">
-                      Date
-                    </th>
-                    <th scope="col" className="px-2 py-2 font-medium">
                       Category
                     </th>
                     <th scope="col" className="px-2 py-2 font-medium">
@@ -169,33 +161,56 @@ export function TransactionsWorkspace({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border border-t border-border">
-                  {visible.map((tx) => (
-                    <TransactionRowItem
-                      key={tx.id}
-                      tx={tx}
-                      categories={categories}
-                      variant="table"
-                      onRequestDelete={handleDelete}
-                      onSaved={handleSaved}
-                    />
-                  ))}
-                </tbody>
+                {groups.map((group) => (
+                  <tbody
+                    key={group.date}
+                    className="divide-y divide-border/70 border-t border-border"
+                  >
+                    <tr>
+                      <th
+                        colSpan={5}
+                        scope="colgroup"
+                        className="px-2 pb-1.5 pt-3 text-left text-[12px] font-medium text-text-muted"
+                      >
+                        {group.label}
+                      </th>
+                    </tr>
+                    {group.rows.map((tx) => (
+                      <TransactionRowItem
+                        key={tx.id}
+                        tx={tx}
+                        categories={categories}
+                        variant="table"
+                        onRequestDelete={handleDelete}
+                        onSaved={handleSaved}
+                      />
+                    ))}
+                  </tbody>
+                ))}
               </table>
             </div>
 
-            <ul className="divide-y divide-border border-t border-border md:hidden">
-              {visible.map((tx) => (
-                <TransactionRowItem
-                  key={tx.id}
-                  tx={tx}
-                  categories={categories}
-                  variant="list"
-                  onRequestDelete={handleDelete}
-                  onSaved={handleSaved}
-                />
+            <div className="space-y-5 md:hidden">
+              {groups.map((group) => (
+                <div key={group.date}>
+                  <h3 className="mb-1 border-b border-border pb-1.5 text-[12px] font-medium text-text-muted">
+                    {group.label}
+                  </h3>
+                  <ul className="divide-y divide-border/70">
+                    {group.rows.map((tx) => (
+                      <TransactionRowItem
+                        key={tx.id}
+                        tx={tx}
+                        categories={categories}
+                        variant="list"
+                        onRequestDelete={handleDelete}
+                        onSaved={handleSaved}
+                      />
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
           </>
         )}
       </div>

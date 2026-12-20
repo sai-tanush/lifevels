@@ -19,6 +19,18 @@ export function FinanceNav() {
   const pathname = usePathname();
   const navRef = React.useRef<HTMLElement>(null);
   const activeRef = React.useRef<HTMLAnchorElement>(null);
+  const [edges, setEdges] = React.useState({ left: false, right: false });
+
+  const updateEdges = React.useCallback(() => {
+    const el = navRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    const left = el.scrollLeft > 1;
+    const right = max > 1 && el.scrollLeft < max - 1;
+    setEdges((current) =>
+      current.left === left && current.right === right ? current : { left, right },
+    );
+  }, []);
 
   React.useEffect(() => {
     const nav = navRef.current;
@@ -28,11 +40,36 @@ export function FinanceNav() {
     nav.scrollTo({ left: Math.max(0, target), behavior: "smooth" });
   }, [pathname]);
 
+  React.useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    updateEdges();
+    const frame = window.requestAnimationFrame(updateEdges);
+    nav.addEventListener("scroll", updateEdges, { passive: true });
+    const observer = new ResizeObserver(updateEdges);
+    observer.observe(nav);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      nav.removeEventListener("scroll", updateEdges);
+      observer.disconnect();
+    };
+  }, [updateEdges]);
+
+  const maskImage =
+    edges.left && edges.right
+      ? "linear-gradient(to right, transparent 0, black 16px, black calc(100% - 16px), transparent 100%)"
+      : edges.right
+        ? "linear-gradient(to right, black calc(100% - 24px), transparent 100%)"
+        : edges.left
+          ? "linear-gradient(to right, transparent 0, black 24px)"
+          : undefined;
+
   return (
     <nav
       ref={navRef}
       aria-label="Finance"
-      className="-mx-4 -mt-2 mb-8 flex flex-nowrap items-center gap-x-4 overflow-x-auto border-b border-border px-4 [mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%-16px),transparent)] [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden md:-mx-1 md:mb-10 md:px-1"
+      style={{ maskImage, WebkitMaskImage: maskImage }}
+      className="-mx-4 -mt-2 mb-8 flex flex-nowrap items-center gap-x-4 overflow-x-auto border-b border-border px-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden md:-mx-1 md:mb-10 md:px-1"
     >
       {LINKS.map((link) => {
         const active =

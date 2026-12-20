@@ -47,6 +47,7 @@ function ScatterTooltip({ active, payload }: ScatterTooltipProps) {
 
 export function SleepMoodScatter({
   points,
+  height,
 }: {
   points: SleepMoodPoint[];
   height?: number;
@@ -59,7 +60,10 @@ export function SleepMoodScatter({
     Math.ceil((maxSleep + 0.3) * 2) / 2,
   ];
   return (
-    <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
+    <div
+      className={cn("w-full min-w-0", !height && CHART_HEIGHT_CLASS)}
+      style={height ? { height } : undefined}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <ScatterChart margin={{ top: 10, right: 12, left: -8, bottom: 4 }}>
           <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
@@ -87,12 +91,7 @@ export function SleepMoodScatter({
             width={28}
           />
           <Tooltip content={<ScatterTooltip />} cursor={CROSSHAIR_CURSOR} />
-          <Scatter
-            data={points}
-            fill={entityColors.mood}
-            fillOpacity={0.55}
-            {...motion}
-          />
+          <Scatter data={points} fill={entityColors.mood} fillOpacity={0.55} {...motion} />
         </ScatterChart>
       </ResponsiveContainer>
     </div>

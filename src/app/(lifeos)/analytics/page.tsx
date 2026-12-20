@@ -2,10 +2,7 @@ import type { Metadata } from "next";
 import { BarChart3 } from "lucide-react";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
-import {
-  getAnalyticsData,
-  type AnalyticsSearchParams,
-} from "@/server/services/analytics";
+import { getAnalyticsData, type AnalyticsSearchParams } from "@/server/services/analytics";
 import { AnalyticsControls } from "./controls";
 import { OverviewTab } from "./overview-tab";
 import { GoalsTab } from "./goals-tab";
@@ -41,12 +38,8 @@ export default async function AnalyticsPage({
   const query = { range: data.range, tab: data.tab };
 
   return (
-    <Page wide>
-      <PageHeader
-        icon={BarChart3}
-        title="Analytics"
-        description="How the year is really going."
-      />
+    <Page wide className="@container">
+      <PageHeader icon={BarChart3} title="Analytics" description="How the year is really going." />
       <AnalyticsControls range={data.range} tab={data.tab} />
 
       {data.tab === "overview" ? <OverviewTab data={data} query={query} /> : null}

@@ -87,9 +87,7 @@ function WeightChart({ data, target }: { data: WeightPoint[]; target?: number })
         unit="kg"
         yDomain={domain}
         referenceLine={
-          target != null
-            ? { y: target, label: `Target ${formatMetric(target)} kg` }
-            : undefined
+          target != null ? { y: target, label: `Target ${formatMetric(target)} kg` } : undefined
         }
       />
     </ChartFrame>
@@ -155,8 +153,7 @@ function WeeklyMetricChart({
   const config = BODY_METRIC_FIELDS[metric];
   const weekly = weeklyAverage(data);
   const latest = weekly[weekly.length - 1];
-  const overall =
-    data.reduce((sum, point) => sum + point.value, 0) / Math.max(1, data.length);
+  const overall = data.reduce((sum, point) => sum + point.value, 0) / Math.max(1, data.length);
   const suffix = unitSuffix(config.unit);
   const isSteps = metric === "steps";
   const takeaway = `Weekly average · latest ${formatMetric(latest.value)}${suffix}, overall ${formatMetric(overall)}${suffix}${
@@ -215,7 +212,7 @@ export function BodyCharts({
     <div className="space-y-8">
       {weightSeries.length > 0 ? <WeightChart data={weightSeries} target={targets.weight} /> : null}
       {secondary.length > 0 ? (
-        <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2">
+        <div className="grid gap-x-8 gap-y-8 @min-[720px]:grid-cols-2">
           {secondary.map((metric) =>
             metric === "sleepHours" || metric === "steps" ? (
               <WeeklyMetricChart

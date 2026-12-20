@@ -23,9 +23,7 @@ export function fmtHoursValue(hours: number): string {
 
 export function capitalize(value: string): string {
   if (!value) return value;
-  return value
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (char) => char.toUpperCase());
+  return value.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
 export function bucketWord(bucket: BucketKind): string {
@@ -91,6 +89,25 @@ export function savingsRateDelta(
     text: `${diff > 0 ? "+" : ""}${diff} pp vs ${previousShort}`,
     tone: diff > 0 ? "positive" : "negative",
   };
+}
+
+/** Trailing rolling average over up to `windowSize` non-null observations. */
+export function rollingAverage(values: (number | null)[], windowSize = 7): (number | null)[] {
+  const result: (number | null)[] = new Array(values.length).fill(null);
+  const window: number[] = [];
+  let sum = 0;
+  for (let index = 0; index < values.length; index += 1) {
+    const value = values[index];
+    if (value != null && Number.isFinite(value)) {
+      window.push(value);
+      sum += value;
+      if (window.length > windowSize) {
+        sum -= window.shift() as number;
+      }
+    }
+    result[index] = window.length > 0 ? Math.round((sum / window.length) * 100) / 100 : null;
+  }
+  return result;
 }
 
 export function ordinalSuffix(n: number): string {

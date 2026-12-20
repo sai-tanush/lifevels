@@ -18,7 +18,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
   const { activityHeatmap, trackers, streaks, badminton } = habits;
 
   return (
-    <div className="space-y-8">
+    <div>
       <Section title="Activity" description="Everything you logged this year.">
         <ChartFrame
           title={`${activityHeatmap.year} activity heatmap`}
@@ -53,44 +53,51 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
           <ChartEmpty
             message="No trackers yet. Add a hobby or habit to see it here."
             action={
-              <Link
-                href="/hobbies"
-                className="text-[13px] font-medium text-accent hover:underline"
-              >
+              <Link href="/hobbies" className="text-[13px] font-medium text-accent hover:underline">
                 Open hobbies
               </Link>
             }
           />
         ) : (
-          <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-2 gap-x-5 gap-y-6 @min-[800px]:grid-cols-4 @min-[800px]:gap-x-6">
             {trackers.map((tracker) => {
-              const unitLabel = tracker.unit ? ` ${tracker.unit}` : "";
               const takeaway =
                 tracker.total > 0
-                  ? `${fmtNum(tracker.total, 1)}${unitLabel} in ${range.label} · ${tracker.activeDays} active ${
+                  ? `${tracker.activeDays} active ${
                       tracker.activeDays === 1 ? "day" : "days"
-                    }${tracker.completionPct != null ? ` · ${tracker.completionPct}% of target` : ""}.`
+                    }${tracker.completionPct != null ? ` · ${tracker.completionPct}% of target` : ""}`
                   : `No entries in ${range.label}.`;
               return (
                 <ChartFrame key={tracker.id} title={tracker.name} takeaway={takeaway}>
                   {tracker.total > 0 ? (
-                    <SimpleBarChart
-                      data={tracker.points.map((point) => ({
-                        label: point.label,
-                        full: point.full,
-                        value: point.value,
-                      }))}
-                      color={tracker.color}
-                      format={tracker.kind === "duration" ? "minutes" : "number"}
-                      unit={tracker.kind === "duration" ? undefined : tracker.unit}
-                      height={130}
-                      yWidth={36}
-                      xTickGap={24}
-                    />
+                    <>
+                      <p className="mb-1 flex items-baseline gap-1.5">
+                        <span className="text-[22px] font-semibold leading-tight tracking-[-0.01em] tabular-nums text-text">
+                          {fmtNum(tracker.total, 1)}
+                        </span>
+                        {tracker.unit ? (
+                          <span className="text-[12px] text-text-muted">{tracker.unit}</span>
+                        ) : null}
+                      </p>
+                      <SimpleBarChart
+                        data={tracker.points.map((point) => ({
+                          label: point.label,
+                          full: point.full,
+                          value: point.value,
+                        }))}
+                        color={tracker.color}
+                        format={tracker.kind === "duration" ? "minutes" : "number"}
+                        unit={tracker.kind === "duration" ? undefined : tracker.unit}
+                        height={120}
+                        showYAxis={false}
+                        xTickGap={28}
+                        maxBarSize={12}
+                      />
+                    </>
                   ) : (
                     <ChartEmpty
                       message={`Nothing logged in ${range.label}.`}
-                      minHeight={130}
+                      minHeight={148}
                       action={
                         <Link
                           href="/hobbies"
@@ -134,8 +141,14 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
               header: "Current",
               align: "right",
               render: (row) => (
-                <span className={row.current > 0 ? "font-medium text-text" : "text-text-muted"}>
-                  {row.current > 0 ? `${row.current}${STREAK_SHORT[row.unit]}` : "—"}
+                <span
+                  className={
+                    row.current > 0
+                      ? "font-medium tabular-nums text-text"
+                      : "tabular-nums text-text-muted"
+                  }
+                >
+                  {`${row.current}${STREAK_SHORT[row.unit]}`}
                 </span>
               ),
             },
@@ -144,7 +157,11 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
               header: "Best",
               align: "right",
               render: (row) =>
-                row.best > 0 ? `${row.best}${STREAK_SHORT[row.unit]}` : "—",
+                row.best > 0 ? (
+                  `${row.best}${STREAK_SHORT[row.unit]}`
+                ) : (
+                  <span className="text-text-muted">{`0${STREAK_SHORT[row.unit]}`}</span>
+                ),
             },
             {
               key: "completion",
@@ -152,7 +169,23 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
               align: "right",
               render: (row) =>
                 row.completionPct != null ? (
-                  `${row.completionPct}%`
+                  <span className="inline-flex items-center justify-end gap-2">
+                    <span
+                      className="h-1 w-10 shrink-0 overflow-hidden rounded-[2px] bg-bg-muted sm:w-14"
+                      aria-hidden="true"
+                    >
+                      <span
+                        className="block h-full rounded-[2px]"
+                        style={{
+                          width: `${Math.max(0, Math.min(100, row.completionPct))}%`,
+                          backgroundColor: row.color,
+                        }}
+                      />
+                    </span>
+                    <span className="w-[34px] text-right tabular-nums text-text">
+                      {row.completionPct}%
+                    </span>
+                  </span>
                 ) : (
                   <span className="text-text-muted">No target</span>
                 ),

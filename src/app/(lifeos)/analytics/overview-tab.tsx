@@ -15,7 +15,7 @@ import type { AnalyticsPageData } from "@/server/services/analytics";
 import type { StreakUnit } from "@/server/services/trackers";
 import { GoalsView } from "./goals-view";
 import type { QueryState } from "./query";
-import { deltaText, fmtHours, fmtNum } from "./shared";
+import { deltaText, fmtHours, fmtNum, rollingAverage } from "./shared";
 
 const STREAK_SHORT: Record<StreakUnit, string> = { day: "d", week: "w", month: "mo" };
 
@@ -34,13 +34,7 @@ function emphasiseNumbers(text: string): React.ReactNode[] {
   );
 }
 
-export function OverviewTab({
-  data,
-  query,
-}: {
-  data: AnalyticsPageData;
-  query: QueryState;
-}) {
+export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: QueryState }) {
   const { range, overview, goals, activityHeatmap, mood } = data;
   if (!overview || !goals || !activityHeatmap || !mood) return null;
   const { year, tiles, insights, tasksSeries } = overview;
@@ -78,11 +72,11 @@ export function OverviewTab({
     compare,
     previousShort: prev,
   });
-  const netDelta = deltaText(
-    tiles.finance.netPaise,
-    tiles.finance.previousNetPaise,
-    { kind: "inr", compare, previousShort: prev },
-  );
+  const netDelta = deltaText(tiles.finance.netPaise, tiles.finance.previousNetPaise, {
+    kind: "inr",
+    compare,
+    previousShort: prev,
+  });
 
   const bestTaskBucket = tasksSeries.reduce(
     (best, point) => (point.count > best.count ? point : best),
@@ -95,6 +89,14 @@ export function OverviewTab({
 
   const moodPoints = mood.trend.points;
   const hasMood = moodPoints.length > 0;
+  const moodAvg = rollingAverage(
+    moodPoints.map((point) => point.mood),
+    7,
+  );
+  const energyAvg = rollingAverage(
+    moodPoints.map((point) => point.energy),
+    7,
+  );
   const moodTakeaway =
     mood.trend.avgMood != null
       ? `${mood.trend.bucket === "day" ? "Daily" : "Weekly"} averages: mood ${mood.trend.avgMood}/5, energy ${
@@ -103,12 +105,13 @@ export function OverviewTab({
       : `No mood or energy entries in ${range.label}.`;
 
   return (
-    <div className="space-y-8">
-      <div>
+    <div>
+      <div className="mb-8 md:mb-12">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 className="text-[13px] font-medium text-text">{year.year} in progress</h2>
           <p className="text-[12px] tabular-nums text-text-muted">
-            Day {year.day} of {year.days} · {year.goalCount} yearly {year.goalCount === 1 ? "goal" : "goals"}
+            Day {year.day} of {year.days} · {year.goalCount} yearly{" "}
+            {year.goalCount === 1 ? "goal" : "goals"}
             {year.goalCount > 0 ? ` · ${year.completedCount} completed` : ""}
           </p>
         </div>
@@ -153,7 +156,7 @@ export function OverviewTab({
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-6 gap-y-7 md:grid-cols-4">
+      <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 @min-[640px]:grid-cols-4 md:mb-12">
         <StatTile
           className="h-full [&>div:last-child]:mt-auto"
           label="Player level"
@@ -243,7 +246,7 @@ export function OverviewTab({
         />
       </div>
 
-      <div className="border-l-2 border-accent pl-4">
+      <div className="mb-8 border-l-2 border-accent pl-4 md:mb-12">
         <div className="mb-2 flex items-center gap-2 text-[12px] font-medium text-text-muted">
           <Lightbulb className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           Insights
@@ -299,7 +302,7 @@ export function OverviewTab({
       </Section>
 
       <Section title="Momentum" description="Tasks done and how the days felt.">
-        <div className="grid gap-x-10 gap-y-8 min-[1180px]:grid-cols-2">
+        <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
           <ChartFrame title="Tasks completed" takeaway={tasksTakeaway}>
             {hasTasks ? (
               <SimpleBarChart
@@ -316,7 +319,10 @@ export function OverviewTab({
               <ChartEmpty
                 message={`No tasks completed in ${range.label}.`}
                 action={
-                  <Link href="/tasks" className="text-[13px] font-medium text-accent hover:underline">
+                  <Link
+                    href="/tasks"
+                    className="text-[13px] font-medium text-accent hover:underline"
+                  >
                     Open tasks
                   </Link>
                 }
@@ -329,32 +335,35 @@ export function OverviewTab({
               <>
                 <ChartLegend
                   items={[
-                    { label: "Mood", color: entityColors.mood },
-                    { label: "Energy", color: entityColors.energy },
+                    { label: "Mood · 7-point avg", color: entityColors.mood },
+                    { label: "Energy · 7-point avg", color: entityColors.energy },
                   ]}
                 />
                 <LineTrendChart
-                data={moodPoints.map((point) => ({
-                  label: point.label,
-                  full: point.full,
-                  mood: point.mood,
-                  energy: point.energy,
-                }))}
-                series={[
-                  { key: "mood", name: "Mood", color: entityColors.mood },
-                  { key: "energy", name: "Energy", color: entityColors.energy },
-                ]}
-                format="decimal"
-                yDomain={[1, 5]}
-                yTicks={[1, 2, 3, 4, 5]}
-                height={220}
-              />
+                  data={moodPoints.map((point, index) => ({
+                    label: point.label,
+                    full: point.full,
+                    mood: moodAvg[index],
+                    energy: energyAvg[index],
+                  }))}
+                  series={[
+                    { key: "mood", name: "Mood · 7-point avg", color: entityColors.mood },
+                    { key: "energy", name: "Energy · 7-point avg", color: entityColors.energy },
+                  ]}
+                  format="decimal"
+                  yDomain={[1, 5]}
+                  yTicks={[1, 2, 3, 4, 5]}
+                  height={220}
+                />
               </>
             ) : (
               <ChartEmpty
                 message={`No mood or energy entries in ${range.label}.`}
                 action={
-                  <Link href="/daily" className="text-[13px] font-medium text-accent hover:underline">
+                  <Link
+                    href="/daily"
+                    className="text-[13px] font-medium text-accent hover:underline"
+                  >
                     Log today
                   </Link>
                 }

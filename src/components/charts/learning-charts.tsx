@@ -26,6 +26,7 @@ export function StackedAreaChart({
   data,
   series,
   format = "hours",
+  height,
 }: {
   data: StackedPoint[];
   series: { key: string; name: string; color: string }[];
@@ -34,7 +35,10 @@ export function StackedAreaChart({
 }) {
   const motion = useChartMotion();
   return (
-    <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
+    <div
+      className={cn("w-full min-w-0", !height && CHART_HEIGHT_CLASS)}
+      style={height ? { height } : undefined}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
           <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
@@ -55,10 +59,7 @@ export function StackedAreaChart({
             tickCount={4}
             tickFormatter={(value: number) => axisFormatter(format)(Number(value))}
           />
-          <Tooltip
-            cursor={CROSSHAIR_CURSOR}
-            content={<SeriesTooltip format={format} />}
-          />
+          <Tooltip cursor={CROSSHAIR_CURSOR} content={<SeriesTooltip format={format} />} />
           {series.map((entry) => (
             <Area
               key={entry.key}

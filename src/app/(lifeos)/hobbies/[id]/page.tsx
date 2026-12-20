@@ -41,7 +41,9 @@ function streakHint(unit: StreakUnit, current: boolean): string {
     return current ? "Hit the weekly target to extend it." : "Hit the weekly target to start one.";
   }
   if (unit === "month") {
-    return current ? "Hit the monthly target to extend it." : "Hit the monthly target to start one.";
+    return current
+      ? "Hit the monthly target to extend it."
+      : "Hit the monthly target to start one.";
   }
   return current ? "Keep it going today." : "Log today to start one.";
 }
@@ -61,8 +63,17 @@ export default async function TrackerPage({ params }: { params: Params }) {
   const detail = await getTrackerDetail(id, year, today);
   if (!detail) notFound();
 
-  const { tracker, logs, streaks, period, yearData, yearTotal, yearActiveDays, monthly, badminton } =
-    detail;
+  const {
+    tracker,
+    logs,
+    streaks,
+    period,
+    yearData,
+    yearTotal,
+    yearActiveDays,
+    monthly,
+    badminton,
+  } = detail;
   const Icon = resolveIcon(tracker.icon);
   const color = tracker.areaColor ? areaColorVar(tracker.areaColor) : "var(--accent)";
   const badmintonMode = isBadmintonTracker(tracker);
@@ -89,7 +100,11 @@ export default async function TrackerPage({ params }: { params: Params }) {
   const progressMax =
     period.target != null && period.target > 0 ? period.target : Math.max(period.total, 1);
   const completionValue =
-    tracker.kind === "bool" ? (period.total > 0 ? "Done" : "Not yet") : `${period.completionPct ?? 0}%`;
+    tracker.kind === "bool"
+      ? period.total > 0
+        ? "Done"
+        : "Not yet"
+      : `${period.completionPct ?? 0}%`;
   const completionHint =
     period.target != null && period.target > 0
       ? `${formatValue(period.total)} / ${formatValue(period.target)}${unitSuffix} ${period.label}`
@@ -105,7 +120,11 @@ export default async function TrackerPage({ params }: { params: Params }) {
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           Hobbies
         </Link>
-        <ChevronRight className="h-3.5 w-3.5 text-text-muted/70" strokeWidth={1.75} aria-hidden="true" />
+        <ChevronRight
+          className="h-3.5 w-3.5 text-text-muted/70"
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
         <span className="truncate text-text">{tracker.name}</span>
       </div>
 
@@ -159,10 +178,7 @@ export default async function TrackerPage({ params }: { params: Params }) {
       </Section>
 
       {badminton ? (
-        <Section
-          title="Badminton record"
-          description="Matches and intensity per session."
-        >
+        <Section title="Badminton record" description="Matches and intensity per session.">
           <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4">
             <StatTile
               label="Sessions"
@@ -192,7 +208,7 @@ export default async function TrackerPage({ params }: { params: Params }) {
         </Section>
       ) : null}
 
-      <section className="border-t border-border py-8">
+      <section className="border-t border-border py-8 md:py-12">
         <div className="mb-3">
           <h3 className="text-[14px] font-semibold leading-snug text-text">Year heatmap</h3>
           <p className="text-[12px] text-text-muted">
@@ -204,13 +220,15 @@ export default async function TrackerPage({ params }: { params: Params }) {
         <YearHeatmap data={yearData} year={detail.year} color={color} unit={tracker.unit} />
       </section>
 
-      <section className="border-t border-border py-8">
+      <section className="border-t border-border py-8 md:py-12">
         <TrackerMonthlyChart data={monthly} unit={tracker.unit} color={color} />
       </section>
 
       <Section
         title="Add a log"
-        description={badmintonMode ? "Duration, matches and intensity." : "Backfill a day or log today."}
+        description={
+          badmintonMode ? "Duration, matches and intensity." : "Backfill a day or log today."
+        }
       >
         <TrackerLogForm
           tracker={{

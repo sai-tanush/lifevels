@@ -34,10 +34,7 @@ function MonthlyTooltip({ active, payload, unit }: TooltipContentProps & { unit:
   if (!row) return null;
   return (
     <TooltipCard heading={row.label}>
-      <TooltipRow
-        label="Total"
-        value={`${formatValue(row.value)}${unit ? ` ${unit}` : ""}`}
-      />
+      <TooltipRow label="Total" value={`${formatValue(row.value)}${unit ? ` ${unit}` : ""}`} />
     </TooltipCard>
   );
 }
@@ -94,16 +91,10 @@ export function TrackerMonthlyChart({
                 tickFormatter={(value) => compactNumber(Number(value))}
               />
               <Tooltip
-                cursor={{ fill: "var(--bg-subtle)" }}
+                cursor={{ fill: "var(--bg-subtle)", stroke: "none" }}
                 content={(props) => <MonthlyTooltip {...props} unit={unit} />}
               />
-              <Bar
-                dataKey="value"
-                fill={color}
-                radius={[2, 2, 0, 0]}
-                maxBarSize={28}
-                {...motion}
-              />
+              <Bar dataKey="value" fill={color} radius={[2, 2, 0, 0]} maxBarSize={28} {...motion} />
             </BarChart>
           </ResponsiveContainer>
         </div>

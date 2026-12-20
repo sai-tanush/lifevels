@@ -50,9 +50,11 @@ export function axisFormatter(format: TooltipFormat): (value: number) => string 
     case "inrCompact":
       return (value) => formatINR(value, { compact: true });
     case "percent":
-      return (value) => `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(value)}%`;
+      return (value) =>
+        `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(value)}%`;
     case "hours":
-      return (value) => `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(value)}h`;
+      return (value) =>
+        `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(value)}h`;
     case "kg":
       return (value) => `${compactNumber(value)}`;
     case "minutes":
@@ -72,6 +74,7 @@ export function LineTrendChart({
   referenceLine,
   connectNulls = false,
   showDots,
+  height,
 }: {
   data: TrendPoint[];
   series: TrendSeries[];
@@ -87,7 +90,10 @@ export function LineTrendChart({
   const showDot = showDots ?? data.length <= 10;
   const motion = useChartMotion();
   return (
-    <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
+    <div
+      className={cn("w-full min-w-0", !height && CHART_HEIGHT_CLASS)}
+      style={height ? { height } : undefined}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 10, right: 12, left: -8, bottom: 0 }}>
           <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />

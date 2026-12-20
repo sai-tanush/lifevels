@@ -39,12 +39,7 @@ export type CashflowPoint = {
   expensePaise: number;
 };
 
-export function CashflowBarChart({
-  data,
-}: {
-  data: CashflowPoint[];
-  height?: number;
-}) {
+export function CashflowBarChart({ data, height }: { data: CashflowPoint[]; height?: number }) {
   const motion = useChartMotion();
   return (
     <div className="w-full min-w-0">
@@ -54,7 +49,10 @@ export function CashflowBarChart({
           { label: "Expense", color: entityColors.expense },
         ]}
       />
-      <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
+      <div
+        className={cn("w-full min-w-0", !height && CHART_HEIGHT_CLASS)}
+        style={height ? { height } : undefined}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 4, right: 4, left: -8, bottom: 0 }} barGap={4}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
@@ -76,7 +74,7 @@ export function CashflowBarChart({
               tickFormatter={(value: number) => formatINR(Number(value), { compact: true })}
             />
             <Tooltip
-              cursor={{ fill: "var(--bg-subtle)" }}
+              cursor={{ fill: "var(--bg-subtle)", stroke: "none" }}
               content={<SeriesTooltip format="inr" />}
             />
             <Bar
@@ -109,12 +107,7 @@ export type NetWorthPoint = {
   savingsPaise: number;
 };
 
-export function NetWorthChart({
-  data,
-}: {
-  data: NetWorthPoint[];
-  height?: number;
-}) {
+export function NetWorthChart({ data, height }: { data: NetWorthPoint[]; height?: number }) {
   const motion = useChartMotion();
   return (
     <div className="w-full min-w-0">
@@ -124,7 +117,10 @@ export function NetWorthChart({
           { label: "Savings contributions", color: entityColors.savings },
         ]}
       />
-      <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
+      <div
+        className={cn("w-full min-w-0", !height && CHART_HEIGHT_CLASS)}
+        style={height ? { height } : undefined}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 4, right: 8, left: -8, bottom: 0 }}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
@@ -145,10 +141,7 @@ export function NetWorthChart({
               tickCount={4}
               tickFormatter={(value: number) => formatINR(Number(value), { compact: true })}
             />
-            <Tooltip
-              cursor={CROSSHAIR_CURSOR}
-              content={<SeriesTooltip format="inr" />}
-            />
+            <Tooltip cursor={CROSSHAIR_CURSOR} content={<SeriesTooltip format="inr" />} />
             <Line
               type="monotone"
               dataKey="netWorthPaise"
@@ -210,12 +203,7 @@ function GymXpTooltip({
   );
 }
 
-export function GymXpChart({
-  data,
-}: {
-  data: GymXpPoint[];
-  height?: number;
-}) {
+export function GymXpChart({ data, height }: { data: GymXpPoint[]; height?: number }) {
   const motion = useChartMotion();
   return (
     <div className="w-full min-w-0">
@@ -225,7 +213,10 @@ export function GymXpChart({
           { label: "Level (right axis)", color: entityColors.level },
         ]}
       />
-      <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
+      <div
+        className={cn("w-full min-w-0", !height && CHART_HEIGHT_CLASS)}
+        style={height ? { height } : undefined}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 4, right: 10, left: -8, bottom: 0 }}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
@@ -268,7 +259,10 @@ export function GymXpChart({
                 },
               }}
             />
-            <Tooltip content={<GymXpTooltip />} cursor={{ fill: "var(--bg-subtle)" }} />
+            <Tooltip
+              content={<GymXpTooltip />}
+              cursor={{ fill: "var(--bg-subtle)", stroke: "none" }}
+            />
             <Bar
               yAxisId="xp"
               dataKey="xp"

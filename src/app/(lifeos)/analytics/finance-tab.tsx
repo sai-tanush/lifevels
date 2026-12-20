@@ -38,12 +38,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
     compare,
     previousShort: prev,
   });
-  const rateDelta = savingsRateDelta(
-    tiles.savingsRate,
-    tiles.previousSavingsRate,
-    compare,
-    prev,
-  );
+  const rateDelta = savingsRateDelta(tiles.savingsRate, tiles.previousSavingsRate, compare, prev);
 
   const net = tiles.incomePaise - tiles.expensePaise;
   const bucketLabel =
@@ -66,7 +61,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
   const topCategory = categories.rows[0];
   const donutTakeaway =
     topCategory && categories.totalPaise > 0
-      ? `${topCategory.name} is the biggest expense at ${Math.round(topCategory.total / categories.totalPaise * 100)}% of spending.`
+      ? `${topCategory.name} is the biggest expense at ${Math.round((topCategory.total / categories.totalPaise) * 100)}% of spending.`
       : `No expenses logged in ${range.label}.`;
   const donutData = categories.rows.map((row) => ({
     categoryId: row.categoryId,
@@ -91,7 +86,8 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
   const latestRate = nonNullRates.length > 0 ? nonNullRates[nonNullRates.length - 1] : null;
   const avgRate =
     nonNullRates.length > 0
-      ? Math.round((nonNullRates.reduce((sum, rate) => sum + rate, 0) / nonNullRates.length) * 10) / 10
+      ? Math.round((nonNullRates.reduce((sum, rate) => sum + rate, 0) / nonNullRates.length) * 10) /
+        10
       : null;
   const rateTakeaway =
     latestRate != null && avgRate != null
@@ -99,8 +95,8 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
       : `Log income in ${range.label} to chart the savings rate.`;
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-4">
+    <div>
+      <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 @min-[640px]:grid-cols-4 md:mb-12">
         <StatTile
           label="Income"
           value={formatINR(tiles.incomePaise)}
@@ -134,7 +130,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
       </div>
 
       <Section title="Cash flow" description="Money in and out.">
-        <div className="grid gap-x-10 gap-y-8 min-[1180px]:grid-cols-2">
+        <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
           <ChartFrame title="Income vs expense" takeaway={cashflowTakeaway}>
             {hasCashflow ? (
               <CashflowBarChart data={cashflow.points} height={250} />
@@ -142,7 +138,10 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
               <ChartEmpty
                 message={`No transactions logged in ${range.label}.`}
                 action={
-                  <Link href="/finance" className="text-[13px] font-medium text-accent hover:underline">
+                  <Link
+                    href="/finance"
+                    className="text-[13px] font-medium text-accent hover:underline"
+                  >
                     Add a transaction
                   </Link>
                 }
@@ -157,7 +156,10 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
               <ChartEmpty
                 message={`No expenses logged in ${range.label}.`}
                 action={
-                  <Link href="/finance" className="text-[13px] font-medium text-accent hover:underline">
+                  <Link
+                    href="/finance"
+                    className="text-[13px] font-medium text-accent hover:underline"
+                  >
                     Add a transaction
                   </Link>
                 }
@@ -168,7 +170,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
       </Section>
 
       <Section title="Wealth" description="Net saved and savings rate.">
-        <div className="grid gap-x-10 gap-y-8 min-[1180px]:grid-cols-2">
+        <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
           <ChartFrame title="Net worth and savings" takeaway={netWorthTakeaway}>
             {hasNetWorth ? (
               <NetWorthChart data={netWorth.points} height={250} />
@@ -176,7 +178,10 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
               <ChartEmpty
                 message={`No income, expenses or savings entries in ${range.label}.`}
                 action={
-                  <Link href="/finance" className="text-[13px] font-medium text-accent hover:underline">
+                  <Link
+                    href="/finance"
+                    className="text-[13px] font-medium text-accent hover:underline"
+                  >
                     Open finance
                   </Link>
                 }
@@ -200,7 +205,10 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
               <ChartEmpty
                 message={`Log income in ${range.label} to see the savings rate trend.`}
                 action={
-                  <Link href="/finance" className="text-[13px] font-medium text-accent hover:underline">
+                  <Link
+                    href="/finance"
+                    className="text-[13px] font-medium text-accent hover:underline"
+                  >
                     Open finance
                   </Link>
                 }
@@ -209,14 +217,12 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
           </ChartFrame>
         </div>
         {nonNullRates.length > 0 ? (
-          <p className="mt-3 text-[11px] text-text-muted">
-            Periods without income are left blank.
-          </p>
+          <p className="mt-3 text-[11px] text-text-muted">Periods without income are left blank.</p>
         ) : null}
       </Section>
 
       <Section title="Spending" description="Top categories and budgets.">
-        <div className="grid gap-x-10 gap-y-8 min-[1180px]:grid-cols-2">
+        <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
           <ChartFrame
             title="Top categories"
             takeaway={
@@ -267,7 +273,10 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
               <ChartEmpty
                 message={`No expenses logged in ${range.label}.`}
                 action={
-                  <Link href="/finance" className="text-[13px] font-medium text-accent hover:underline">
+                  <Link
+                    href="/finance"
+                    className="text-[13px] font-medium text-accent hover:underline"
+                  >
                     Add a transaction
                   </Link>
                 }

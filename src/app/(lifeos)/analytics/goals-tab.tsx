@@ -4,18 +4,12 @@ import { GoalsView } from "./goals-view";
 import type { QueryState } from "./query";
 import { fmtNum } from "./shared";
 
-export function GoalsTab({
-  data,
-  query,
-}: {
-  data: AnalyticsPageData;
-  query: QueryState;
-}) {
+export function GoalsTab({ data, query }: { data: AnalyticsPageData; query: QueryState }) {
   const { range, goals } = data;
   if (!goals) return null;
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3">
+    <div>
+      <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 md:mb-12">
         <StatTile
           label="Active goals"
           value={fmtNum(goals.totals.active)}
