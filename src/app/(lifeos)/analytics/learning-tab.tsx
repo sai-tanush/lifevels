@@ -37,8 +37,8 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
   const avgMinutes = range.days > 0 ? learning.totalMinutes / range.days : 0;
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3">
+    <div>
+      <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 md:mb-12">
         <StatTile
           label="Study hours"
           value={`${fmtNum(learning.totalHours, 1)} h`}
@@ -57,7 +57,7 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
       </div>
 
       <Section title="Study time" description="Hours by field and finished items.">
-        <div className="grid gap-x-10 gap-y-8 min-[1180px]:grid-cols-2">
+        <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
           <ChartFrame title="Hours per field" takeaway={weeklyTakeaway}>
             {weekly.points.length > 0 && weekly.fields.length > 0 ? (
               <>
@@ -75,7 +75,10 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
               <ChartEmpty
                 message={`No study sessions in ${range.label}.`}
                 action={
-                  <Link href="/learning" className="text-[13px] font-medium text-accent hover:underline">
+                  <Link
+                    href="/learning"
+                    className="text-[13px] font-medium text-accent hover:underline"
+                  >
                     Log a session
                   </Link>
                 }
@@ -106,7 +109,10 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
               <ChartEmpty
                 message="Finish a course or book to see it on the timeline."
                 action={
-                  <Link href="/learning" className="text-[13px] font-medium text-accent hover:underline">
+                  <Link
+                    href="/learning"
+                    className="text-[13px] font-medium text-accent hover:underline"
+                  >
                     Open learning
                   </Link>
                 }
@@ -126,17 +132,15 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
           }
         >
           {heatHours.length > 0 ? (
-            <YearHeatmap
-              data={heatHours}
-              year={heatmap.year}
-              color={entityColors.study}
-              unit="h"
-            />
+            <YearHeatmap data={heatHours} year={heatmap.year} color={entityColors.study} unit="h" />
           ) : (
             <ChartEmpty
               message={`Nothing logged in ${heatmap.year} yet.`}
               action={
-                <Link href="/learning" className="text-[13px] font-medium text-accent hover:underline">
+                <Link
+                  href="/learning"
+                  className="text-[13px] font-medium text-accent hover:underline"
+                >
                   Open learning
                 </Link>
               }

@@ -46,7 +46,7 @@ export default async function LearningFieldPage({ params }: { params: Params }) 
       : `${counts.completed} of ${counts.total} ${counts.total === 1 ? "item" : "items"} done.`;
 
   return (
-    <Page>
+    <Page className="@container">
       <div className="mb-4 flex items-center gap-1.5 text-[12px] text-text-muted">
         <Link
           href="/learning"
@@ -55,7 +55,11 @@ export default async function LearningFieldPage({ params }: { params: Params }) 
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           Learning
         </Link>
-        <ChevronRight className="h-3.5 w-3.5 text-text-muted/70" strokeWidth={1.75} aria-hidden="true" />
+        <ChevronRight
+          className="h-3.5 w-3.5 text-text-muted/70"
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
         <span className="truncate text-text">{field.name}</span>
       </div>
 
@@ -68,7 +72,11 @@ export default async function LearningFieldPage({ params }: { params: Params }) 
               className="min-w-[112px]"
               label="This week"
               value={
-                weekEmpty ? <span className="text-text-muted">—</span> : formatHours(weekly.weekMinutes)
+                weekEmpty ? (
+                  <span className="text-text-muted">—</span>
+                ) : (
+                  formatHours(weekly.weekMinutes)
+                )
               }
               hint={weekEmpty ? "No study this week yet." : "Monday to Sunday."}
             />
@@ -105,7 +113,11 @@ export default async function LearningFieldPage({ params }: { params: Params }) 
         </div>
       </Section>
 
-      <Section id="study-session" title="Study session" description="Start the timer or log minutes.">
+      <Section
+        id="study-session"
+        title="Study session"
+        description="Start the timer or log minutes."
+      >
         <LearningSessionLogger
           fieldId={field.id}
           items={items.map((item) => ({ id: item.id, title: item.title }))}
@@ -113,10 +125,7 @@ export default async function LearningFieldPage({ params }: { params: Params }) 
         />
       </Section>
 
-      <Section
-        title="Items"
-        description="Planned, in progress and done."
-      >
+      <Section title="Items" description="Planned, in progress and done.">
         <LearningBoard
           fieldId={field.id}
           fieldColor={color}
@@ -134,11 +143,11 @@ export default async function LearningFieldPage({ params }: { params: Params }) 
         />
       </Section>
 
-      <section className="border-t border-border py-8">
+      <section className="border-t border-border py-8 md:py-12">
         <LearningHoursChart data={monthly} color={color} year={year} />
       </section>
 
-      <section className="border-t border-border py-8">
+      <section className="border-t border-border py-8 md:py-12">
         <div className="mb-3">
           <h3 className="text-[14px] font-semibold leading-snug text-text">Year heatmap</h3>
           <p className="text-[12px] text-text-muted">

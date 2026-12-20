@@ -35,7 +35,10 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
   const muscleTotals = new Map<string, number>();
   for (const point of volume.points) {
     for (const entry of volumeSeries) {
-      muscleTotals.set(entry.key, (muscleTotals.get(entry.key) ?? 0) + Number(point[entry.key] ?? 0));
+      muscleTotals.set(
+        entry.key,
+        (muscleTotals.get(entry.key) ?? 0) + Number(point[entry.key] ?? 0),
+      );
     }
   }
   const sortedMuscles = [...muscleTotals.entries()].sort((a, b) => b[1] - a[1]);
@@ -68,8 +71,8 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
       : `No quests resolved in ${range.label}.`;
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-4">
+    <div>
+      <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4 md:mb-12">
         <StatTile
           label="Sessions"
           value={fmtNum(tiles.sessions)}
@@ -96,15 +99,15 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
         />
       </div>
 
-      <Section
-        title="Progress"
-        description="XP earned and player level."
-      >
-        <ChartFrame title="XP and level over time" takeaway={
-          xp.points.length > 0
-            ? `Level ${tiles.level} (Rank ${tiles.rank}) · ${fmtNum(tiles.totalXp)} XP total, ${fmtNum(tiles.xpEarned)} earned in ${range.label}.`
-            : `No XP events in ${range.label} yet.`
-        }>
+      <Section title="Progress" description="XP earned and player level.">
+        <ChartFrame
+          title="XP and level over time"
+          takeaway={
+            xp.points.length > 0
+              ? `Level ${tiles.level} (Rank ${tiles.rank}) · ${fmtNum(tiles.totalXp)} XP total, ${fmtNum(tiles.xpEarned)} earned in ${range.label}.`
+              : `No XP events in ${range.label} yet.`
+          }
+        >
           {xp.points.length > 0 && tiles.totalXp > 0 ? (
             <GymXpChart data={xp.points} height={250} />
           ) : (
@@ -120,11 +123,8 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
         </ChartFrame>
       </Section>
 
-      <Section
-        title="Training"
-        description="Volume by muscle group and sessions."
-      >
-        <div className="grid gap-x-10 gap-y-8 min-[1180px]:grid-cols-2">
+      <Section title="Training" description="Volume by muscle group and sessions.">
+        <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
           <ChartFrame title="Volume by muscle group" takeaway={volumeTakeaway}>
             {volume.points.length > 0 && volumeSeries.length > 0 ? (
               <>
@@ -172,11 +172,8 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
         </div>
       </Section>
 
-      <Section
-        title="Records & quests"
-        description="Personal bests and quests."
-      >
-        <div className="grid gap-x-10 gap-y-8 min-[1180px]:grid-cols-2">
+      <Section title="Records & quests" description="Personal bests and quests.">
+        <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
           <ChartFrame title="Personal records" takeaway={prTakeaway}>
             {prs.length > 0 ? (
               <TimelineList
@@ -187,7 +184,8 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
                   title: pr.exercise,
                   meta: `${capitalize(pr.muscleGroup)} · ${capitalize(pr.metric)}`,
                   color: muscleColor(pr.muscleGroup),
-                  trailing: `${fmtNum(pr.value, pr.value % 1 === 0 ? 0 : 1)} ${pr.unitLabel}`.trim(),
+                  trailing:
+                    `${fmtNum(pr.value, pr.value % 1 === 0 ? 0 : 1)} ${pr.unitLabel}`.trim(),
                 }))}
               />
             ) : (

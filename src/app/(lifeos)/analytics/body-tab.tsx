@@ -33,9 +33,9 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
       : `No weight entries in ${range.label}.`;
 
   return (
-    <div className="space-y-8">
+    <div>
       <Section title="Weight & sleep" description="Daily readings against targets.">
-        <div className="grid gap-x-10 gap-y-8 min-[1180px]:grid-cols-2">
+        <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
           <ChartFrame title="Weight trend" takeaway={weightTakeaway}>
             {weight.points.length > 0 ? (
               <>
@@ -76,7 +76,10 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
               <ChartEmpty
                 message={`No weight entries in ${range.label}.`}
                 action={
-                  <Link href="/body" className="text-[13px] font-medium text-accent hover:underline">
+                  <Link
+                    href="/body"
+                    className="text-[13px] font-medium text-accent hover:underline"
+                  >
                     Log weight
                   </Link>
                 }
@@ -103,7 +106,10 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
               <ChartEmpty
                 message={`No overlapping sleep and mood entries in ${range.label}.`}
                 action={
-                  <Link href="/body" className="text-[13px] font-medium text-accent hover:underline">
+                  <Link
+                    href="/body"
+                    className="text-[13px] font-medium text-accent hover:underline"
+                  >
                     Log body metrics
                   </Link>
                 }
@@ -115,7 +121,7 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
 
       <Section title="Measurements" description="Body fat, waist, chest and arm.">
         {measurementsWithData.length > 0 ? (
-          <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+          <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
             {measurementsWithData.map((item) => {
               const values = item.points.map((point) => point.value);
               if (item.target != null) values.push(item.target);

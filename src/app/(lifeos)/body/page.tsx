@@ -24,13 +24,10 @@ export const metadata: Metadata = { title: "Body" };
 /** Metrics where a lower reading is an improvement for goal-direction colouring. */
 const LOWER_IS_BETTER: ReadonlySet<BodyMetricKey> = new Set(["weight", "bodyFat", "waist"]);
 
-function goalTone(
-  metric: BodyMetricKey,
-  delta: number | null,
-): "positive" | "negative" | "muted" {
+function goalTone(metric: BodyMetricKey, delta: number | null): "positive" | "negative" | "muted" {
   if (delta == null || delta === 0) return "muted";
   const lowerIsBetter = LOWER_IS_BETTER.has(metric);
-  return (delta < 0) === lowerIsBetter ? "positive" : "negative";
+  return delta < 0 === lowerIsBetter ? "positive" : "negative";
 }
 
 function unitSuffix(unit: string): string {
@@ -51,12 +48,8 @@ export default async function BodyPage() {
   const hasTargets = Object.values(targets).some((value) => value != null);
 
   return (
-    <Page>
-      <PageHeader
-        icon={HeartPulse}
-        title="Body"
-        description="The body, measured."
-      />
+    <Page className="@container">
+      <PageHeader icon={HeartPulse} title="Body" description="The body, measured." />
 
       {totalEntries === 0 ? (
         <EmptyState
@@ -77,7 +70,7 @@ export default async function BodyPage() {
           title="Latest values"
           description={`Latest reading vs 7 days ago.${latestDate ? ` Updated ${formatDate(latestDate)}.` : ""}`}
         >
-          <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-6 @min-[600px]:grid-cols-3 @min-[800px]:grid-cols-4">
             {metricsWithData.map((metric) => {
               const config = BODY_METRIC_FIELDS[metric];
               const item = latest[metric];
@@ -96,9 +89,7 @@ export default async function BodyPage() {
                   }
                   deltaTone={goalTone(metric, item.delta7)}
                   hint={
-                    target != null
-                      ? `Target ${formatMetric(target)}${suffix}`
-                      : "No target set"
+                    target != null ? `Target ${formatMetric(target)}${suffix}` : "No target set"
                   }
                 />
               );
@@ -108,15 +99,8 @@ export default async function BodyPage() {
       )}
 
       {hasChartData ? (
-        <Section
-          title="Trends"
-          description="Dashed lines mark targets."
-        >
-          <BodyCharts
-            series={series}
-            weightSeries={weightSeries}
-            targets={targets}
-          />
+        <Section title="Trends" description="Dashed lines mark targets.">
+          <BodyCharts series={series} weightSeries={weightSeries} targets={targets} />
         </Section>
       ) : null}
 
@@ -136,10 +120,7 @@ export default async function BodyPage() {
         }))}
       />
 
-      <Section
-        title="Targets"
-        description="Reference lines on charts."
-      >
+      <Section title="Targets" description="Reference lines on charts.">
         <details className="group" open={totalEntries === 0}>
           <summary className="inline-flex cursor-pointer list-none items-center gap-2 text-[13px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text [&::-webkit-details-marker]:hidden">
             <Target

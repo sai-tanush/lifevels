@@ -15,11 +15,16 @@ import { entityColors } from "@/components/charts/entity-colors";
 import { Button } from "@/components/ui/button";
 import { areaColorVar } from "@/lib/area-colors";
 import { resolveIcon } from "@/lib/icons";
-import { currentMonth, formatDate, formatMonth, todayISO } from "@/lib/dates";
+import { currentMonth, formatMonth, todayISO } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
 import { getFinanceOverview, materializeRecurring } from "@/server/services/finance";
 import { getAppSettings } from "@/server/settings";
-import { deltaCopy as deltaText, isISOMonth } from "@/components/finance/utils";
+import { cn } from "@/lib/utils";
+import {
+  deltaCopy as deltaText,
+  groupTransactionsByDate,
+  isISOMonth,
+} from "@/components/finance/utils";
 
 export const metadata: Metadata = { title: "Finance" };
 
@@ -80,9 +85,10 @@ export default async function FinancePage({
   );
 
   const addHref = `/finance/transactions?month=${month}&new=1`;
+  const recentGroups = groupTransactionsByDate(recentTransactions, today);
 
   return (
-    <Page>
+    <Page className="@container">
       <PageHeader
         icon={Wallet}
         title="Finance"
@@ -107,7 +113,7 @@ export default async function FinancePage({
         </p>
       </div>
 
-      <div className="mb-10 grid grid-cols-2 gap-x-6 gap-y-7 md:grid-cols-4">
+      <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 @min-[640px]:grid-cols-4">
         <StatTile
           label="Income"
           value={formatINR(summary.income)}
@@ -139,16 +145,15 @@ export default async function FinancePage({
                 : "Same as last month"
               : `${savingsRateDiff > 0 ? "+" : ""}${savingsRateDiff} pp vs last month`
           }
-          deltaTone={savingsRateDiff === null ? "muted" : savingsRateDiff >= 0 ? "positive" : "negative"}
+          deltaTone={
+            savingsRateDiff === null ? "muted" : savingsRateDiff >= 0 ? "positive" : "negative"
+          }
           hint={summary.savingsRate === null ? "Log income to see a rate" : undefined}
           sparkline={<Sparkline values={rateSpark} color={entityColors.savingsRate} />}
         />
       </div>
 
-      <Section
-        title="Income vs expense"
-        description={barTakeaway}
-      >
+      <Section title="Income vs expense" description={barTakeaway}>
         {hasAnything ? (
           <IncomeExpenseChart data={monthlyTotals} />
         ) : (
@@ -203,6 +208,8 @@ export default async function FinancePage({
           <ul className="space-y-4">
             {budgetHealth.map((row) => {
               const Icon = resolveIcon(row.icon);
+              const left = Math.max(0, row.limitPaise - row.spentPaise);
+              const over = Math.max(0, row.spentPaise - row.limitPaise);
               return (
                 <li key={row.budgetId} className="space-y-1.5">
                   <div className="flex items-center justify-between gap-3">
@@ -231,19 +238,35 @@ export default async function FinancePage({
                       </span>
                     </span>
                   </div>
-                  <ProgressBar
-                    value={Math.min(row.spentPaise, row.limitPaise)}
-                    max={row.limitPaise}
-                    hideLabel
-                    label={`${row.name} budget`}
-                    color={
-                      row.status === "over"
-                        ? "var(--danger)"
-                        : row.status === "warning"
-                          ? "var(--warning)"
-                          : "var(--accent)"
-                    }
-                  />
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
+                    <ProgressBar
+                      value={Math.min(row.spentPaise, row.limitPaise)}
+                      max={row.limitPaise}
+                      hideLabel
+                      label={`${row.name} budget`}
+                      color={
+                        row.status === "over"
+                          ? "var(--danger)"
+                          : row.status === "warning"
+                            ? "var(--warning)"
+                            : "var(--accent)"
+                      }
+                    />
+                    <span
+                      className={cn(
+                        "whitespace-nowrap text-right text-[12px] tabular-nums",
+                        row.status === "over"
+                          ? "text-danger"
+                          : row.status === "warning"
+                            ? "text-warning"
+                            : "text-text-muted",
+                      )}
+                    >
+                      {row.status === "over"
+                        ? `Over by ${formatINR(over)}`
+                        : `${formatINR(left)} left`}
+                    </span>
+                  </div>
                 </li>
               );
             })}
@@ -267,40 +290,53 @@ export default async function FinancePage({
             }
           />
         ) : (
-          <ul className="-mx-2 divide-y divide-border">
-            {recentTransactions.map((tx) => (
-              <li
-                key={tx.id}
-                className="flex items-center gap-3 rounded-md px-2 py-2.5 transition-colors duration-150 ease-out hover:bg-bg-subtle"
-              >
-                <span
-                  className="h-2 w-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: areaColorVar(tx.categoryColor ?? undefined) }}
-                  aria-hidden="true"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13.5px] text-text">
-                    {tx.note || tx.categoryName || "Untitled"}
-                  </p>
-                  <p className="truncate text-[12px] text-text-muted">
-                    {formatDate(tx.date)}
-                    {tx.categoryName ? ` · ${tx.categoryName}` : ""}
-                    {tx.account ? ` · ${tx.account}` : ""}
-                  </p>
-                </div>
-                <span
-                  className={
-                    tx.type === "income"
-                      ? "shrink-0 text-[13px] font-medium tabular-nums text-success"
-                      : "shrink-0 text-[13px] font-medium tabular-nums text-text"
-                  }
-                >
-                  {tx.type === "income" ? "+" : "−"}
-                  {formatINR(tx.amountPaise)}
-                </span>
-              </li>
+          <div className="-mx-2 space-y-5">
+            {recentGroups.map((group) => (
+              <div key={group.date}>
+                <h3 className="mb-1 px-2 text-[12px] font-medium text-text-muted">{group.label}</h3>
+                <ul className="divide-y divide-border/70 border-t border-border">
+                  {group.rows.map((tx) => {
+                    const Icon = resolveIcon(tx.categoryIcon);
+                    const color = areaColorVar(tx.categoryColor ?? undefined);
+                    return (
+                      <li
+                        key={tx.id}
+                        className="flex items-center gap-3 rounded-md px-2 py-2.5 transition-colors duration-150 ease-out hover:bg-bg-subtle"
+                      >
+                        <span
+                          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
+                          style={{
+                            backgroundColor: `color-mix(in srgb, ${color} 16%, transparent)`,
+                          }}
+                          aria-hidden="true"
+                        >
+                          <Icon className="h-3.5 w-3.5" strokeWidth={1.75} style={{ color }} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[13.5px] text-text">
+                            {tx.note || tx.categoryName || "Untitled"}
+                          </p>
+                          <p className="truncate text-[12px] text-text-muted">
+                            {[tx.categoryName, tx.account].filter(Boolean).join(" · ") || "—"}
+                          </p>
+                        </div>
+                        <span
+                          className={
+                            tx.type === "income"
+                              ? "shrink-0 text-[13px] font-medium tabular-nums text-success"
+                              : "shrink-0 text-[13px] font-medium tabular-nums text-text"
+                          }
+                        >
+                          {tx.type === "income" ? "+" : "−"}
+                          {formatINR(tx.amountPaise)}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         )}
       </Section>
     </Page>

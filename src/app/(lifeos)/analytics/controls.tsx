@@ -27,13 +27,25 @@ const RANGE_OPTIONS: { key: "week" | "month" | "quarter" | "year"; label: string
   { key: "year", label: "Year" },
 ];
 
-const SCROLL_FADE =
-  "overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%-16px),transparent)]";
+const SCROLL_ROW =
+  "overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden";
 
 export function AnalyticsControls({ range, tab }: QueryState) {
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const tabsRef = React.useRef<HTMLElement>(null);
   const activeTabRef = React.useRef<HTMLAnchorElement>(null);
+  const [edges, setEdges] = React.useState({ left: false, right: false });
+
+  const updateEdges = React.useCallback(() => {
+    const el = tabsRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    const left = el.scrollLeft > 1;
+    const right = max > 1 && el.scrollLeft < max - 1;
+    setEdges((current) =>
+      current.left === left && current.right === right ? current : { left, right },
+    );
+  }, []);
 
   React.useEffect(() => {
     const nav = tabsRef.current;
@@ -42,6 +54,30 @@ export function AnalyticsControls({ range, tab }: QueryState) {
     const target = el.offsetLeft - (nav.clientWidth - el.clientWidth) / 2;
     nav.scrollTo({ left: Math.max(0, target), behavior: "smooth" });
   }, [tab]);
+
+  React.useEffect(() => {
+    const nav = tabsRef.current;
+    if (!nav) return;
+    updateEdges();
+    const frame = window.requestAnimationFrame(updateEdges);
+    nav.addEventListener("scroll", updateEdges, { passive: true });
+    const observer = new ResizeObserver(updateEdges);
+    observer.observe(nav);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      nav.removeEventListener("scroll", updateEdges);
+      observer.disconnect();
+    };
+  }, [updateEdges]);
+
+  const maskImage =
+    edges.left && edges.right
+      ? "linear-gradient(to right, transparent 0, black 16px, black calc(100% - 16px), transparent 100%)"
+      : edges.right
+        ? "linear-gradient(to right, black calc(100% - 24px), transparent 100%)"
+        : edges.left
+          ? "linear-gradient(to right, transparent 0, black 24px)"
+          : undefined;
 
   const customActive = range.key === "custom";
   const compareTarget =
@@ -137,7 +173,10 @@ export function AnalyticsControls({ range, tab }: QueryState) {
               <Dialog.Portal>
                 <Dialog.Overlay className="fixed inset-0 z-50 bg-black/30" />
                 <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 rounded-t-xl border-t border-border bg-bg p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-popover)] focus:outline-none">
-                  <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-border" aria-hidden="true" />
+                  <div
+                    className="mx-auto mb-4 h-1 w-10 rounded-full bg-border"
+                    aria-hidden="true"
+                  />
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <Dialog.Title className="text-[15px] font-semibold text-text">
@@ -200,9 +239,10 @@ export function AnalyticsControls({ range, tab }: QueryState) {
         <nav
           ref={tabsRef}
           aria-label="Analytics sections"
+          style={{ maskImage, WebkitMaskImage: maskImage }}
           className={cn(
             "-mx-4 flex flex-nowrap items-center gap-x-4 px-4 md:mx-0 md:px-0",
-            SCROLL_FADE,
+            SCROLL_ROW,
           )}
         >
           {TAB_LINKS.map((link) => {

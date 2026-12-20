@@ -5,16 +5,11 @@ import { Check, Pencil, Repeat, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { areaColorVar } from "@/lib/area-colors";
-import { formatDate } from "@/lib/dates";
 import { resolveIcon } from "@/lib/icons";
 import { formatINR, parseRupeesToPaise } from "@/lib/money";
 import { updateTransactionAction } from "@/app/(lifeos)/finance/actions";
 import type { CategoryOption, FinType, TransactionRow } from "./types";
 import { ACCOUNTS, paiseToInput, sanitizeAmountInput } from "./utils";
-
-function shortDate(date: string): string {
-  return formatDate(date).replace(/\s\d{4}$/, "");
-}
 
 export function TransactionRowItem({
   tx,
@@ -39,14 +34,14 @@ export function TransactionRowItem({
   const categoryNode = (
     <span className="flex min-w-0 items-center gap-2">
       <span
-        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px]"
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[5px]"
         style={{
           backgroundColor: `color-mix(in srgb, ${areaColorVar(tx.categoryColor ?? undefined)} 16%, transparent)`,
         }}
         aria-hidden="true"
       >
         <Icon
-          className="h-3 w-3"
+          className="h-3.5 w-3.5"
           strokeWidth={1.75}
           style={{ color: areaColorVar(tx.categoryColor ?? undefined) }}
         />
@@ -82,7 +77,7 @@ export function TransactionRowItem({
     if (editing) {
       return (
         <tr>
-          <td colSpan={6} className="px-2 py-3">
+          <td colSpan={5} className="px-2 py-3">
             <EditTransactionForm
               tx={tx}
               categories={categories}
@@ -98,12 +93,6 @@ export function TransactionRowItem({
         className="cursor-text transition-colors duration-150 ease-out hover:bg-bg-subtle"
         onClick={() => setEditing(true)}
       >
-        <td
-          className="whitespace-nowrap px-2 py-2.5 text-[12px] tabular-nums text-text-muted"
-          title={formatDate(tx.date)}
-        >
-          {shortDate(tx.date)}
-        </td>
         <td className="max-w-[180px] px-2 py-2.5 text-[13px]">{categoryNode}</td>
         <td className="max-w-0 px-2 py-2.5 text-[13px]">
           <span className="flex items-center gap-1.5">
@@ -178,9 +167,9 @@ export function TransactionRowItem({
           {amountNode}
         </span>
         <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-text-muted">
-          <span className="shrink-0 tabular-nums">{shortDate(tx.date)}</span>
-          {tx.note ? <span className="truncate">· {tx.note}</span> : null}
-          {tx.account ? <span className="shrink-0">· {tx.account}</span> : null}
+          {tx.note ? <span className="truncate">{tx.note}</span> : null}
+          {tx.note && tx.account ? <span className="shrink-0">·</span> : null}
+          {tx.account ? <span className="shrink-0">{tx.account}</span> : null}
           {tx.recurringId ? (
             <Repeat className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-label="Recurring" />
           ) : null}

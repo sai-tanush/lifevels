@@ -383,7 +383,7 @@ export function LearningBoard({
         </form>
       </details>
 
-      <div className="grid gap-x-5 gap-y-6 md:grid-cols-3">
+      <div className="grid gap-x-5 gap-y-6 @min-[720px]:grid-cols-3">
         {BOARD_STATUSES.map((column) => {
           const columnItems = items.filter((item) => item.status === column.status);
           return (

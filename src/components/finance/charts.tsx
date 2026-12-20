@@ -68,9 +68,7 @@ function ChartTooltip({ active, payload, label, kind = "month" }: ChartTooltipPr
               ? String(row.payload?.name ?? row.name ?? "")
               : String(row.name ?? "")
           }
-          value={
-            typeof row.value === "number" ? formatINR(row.value) : String(row.value ?? "")
-          }
+          value={typeof row.value === "number" ? formatINR(row.value) : String(row.value ?? "")}
         />
       ))}
     </TooltipCard>
@@ -134,7 +132,7 @@ export function IncomeExpenseChart({ data }: { data: IncomeExpensePoint[] }) {
               tickCount={4}
             />
             <Tooltip
-              cursor={{ fill: "var(--bg-subtle)" }}
+              cursor={{ fill: "var(--bg-subtle)", stroke: "none" }}
               content={<ChartTooltip kind="month" />}
             />
             <Bar
@@ -195,52 +193,54 @@ export function CategoryDonutChart({ data }: { data: DonutSlice[] }) {
   const total = slices.reduce((sum, row) => sum + row.total, 0);
 
   return (
-    <div className="grid items-center gap-5 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)]">
-      <div className={cn("relative mx-auto w-full max-w-[200px] sm:max-w-[220px]", CHART_HEIGHT_CLASS)}>
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={slices}
-              dataKey="total"
-              nameKey="name"
-              innerRadius={58}
-              outerRadius={86}
-              paddingAngle={1}
-              stroke="none"
-              {...motion}
-            >
-              {slices.map((slice) => (
-                <Cell key={slice.name} fill={slice.fill} />
-              ))}
-            </Pie>
-            <Tooltip content={<ChartTooltip kind="category" />} />
-          </PieChart>
-        </ResponsiveContainer>
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-[11px] text-text-muted">Total</span>
-          <span className="text-[14px] font-semibold tabular-nums text-text">
-            {formatINR(total, { compact: true })}
-          </span>
+    <div className="@container">
+      <div className="grid items-center gap-5 @min-[460px]:grid-cols-[minmax(0,200px)_minmax(0,1fr)]">
+        <div className={cn("relative mx-auto w-full max-w-[200px]", CHART_HEIGHT_CLASS)}>
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={slices}
+                dataKey="total"
+                nameKey="name"
+                innerRadius={58}
+                outerRadius={86}
+                paddingAngle={1}
+                stroke="none"
+                {...motion}
+              >
+                {slices.map((slice) => (
+                  <Cell key={slice.name} fill={slice.fill} />
+                ))}
+              </Pie>
+              <Tooltip content={<ChartTooltip kind="category" />} />
+            </PieChart>
+          </ResponsiveContainer>
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+            <span className="text-[11px] text-text-muted">Total</span>
+            <span className="text-[14px] font-semibold tabular-nums text-text">
+              {formatINR(total, { compact: true })}
+            </span>
+          </div>
         </div>
+        <ul className="mx-auto min-w-0 w-full max-w-[320px] space-y-1.5 @min-[460px]:mx-0 @min-[460px]:max-w-none">
+          {slices.map((slice) => (
+            <li key={slice.name} className="flex items-center gap-2 text-[13px]">
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: slice.fill }}
+                aria-hidden="true"
+              />
+              <span className="min-w-0 flex-1 truncate text-text">{slice.name}</span>
+              <span className="shrink-0 text-[12px] tabular-nums text-text-muted">
+                {total > 0 ? Math.round((slice.total / total) * 100) : 0}%
+              </span>
+              <span className="w-[74px] shrink-0 text-right text-[12px] tabular-nums text-text sm:w-[84px]">
+                {formatINR(slice.total)}
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
-      <ul className="mx-auto min-w-0 w-full max-w-[320px] space-y-1.5 sm:mx-0 sm:max-w-none">
-        {slices.map((slice) => (
-          <li key={slice.name} className="flex items-center gap-2 text-[13px]">
-            <span
-              className="h-2 w-2 shrink-0 rounded-full"
-              style={{ backgroundColor: slice.fill }}
-              aria-hidden="true"
-            />
-            <span className="min-w-0 flex-1 truncate text-text">{slice.name}</span>
-            <span className="shrink-0 text-[12px] tabular-nums text-text-muted">
-              {total > 0 ? Math.round((slice.total / total) * 100) : 0}%
-            </span>
-            <span className="w-[74px] shrink-0 text-right text-[12px] tabular-nums text-text sm:w-[84px]">
-              {formatINR(slice.total)}
-            </span>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

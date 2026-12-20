@@ -9,6 +9,7 @@ import { StatTile } from "@/components/lifeos/stat-tile";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { areaColorVar } from "@/lib/area-colors";
 import { resolveIcon } from "@/lib/icons";
+import { cn } from "@/lib/utils";
 import { formatINR, parseRupeesToPaise } from "@/lib/money";
 import {
   copyLastMonthBudgetsAction,
@@ -83,11 +84,7 @@ function BudgetItemRow({
           className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-bg-muted"
           aria-hidden="true"
         >
-          <Icon
-            className="h-4 w-4"
-            strokeWidth={1.75}
-            style={{ color: areaColorVar(row.color) }}
-          />
+          <Icon className="h-4 w-4" strokeWidth={1.75} style={{ color: areaColorVar(row.color) }} />
         </span>
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -142,41 +139,38 @@ function BudgetItemRow({
               </button>
             )}
           </div>
-          <div className="space-y-1">
-            <ProgressBar
-              value={Math.min(row.spentPaise, row.limitPaise)}
-              max={row.limitPaise}
-              hideLabel
-              label={`${row.name} budget`}
-              color={
-                row.status === "over"
-                  ? "var(--danger)"
-                  : row.status === "warning"
-                    ? "var(--warning)"
-                    : "var(--accent)"
-              }
-            />
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[12px] tabular-nums">
-              <span className="text-text-muted">
-                {formatINR(row.spentPaise)} spent of {formatINR(row.limitPaise)} ·{" "}
-                {Math.round(row.pct)}%
-              </span>
+          <div className="space-y-1.5">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
+              <ProgressBar
+                value={Math.min(row.spentPaise, row.limitPaise)}
+                max={row.limitPaise}
+                hideLabel
+                label={`${row.name} budget`}
+                color={
+                  row.status === "over"
+                    ? "var(--danger)"
+                    : row.status === "warning"
+                      ? "var(--warning)"
+                      : "var(--accent)"
+                }
+              />
               <span
-                className={
+                className={cn(
+                  "whitespace-nowrap text-right text-[12px] tabular-nums",
                   row.status === "over"
                     ? "font-medium text-danger"
                     : row.status === "warning"
                       ? "font-medium text-warning"
-                      : "text-text-muted"
-                }
+                      : "text-text-muted",
+                )}
               >
-                {row.status === "over"
-                  ? `Over by ${formatINR(over)}`
-                  : row.status === "warning"
-                    ? `${formatINR(left)} left · near limit`
-                    : `${formatINR(left)} left`}
+                {row.status === "over" ? `Over by ${formatINR(over)}` : `${formatINR(left)} left`}
               </span>
             </div>
+            <p className="text-[12px] tabular-nums text-text-muted">
+              {formatINR(row.spentPaise)} spent of {formatINR(row.limitPaise)} ·{" "}
+              {Math.round(row.pct)}%
+            </p>
           </div>
           {error ? (
             <p role="alert" className="text-[12px] text-danger">
@@ -267,16 +261,14 @@ export function BudgetsManager({
   return (
     <div className="space-y-8">
       <div>
-        <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-6 @min-[560px]:grid-cols-3">
           <StatTile label="Budgeted" value={formatINR(totals.limitPaise)} />
           <StatTile label="Spent" value={formatINR(totals.spentPaise)} />
           <StatTile
             label={totals.remainingPaise < 0 ? "Over budget" : "Remaining"}
             value={formatINR(Math.abs(totals.remainingPaise))}
             delta={totals.limitPaise > 0 ? `${pct}% of budget used` : undefined}
-            deltaTone={
-              totals.remainingPaise < 0 ? "negative" : pct >= 80 ? "muted" : "positive"
-            }
+            deltaTone={totals.remainingPaise < 0 ? "negative" : pct >= 80 ? "muted" : "positive"}
           />
         </div>
         {totals.limitPaise > 0 ? (
@@ -301,13 +293,7 @@ export function BudgetsManager({
       <div>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[13px] font-semibold text-text">Category limits</h2>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleCopy}
-            disabled={copying}
-          >
+          <Button type="button" variant="outline" size="sm" onClick={handleCopy} disabled={copying}>
             <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             {copying ? "Copying…" : "Copy last month"}
           </Button>

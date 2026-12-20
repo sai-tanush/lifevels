@@ -90,16 +90,10 @@ export function LearningHoursChart({
                 tickFormatter={(value) => axisHours(Number(value))}
               />
               <Tooltip
-                cursor={{ fill: "var(--bg-subtle)" }}
+                cursor={{ fill: "var(--bg-subtle)", stroke: "none" }}
                 content={(props) => <HoursTooltip {...props} />}
               />
-              <Bar
-                dataKey="hours"
-                fill={color}
-                radius={[2, 2, 0, 0]}
-                maxBarSize={28}
-                {...motion}
-              />
+              <Bar dataKey="hours" fill={color} radius={[2, 2, 0, 0]} maxBarSize={28} {...motion} />
             </BarChart>
           </ResponsiveContainer>
         </div>

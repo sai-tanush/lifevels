@@ -57,7 +57,7 @@ export function GoalsView({
       description={`${goals.totals.active} active · ${goals.totals.completed} completed.`}
       action={showTabLink ? goalsTabLink(query) : null}
     >
-      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
+      <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
         <ChartFrame title="Progress by area" takeaway={barsTakeaway}>
           {goals.areas.length > 0 ? (
             <GoalBars
@@ -67,10 +67,7 @@ export function GoalsView({
                 color: area.color,
                 pct: area.pct,
                 valueLabel: `${area.pct}% · ${area.count} ${area.count === 1 ? "goal" : "goals"}`,
-                hint:
-                  area.completed > 0
-                    ? `${area.completed} completed`
-                    : undefined,
+                hint: area.completed > 0 ? `${area.completed} completed` : undefined,
               }))}
             />
           ) : (
@@ -157,7 +154,8 @@ export function GoalsView({
                       {goal.title}
                     </Link>
                     <span className="shrink-0 text-[12px] tabular-nums text-text-muted">
-                      <span className="text-text">{goal.pct}%</span> done vs {Math.round(goal.elapsedPct)}% elapsed
+                      <span className="text-text">{goal.pct}%</span> done vs{" "}
+                      {Math.round(goal.elapsedPct)}% elapsed
                     </span>
                   </div>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-text-muted">

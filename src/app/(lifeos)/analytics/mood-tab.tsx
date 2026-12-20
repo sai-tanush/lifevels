@@ -7,18 +7,26 @@ import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import { formatDate } from "@/lib/dates";
 import type { AnalyticsPageData } from "@/server/services/analytics";
-import { fmtNum } from "./shared";
+import { fmtNum, rollingAverage } from "./shared";
 
 export function MoodTab({ data }: { data: AnalyticsPageData }) {
   const { range, mood } = data;
   if (!mood) return null;
   const { trend, bestDay, worstDay, weekdays, hints } = mood;
   const hasTrend = trend.points.length > 0;
+  const moodAvg = rollingAverage(
+    trend.points.map((point) => point.mood),
+    7,
+  );
+  const energyAvg = rollingAverage(
+    trend.points.map((point) => point.energy),
+    7,
+  );
   const trendTakeaway =
     trend.avgMood != null
       ? `${trend.bucket === "day" ? "Daily" : "Weekly"} averages across ${trend.entries} ${trend.entries === 1 ? "entry" : "entries"}: mood ${trend.avgMood}/5${
           trend.avgEnergy != null ? `, energy ${trend.avgEnergy}/5` : ""
-        }.`
+        } · 7-point rolling average.`
       : `No mood or energy entries in ${range.label}.`;
 
   const weekdayPoints = weekdays
@@ -36,9 +44,9 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
     : `Log mood to see which weekdays feel best.`;
 
   return (
-    <div className="space-y-8">
+    <div>
       {bestDay && worstDay ? (
-        <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4">
+        <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4 md:mb-12">
           <StatTile
             label="Best mood day"
             value={`${bestDay.mood}/5`}
@@ -62,29 +70,26 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
         </div>
       ) : null}
 
-      <Section
-        title="Mood & energy"
-        description="Ratings out of 5."
-      >
+      <Section title="Mood & energy" description="Ratings out of 5.">
         <ChartFrame title="Mood and energy trend" takeaway={trendTakeaway}>
           {hasTrend ? (
             <>
               <ChartLegend
                 items={[
-                  { label: "Mood", color: entityColors.mood },
-                  { label: "Energy", color: entityColors.energy },
+                  { label: "Mood · 7-point avg", color: entityColors.mood },
+                  { label: "Energy · 7-point avg", color: entityColors.energy },
                 ]}
               />
               <LineTrendChart
-                data={trend.points.map((point) => ({
+                data={trend.points.map((point, index) => ({
                   label: point.label,
                   full: point.full,
-                  mood: point.mood,
-                  energy: point.energy,
+                  mood: moodAvg[index],
+                  energy: energyAvg[index],
                 }))}
                 series={[
-                  { key: "mood", name: "Mood", color: entityColors.mood },
-                  { key: "energy", name: "Energy", color: entityColors.energy },
+                  { key: "mood", name: "Mood · 7-point avg", color: entityColors.mood },
+                  { key: "energy", name: "Energy · 7-point avg", color: entityColors.energy },
                 ]}
                 format="decimal"
                 yDomain={[1, 5]}
@@ -105,14 +110,14 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
         </ChartFrame>
       </Section>
 
-      <Section
-        title="Patterns"
-        description="Patterns from the days you logged mood."
-      >
+      <Section title="Patterns" description="Patterns from the days you logged mood.">
         {hints.length > 0 ? (
           <ul className="space-y-2">
             {hints.map((hint) => (
-              <li key={hint} className="flex items-start gap-2.5 text-[13.5px] leading-snug text-text">
+              <li
+                key={hint}
+                className="flex items-start gap-2.5 text-[13.5px] leading-snug text-text"
+              >
                 <span
                   className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
                   aria-hidden="true"
@@ -134,13 +139,20 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
                 color={entityColors.mood}
                 format="decimal"
                 height={210}
-                yWidth={32}
+                yWidth={28}
+                maxBarSize={24}
+                showValues
+                yDomain={[0, 5]}
+                yTicks={[0, 1, 2, 3, 4, 5]}
               />
             ) : (
               <ChartEmpty
                 message={`No mood entries in ${range.label}.`}
                 action={
-                  <Link href="/daily" className="text-[13px] font-medium text-accent hover:underline">
+                  <Link
+                    href="/daily"
+                    className="text-[13px] font-medium text-accent hover:underline"
+                  >
                     Log today
                   </Link>
                 }
