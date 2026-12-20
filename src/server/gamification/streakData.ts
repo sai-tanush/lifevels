@@ -1,8 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/server/db/client";
-import { quests } from "@/server/db/schema";
-import { todayISO } from "@/lib/dates";
-import { getAppSettings } from "@/server/settings";
+import { quests, settings } from "@/server/db/schema";
+import { DEFAULT_TIMEZONE, todayISO } from "@/lib/dates";
 import { computeStreak, type StreakInfo } from "./streak";
 
 /** Dates on which the daily quest was cleared — the System streak. */
@@ -15,7 +14,41 @@ export async function getClearedQuestDates(): Promise<string[]> {
 }
 
 export async function getGymStreak(date?: string): Promise<StreakInfo> {
-  const today = date ?? todayISO((await getAppSettings()).timezone);
-  const dates = (await getClearedQuestDates()).filter((d) => d <= today);
+  const today = date ?? todayISO(resolveTimezoneSync());
+  const rows = db
+    .select({ date: quests.date })
+    .from(quests)
+    .where(eq(quests.status, "cleared"))
+    .all();
+  const dates = rows.map((row) => row.date).filter((d) => d <= today);
+  return computeStreak(dates, today);
+}
+
+function resolveTimezoneSync(): string {
+  try {
+    const row = db
+      .select({ value: settings.value })
+      .from(settings)
+      .where(eq(settings.key, "timezone"))
+      .get();
+    return row?.value?.trim() || DEFAULT_TIMEZONE;
+  } catch {
+    return DEFAULT_TIMEZONE;
+  }
+}
+
+/**
+ * Synchronous streak read used inside award() so the check-and-insert stays
+ * atomic on better-sqlite3's single connection (prevents duplicate events
+ * when two RSC segments call ensureGymSystem concurrently).
+ */
+export function getGymStreakSync(date?: string): StreakInfo {
+  const today = date ?? todayISO(resolveTimezoneSync());
+  const rows = db
+    .select({ date: quests.date })
+    .from(quests)
+    .where(eq(quests.status, "cleared"))
+    .all();
+  const dates = rows.map((row) => row.date).filter((d) => d <= today);
   return computeStreak(dates, today);
 }

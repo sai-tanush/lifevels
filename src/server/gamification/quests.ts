@@ -13,7 +13,6 @@ import {
 import { addDays, endOfISOWeek, startOfISOWeek } from "@/lib/dates";
 import { award } from "./award";
 import { levelProgress, RANKS, type Rank } from "./curve";
-import { getTotalXp } from "./player";
 
 export const DAILY_REWARD_XP = 150;
 export const DAILY_PENALTY_XP = 100;
@@ -60,9 +59,17 @@ export type DungeonView = QuestView & { weekStart: string; weekEnd: string };
 
 type ExerciseTotals = { reps: number; km: number; sec: number };
 
-async function getGymRank(): Promise<Rank> {
-  const xp = await getTotalXp("gym");
-  return levelProgress(xp).rank;
+function getGymRankSync(): Rank {
+  const row = db
+    .select({ total: sql<number>`coalesce(sum(${xpEvents.xp}), 0)` })
+    .from(xpEvents)
+    .where(eq(xpEvents.module, "gym"))
+    .get();
+  return levelProgress(Number(row?.total ?? 0)).rank;
+}
+
+export function rankScaleFor(rank: Rank): number {
+  return RANK_SCALE[rank];
 }
 
 export function scaleRequirements(
@@ -228,7 +235,7 @@ export async function generateDailyQuest(date: string): Promise<Quest> {
     .limit(1)
     .get();
 
-  const rank = await getGymRank();
+  const rank = getGymRankSync();
   const baseRequirements =
     template && template.requirements.length > 0
       ? template.requirements
@@ -237,7 +244,7 @@ export async function generateDailyQuest(date: string): Promise<Quest> {
   const rewardXp =
     template?.rewardXp && template.rewardXp > 0 ? template.rewardXp : DAILY_REWARD_XP;
 
-  const [row] = await db
+  const row = db
     .insert(quests)
     .values({
       date,
@@ -249,22 +256,24 @@ export async function generateDailyQuest(date: string): Promise<Quest> {
       rewardXp,
       penaltyXp: DAILY_PENALTY_XP,
     })
-    .returning();
+    .returning()
+    .get();
   return row;
 }
 
 /** Create this week's two dungeons (volume + sessions) if they do not exist yet. */
 export async function generateWeeklyDungeons(date: string): Promise<Quest[]> {
   const weekStart = startOfISOWeek(date);
-  const existing = await db
+  const existing = db
     .select()
     .from(quests)
     .where(
       and(eq(quests.date, weekStart), sql`${quests.kind} in ('dungeon', 'weekly')`),
-    );
+    )
+    .all();
   if (existing.length > 0) return existing;
 
-  const rank = await getGymRank();
+  const rank = getGymRankSync();
   const rankIndex = Math.max(0, RANKS.indexOf(rank));
   const defs: Array<{ title: string; requirements: QuestRequirement[] }> = [
     {
@@ -279,7 +288,7 @@ export async function generateWeeklyDungeons(date: string): Promise<Quest[]> {
 
   const created: Quest[] = [];
   for (const def of defs) {
-    const [row] = await db
+    const row = db
       .insert(quests)
       .values({
         date: weekStart,
@@ -291,7 +300,8 @@ export async function generateWeeklyDungeons(date: string): Promise<Quest[]> {
         rewardXp: DUNGEON_REWARD_XP,
         penaltyXp: 0,
       })
-      .returning();
+      .returning()
+      .get();
     created.push(row);
   }
   return created;

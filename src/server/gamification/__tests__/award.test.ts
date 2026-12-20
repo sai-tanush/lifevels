@@ -141,6 +141,54 @@ describe("award rules", () => {
     expect(awardMod.xpForLearningMinutes(30)).toBe(10);
   });
 
+  it("writes only one event when award() is called concurrently", async () => {
+    const results = await Promise.all([
+      awardMod.award({ module: "gym", sourceId: "race-1", reason: "pr.new" }),
+      awardMod.award({ module: "gym", sourceId: "race-1", reason: "pr.new" }),
+      awardMod.award({ module: "gym", sourceId: "race-1", reason: "pr.new" }),
+    ]);
+    expect(results.filter((result) => result.created)).toHaveLength(1);
+    const rows = dbMod.db
+      .select()
+      .from(schemaMod.xpEvents)
+      .all()
+      .filter(
+        (row) =>
+          row.module === "gym" && row.sourceId === "race-1" && row.reason === "pr.new",
+      );
+    expect(rows).toHaveLength(1);
+  });
+
+  it("generates today's quest and weekly dungeons once under concurrent calls", async () => {
+    const { generateDailyQuest, generateWeeklyDungeons } = await import("../quests");
+    const date = "2030-01-01";
+    const quests = await Promise.all([
+      generateDailyQuest(date),
+      generateDailyQuest(date),
+      generateDailyQuest(date),
+    ]);
+    expect(new Set(quests.map((quest) => quest.id)).size).toBe(1);
+    const dailyRows = dbMod.db
+      .select()
+      .from(schemaMod.quests)
+      .all()
+      .filter((quest) => quest.date === date && quest.kind === "daily");
+    expect(dailyRows).toHaveLength(1);
+
+    const dungeons = await Promise.all([
+      generateWeeklyDungeons(date),
+      generateWeeklyDungeons(date),
+    ]);
+    expect(dungeons[0]).toHaveLength(2);
+    expect(dungeons[1]).toHaveLength(2);
+    const weekRows = dbMod.db
+      .select()
+      .from(schemaMod.quests)
+      .all()
+      .filter((quest) => quest.kind === "dungeon" && quest.date === "2029-12-31");
+    expect(weekRows).toHaveLength(2);
+  });
+
   it("derives player level, rank and total XP from events", async () => {
     const allRows = dbMod.db.select().from(schemaMod.xpEvents).all();
     const gymRows = allRows.filter((row) => row.module === "gym");

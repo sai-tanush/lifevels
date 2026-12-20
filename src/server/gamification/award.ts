@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/server/db/client";
 import { xpEvents } from "@/server/db/schema";
-import { getGymStreak } from "./streakData";
+import { getGymStreakSync } from "./streakData";
 
 export type XpModule =
   | "gym"
@@ -84,7 +84,7 @@ export async function award(input: AwardInput): Promise<{ xp: number; created: b
 
   let xp = input.xp ?? XP_RULES[input.reason] ?? DEFAULT_XP;
   if (input.module === "gym" && xp > 0 && STREAK_REASONS.has(input.reason)) {
-    const streak = await getGymStreak();
+    const streak = getGymStreakSync();
     if (streak.current >= STREAK_MULTIPLIER_DAYS) {
       xp = Math.round(xp * STREAK_XP_MULTIPLIER);
     }

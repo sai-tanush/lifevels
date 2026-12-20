@@ -60,6 +60,7 @@ export {
   getWeekVolumeKg,
   getWeekSummary,
   scaleRequirements,
+  rankScaleFor,
   DEFAULT_DAILY_REQUIREMENTS,
   QUEST_UNITS,
   type QuestView,

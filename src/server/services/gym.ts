@@ -3,6 +3,7 @@ import { db } from "@/server/db/client";
 import {
   exercises,
   personalRecords,
+  quests,
   workoutSets,
   workouts,
   xpEvents,
@@ -35,6 +36,7 @@ import {
   getStatBreakdown,
   getStatPointBudget,
   getWeekSummary,
+  derivedStatFromLoad,
   levelProgress,
   setLoad,
   xpForWorkout,
@@ -372,9 +374,6 @@ export async function finishWorkout(input: {
     rows.length > 0 ? "STR" : "END",
   );
 
-  const beforePlayer = await getPlayer("gym");
-  const beforeBreakdown = await getStatBreakdown();
-
   await db
     .update(workouts)
     .set({ durationMin, updatedAt: new Date() })
@@ -393,19 +392,21 @@ export async function finishWorkout(input: {
     .set({ xpAwarded: workoutAward.xp, updatedAt: new Date() })
     .where(eq(workouts.id, workout.id));
 
-  const completion = await completeReadyQuests(workout.date);
+  await completeReadyQuests(workout.date);
   const newAchievements = await checkAchievements();
 
   const afterPlayer = await getPlayer("gym");
   const afterBreakdown = await getStatBreakdown();
-  const statGains: StatMap = {
-    STR: afterBreakdown.derived.STR - beforeBreakdown.derived.STR,
-    AGI: afterBreakdown.derived.AGI - beforeBreakdown.derived.AGI,
-    VIT: afterBreakdown.derived.VIT - beforeBreakdown.derived.VIT,
-    END: afterBreakdown.derived.END - beforeBreakdown.derived.END,
-  };
+  const statKeys: GymStat[] = ["STR", "AGI", "VIT", "END"];
+  const statGains: StatMap = { STR: 0, AGI: 0, VIT: 0, END: 0 };
+  for (const stat of statKeys) {
+    const loadBefore = Math.max(0, afterBreakdown.load[stat] - loadByStat[stat]);
+    statGains[stat] = afterBreakdown.derived[stat] - derivedStatFromLoad(loadBefore);
+  }
 
-  const exerciseIds = [...new Set(rows.map((row) => row.exerciseId).filter((id): id is string => !!id))];
+  const exerciseIds = [
+    ...new Set(rows.map((row) => row.exerciseId).filter((id): id is string => !!id)),
+  ];
   let prXp = 0;
   const prs: Array<{ exercise: string; metric: string; value: number }> = [];
   if (exerciseIds.length > 0) {
@@ -421,9 +422,8 @@ export async function finishWorkout(input: {
       .where(eq(personalRecords.date, workout.date));
     for (const pr of prRows) {
       if (!exerciseIds.includes(pr.exerciseId)) continue;
-      prs.push({ exercise: pr.exerciseName, metric: pr.metric, value: pr.value });
       const prEvent = db
-        .select({ xp: xpEvents.xp })
+        .select({ xp: xpEvents.xp, ts: xpEvents.ts })
         .from(xpEvents)
         .where(
           and(
@@ -433,12 +433,52 @@ export async function finishWorkout(input: {
           ),
         )
         .get();
-      prXp += prEvent?.xp ?? 0;
+      if (!prEvent) continue;
+      if (prEvent.ts.getTime() < workout.createdAt.getTime()) continue;
+      prs.push({ exercise: pr.exerciseName, metric: pr.metric, value: pr.value });
+      prXp += prEvent.xp;
     }
   }
 
-  const xpTotal =
-    workoutAward.xp + completion.xpGained + prXp;
+  const clearedQuests = await db
+    .select({
+      id: quests.id,
+      kind: quests.kind,
+      title: quests.title,
+      clearedAt: quests.clearedAt,
+    })
+    .from(quests)
+    .where(and(eq(quests.status, "cleared"), gte(quests.clearedAt, workout.createdAt)));
+
+  let questXp = 0;
+  let dungeonXp = 0;
+  let questCleared = false;
+  const dungeonsCleared: string[] = [];
+  for (const quest of clearedQuests) {
+    const reason = quest.kind === "daily" ? "quest.daily" : "dungeon.clear";
+    const event = db
+      .select({ xp: xpEvents.xp })
+      .from(xpEvents)
+      .where(
+        and(
+          eq(xpEvents.module, "gym"),
+          eq(xpEvents.sourceId, quest.id),
+          eq(xpEvents.reason, reason),
+        ),
+      )
+      .get();
+    const xp = event?.xp ?? 0;
+    if (quest.kind === "daily") {
+      questCleared = true;
+      questXp += xp;
+    } else {
+      dungeonXp += xp;
+      dungeonsCleared.push(quest.title);
+    }
+  }
+
+  const xpTotal = workoutAward.xp + prXp + questXp + dungeonXp;
+  const beforeInfo = levelProgress(Math.max(0, afterPlayer.xpTotal - xpTotal));
 
   return {
     workoutId: workout.id,
@@ -448,13 +488,13 @@ export async function finishWorkout(input: {
     setCount: rows.length,
     xpTotal,
     workoutXp: workoutAward.xp,
-    questXp: completion.dailyXp,
-    dungeonXp: completion.dungeonXp,
+    questXp,
+    dungeonXp,
     prXp,
     prs,
-    levelBefore: beforePlayer.level,
+    levelBefore: beforeInfo.level,
     levelAfter: afterPlayer.level,
-    rankBefore: beforePlayer.rank,
+    rankBefore: beforeInfo.rank,
     rankAfter: afterPlayer.rank,
     statGains,
     statsAfter: afterPlayer.stats,
@@ -463,8 +503,8 @@ export async function finishWorkout(input: {
       name: def.name,
       description: def.description,
     })),
-    questCleared: completion.dailyCleared != null,
-    dungeonsCleared: completion.dungeonsCleared.map((dungeon) => dungeon.title),
+    questCleared,
+    dungeonsCleared,
   };
 }
 
