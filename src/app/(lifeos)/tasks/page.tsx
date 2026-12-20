@@ -5,9 +5,9 @@ import { ListChecks } from "lucide-react";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
+import { ScrollTabs } from "@/components/lifeos/scroll-tabs";
 import { Section } from "@/components/lifeos/section";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { addDays, formatDateWithWeekday, formatWeekday, todayISO } from "@/lib/dates";
 import { db } from "@/server/db/client";
 import { areas, goals, tasks, type Task } from "@/server/db/schema";
@@ -104,29 +104,16 @@ export default async function TasksPage({
         description="Everything to do, linked to goals and areas. Work from Today, look ahead, or pull from the backlog."
       />
 
-      <nav
-        aria-label="Task views"
-        className="mb-5 flex flex-wrap items-center gap-1"
-      >
-        {VIEWS.map((entry) => {
-          const active = entry.value === view;
-          return (
-            <Link
-              key={entry.value}
-              href={`/tasks?view=${entry.value}`}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "inline-flex h-9 items-center rounded-md px-2.5 text-[13px] font-medium transition-colors duration-150 ease-out md:h-8",
-                active
-                  ? "bg-bg-muted text-text"
-                  : "text-text-muted hover:bg-bg-subtle hover:text-text",
-              )}
-            >
-              {entry.label}
-            </Link>
-          );
-        })}
-      </nav>
+      <ScrollTabs
+        ariaLabel="Task views"
+        activeKey={view}
+        className="mb-5"
+        items={VIEWS.map((entry) => ({
+          key: entry.value,
+          label: entry.label,
+          href: `/tasks?view=${entry.value}`,
+        }))}
+      />
 
       <div className="mb-6">
         <NewTaskPanel

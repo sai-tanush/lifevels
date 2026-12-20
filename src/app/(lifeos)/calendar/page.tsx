@@ -14,25 +14,21 @@ import {
   parseISODate,
   startOfDayTimestamp,
   todayISO,
+  yearOf,
 } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { db } from "@/server/db/client";
-import {
-  tasks as tasksTable,
-  trackerLogs,
-  wins as winsTable,
-} from "@/server/db/schema";
-import { plannerYear } from "@/components/planning/goal-periods";
+import { tasks as tasksTable, trackerLogs, wins as winsTable } from "@/server/db/schema";
 
 export const metadata: Metadata = { title: "Calendar" };
 
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
-const DOT_COLORS = [
-  "var(--bg-muted)",
-  "color-mix(in srgb, var(--accent) 28%, var(--bg-muted))",
-  "color-mix(in srgb, var(--accent) 48%, var(--bg-muted))",
-  "color-mix(in srgb, var(--accent) 74%, var(--bg-muted))",
+const HEAT_COLORS = [
+  "var(--bg-subtle)",
+  "color-mix(in srgb, var(--accent) 16%, var(--bg))",
+  "color-mix(in srgb, var(--accent) 34%, var(--bg))",
+  "color-mix(in srgb, var(--accent) 60%, var(--bg))",
   "var(--accent)",
 ];
 
@@ -61,11 +57,12 @@ export default async function CalendarPage({
 }) {
   const params = await searchParams;
   const today = todayISO();
+  const currentYear = yearOf(today);
   const parsedYear = Number(params.year);
   const year =
     Number.isInteger(parsedYear) && parsedYear >= 2020 && parsedYear <= 2100
       ? parsedYear
-      : plannerYear(today);
+      : currentYear;
   const yearStart = `${year}-01-01`;
   const yearEnd = `${year}-12-31`;
   const startTs = new Date(startOfDayTimestamp(yearStart));
@@ -117,7 +114,7 @@ export default async function CalendarPage({
       <PageHeader
         icon={CalendarDays}
         title="Calendar"
-        description={`${year} at a glance. Each dot shades a day by completed tasks, wins and tracker logs — open any day to plan or reflect.`}
+        description={`${year} at a glance. Each square shades a day by completed tasks, wins and tracker logs — open any day to plan or reflect.`}
         actions={
           <div className="flex items-center gap-1.5">
             <Button asChild variant="outline" size="icon">
@@ -125,28 +122,38 @@ export default async function CalendarPage({
                 <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </Button>
+            <span className="inline-flex h-11 min-w-[48px] items-center justify-center text-[13px] font-medium tabular-nums text-text md:h-8">
+              {year}
+            </span>
             <Button asChild variant="outline" size="icon">
               <Link href={`/calendar?year=${year + 1}`} aria-label={`Next year (${year + 1})`}>
                 <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </Button>
+            {year !== 2027 ? (
+              <Button asChild variant="ghost" size="sm" className="px-2 text-[12px]">
+                <Link href="/calendar?year=2027" aria-label="Jump to 2027">
+                  2027
+                </Link>
+              </Button>
+            ) : null}
           </div>
         }
       />
 
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p className="text-[12.5px] text-text-muted">
           <span className="tabular-nums text-text">{totalActivity}</span>{" "}
           {totalActivity === 1 ? "entry" : "entries"} logged in {year} · {tasksDone} tasks done ·{" "}
           {winRows.length} wins · {logRows.length} logs
         </p>
-        <div className="flex items-center gap-1.5 text-[11.5px] text-text-muted">
+        <div className="flex items-center gap-1 text-[11.5px] text-text-muted">
           <span>Less</span>
           {[0, 1, 2, 3, 4].map((level) => (
             <span
               key={level}
-              className="h-1.5 w-1.5 rounded-full"
-              style={{ backgroundColor: DOT_COLORS[level] }}
+              className={cn("h-2.5 w-2.5 rounded-[3px]", level === 0 && "bg-bg-subtle")}
+              style={level > 0 ? { backgroundColor: HEAT_COLORS[level] } : undefined}
               aria-hidden="true"
             />
           ))}
@@ -154,7 +161,7 @@ export default async function CalendarPage({
         </div>
       </div>
 
-      <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => {
           const monthLabel = formatMonth(`${year}-${pad2(month)}`, "long");
           const total = daysInMonth(year, month);
@@ -162,11 +169,11 @@ export default async function CalendarPage({
           const firstDow = parseISODate(firstIso).getUTCDay();
           const offset = (firstDow + 6) % 7;
           return (
-            <section key={month} aria-label={monthLabel}>
-              <h2 className="mb-2.5 text-[14px] font-semibold leading-snug text-text">
+            <section key={month} aria-label={monthLabel} className="min-w-0">
+              <h2 className="sticky top-0 z-10 -mx-4 mb-2 bg-bg px-4 py-2 text-[14px] font-semibold leading-snug text-text sm:static sm:mx-0 sm:mb-2.5 sm:bg-transparent sm:px-0 sm:py-0">
                 {monthLabel}
               </h2>
-              <div className="grid grid-cols-7 gap-y-0.5">
+              <div className="grid grid-cols-7 gap-1">
                 {WEEKDAYS.map((weekday) => (
                   <span
                     key={weekday}
@@ -177,7 +184,7 @@ export default async function CalendarPage({
                   </span>
                 ))}
                 {Array.from({ length: offset }, (_, i) => (
-                  <span key={`blank-${i}`} className="h-11" aria-hidden="true" />
+                  <span key={`blank-${i}`} className="aspect-square" aria-hidden="true" />
                 ))}
                 {Array.from({ length: total }, (_, i) => {
                   const day = i + 1;
@@ -196,22 +203,16 @@ export default async function CalendarPage({
                         count === 1 ? "entry" : "entries"
                       }`}
                       className={cn(
-                        "flex h-11 flex-col items-center justify-center gap-0.5 rounded-md border border-transparent text-[12px] tabular-nums transition-colors duration-150 ease-out hover:bg-bg-subtle",
-                        isToday
-                          ? "border-accent text-text"
-                          : count > 0
-                            ? "text-text"
-                            : "text-text-muted/80",
+                        "relative flex aspect-square items-center justify-center rounded-[6px] text-[12px] tabular-nums transition-[filter,background-color] duration-150 ease-out hover:brightness-95 focus-visible:outline-offset-1",
+                        count > 0
+                          ? "font-medium text-text hover:brightness-95"
+                          : "bg-bg-subtle text-text-muted hover:bg-bg-muted",
+                        level === 4 && "text-white",
+                        isToday && "ring-2 ring-accent ring-offset-1 ring-offset-bg",
                       )}
+                      style={count > 0 ? { backgroundColor: HEAT_COLORS[level] } : undefined}
                     >
-                      <span>{day}</span>
-                      <span
-                        className="h-1.5 w-1.5 rounded-full"
-                        style={{
-                          backgroundColor: count > 0 ? DOT_COLORS[level] : "transparent",
-                        }}
-                        aria-hidden="true"
-                      />
+                      {day}
                     </Link>
                   );
                 })}

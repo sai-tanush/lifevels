@@ -5,10 +5,10 @@ import { Target } from "lucide-react";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
+import { ScrollTabs } from "@/components/lifeos/scroll-tabs";
 import { Button } from "@/components/ui/button";
 import { areaColorVar } from "@/lib/area-colors";
 import { todayISO, yearPeriod } from "@/lib/dates";
-import { cn } from "@/lib/utils";
 import { db } from "@/server/db/client";
 import { trackers, type Goal, type GoalLevel } from "@/server/db/schema";
 import {
@@ -100,7 +100,7 @@ export default async function GoalsPage({
       <PageHeader
         icon={Target}
         title="Goals"
-        description={`Year, quarter, month and week goals by life area. Progress rolls up from child goals, linked tasks and live metrics.`}
+        description={`${year} · Year, quarter, month and week goals by life area. Progress rolls up from child goals, linked tasks and live metrics.`}
         actions={
           <Button asChild variant="outline" size="sm">
             <Link href="/goals/week">Weekly planning</Link>
@@ -108,28 +108,17 @@ export default async function GoalsPage({
         }
       />
 
-      <nav aria-label="Goal levels" className="mb-5 flex flex-wrap items-center gap-1">
-        {GOAL_LEVEL_ORDER.map((level) => {
-          const active = level === activeLevel;
-          return (
-            <Link
-              key={level}
-              href={level === "year" ? "/goals" : `/goals?level=${level}`}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors duration-150 ease-out md:h-8",
-                active
-                  ? "bg-bg-muted text-text"
-                  : "text-text-muted hover:bg-bg-subtle hover:text-text",
-              )}
-            >
-              {GOAL_LEVEL_LABELS[level]} goals
-              <span className="text-[11px] tabular-nums text-text-muted">{counts[level]}</span>
-            </Link>
-          );
-        })}
-        <span className="ml-auto text-[12px] tabular-nums text-text-muted">{year}</span>
-      </nav>
+      <ScrollTabs
+        ariaLabel="Goal levels"
+        activeKey={activeLevel}
+        className="mb-5"
+        items={GOAL_LEVEL_ORDER.map((level) => ({
+          key: level,
+          label: `${GOAL_LEVEL_LABELS[level]} goals`,
+          href: level === "year" ? "/goals" : `/goals?level=${level}`,
+          meta: counts[level],
+        }))}
+      />
 
       {snapshot.goals.length === 0 ? (
         <>
