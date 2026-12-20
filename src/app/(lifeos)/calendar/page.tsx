@@ -61,7 +61,7 @@ export default async function CalendarPage({
   const year =
     Number.isInteger(parsedYear) && parsedYear >= 2020 && parsedYear <= 2100
       ? parsedYear
-      : planningYear;
+      : currentYear;
   const yearStart = `${year}-01-01`;
   const yearEnd = `${year}-12-31`;
   const startTs = new Date(startOfDayTimestamp(yearStart));
@@ -131,7 +131,10 @@ export default async function CalendarPage({
             </Button>
             {year !== planningYear ? (
               <Button asChild variant="ghost" size="sm" className="px-2 text-[12px]">
-                <Link href={`/calendar?year=${planningYear}`} aria-label={`Jump to ${planningYear}`}>
+                <Link
+                  href={`/calendar?year=${planningYear}`}
+                  aria-label={`Jump to ${planningYear}`}
+                >
                   {planningYear}
                 </Link>
               </Button>
@@ -171,10 +174,7 @@ export default async function CalendarPage({
           {[0, 1, 2, 3, 4].map((level) => (
             <span
               key={level}
-              className={cn(
-                "h-2.5 w-2.5 rounded-[2px]",
-                level === 0 && "border border-border",
-              )}
+              className={cn("h-2.5 w-2.5 rounded-[2px]", level === 0 && "border border-border")}
               style={level > 0 ? { backgroundColor: HEAT_COLORS[level] } : undefined}
               aria-hidden="true"
             />
@@ -197,7 +197,9 @@ export default async function CalendarPage({
           return (
             <section key={month} aria-label={monthLabel} className="min-w-0">
               <div className="sticky top-0 z-10 -mx-4 mb-2 flex items-baseline justify-between gap-2 bg-bg px-4 py-2 sm:static sm:mx-0 sm:mb-2.5 sm:bg-transparent sm:px-0 sm:py-0 md:max-w-[248px]">
-                <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.02em] text-text">{monthLabel}</h2>
+                <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.02em] text-text">
+                  {monthLabel}
+                </h2>
                 {monthTotal > 0 ? (
                   <span className="shrink-0 text-[11px] tabular-nums text-text-muted">
                     {monthTotal} {monthTotal === 1 ? "entry" : "entries"}

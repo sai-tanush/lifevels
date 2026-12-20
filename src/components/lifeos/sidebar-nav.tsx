@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { LogOut, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { openCommandPalette } from "@/components/platform/command-palette";
 import { logoutAction } from "@/server/actions/auth";
@@ -21,6 +21,11 @@ export function SidebarNav({
   onToggleCollapse?: () => void;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+
+  const prefetch = (href: string) => {
+    router.prefetch(href);
+  };
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
@@ -32,6 +37,8 @@ export function SidebarNav({
         <Link
           href="/dashboard"
           onClick={onNavigate}
+          onMouseEnter={() => prefetch("/dashboard")}
+          onTouchStart={() => prefetch("/dashboard")}
           className="flex min-w-0 items-center gap-2.5"
         >
           <BrandMark />
@@ -90,6 +97,9 @@ export function SidebarNav({
                     <Link
                       href={item.href}
                       onClick={onNavigate}
+                      onMouseEnter={() => prefetch(item.href)}
+                      onTouchStart={() => prefetch(item.href)}
+                      onFocus={() => prefetch(item.href)}
                       title={collapsed ? item.label : undefined}
                       aria-current={active ? "page" : undefined}
                       className={cn(

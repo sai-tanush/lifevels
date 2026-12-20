@@ -133,6 +133,9 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    overscroll-behavior-y: none;
   }
 
   body {
@@ -143,6 +146,11 @@
     line-height: 1.5;
     letter-spacing: -0.011em;
     font-feature-settings: "cv11", "ss01", "ss03";
+    overscroll-behavior-y: none;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
   }
 
   @media (min-width: 768px) {
@@ -360,7 +368,18 @@
 }
 
 /* Consistent focus ring across inputs, buttons and links. Unlayered so it wins over utilities. */
-:where(a, button, input, textarea, select, summary, [role="button"], [role="checkbox"], [role="switch"], [tabindex]):focus-visible {
+:where(
+  a,
+  button,
+  input,
+  textarea,
+  select,
+  summary,
+  [role="button"],
+  [role="checkbox"],
+  [role="switch"],
+  [tabindex]
+):focus-visible {
   outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
   outline-offset: 2px;
 }
@@ -369,4 +388,69 @@ input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
   box-shadow: none;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.toast-enter {
+  animation: toast-in 150ms ease-out;
+}
+
+@keyframes vt-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+::view-transition-old(root) {
+  animation: vt-fade-out 160ms ease-out both;
+}
+
+::view-transition-new(root) {
+  animation: vt-fade-in 160ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+/* Installed PWA: hide the breadcrumb bar and give pages room under the status bar. */
+@media (display-mode: standalone) {
+  .lifeos-topbar {
+    display: none !important;
+  }
+
+  .lifeos-main {
+    padding-top: 2rem;
+  }
+}
+
+@media (display-mode: standalone) and (min-width: 768px) {
+  .lifeos-main {
+    padding-top: 3rem;
+  }
 }

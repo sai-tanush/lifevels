@@ -12,7 +12,7 @@ import { addDays, formatDateWithWeekday, formatWeekday, todayISO } from "@/lib/d
 import { db } from "@/server/db/client";
 import { areas, goals, tasks, type Task } from "@/server/db/schema";
 import { sortTasks } from "@/server/services/tasks";
-import { QuickAddTask, TaskList } from "@/components/planning/task-controls";
+import { QuickAddTask, TaskCollection, TaskList } from "@/components/planning/task-controls";
 import { TaskBoard } from "@/components/planning/task-board";
 import { NewTaskPanel } from "@/components/planning/task-form";
 
@@ -87,8 +87,7 @@ export default async function TasksPage({
   }));
   const backlogTasks = sortTasks(
     taskRows.filter(
-      (task) =>
-        !task.dueDate && task.status !== "done" && task.status !== "cancelled",
+      (task) => !task.dueDate && task.status !== "done" && task.status !== "cancelled",
     ),
   );
   const boardTasks: Task[] = taskRows.filter((task) => task.status !== "cancelled");
@@ -125,10 +124,7 @@ export default async function TasksPage({
       {view === "today" ? (
         <>
           {overdueTasks.length > 0 ? (
-            <Section
-              title="Overdue"
-              description={`${overdueTasks.length} open from earlier.`}
-            >
+            <Section title="Overdue" description={`${overdueTasks.length} open from earlier.`}>
               <TaskList tasks={overdueTasks} goals={goalOptions} areas={areaOptions} />
             </Section>
           ) : null}
@@ -137,13 +133,12 @@ export default async function TasksPage({
             title="Due today"
             description={`${dueTodayOpen} open · ${formatDateWithWeekday(today)}`}
           >
-            <div className="space-y-4">
-              <QuickAddTask
-                today={today}
-                defaultDueDate={today}
-                placeholder="Add a task…"
-              />
-              {todayTasks.length === 0 ? (
+            <TaskCollection
+              tasks={todayTasks}
+              goals={goalOptions}
+              areas={areaOptions}
+              quickAdd={{ today, defaultDueDate: today, placeholder: "Add a task…" }}
+              emptyState={
                 <EmptyState
                   icon={ListChecks}
                   title="No tasks due today."
@@ -153,10 +148,8 @@ export default async function TasksPage({
                     </Button>
                   }
                 />
-              ) : (
-                <TaskList tasks={todayTasks} goals={goalOptions} areas={areaOptions} />
-              )}
-            </div>
+              }
+            />
           </Section>
         </>
       ) : null}
@@ -169,11 +162,7 @@ export default async function TasksPage({
           }
         >
           <div className="space-y-4">
-            <QuickAddTask
-              today={today}
-              defaultDueDate={null}
-              placeholder="Add a task…"
-            />
+            <QuickAddTask today={today} defaultDueDate={null} placeholder="Add a task…" />
             {upcomingGroups.length === 0 ? (
               <EmptyState
                 icon={ListChecks}
@@ -212,15 +201,16 @@ export default async function TasksPage({
       {view === "backlog" ? (
         <Section
           title="Backlog"
-          description={backlogTasks.length === 0 ? "Unscheduled tasks." : `${backlogTasks.length} unscheduled.`}
+          description={
+            backlogTasks.length === 0 ? "Unscheduled tasks." : `${backlogTasks.length} unscheduled.`
+          }
         >
-          <div className="space-y-4">
-            <QuickAddTask
-              today={today}
-              defaultDueDate={null}
-              placeholder="Add to backlog…"
-            />
-            {backlogTasks.length === 0 ? (
+          <TaskCollection
+            tasks={backlogTasks}
+            goals={goalOptions}
+            areas={areaOptions}
+            quickAdd={{ today, defaultDueDate: null, placeholder: "Add to backlog…" }}
+            emptyState={
               <EmptyState
                 icon={ListChecks}
                 title="Backlog is clear."
@@ -230,18 +220,13 @@ export default async function TasksPage({
                   </Button>
                 }
               />
-            ) : (
-              <TaskList tasks={backlogTasks} goals={goalOptions} areas={areaOptions} />
-            )}
-          </div>
+            }
+          />
         </Section>
       ) : null}
 
       {view === "board" ? (
-        <Section
-          title="Board"
-          description="To do, Doing, Done."
-        >
+        <Section title="Board" description="To do, Doing, Done.">
           {boardTasks.length === 0 ? (
             <EmptyState
               icon={ListChecks}

@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { todayISO } from "@/lib/dates";
+import { useViewTransitionNavigate } from "./view-transition";
 import {
   ACTION_SHORTCUT_ROWS,
   FOCUS_QUICK_ADD_EVENT,
@@ -16,12 +17,7 @@ import {
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
-  return (
-    tag === "INPUT" ||
-    tag === "TEXTAREA" ||
-    tag === "SELECT" ||
-    target.isContentEditable
-  );
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
 }
 
 function KeyChip({ children }: { children: React.ReactNode }) {
@@ -33,7 +29,7 @@ function KeyChip({ children }: { children: React.ReactNode }) {
 }
 
 export function KeyboardShortcuts() {
-  const router = useRouter();
+  const navigate = useViewTransitionNavigate();
   const pathname = usePathname();
   const [open, setOpen] = React.useState(false);
   const pendingG = React.useRef<number | null>(null);
@@ -70,7 +66,7 @@ export function KeyboardShortcuts() {
         if (destination) {
           event.preventDefault();
           const href = destination[0];
-          router.push(href === "/daily" ? `/daily/${todayISO()}` : href);
+          navigate(href === "/daily" ? `/daily/${todayISO()}` : href);
           return;
         }
       }
@@ -93,7 +89,7 @@ export function KeyboardShortcuts() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [pathname, router]);
+  }, [pathname, navigate]);
 
   return (
     <ResponsiveSheet

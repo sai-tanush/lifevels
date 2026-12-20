@@ -52,7 +52,7 @@ import {
   progressSourceLabel,
   progressValueLabel,
 } from "@/components/planning/goal-progress";
-import { QuickAddTask, TaskList } from "@/components/planning/task-controls";
+import { TaskCollection } from "@/components/planning/task-controls";
 
 type GoalDetailParams = { id: string };
 
@@ -158,9 +158,7 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
         icon={Target}
         title={goal.title}
         description={goal.description ?? undefined}
-        actions={
-          <GoalStatusControl goalId={goal.id} status={goal.status} />
-        }
+        actions={<GoalStatusControl goalId={goal.id} status={goal.status} />}
         meta={
           <>
             <PropertyRow icon={Circle} label="Area">
@@ -180,11 +178,15 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
             <PropertyRow icon={Target} label="Level">
               <span>
                 {GOAL_LEVEL_LABELS[goal.level]} ·{" "}
-                <span className="tabular-nums">{goalPeriodLabel(goal.level, goal.periodStart)}</span>
+                <span className="tabular-nums">
+                  {goalPeriodLabel(goal.level, goal.periodStart)}
+                </span>
               </span>
             </PropertyRow>
             <PropertyRow icon={CalendarDays} label="Period">
-              <span className="tabular-nums">{goalPeriodRange(goal.periodStart, goal.periodEnd)}</span>
+              <span className="tabular-nums">
+                {goalPeriodRange(goal.periodStart, goal.periodEnd)}
+              </span>
             </PropertyRow>
             <PropertyRow icon={Repeat} label="Parent">
               {ancestors.length > 0 ? (
@@ -355,14 +357,18 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
               }`
         }
       >
-        <div className="space-y-4">
-          <QuickAddTask
-            defaultGoalId={goal.id}
-            defaultAreaId={goal.areaId}
-            placeholder="Add a task…"
-            showDueHint={false}
-          />
-          {linkedTasks.length === 0 ? (
+        <TaskCollection
+          tasks={linkedTasks}
+          goals={goalOptions}
+          areas={areaOptions}
+          showGoal={false}
+          quickAdd={{
+            defaultGoalId: goal.id,
+            defaultAreaId: goal.areaId,
+            placeholder: "Add a task…",
+            showDueHint: false,
+          }}
+          emptyState={
             <EmptyState
               icon={ListChecks}
               title="No tasks linked yet."
@@ -372,15 +378,8 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
                 </Button>
               }
             />
-          ) : (
-            <TaskList
-              tasks={linkedTasks}
-              goals={goalOptions}
-              areas={areaOptions}
-              showGoal={false}
-            />
-          )}
-        </div>
+          }
+        />
       </Section>
 
       <Section
