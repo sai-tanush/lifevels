@@ -14,6 +14,7 @@ import {
   updateCategoryAction,
 } from "@/app/(lifeos)/finance/actions";
 import type { FinType } from "./types";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { CategoryIcon } from "./category-icon";
 
@@ -325,7 +326,7 @@ export function CategoriesManager({ categories }: { categories: CategoryItem[] }
         <div key={group.title}>
           <h2 className="mb-2 text-[13px] font-semibold text-text">{group.title}</h2>
           {group.items.length === 0 ? (
-            <p className="text-[13px] text-text-muted">{group.empty}</p>
+            <EmptyState title={group.empty} />
           ) : (
             <ul className="divide-y divide-border border-t border-border">
               {group.items.map((category) => (

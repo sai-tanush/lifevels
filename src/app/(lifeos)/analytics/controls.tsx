@@ -2,9 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRight, CalendarRange } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { cn } from "@/lib/utils";
 import type { AnalyticsTab } from "@/server/services/analytics";
 import { analyticsHref, type QueryState } from "./query";
@@ -167,83 +168,54 @@ export function AnalyticsControls({
               Custom
             </Link>
 
-            <Dialog.Root open={sheetOpen} onOpenChange={setSheetOpen}>
-              <Dialog.Trigger asChild>
-                <button
-                  type="button"
-                  aria-current={customActive ? "true" : undefined}
-                  className={cn(
-                    "inline-flex h-9 w-full items-center justify-center gap-1 rounded-md px-1 text-[12px] font-medium transition-colors duration-150 ease-out md:hidden",
-                    customActive ? "bg-bg text-text shadow-sm" : "text-text-muted hover:text-text",
-                  )}
-                >
-                  <CalendarRange className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  Custom
-                </button>
-              </Dialog.Trigger>
-              <Dialog.Portal>
-                <Dialog.Overlay className="fixed inset-0 z-50 bg-black/30" />
-                <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 rounded-t-xl border-t border-border bg-bg p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-popover)] focus:outline-none">
-                  <div
-                    className="mx-auto mb-4 h-1 w-10 rounded-full bg-border"
-                    aria-hidden="true"
-                  />
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <Dialog.Title className="text-[15px] font-semibold text-text">
-                        Custom range
-                      </Dialog.Title>
-                      <Dialog.Description className="mt-0.5 text-[12px] text-text-muted">
-                        Pick a start and end date.
-                      </Dialog.Description>
-                    </div>
-                    <Dialog.Close asChild>
-                      <button
-                        type="button"
-                        className="inline-flex h-9 items-center rounded-md px-2 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
-                      >
-                        Cancel
-                      </button>
-                    </Dialog.Close>
-                  </div>
-                  <form
-                    method="get"
-                    action="/analytics"
-                    className="mt-4 space-y-4"
-                    onSubmit={() => setSheetOpen(false)}
-                  >
-                    <input type="hidden" name="range" value="custom" />
-                    {tab !== "overview" ? <input type="hidden" name="tab" value={tab} /> : null}
-                    {!range.compare ? <input type="hidden" name="compare" value="0" /> : null}
-                    <div className="grid grid-cols-2 gap-3">
-                      <label className="flex flex-col gap-1 text-[12px] font-medium text-text-muted">
-                        From
-                        <input
-                          type="date"
-                          name="from"
-                          defaultValue={range.start}
-                          max={range.today}
-                          className="h-11 rounded-md border border-border bg-bg px-3 text-[13px] text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                        />
-                      </label>
-                      <label className="flex flex-col gap-1 text-[12px] font-medium text-text-muted">
-                        To
-                        <input
-                          type="date"
-                          name="to"
-                          defaultValue={range.end}
-                          max={range.today}
-                          className="h-11 rounded-md border border-border bg-bg px-3 text-[13px] text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                        />
-                      </label>
-                    </div>
-                    <Button type="submit" className="w-full">
-                      Apply range
-                    </Button>
-                  </form>
-                </Dialog.Content>
-              </Dialog.Portal>
-            </Dialog.Root>
+            <button
+              type="button"
+              onClick={() => setSheetOpen(true)}
+              aria-current={customActive ? "true" : undefined}
+              className={cn(
+                "inline-flex h-9 w-full items-center justify-center gap-1 rounded-md px-1 text-[12px] font-medium transition-colors duration-150 ease-out md:hidden",
+                customActive ? "bg-bg text-text shadow-sm" : "text-text-muted hover:text-text",
+              )}
+            >
+              <CalendarRange className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              Custom
+            </button>
+            <ResponsiveSheet
+              open={sheetOpen}
+              onOpenChange={setSheetOpen}
+              title="Custom range"
+              description="Pick a start and end date."
+              className="md:max-w-[420px]"
+            >
+              <form
+                method="get"
+                action="/analytics"
+                className="space-y-4"
+                onSubmit={() => setSheetOpen(false)}
+              >
+                <input type="hidden" name="range" value="custom" />
+                {tab !== "overview" ? <input type="hidden" name="tab" value={tab} /> : null}
+                {!range.compare ? <input type="hidden" name="compare" value="0" /> : null}
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="flex flex-col gap-1 text-[12px] font-medium text-text-muted">
+                    From
+                    <Input
+                      type="date"
+                      name="from"
+                      defaultValue={range.start}
+                      max={range.today}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-[12px] font-medium text-text-muted">
+                    To
+                    <Input type="date" name="to" defaultValue={range.end} max={range.today} />
+                  </label>
+                </div>
+                <Button type="submit" className="w-full">
+                  Apply range
+                </Button>
+              </form>
+            </ResponsiveSheet>
           </div>
         </div>
 

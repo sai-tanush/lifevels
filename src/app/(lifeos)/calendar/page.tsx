@@ -210,7 +210,7 @@ export default async function CalendarPage({
                 {WEEKDAYS.map((weekday) => (
                   <span
                     key={weekday}
-                    className="pb-1 text-center text-[10.5px] font-medium uppercase tracking-[0.04em] text-text-muted"
+                    className="pb-1 text-center text-[11px] font-medium uppercase tracking-[0.04em] text-text-muted"
                     aria-hidden="true"
                   >
                     {weekday}
@@ -236,7 +236,7 @@ export default async function CalendarPage({
                         count === 1 ? "entry" : "entries"
                       }`}
                       className={cn(
-                        "relative flex aspect-square items-center justify-center rounded-md border text-[11.5px] tabular-nums transition-[filter,background-color,border-color] duration-150 ease-out focus-visible:outline-offset-1 md:text-[11px]",
+                        "relative flex aspect-square items-center justify-center rounded-md border text-[11px] tabular-nums transition-[filter,background-color,border-color] duration-150 ease-out focus-visible:outline-offset-1 md:text-[11px]",
                         count > 0
                           ? "border-transparent text-text hover:brightness-[0.97] dark:hover:brightness-110"
                           : "border-border bg-transparent text-text-muted hover:bg-bg-subtle",

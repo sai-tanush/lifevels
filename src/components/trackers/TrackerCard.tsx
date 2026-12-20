@@ -13,14 +13,14 @@ import { Input } from "@/components/ui/input";
 import type { TrackerSummary } from "@/server/services/trackers";
 import { MiniHeatmap } from "./MiniHeatmap";
 import { formatValue } from "./format";
-import { Toast, useToast } from "@/components/lifeos/inline-toast";
+import { useToast } from "@/components/lifeos/toast";
 import { quickLogTrackerAction, toggleBoolTrackerAction } from "./actions";
 
 type Optimistic = { weekTotal: number; loggedToday: boolean };
 
 export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today: string }) {
   const Icon = resolveIcon(tracker.icon);
-  const { toast, show, dismiss } = useToast();
+  const toast = useToast();
   const color = tracker.areaColor ? areaColorVar(tracker.areaColor) : "var(--accent)";
   const [optimistic, addOptimistic] = React.useOptimistic<Optimistic, Partial<Optimistic>>(
     { weekTotal: tracker.weekTotal, loggedToday: tracker.loggedToday },
@@ -56,8 +56,8 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
   const formRef = React.useRef<HTMLFormElement>(null);
   React.useEffect(() => {
     if (state?.success) formRef.current?.reset();
-    if (state?.error) show({ message: state.error, tone: "error" });
-  }, [state, show]);
+    if (state?.error) toast.error(state.error);
+  }, [state, toast]);
 
   const weekTarget = tracker.weekTarget;
   const progressMax = weekTarget && weekTarget > 0 ? weekTarget : Math.max(optimistic.weekTotal, 1);
@@ -190,7 +190,6 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
           )}
         </div>
       </div>
-      <Toast toast={toast} onDismiss={dismiss} />
     </li>
   );
 }

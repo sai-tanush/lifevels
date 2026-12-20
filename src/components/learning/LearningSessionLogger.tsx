@@ -6,7 +6,7 @@ import { Play, Plus, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Toast, useToast } from "@/components/lifeos/inline-toast";
+import { useToast } from "@/components/lifeos/toast";
 import { logSessionAction } from "./actions";
 import { useLearningSessions } from "./LearningSessionsContext";
 
@@ -31,7 +31,7 @@ export function LearningSessionLogger({
   autoStart?: boolean;
 }) {
   const router = useRouter();
-  const { toast, show, dismiss } = useToast();
+  const toast = useToast();
   const sessionsCtx = useLearningSessions();
   const [itemId, setItemId] = React.useState("");
   const [startedAt, setStartedAt] = React.useState<number | null>(null);
@@ -106,14 +106,14 @@ export function LearningSessionLogger({
       manualRollbackRef.current = null;
       manualRef.current?.reset();
       setManualErrors({});
-      show({ message: manualState.success });
+      toast.success(manualState.success);
       router.refresh();
     } else if (manualState?.error) {
       manualRollbackRef.current?.();
       manualRollbackRef.current = null;
-      show({ message: manualState.error, tone: "error" });
+      toast.error(manualState.error);
     }
-  }, [manualState, show, router]);
+  }, [manualState, toast, router]);
 
   const startTimer = React.useCallback(() => {
     setElapsed(0);
@@ -167,17 +167,14 @@ export function LearningSessionLogger({
         result = { error: "Could not save the session. Try again." };
       }
       if (result?.success) {
-        show({ message: result.success });
+        toast.success(result.success);
         router.refresh();
       } else {
         rollback?.();
         setStartedAt(prevStartedAt);
         setElapsed(prevElapsed);
         setTimerNote(noteSnapshot);
-        show({
-          message: result?.error ?? "Could not save the session.",
-          tone: "error",
-        });
+        toast.error(result?.error ?? "Could not save the session.");
       }
     });
   }
@@ -215,7 +212,7 @@ export function LearningSessionLogger({
         <div className="min-w-0 flex-1 space-y-3">
           <div>
             <span
-              className="block text-[48px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-text"
+              className="block text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-text"
               aria-label="Elapsed time"
             >
               {formatClock(elapsed)}
@@ -375,7 +372,6 @@ export function LearningSessionLogger({
           </div>
         </form>
       </details>
-      <Toast toast={toast} onDismiss={dismiss} />
     </div>
   );
 }

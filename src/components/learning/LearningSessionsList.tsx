@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { ShowMore } from "@/components/lifeos/show-more";
 import { formatDate } from "@/lib/dates";
 import { formatMinutesHours } from "./format";
@@ -21,11 +22,7 @@ export function LearningSessionsList({ sessions }: { sessions: LearningSessionIt
   const rows = activity ? activity.sessions : sessions;
   const [limit, setLimit] = React.useState(PAGE_SIZE);
   if (rows.length === 0) {
-    return (
-      <p className="text-[13px] text-text-muted">
-        Nothing yet. Start the timer above or log a session manually.
-      </p>
-    );
+    return <EmptyState title="Nothing yet. Start the timer above or log a session manually." />;
   }
   const visible = rows.slice(0, limit);
   return (

@@ -163,7 +163,7 @@ export function TransactionRowItem({
         className="min-h-11 min-w-0 flex-1 rounded-md px-1 py-2 text-left transition-colors duration-150 ease-out hover:bg-bg-subtle active:bg-bg-subtle"
       >
         <span className="flex items-baseline justify-between gap-3">
-          <span className="min-w-0 text-[13.5px]">{categoryNode}</span>
+          <span className="min-w-0 text-[14px]">{categoryNode}</span>
           {amountNode}
         </span>
         <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-text-muted">

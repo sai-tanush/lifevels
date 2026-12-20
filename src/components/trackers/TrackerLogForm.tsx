@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { TrackerLogMeta } from "@/server/db/schema";
-import { Toast, useToast } from "@/components/lifeos/inline-toast";
+import { useToast } from "@/components/lifeos/toast";
 import { logTrackerAction } from "./actions";
 import { useTrackerActivity } from "./TrackerActivityProvider";
 
@@ -21,7 +21,7 @@ export function TrackerLogForm({
   today: string;
 }) {
   const router = useRouter();
-  const { toast, show, dismiss } = useToast();
+  const toast = useToast();
   const activity = useTrackerActivity();
   const [state, formAction, pending] = React.useActionState(
     async (prev: Parameters<typeof logTrackerAction>[0], formData: FormData) => {
@@ -40,14 +40,14 @@ export function TrackerLogForm({
     if (state?.success) {
       rollbackRef.current = null;
       formRef.current?.reset();
-      show({ message: state.success });
+      toast.success(state.success);
       router.refresh();
     } else if (state?.error) {
       rollbackRef.current?.();
       rollbackRef.current = null;
-      show({ message: state.error, tone: "error" });
+      toast.error(state.error);
     }
-  }, [state, show, router]);
+  }, [state, toast, router]);
 
   const isBool = tracker.kind === "bool";
 
@@ -184,7 +184,6 @@ export function TrackerLogForm({
           {pending ? "Saving…" : "Save log"}
         </Button>
       </div>
-      <Toast toast={toast} onDismiss={dismiss} />
     </form>
   );
 }

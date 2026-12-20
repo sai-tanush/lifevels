@@ -174,15 +174,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             rememberFocus();
             setDrawerOpen(true);
           }}
-          onAdd={() => {
-            rememberFocus();
-            setQuickAddOpen(true);
-          }}
+          onAdd={() => setQuickAddOpen(true)}
         />
 
         <Dialog.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
           <Dialog.Portal>
-            <Dialog.Overlay className="overlay-panel fixed inset-0 z-50 bg-black/30 md:hidden" />
+            <Dialog.Overlay className="overlay-panel fixed inset-0 z-50 bg-overlay md:hidden" />
             <Dialog.Content
               onCloseAutoFocus={restoreFocus}
               className="drawer-panel fixed bottom-0 left-0 top-[env(safe-area-inset-top)] z-50 flex w-[280px] max-w-[85vw] flex-col border-r border-border bg-bg-subtle outline-none md:hidden"
@@ -203,11 +200,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Dialog.Portal>
         </Dialog.Root>
 
-        <QuickAddSheet
-          open={quickAddOpen}
-          onClose={() => setQuickAddOpen(false)}
-          onCloseAutoFocus={restoreFocus}
-        />
+        <QuickAddSheet open={quickAddOpen} onClose={() => setQuickAddOpen(false)} />
         <CommandPalette />
         <KeyboardShortcuts />
       </div>
@@ -250,7 +243,7 @@ function TopBar({ pathname }: { pathname: string }) {
             <Search className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             <span className="sr-only">Search and commands</span>
             <span className="hidden lg:inline">Search</span>
-            <kbd className="rounded-[4px] border border-border px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
+            <kbd className="rounded-[4px] border border-border px-1.5 py-0.5 font-mono text-[11px] text-text-muted">
               ⌘K
             </kbd>
           </button>
@@ -278,7 +271,7 @@ function MobileTabBar({
 
   const tabClass = (active: boolean) =>
     cn(
-      "flex min-w-0 flex-col items-center justify-center gap-0.5 text-[10px] transition-colors duration-150 ease-out",
+      "flex min-w-0 flex-col items-center justify-center gap-0.5 text-[11px] transition-colors duration-150 ease-out",
       active ? "font-semibold text-accent-text" : "font-medium text-text-muted hover:text-text",
     );
 

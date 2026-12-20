@@ -316,7 +316,7 @@ export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: Q
             {insights.length > 0 ? (
               <ul className="space-y-2">
                 {insights.map((insight) => (
-                  <li key={insight} className="text-[13.5px] leading-relaxed text-text">
+                  <li key={insight} className="text-[14px] leading-relaxed text-text">
                     {emphasiseNumbers(insight)}
                   </li>
                 ))}

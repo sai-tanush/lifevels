@@ -28,7 +28,7 @@ export function StatTile({
     <div className={cn("flex min-w-0 flex-col", compact ? "gap-0.5" : "gap-1", className)}>
       <span className={cn("font-medium text-text-muted", "text-[12px]")}>{label}</span>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className={cn("font-semibold leading-tight tracking-[-0.01em] tabular-nums text-text", compact ? "text-[18px]" : "text-[22px]")}>
+        <span className={cn("font-semibold leading-tight tracking-[-0.01em] tabular-nums text-text", compact ? "text-[16px]" : "text-[20px]")}>
           {value}
         </span>
         {delta ? (

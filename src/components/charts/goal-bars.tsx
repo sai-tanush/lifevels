@@ -15,7 +15,7 @@ export function GoalBars({ items }: { items: BarListItem[] }) {
       {items.map((item) => (
         <li key={item.key} className="min-w-0 space-y-1.5">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-            <span className="flex min-w-0 items-center gap-2 text-[13.5px] text-text">
+            <span className="flex min-w-0 items-center gap-2 text-[14px] text-text">
               <span
                 className="h-2 w-2 shrink-0 rounded-full"
                 style={{ backgroundColor: item.color }}

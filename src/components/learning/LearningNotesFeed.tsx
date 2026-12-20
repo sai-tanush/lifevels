@@ -6,6 +6,7 @@ import { areaColorVar } from "@/lib/area-colors";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { createNoteAction, deleteNoteAction } from "./actions";
 import { shortDateLabel } from "./format";
 
@@ -169,9 +170,7 @@ export function LearningNotesFeed({
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-[13px] text-text-muted">
-            Nothing noted today yet. Write one line above when something clicks.
-          </p>
+          <EmptyState title="Nothing noted today yet. Write one line above when something clicks." />
         )}
       </div>
 

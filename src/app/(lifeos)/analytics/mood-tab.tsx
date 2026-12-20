@@ -118,7 +118,7 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
             {hints.map((hint) => (
               <li
                 key={hint}
-                className="flex items-start gap-2.5 text-[13.5px] leading-snug text-text"
+                className="flex items-start gap-2.5 text-[14px] leading-snug text-text"
               >
                 <span
                   className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent"

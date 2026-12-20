@@ -19,7 +19,7 @@ import {
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import type { BudgetRow, CategoryOption } from "./types";
 import { ResponsiveMoney } from "./money-value";
-import { Toast, useToast } from "./toast";
+import { useToast } from "@/components/lifeos/toast";
 import { CategoryIcon } from "./category-icon";
 import { MoneyInput } from "./money-input";
 import { paiseToInput, parseAmountToPaise } from "./utils";
@@ -122,7 +122,7 @@ function BudgetItemRow({
         </span>
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="min-w-0 flex-1 truncate text-[13.5px] text-text">{row.name}</p>
+            <p className="min-w-0 flex-1 truncate text-[14px] text-text">{row.name}</p>
             <div className="flex shrink-0 items-center gap-0.5">
               {editing ? (
                 <form
@@ -285,7 +285,7 @@ export function BudgetsManager({
   totals: { limitPaise: number; spentPaise: number; remainingPaise: number };
 }) {
   const router = useRouter();
-  const { toast, show, dismiss } = useToast();
+  const toast = useToast();
   const [localRows, setLocalRows] = React.useState<BudgetRow[]>(rows);
   const [copying, setCopying] = React.useState(false);
   const [copyError, setCopyError] = React.useState<string | null>(null);
@@ -343,10 +343,10 @@ export function BudgetsManager({
       setLocalRows((prev) =>
         prev.map((item) => (item.budgetId === row.budgetId ? row : item)),
       );
-      show({ message: result.error, tone: "error" });
+      toast.error(result.error);
       return false;
     }
-    show({ message: `${row.name} budget saved` });
+    toast.success(`${row.name} budget saved`);
     router.refresh();
     return true;
   }
@@ -367,10 +367,10 @@ export function BudgetsManager({
         next.splice(index >= 0 ? index : 0, 0, row);
         return next;
       });
-      show({ message: result.error, tone: "error" });
+      toast.error(result.error);
       return false;
     }
-    show({ message: `${row.name} budget removed` });
+    toast.success(`${row.name} budget removed`);
     router.refresh();
     return true;
   }
@@ -384,7 +384,7 @@ export function BudgetsManager({
       setCopyError(result.error);
       return;
     }
-    show({ message: result.message ?? "Copied." });
+    toast.success(result.message ?? "Copied.");
     router.refresh();
   }
 
@@ -405,12 +405,12 @@ export function BudgetsManager({
     setAdding(false);
     if (!result.ok) {
       setAddError(result.error);
-      show({ message: result.error, tone: "error" });
+      toast.error(result.error);
       return;
     }
     setLimit("");
     setAddOpen(false);
-    show({ message: "Budget added" });
+    toast.success("Budget added");
     router.refresh();
   }
 
@@ -565,7 +565,6 @@ export function BudgetsManager({
         </form>
       </ResponsiveSheet>
 
-      <Toast toast={toast} onDismiss={dismiss} />
     </div>
   );
 }

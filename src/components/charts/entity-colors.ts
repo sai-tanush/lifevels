@@ -1,5 +1,3 @@
-import { areaColorVar } from "@/lib/area-colors";
-
 /**
  * Single source of truth for chart colors. The same entity keeps the same color
  * on every tab: gym is always purple, mood pink, income green, expense orange.
@@ -37,28 +35,6 @@ export const entityColors = {
   neutral: "var(--area-gray)",
 } as const;
 
-/** Fixed order for multi-series charts: accent first, then Notion area colors. */
-export const seriesPalette = [
-  "var(--accent)",
-  "var(--area-green)",
-  "var(--area-orange)",
-  "var(--area-purple)",
-  "var(--area-blue)",
-  "var(--area-pink)",
-] as const;
-
-export const MUSCLE_LABELS: Record<string, string> = {
-  chest: "Chest",
-  back: "Back",
-  legs: "Legs",
-  shoulders: "Shoulders",
-  arms: "Arms",
-  core: "Core",
-  cardio: "Cardio",
-  full_body: "Full body",
-  mobility: "Mobility",
-};
-
 export const muscleColors: Record<string, string> = {
   chest: "var(--accent)",
   back: "var(--area-blue)",
@@ -73,9 +49,4 @@ export const muscleColors: Record<string, string> = {
 
 export function muscleColor(group: string): string {
   return muscleColors[group] ?? "var(--area-gray)";
-}
-
-export function trackerColor(areaColor: string | null | undefined, index: number): string {
-  if (areaColor) return areaColorVar(areaColor);
-  return seriesPalette[index % seriesPalette.length];
 }

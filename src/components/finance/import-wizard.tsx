@@ -6,6 +6,7 @@ import { CheckCircle2, FileSpreadsheet, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { areaColorVar } from "@/lib/area-colors";
 import { isValidISODate } from "@/lib/dates";
 import { resolveIcon } from "@/lib/icons";
@@ -650,7 +651,7 @@ export function ImportWizard({ categories }: { categories: CategoryOption[] }) {
             </div>
 
             {!mappingReady ? null : preview.length === 0 ? (
-              <p className="text-[13px] text-text-muted">No rows found in this file.</p>
+              <EmptyState title="No rows found in this file." />
             ) : (
               <div>
                 <ul className="divide-y divide-border border-y border-border">

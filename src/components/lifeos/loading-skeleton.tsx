@@ -59,54 +59,6 @@ export function SectionSkeleton({
   );
 }
 
-const ROW_WIDTHS = [
-  "w-full max-w-[440px]",
-  "w-[78%] max-w-[340px]",
-  "w-[56%] max-w-[260px]",
-];
-
-/** Mirrors a list of rows: optional leading checkbox/icon, primary line, subtitle, trailing value. */
-export function RowsSkeleton({
-  rows = 3,
-  leading = false,
-  leadingShape = "circle",
-  subtitle = true,
-  trailing = false,
-  widths,
-  className,
-}: {
-  rows?: number;
-  leading?: boolean;
-  leadingShape?: "circle" | "square";
-  subtitle?: boolean;
-  trailing?: boolean;
-  widths?: string[];
-  className?: string;
-}) {
-  const rowWidths = widths ?? ROW_WIDTHS;
-  return (
-    <div className={cn("divide-y divide-border", className)}>
-      {Array.from({ length: rows }).map((_, index) => (
-        <div key={index} className="flex items-center gap-3 py-3">
-          {leading ? (
-            <Skeleton
-              className={cn(
-                "h-4 w-4 shrink-0",
-                leadingShape === "circle" ? "rounded-full" : "rounded-[4px]",
-              )}
-            />
-          ) : null}
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <Skeleton className={cn("h-3.5", rowWidths[index % rowWidths.length])} />
-            {subtitle ? <Skeleton className="h-3 w-24 max-w-full" /> : null}
-          </div>
-          {trailing ? <Skeleton className="h-3 w-10 shrink-0" /> : null}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /** Mirrors a label + control + optional hint form field. */
 export function FieldSkeleton({
   labelClass = "w-20",

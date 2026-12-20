@@ -1,7 +1,6 @@
 export const LEARNING_TYPE_OPTIONS = ["course", "book", "topic", "project"] as const;
 export const LEARNING_STATUS_OPTIONS = ["planned", "in_progress", "completed", "dropped"] as const;
 
-export type LearningTypeValue = (typeof LEARNING_TYPE_OPTIONS)[number];
 export type LearningStatusValue = (typeof LEARNING_STATUS_OPTIONS)[number];
 
 export const TYPE_LABELS: Record<string, string> = {
@@ -9,13 +8,6 @@ export const TYPE_LABELS: Record<string, string> = {
   book: "Book",
   topic: "Topic",
   project: "Project",
-};
-
-export const STATUS_LABELS: Record<string, string> = {
-  planned: "Planned",
-  in_progress: "In progress",
-  completed: "Done",
-  dropped: "Dropped",
 };
 
 export const BOARD_STATUSES: { status: LearningStatusValue; label: string }[] = [

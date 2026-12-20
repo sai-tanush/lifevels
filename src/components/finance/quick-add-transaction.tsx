@@ -7,7 +7,7 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatINR } from "@/lib/money";
 import { createTransactionAction } from "@/app/(lifeos)/finance/actions";
-import { Toast, useToast } from "@/components/lifeos/inline-toast";
+import { useToast } from "@/components/lifeos/toast";
 import type { CategoryOption, FinType } from "./types";
 import {
   ACCOUNTS,
@@ -47,7 +47,7 @@ export function QuickAddTransaction({
   /** Performs the save; the workspace adds an optimistic row and rolls it back on error. */
   onCreate?: (values: QuickAddDraft) => Promise<{ ok: true } | { ok: false; error: string }>;
 }) {
-  const { toast, show, dismiss } = useToast();
+  const toast = useToast();
   const ids = {
     amount: `${idPrefix}-amount`,
     date: `${idPrefix}-date`,
@@ -154,7 +154,7 @@ export function QuickAddTransaction({
     }
     setPending(false);
     if (!result.ok) {
-      show({ message: result.error, tone: "error" });
+      toast.error(result.error);
       return;
     }
     setAmount("");
@@ -180,7 +180,7 @@ export function QuickAddTransaction({
         <div className="min-w-0 flex-1 basis-[220px] space-y-1.5">
           <Label htmlFor={ids.amount}>Amount (₹)</Label>
           <div className="flex items-baseline gap-1.5 border-b border-border pb-1 transition-colors duration-150 ease-out focus-within:border-accent">
-            <span className="text-[22px] font-medium text-text-muted" aria-hidden="true">
+            <span className="text-[20px] font-medium text-text-muted" aria-hidden="true">
               ₹
             </span>
             <MoneyInput
@@ -196,7 +196,7 @@ export function QuickAddTransaction({
               enterKeyHint="done"
               placeholder="0"
               aria-describedby={error ? ids.error : undefined}
-              className="h-11 w-full min-w-0 rounded-none border-0 border-b border-transparent bg-transparent px-0 text-[26px] font-semibold tracking-[-0.01em] hover:border-transparent focus-visible:border-transparent focus-visible:ring-0"
+              className="h-11 w-full min-w-0 rounded-none border-0 border-b border-transparent bg-transparent px-0 text-[20px] font-semibold tracking-[-0.01em] hover:border-transparent focus-visible:border-transparent focus-visible:ring-0"
             />
           </div>
           <p className="h-4 text-[12px] tabular-nums text-text-muted">
@@ -241,7 +241,7 @@ export function QuickAddTransaction({
             key={key}
             type="button"
             onClick={() => pressKey(key)}
-            className="h-12 rounded-md border border-border bg-bg text-[17px] font-medium tabular-nums text-text transition-colors duration-150 ease-out active:bg-bg-muted"
+            className="h-12 rounded-md border border-border bg-bg text-[16px] font-medium tabular-nums text-text transition-colors duration-150 ease-out active:bg-bg-muted"
           >
             {key}
           </button>
@@ -249,7 +249,7 @@ export function QuickAddTransaction({
         <button
           type="button"
           onClick={() => pressKey(".")}
-          className="h-12 rounded-md border border-border bg-bg text-[17px] font-medium tabular-nums text-text transition-colors duration-150 ease-out active:bg-bg-muted"
+          className="h-12 rounded-md border border-border bg-bg text-[16px] font-medium tabular-nums text-text transition-colors duration-150 ease-out active:bg-bg-muted"
           aria-label="Decimal point"
         >
           .
@@ -257,7 +257,7 @@ export function QuickAddTransaction({
         <button
           type="button"
           onClick={() => pressKey("0")}
-          className="h-12 rounded-md border border-border bg-bg text-[17px] font-medium tabular-nums text-text transition-colors duration-150 ease-out active:bg-bg-muted"
+          className="h-12 rounded-md border border-border bg-bg text-[16px] font-medium tabular-nums text-text transition-colors duration-150 ease-out active:bg-bg-muted"
         >
           0
         </button>
@@ -371,7 +371,6 @@ export function QuickAddTransaction({
           {error}
         </p>
       ) : null}
-      <Toast toast={toast} onDismiss={dismiss} />
     </form>
   );
 }

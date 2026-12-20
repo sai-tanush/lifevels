@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { Section } from "@/components/lifeos/section";
 import { ShowMore } from "@/components/lifeos/show-more";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,7 @@ import { BodyLogForm, type BodyLogDraft } from "./BodyLogForm";
 import { deleteBodyMetricAction } from "./actions";
 import { formatMetric } from "./format";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
-import { Toast, useToast } from "@/components/lifeos/inline-toast";
+import { useToast } from "@/components/lifeos/toast";
 
 export type BodyHistoryRow = {
   id: string;
@@ -84,7 +85,7 @@ function DeleteRowButton({ id }: { id: string }) {
 
 export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryRow[] }) {
   const router = useRouter();
-  const { toast, show, dismiss } = useToast();
+  const toast = useToast();
   const [editing, setEditing] = React.useState<BodyHistoryRow | null>(null);
   const [formKey, setFormKey] = React.useState(0);
   const [sheetOpen, setSheetOpen] = React.useState(false);
@@ -106,6 +107,14 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
   }, [rows, optimisticRows]);
 
   const visibleRows = displayRows.slice(0, limit);
+
+  const notify = React.useCallback(
+    (input: { message: string; tone?: "default" | "error" }) => {
+      if (input.tone === "error") toast.error(input.message);
+      else toast.success(input.message);
+    },
+    [toast],
+  );
 
   const clearEditing = React.useCallback(() => {
     setEditing(null);
@@ -200,7 +209,7 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
           onClearEdit={clearEditing}
           onOptimistic={handleOptimistic}
           onOptimisticFailed={handleOptimisticFailed}
-          notify={show}
+          notify={notify}
         />
       </Section>
 
@@ -223,9 +232,7 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
         }
       >
         {displayRows.length === 0 ? (
-          <p className="text-[13px] text-text-muted">
-            No entries yet. Log today&apos;s metrics to start your trend.
-          </p>
+          <EmptyState title="No entries yet. Log today's metrics to start your trend." />
         ) : (
           <>
             <ul className="divide-y divide-border md:hidden">
@@ -363,10 +370,9 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
           }}
           onOptimistic={handleOptimistic}
           onOptimisticFailed={handleOptimisticFailed}
-          notify={show}
+          notify={notify}
         />
       </ResponsiveSheet>
-      <Toast toast={toast} onDismiss={dismiss} />
     </>
   );
 }

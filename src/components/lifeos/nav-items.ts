@@ -67,9 +67,3 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [{ label: "Settings", href: "/settings", icon: Settings }],
   },
 ];
-
-export const MOBILE_TABS: NavItem[] = [
-  { label: "Today", href: "/daily", icon: Sun },
-  { label: "Goals", href: "/goals", icon: Target },
-  { label: "Analytics", href: "/analytics", icon: BarChart3 },
-];

@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
  */
 export function ResponsiveSheet({
   trigger,
+  leading,
   title,
   description,
   children,
@@ -22,6 +23,8 @@ export function ResponsiveSheet({
 }: {
   /** Optional trigger element; pass a button/link so Radix can wire aria props. */
   trigger?: React.ReactNode;
+  /** Optional control rendered before the title, e.g. a back button. */
+  leading?: React.ReactNode;
   title: string;
   description?: string;
   children: React.ReactNode;
@@ -38,7 +41,7 @@ export function ResponsiveSheet({
     <Dialog.Root open={open} onOpenChange={setOpen}>
       {trigger ? <Dialog.Trigger asChild>{trigger}</Dialog.Trigger> : null}
       <Dialog.Portal>
-        <Dialog.Overlay className="overlay-panel fixed inset-0 z-50 bg-black/30" />
+        <Dialog.Overlay className="overlay-panel fixed inset-0 z-50 bg-overlay" />
         <Dialog.Content
           onOpenAutoFocus={() => {
             lastFocusedRef.current =
@@ -57,15 +60,18 @@ export function ResponsiveSheet({
             <span className="h-1 w-9 rounded-full bg-border" />
           </div>
           <div className="flex shrink-0 items-start gap-3 px-4 pb-3 pt-2 md:px-5 md:pb-3 md:pt-4">
-            <div className="min-w-0 flex-1">
-              <Dialog.Title className="text-[16px] font-semibold leading-snug tracking-[-0.02em] text-text">
-                {title}
-              </Dialog.Title>
-              {description ? (
-                <Dialog.Description className="mt-0.5 text-[13px] leading-snug text-text-muted">
-                  {description}
-                </Dialog.Description>
-              ) : null}
+            <div className="flex min-w-0 flex-1 items-start gap-1">
+              {leading ? <div className="shrink-0">{leading}</div> : null}
+              <div className="min-w-0 flex-1">
+                <Dialog.Title className="text-[16px] font-semibold leading-snug tracking-[-0.02em] text-text">
+                  {title}
+                </Dialog.Title>
+                {description ? (
+                  <Dialog.Description className="mt-0.5 text-[13px] leading-snug text-text-muted">
+                    {description}
+                  </Dialog.Description>
+                ) : null}
+              </div>
             </div>
             <Dialog.Close asChild>
               <button
