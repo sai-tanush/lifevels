@@ -32,17 +32,61 @@ export function BodyLogForm({
   onClearEdit?: () => void;
 }) {
   const [state, formAction, pending] = React.useActionState(saveBodyMetricAction, undefined);
+  const [errors, setErrors] = React.useState<Record<string, string>>({});
   const formRef = React.useRef<HTMLFormElement>(null);
   const editing = Boolean(initial);
 
   React.useEffect(() => {
     if (!state?.success) return;
+    setErrors({});
     if (onSaved) onSaved();
     else formRef.current?.reset();
   }, [state, onSaved]);
 
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    const data = new FormData(event.currentTarget);
+    const next: Record<string, string> = {};
+    if (!String(data.get("date") ?? "").trim()) {
+      next.date = "Pick a date for this entry.";
+    }
+    let hasValue = false;
+    for (const metric of BODY_METRIC_KEYS) {
+      const raw = String(data.get(metric) ?? "").trim();
+      if (!raw) continue;
+      const config = BODY_METRIC_FIELDS[metric];
+      const num = Number(raw);
+      if (!Number.isFinite(num) || num < config.min || num > config.max) {
+        const suffix = config.unit === "%" ? "%" : config.unit ? ` ${config.unit}` : "";
+        next[metric] = `${config.label} should be between ${config.min}${suffix} and ${config.max}${suffix}.`;
+        continue;
+      }
+      if (config.integer && !Number.isInteger(num)) {
+        next[metric] = `${config.label} should be a whole number.`;
+        continue;
+      }
+      hasValue = true;
+    }
+    if (Object.keys(next).length === 0 && !hasValue) {
+      next.general = "Add at least one measurement before saving.";
+    }
+    if (Object.keys(next).length > 0) {
+      event.preventDefault();
+      setErrors(next);
+      const firstField = ["date", ...BODY_METRIC_KEYS].find((key) => next[key]);
+      if (firstField) document.getElementById(`body-${firstField}`)?.focus();
+      return;
+    }
+    setErrors({});
+  }
+
   return (
-    <form ref={formRef} action={formAction} className="space-y-4">
+    <form
+      ref={formRef}
+      action={formAction}
+      onSubmit={handleSubmit}
+      noValidate
+      className="space-y-4"
+    >
       {editing && initial ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-text-muted">
           <span>Editing {initial.date}. Saving updates that day.</span>
@@ -71,7 +115,17 @@ export function BodyLogForm({
             required
             defaultValue={initial?.date ?? today}
             disabled={pending}
+            aria-invalid={errors.date ? true : undefined}
+            aria-describedby={errors.date ? "body-date-error" : undefined}
+            onChange={() => {
+              if (errors.date) setErrors((prev) => ({ ...prev, date: "" }));
+            }}
           />
+          {errors.date ? (
+            <p id="body-date-error" role="alert" className="text-[12px] leading-snug text-danger">
+              {errors.date}
+            </p>
+          ) : null}
         </div>
         {BODY_METRIC_KEYS.map((metric) => {
           const config = BODY_METRIC_FIELDS[metric];
@@ -93,8 +147,23 @@ export function BodyLogForm({
                 placeholder={config.placeholder}
                 defaultValue={value != null ? value : ""}
                 disabled={pending}
+                aria-invalid={errors[metric] ? true : undefined}
+                aria-describedby={errors[metric] ? `body-${metric}-error` : undefined}
+                onChange={() => {
+                  if (errors[metric])
+                    setErrors((prev) => ({ ...prev, [metric]: "", general: "" }));
+                }}
                 className="tabular-nums"
               />
+              {errors[metric] ? (
+                <p
+                  id={`body-${metric}-error`}
+                  role="alert"
+                  className="text-[12px] leading-snug text-danger"
+                >
+                  {errors[metric]}
+                </p>
+              ) : null}
             </div>
           );
         })}
@@ -118,6 +187,11 @@ export function BodyLogForm({
           {pending ? "Saving…" : editing ? "Update entry" : "Save entry"}
         </Button>
         <span className="text-[12px] text-text-muted">Leave a field blank to skip it.</span>
+        {errors.general ? (
+          <p role="alert" className="text-[12px] text-danger">
+            {errors.general}
+          </p>
+        ) : null}
         {state?.error ? (
           <p role="alert" className="text-[12px] text-danger">
             {state.error}

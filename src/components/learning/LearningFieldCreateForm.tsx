@@ -11,28 +11,53 @@ import { createFieldAction } from "./actions";
 
 export function LearningFieldCreateForm({ onDone }: { onDone?: () => void }) {
   const [state, formAction, pending] = React.useActionState(createFieldAction, undefined);
+  const [nameError, setNameError] = React.useState<string | null>(null);
   const formRef = React.useRef<HTMLFormElement>(null);
+  const nameRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
     if (state?.success) {
       formRef.current?.reset();
+      setNameError(null);
       onDone?.();
     }
   }, [state, onDone]);
 
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    const name = String(new FormData(event.currentTarget).get("name") ?? "").trim();
+    if (!name) {
+      event.preventDefault();
+      setNameError("Give this field a name, like AI/ML or Spanish.");
+      nameRef.current?.focus();
+      return;
+    }
+    setNameError(null);
+  }
+
   return (
-    <form ref={formRef} action={formAction} className="space-y-3">
+    <form ref={formRef} action={formAction} onSubmit={handleSubmit} noValidate className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2 space-y-1.5">
           <Label htmlFor="field-name">Name</Label>
           <Input
+            ref={nameRef}
             id="field-name"
             name="name"
             placeholder="e.g. AI/ML, System Design, Spanish"
             required
             maxLength={60}
             disabled={pending}
+            aria-invalid={nameError ? true : undefined}
+            aria-describedby={nameError ? "field-name-error" : undefined}
+            onChange={() => {
+              if (nameError) setNameError(null);
+            }}
           />
+          {nameError ? (
+            <p id="field-name-error" role="alert" className="text-[12px] leading-snug text-danger">
+              {nameError}
+            </p>
+          ) : null}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="field-icon">Icon</Label>

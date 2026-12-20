@@ -28,30 +28,81 @@ export function TrackerCreateForm({
 }) {
   const [state, formAction, pending] = React.useActionState(createTrackerAction, undefined);
   const [kind, setKind] = React.useState("duration");
+  const [fieldError, setFieldError] = React.useState<{
+    field: "name" | "targetValue";
+    message: string;
+  } | null>(null);
   const formRef = React.useRef<HTMLFormElement>(null);
+  const nameRef = React.useRef<HTMLInputElement>(null);
+  const targetRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
     if (state?.success) {
       formRef.current?.reset();
       setKind("duration");
+      setFieldError(null);
       onDone?.();
     }
   }, [state, onDone]);
 
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    const data = new FormData(event.currentTarget);
+    const name = String(data.get("name") ?? "").trim();
+    if (!name) {
+      event.preventDefault();
+      setFieldError({ field: "name", message: "Give this tracker a name, like Reading or Water." });
+      nameRef.current?.focus();
+      return;
+    }
+    if (kind !== "bool") {
+      const rawTarget = String(data.get("targetValue") ?? "").trim();
+      if (rawTarget) {
+        const target = Number(rawTarget);
+        if (!Number.isFinite(target) || target < 0) {
+          event.preventDefault();
+          setFieldError({
+            field: "targetValue",
+            message: "Target should be a positive number, or leave it blank.",
+          });
+          targetRef.current?.focus();
+          return;
+        }
+      }
+    }
+    setFieldError(null);
+  }
+
   return (
     <div className="space-y-5">
-      <form ref={formRef} action={formAction} className="space-y-3">
+      <form
+        ref={formRef}
+        action={formAction}
+        onSubmit={handleSubmit}
+        noValidate
+        className="space-y-3"
+      >
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2 space-y-1.5">
             <Label htmlFor="tracker-name">Name</Label>
             <Input
+              ref={nameRef}
               id="tracker-name"
               name="name"
               placeholder="e.g. Reading, Guitar, Water"
               required
               maxLength={60}
               disabled={pending}
+              aria-invalid={fieldError?.field === "name" ? true : undefined}
+              aria-describedby={fieldError?.field === "name" ? "tracker-name-error" : undefined}
+              onChange={() => {
+                if (fieldError?.field === "name") setFieldError(null);
+              }}
             />
+            {fieldError?.field === "name" ? (
+              <p id="tracker-name-error" role="alert" className="text-[12px] leading-snug text-danger">
+                {fieldError.message}
+              </p>
+            ) : null}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="tracker-kind">Kind</Label>
@@ -59,7 +110,10 @@ export function TrackerCreateForm({
               id="tracker-kind"
               name="kind"
               value={kind}
-              onChange={(event) => setKind(event.target.value)}
+              onChange={(event) => {
+                setKind(event.target.value);
+                setFieldError(null);
+              }}
               disabled={pending}
             >
               {KIND_OPTIONS.map((option) => (
@@ -111,6 +165,7 @@ export function TrackerCreateForm({
               <div className="space-y-1.5">
                 <Label htmlFor="tracker-target">Target</Label>
                 <Input
+                  ref={targetRef}
                   id="tracker-target"
                   name="targetValue"
                   type="number"
@@ -119,7 +174,23 @@ export function TrackerCreateForm({
                   min="0"
                   placeholder="Optional"
                   disabled={pending}
+                  aria-invalid={fieldError?.field === "targetValue" ? true : undefined}
+                  aria-describedby={
+                    fieldError?.field === "targetValue" ? "tracker-target-error" : undefined
+                  }
+                  onChange={() => {
+                    if (fieldError?.field === "targetValue") setFieldError(null);
+                  }}
                 />
+                {fieldError?.field === "targetValue" ? (
+                  <p
+                    id="tracker-target-error"
+                    role="alert"
+                    className="text-[12px] leading-snug text-danger"
+                  >
+                    {fieldError.message}
+                  </p>
+                ) : null}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="tracker-period">Per</Label>
