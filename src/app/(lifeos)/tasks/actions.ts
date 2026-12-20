@@ -1,0 +1,182 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import type { FormState } from "@/lib/form-state";
+import {
+  createTask,
+  deleteTask,
+  setTaskDueDate,
+  setTaskStatus,
+  toggleTaskDone,
+  updateTask,
+} from "@/server/services/tasks";
+
+function revalidatePlanning() {
+  revalidatePath("/tasks");
+  revalidatePath("/dashboard");
+  revalidatePath("/today");
+  revalidatePath("/daily/[date]", "page");
+  revalidatePath("/goals");
+  revalidatePath("/goals/[id]", "page");
+  revalidatePath("/goals/week");
+}
+
+const optionalDate = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .optional()
+  .or(z.literal(""));
+
+const prioritySchema = z.enum(["low", "medium", "high", "urgent"]);
+const statusSchema = z.enum(["todo", "in_progress", "done", "cancelled"]);
+
+const taskFormSchema = z.object({
+  id: z.string().min(1).optional(),
+  title: z.string().trim().min(1, "Add a title.").max(200, "Keep it under 200 characters."),
+  description: z.string().trim().max(2000).optional(),
+  goalId: z.string().optional(),
+  areaId: z.string().optional(),
+  priority: prioritySchema.default("medium"),
+  dueDate: optionalDate,
+  status: statusSchema.default("todo"),
+  recurrenceRule: z.string().trim().max(120).optional(),
+});
+
+function emptyToNull(value: string | undefined): string | null {
+  return value && value.length > 0 ? value : null;
+}
+
+export async function saveTaskAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const raw = {
+    id: String(formData.get("id") ?? "") || undefined,
+    title: String(formData.get("title") ?? ""),
+    description: String(formData.get("description") ?? ""),
+    goalId: String(formData.get("goalId") ?? ""),
+    areaId: String(formData.get("areaId") ?? ""),
+    priority: String(formData.get("priority") ?? "medium"),
+    dueDate: String(formData.get("dueDate") ?? ""),
+    status: String(formData.get("status") ?? "todo"),
+    recurrenceRule: String(formData.get("recurrenceRule") ?? ""),
+  };
+  const parsed = taskFormSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Check the task details." };
+  }
+
+  const data = parsed.data;
+  const input = {
+    title: data.title,
+    description: emptyToNull(data.description),
+    goalId: emptyToNull(data.goalId),
+    areaId: emptyToNull(data.areaId),
+    priority: data.priority,
+    dueDate: emptyToNull(data.dueDate),
+    status: data.status,
+    recurrenceRule: emptyToNull(data.recurrenceRule),
+  };
+
+  try {
+    if (data.id) {
+      const updated = await updateTask(data.id, input);
+      if (!updated) return { error: "That task no longer exists." };
+    } else {
+      await createTask(input);
+    }
+  } catch {
+    return { error: "Could not save the task. Try again." };
+  }
+  revalidatePlanning();
+  return { success: data.id ? "Saved." : "Task added." };
+}
+
+const quickAddSchema = z.object({
+  title: z.string().trim().min(1, "Add a title.").max(200, "Keep it under 200 characters."),
+  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullish(),
+  goalId: z.string().nullish(),
+  areaId: z.string().nullish(),
+  priority: prioritySchema.optional(),
+});
+
+export type QuickAddResult = { ok: true; id: string } | { error: string };
+
+export async function quickAddTaskAction(input: {
+  title: string;
+  dueDate?: string | null;
+  goalId?: string | null;
+  areaId?: string | null;
+  priority?: "low" | "medium" | "high" | "urgent";
+}): Promise<QuickAddResult> {
+  const parsed = quickAddSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Check the task." };
+  }
+  try {
+    const task = await createTask({
+      title: parsed.data.title,
+      dueDate: parsed.data.dueDate ?? null,
+      goalId: parsed.data.goalId ?? null,
+      areaId: parsed.data.areaId ?? null,
+      priority: parsed.data.priority ?? "medium",
+    });
+    revalidatePlanning();
+    return { ok: true, id: task.id };
+  } catch {
+    return { error: "Could not add the task. Try again." };
+  }
+}
+
+export async function toggleTaskAction(
+  id: string,
+  done: boolean,
+): Promise<{ ok?: true; error?: string }> {
+  if (!id) return { error: "Missing task." };
+  try {
+    await toggleTaskDone(id, done);
+    revalidatePlanning();
+    return { ok: true };
+  } catch {
+    return { error: "Could not update the task." };
+  }
+}
+
+export async function setTaskStatusAction(
+  id: string,
+  status: "todo" | "in_progress" | "done" | "cancelled",
+): Promise<{ ok?: true; error?: string }> {
+  if (!id) return { error: "Missing task." };
+  try {
+    await setTaskStatus(id, status);
+    revalidatePlanning();
+    return { ok: true };
+  } catch {
+    return { error: "Could not move the task." };
+  }
+}
+
+export async function deleteTaskAction(id: string): Promise<{ ok?: true; error?: string }> {
+  if (!id) return { error: "Missing task." };
+  try {
+    await deleteTask(id);
+    revalidatePlanning();
+    return { ok: true };
+  } catch {
+    return { error: "Could not delete the task." };
+  }
+}
+
+export async function scheduleTaskAction(
+  id: string,
+  dueDate: string,
+): Promise<{ ok?: true; error?: string }> {
+  if (!id) return { error: "Missing task." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) return { error: "Invalid date." };
+  try {
+    await setTaskDueDate(id, dueDate);
+    revalidatePlanning();
+    return { ok: true };
+  } catch {
+    return { error: "Could not schedule the task." };
+  }
+}
