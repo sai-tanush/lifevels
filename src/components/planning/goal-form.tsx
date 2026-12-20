@@ -310,7 +310,7 @@ export function GoalForm({
           defaultValue={goal?.description ?? ""}
           rows={3}
           maxLength={2000}
-          placeholder="Why this matters, how you will know it is done."
+          placeholder="Why it matters, and how you'll know."
           disabled={pending}
         />
       </div>
@@ -341,15 +341,19 @@ export function GoalForm({
 
 export function GoalFormCollapsible({
   triggerLabel,
+  triggerVariant = "outline",
   ...props
-}: React.ComponentProps<typeof GoalForm> & { triggerLabel: string }) {
+}: React.ComponentProps<typeof GoalForm> & {
+  triggerLabel: string;
+  triggerVariant?: "default" | "outline";
+}) {
   const [open, setOpen] = React.useState(false);
 
   return (
     <div>
       <Button
         type="button"
-        variant="outline"
+        variant={triggerVariant}
         size="sm"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}

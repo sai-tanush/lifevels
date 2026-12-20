@@ -18,7 +18,7 @@ import { db } from "@/server/db/client";
 import { areas, goals } from "@/server/db/schema";
 import { sortTasks } from "@/server/services/tasks";
 import { getDailyPageData } from "@/server/services/daily";
-import { QuickAddTask, TaskRow } from "@/components/planning/task-controls";
+import { QuickAddTask, TaskList } from "@/components/planning/task-controls";
 import { DailyQuickAdd, DateNav } from "@/components/planning/daily-nav";
 import { HabitCheckins, Top3Editor, WinsPanel } from "@/components/planning/daily-plan";
 import { JournalEditor, ReflectionPanel } from "@/components/planning/daily-reflection";
@@ -70,11 +70,11 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
   }));
 
   return (
-    <Page>
+    <Page width="reading">
       <PageHeader
         icon={Sun}
         title={formatDateWithWeekday(date)}
-        description={`${relativeDayLabel(date, today)} · Plan the day, check in on habits and reflect.`}
+        description={`${relativeDayLabel(date, today)} · Plan the day.`}
         actions={<DateNav date={date} />}
       />
 
@@ -84,7 +84,7 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
 
       <Section
         title="Top 3"
-        description="Three things that would make today a win. Saved as you type."
+        description="Three things worth doing today."
       >
         <Top3Editor key={`top3-${date}`} date={date} initialItems={data.top3} />
       </Section>
@@ -93,17 +93,13 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
 
       <Section
         title="Tasks"
-        description={
-          isToday
-            ? "Due today. Check one off to award XP."
-            : "Tasks due this day. Check one off to award XP."
-        }
+        description={isToday ? "Due today." : "Due this day."}
       >
         <div className="space-y-4">
           <QuickAddTask
             today={today}
             defaultDueDate={date}
-            placeholder={isToday ? "Add a task for today, then press Enter" : "Add a task for this day, then press Enter"}
+            placeholder="Add a task…"
           />
           {data.tasks.length === 0 ? (
             <EmptyState
@@ -116,32 +112,18 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
               }
             />
           ) : (
-            <ul>
-              {sortTasks(data.tasks).map((task) => (
-                <TaskRow
-                  key={task.id}
-                  task={task}
-                  goals={goalOptions}
-                  areas={areaOptions}
-                />
-              ))}
-            </ul>
+            <TaskList
+              tasks={sortTasks(data.tasks)}
+              goals={goalOptions}
+              areas={areaOptions}
+            />
           )}
           {isToday && data.overdue.length > 0 ? (
             <div className="pt-2">
               <h3 className="mb-1 text-[12px] font-medium text-text-muted">
                 Still open from earlier
               </h3>
-              <ul>
-                {data.overdue.map((task) => (
-                  <TaskRow
-                    key={task.id}
-                    task={task}
-                    goals={goalOptions}
-                    areas={areaOptions}
-                  />
-                ))}
-              </ul>
+              <TaskList tasks={data.overdue} goals={goalOptions} areas={areaOptions} />
             </div>
           ) : null}
         </div>
@@ -149,7 +131,7 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
 
       <Section
         title="Habits"
-        description="Daily check-ins log straight into your trackers."
+        description="Daily check-ins."
       >
         {habitItems.length === 0 ? (
           <EmptyState
@@ -166,7 +148,7 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
         )}
       </Section>
 
-      <Section title="Wins" description="Small and big wins worth remembering.">
+      <Section title="Wins" description="Small and big wins.">
         <WinsPanel
           key={`wins-${date}`}
           date={date}
@@ -176,7 +158,7 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
 
       <Section
         title="Mood & energy"
-        description="A quick 1–5 check-in. Tap the selected value again to clear it."
+        description="A quick 1–5 check-in."
       >
         <ReflectionPanel
           key={`reflection-${date}`}
@@ -186,7 +168,7 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
         />
       </Section>
 
-      <Section title="Journal" description="Markdown notes for the day. Saves as you type.">
+      <Section title="Journal" description="Notes for the day.">
         <JournalEditor key={`journal-${date}`} date={date} initialJournal={data.entry?.journal ?? ""} />
       </Section>
     </Page>

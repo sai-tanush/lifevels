@@ -8,6 +8,7 @@ export function StatTile({
   deltaTone = "muted",
   hint,
   sparkline,
+  compact = false,
   className,
 }: {
   label: string;
@@ -19,13 +20,15 @@ export function StatTile({
   hint?: React.ReactNode;
   /** Optional sparkline node. */
   sparkline?: React.ReactNode;
+  /** Smaller, tighter presentation for inline stat rows. */
+  compact?: boolean;
   className?: string;
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1", className)}>
-      <span className="text-[12px] font-medium text-text-muted">{label}</span>
+    <div className={cn("flex min-w-0 flex-col", compact ? "gap-0.5" : "gap-1", className)}>
+      <span className={cn("font-medium text-text-muted", compact ? "text-[11.5px]" : "text-[12px]")}>{label}</span>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="text-[22px] font-semibold leading-tight tracking-[-0.01em] tabular-nums text-text">
+        <span className={cn("font-semibold leading-tight tracking-[-0.01em] tabular-nums text-text", compact ? "text-[18px]" : "text-[22px]")}>
           {value}
         </span>
         {delta ? (
@@ -41,7 +44,7 @@ export function StatTile({
           </span>
         ) : null}
       </div>
-      {hint ? <span className="text-[12px] text-text-muted">{hint}</span> : null}
+      {hint ? <span className={cn("leading-snug text-text-muted", compact ? "text-[11.5px]" : "text-[12px]")}>{hint}</span> : null}
       {sparkline ? <div className="mt-2 h-8 w-full">{sparkline}</div> : null}
     </div>
   );

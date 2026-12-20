@@ -27,46 +27,40 @@ export default async function SettingsPage() {
     .orderBy(asc(areas.sortOrder), asc(areas.name));
 
   return (
-    <Page>
+    <Page width="reading">
       <PageHeader
         icon={SettingsIcon}
         title="Settings"
         description="Preferences, life areas and account."
       />
 
-      <Section title="Preferences" description="Used for dates, weeks and money across the app.">
+      <Section title="Preferences" description="Dates, weeks and money.">
         <PreferencesForm timezone={timezone} />
       </Section>
 
-      <Section
-        title="Areas"
-        description="Six life areas come seeded by default. Rename, recolor or add your own."
-      >
+      <Section title="Areas" description="Rename, recolor, or add areas.">
         <AreasManager areas={areaRows} />
       </Section>
 
-      <Section
-        title="Platform"
-        description="Reminders, Google Calendar and data controls."
-      >
+      <Section title="Platform" description="Reminders, calendar and data.">
         <ul className="max-w-[640px] divide-y divide-border border-y border-border">
           {[
             {
               href: "/settings/notifications",
               label: "Notifications",
-              hint: "Push reminders for daily quest, habits, journal and budgets",
+              hint: "Daily quest, habits, journal, budgets",
               icon: Bell,
             },
             {
               href: "/settings/integrations",
               label: "Integrations",
-              hint: "Google Calendar connect, calendars and sync",
+              hint: "Google Calendar sync",
               icon: Plug,
             },
             {
               href: "/settings/data",
               label: "Data & backups",
-              hint: "JSON/CSV export, on-demand backups and job runs",
+              hint: "Export, backups and jobs",
               icon: HardDrive,
             },
           ].map((item) => {
@@ -90,10 +84,7 @@ export default async function SettingsPage() {
         </ul>
       </Section>
 
-      <Section
-        title="Account"
-        description="Single-user access controlled by environment variables."
-      >
+      <Section title="Account" description="Sign-in lives in .env.">
         <div className="max-w-[640px] space-y-3 text-[13px] leading-relaxed text-text-muted">
           <p>
             Password and session settings live in{" "}

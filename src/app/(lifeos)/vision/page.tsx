@@ -24,11 +24,11 @@ export default async function VisionPage() {
     yearVision.theme.trim().length > 0 || yearVision.statement.trim().length > 0;
 
   return (
-    <Page>
+    <Page width="reading">
       <PageHeader
         icon={Compass}
         title="Vision"
-        description={`The ${year} theme and what each area of life is for. Shown on the dashboard so the year stays in view.`}
+        description="The year in one line."
       />
 
       {hasVision ? (
@@ -46,7 +46,7 @@ export default async function VisionPage() {
         </div>
       ) : (
         <p className="mb-10 text-[13px] text-text-muted">
-          Nothing set for {year} yet. Start with one line below.
+          Nothing set for {year} yet.
         </p>
       )}
 

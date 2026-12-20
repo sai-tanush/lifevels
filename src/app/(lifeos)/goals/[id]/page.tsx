@@ -51,7 +51,7 @@ import {
   progressSourceLabel,
   progressValueLabel,
 } from "@/components/planning/goal-progress";
-import { QuickAddTask, TaskRow } from "@/components/planning/task-controls";
+import { QuickAddTask, TaskList } from "@/components/planning/task-controls";
 
 type GoalDetailParams = { id: string };
 
@@ -267,10 +267,7 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
         />
       </div>
 
-      <Section
-        title="Sub-goals"
-        description="Child goals roll up into this goal's progress unless it is metric-bound."
-      >
+      <Section title="Sub-goals" description="Child goals count toward progress.">
         {children.length === 0 ? (
           <div className="space-y-4">
             <EmptyState
@@ -323,15 +320,15 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
 
       <Section
         title="Linked tasks"
-        description={`${linkedTasks.length} task${linkedTasks.length === 1 ? "" : "s"} linked${
+        description={`${linkedTasks.length} linked${
           progress.source === "rollup" ? ` · ${progress.doneTaskCount} done` : ""
-        }. Completed tasks count toward roll-up progress.`}
+        }`}
       >
         <div className="space-y-4">
           <QuickAddTask
             defaultGoalId={goal.id}
             defaultAreaId={goal.areaId}
-            placeholder="Add a task for this goal, then press Enter"
+            placeholder="Add a task…"
             showDueHint={false}
           />
           {linkedTasks.length === 0 ? (
@@ -345,17 +342,12 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
               }
             />
           ) : (
-            <ul>
-              {linkedTasks.map((task) => (
-                <TaskRow
-                  key={task.id}
-                  task={task}
-                  goals={goalOptions}
-                  areas={areaOptions}
-                  showGoal={false}
-                />
-              ))}
-            </ul>
+            <TaskList
+              tasks={linkedTasks}
+              goals={goalOptions}
+              areas={areaOptions}
+              showGoal={false}
+            />
           )}
         </div>
       </Section>
@@ -364,8 +356,8 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
         title="Progress history"
         description={
           progress.source === "metric"
-            ? `Computed for each date in the period from ${metricLabel ?? "the metric source"}.`
-            : "Reconstructed from goal statuses, child goals and linked tasks over the period."
+            ? `Computed each day from ${metricLabel ?? "the metric source"}.`
+            : "How progress changed over time."
         }
       >
         <div>

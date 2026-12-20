@@ -24,13 +24,52 @@ export function Top3Editor({
     initialItems[1] ?? "",
     initialItems[2] ?? "",
   ]);
+  const [done, setDone] = React.useState<boolean[]>([false, false, false]);
   const [error, setError] = React.useState<string | null>(null);
   const [status, setStatus] = React.useState<"idle" | "saving" | "saved">("idle");
   const lastSaved = React.useRef(JSON.stringify(items));
+  const storageKey = `planner:top3-done:${date}`;
   const [, startTransition] = React.useTransition();
+
+  React.useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      if (!raw) return;
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        setDone([Boolean(parsed[0]), Boolean(parsed[1]), Boolean(parsed[2])]);
+      }
+    } catch {
+      // ignore unavailable storage
+    }
+  }, [storageKey]);
 
   const update = (index: number, value: string) => {
     setItems((current) => current.map((item, i) => (i === index ? value : item)));
+    if (!value.trim()) {
+      setDone((current) => {
+        if (!current[index]) return current;
+        const next = current.map((flag, i) => (i === index ? false : flag));
+        try {
+          window.localStorage.setItem(storageKey, JSON.stringify(next));
+        } catch {
+          // ignore unavailable storage
+        }
+        return next;
+      });
+    }
+  };
+
+  const toggleDone = (index: number) => {
+    setDone((current) => {
+      const next = current.map((flag, i) => (i === index ? !flag : flag));
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        // ignore unavailable storage
+      }
+      return next;
+    });
   };
 
   const save = () => {
@@ -59,10 +98,38 @@ export function Top3Editor({
       className="space-y-1"
     >
       {items.map((item, index) => (
-        <div key={index} className="flex items-center gap-2.5">
+        <div
+          key={index}
+          className={cn(
+            "flex items-center gap-2.5 rounded-md px-1 py-0.5 transition-[background-color,opacity] duration-150 ease-out hover:bg-bg-subtle focus-within:bg-bg-subtle",
+            done[index] && "opacity-60",
+          )}
+        >
           <span className="w-5 shrink-0 font-mono text-[11px] tabular-nums text-text-muted">
             {String(index + 1).padStart(2, "0")}
           </span>
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={done[index]}
+            aria-label={
+              done[index]
+                ? `Mark priority ${index + 1} not done`
+                : `Mark priority ${index + 1} done`
+            }
+            disabled={!item.trim()}
+            onClick={() => toggleDone(index)}
+            className={cn(
+              "relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] bg-bg transition-colors duration-150 ease-out after:absolute after:-inset-3 after:content-[''] disabled:opacity-40",
+              done[index]
+                ? "border-accent bg-accent text-white"
+                : "border-text-muted/50 hover:border-text-muted",
+            )}
+          >
+            {done[index] ? (
+              <Check className="check-pop h-3 w-3" strokeWidth={3} aria-hidden="true" />
+            ) : null}
+          </button>
           <Input
             value={item}
             onChange={(event) => update(index, event.target.value)}
@@ -70,14 +137,17 @@ export function Top3Editor({
             aria-label={`Top 3 priority ${index + 1}`}
             placeholder={
               index === 0
-                ? "The most important thing today"
+                ? "First priority"
                 : index === 1
                   ? "Second priority"
                   : "Third priority"
             }
             maxLength={200}
             enterKeyHint="done"
-            className="border-transparent bg-transparent px-2 hover:border-border focus-visible:bg-bg"
+            className={cn(
+              "border-transparent bg-transparent px-2 hover:border-border focus-visible:border-accent focus-visible:bg-bg",
+              done[index] && "text-text-muted line-through",
+            )}
           />
         </div>
       ))}
@@ -148,32 +218,31 @@ export function HabitCheckins({
           return (
             <li
               key={item.id}
-              className="flex items-center justify-between gap-3 border-b border-border/70 py-2.5 last:border-b-0"
+              className={cn(
+                "flex items-center justify-between gap-3 border-b border-border/70 py-2.5 transition-opacity duration-150 ease-out last:border-b-0",
+                active && "opacity-60",
+              )}
             >
-              <div className="flex min-w-0 items-center gap-2">
+              <div className="flex min-w-0 items-center gap-3">
                 <button
                   type="button"
                   role="checkbox"
                   aria-checked={active}
                   aria-label={active ? `Undo ${item.name} for this day` : `Mark ${item.name} done`}
                   onClick={() => save(item, active ? 0 : 1)}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:-ml-2 md:h-9 md:w-9"
+                  className={cn(
+                    "relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] bg-bg transition-colors duration-150 ease-out after:absolute after:-inset-3 after:content-['']",
+                    active
+                      ? "border-accent bg-accent text-white"
+                      : "border-text-muted/50 hover:border-text-muted",
+                  )}
                 >
-                  <span
-                    className={cn(
-                      "flex h-5 w-5 items-center justify-center rounded-full border transition-colors duration-150 ease-out",
-                      active
-                        ? "border-accent bg-accent text-white"
-                        : "border-text-muted/50 bg-bg",
-                    )}
-                  >
-                    {active ? (
-                      <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
-                    ) : null}
-                  </span>
+                  {active ? (
+                    <Check className="check-pop h-3 w-3" strokeWidth={3} aria-hidden="true" />
+                  ) : null}
                 </button>
                 <div className="min-w-0">
-                  <p className="text-[13.5px] leading-snug text-text">{item.name}</p>
+                  <p className="text-[14px] leading-snug text-text">{item.name}</p>
                   <p className="text-[11.5px] text-text-muted">
                     {active ? "Done today" : "Not logged yet"}
                   </p>
@@ -194,7 +263,7 @@ export function HabitCheckins({
             className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border/70 py-2.5 last:border-b-0"
           >
             <div className="min-w-0">
-              <p className="text-[13.5px] leading-snug text-text">{item.name}</p>
+              <p className="text-[14px] leading-snug text-text">{item.name}</p>
               <p className="text-[11.5px] text-text-muted">
                 {targetHint ?? "Count"}
                 {value > 0 && item.unit ? ` · logged ${value} ${item.unit}` : ""}
@@ -303,7 +372,7 @@ export function WinsPanel({ date, initialWins }: { date: string; initialWins: Wi
             setValue(event.target.value);
             setError(null);
           }}
-          placeholder="Add a win from the day"
+          placeholder="Add a win…"
           aria-label="Add a win"
           maxLength={300}
           disabled={pending}
@@ -318,7 +387,7 @@ export function WinsPanel({ date, initialWins }: { date: string; initialWins: Wi
         </p>
       ) : null}
       {wins.length === 0 ? (
-        <p className="mt-4 text-[13px] text-text-muted">No wins logged for this day yet.</p>
+        <p className="mt-4 text-[13px] text-text-muted">No wins yet.</p>
       ) : (
         <ul className="mt-3">
           {wins.map((win) => (

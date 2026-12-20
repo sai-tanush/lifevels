@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowLeft, ArrowRight, Check, Plus, Repeat, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, MoreHorizontal, Plus, Repeat, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,15 +41,26 @@ export type TaskItem = {
 export type GoalOption = { id: string; title: string };
 export type AreaOption = { id: string; name: string; color: string };
 
+const PRIORITY_RING: Record<TaskPriority, string> = {
+  urgent: "border-danger",
+  high: "border-warning",
+  medium: "border-accent",
+  low: "border-text-muted/60",
+};
+
 export function TaskCheckbox({
   taskId,
   done,
   title,
+  priority = "medium",
+  onToggle,
   className,
 }: {
   taskId: string;
   done: boolean;
   title: string;
+  priority?: TaskPriority;
+  onToggle?: (next: boolean) => void;
   className?: string;
 }) {
   const [checked, setChecked] = React.useState(done);
@@ -62,9 +73,13 @@ export function TaskCheckbox({
   const toggle = () => {
     const next = !checked;
     setChecked(next);
+    onToggle?.(next);
     startTransition(async () => {
       const result = await toggleTaskAction(taskId, next);
-      if (result?.error) setChecked(!next);
+      if (result?.error) {
+        setChecked(!next);
+        onToggle?.(!next);
+      }
     });
   };
 
@@ -76,14 +91,16 @@ export function TaskCheckbox({
       aria-label={checked ? `Reopen ${title}` : `Complete ${title}`}
       onClick={toggle}
       className={cn(
-        "relative flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ease-out after:absolute after:-inset-3 after:content-['']",
+        "relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] bg-bg transition-colors duration-150 ease-out after:absolute after:-inset-3 after:content-['']",
         checked
           ? "border-accent bg-accent text-white"
-          : "border-text-muted/50 bg-bg hover:border-text-muted",
+          : cn(PRIORITY_RING[priority], "hover:bg-bg-subtle"),
         className,
       )}
     >
-      {checked ? <Check className="h-2.5 w-2.5" strokeWidth={3} aria-hidden="true" /> : null}
+      {checked ? (
+        <Check className="check-pop h-3 w-3" strokeWidth={3} aria-hidden="true" />
+      ) : null}
     </button>
   );
 }
@@ -126,7 +143,7 @@ export function QuickAddTask({
   defaultDueDate = null,
   defaultGoalId = null,
   defaultAreaId = null,
-  placeholder = "Add a task, then press Enter",
+  placeholder = "Add a task…",
   showDueHint = true,
 }: {
   today?: string;
@@ -399,12 +416,18 @@ export function TaskRow({
 }) {
   const [editing, setEditing] = React.useState(false);
   const [confirming, setConfirming] = React.useState(false);
+  const [menuOpen, setMenuOpen] = React.useState(false);
   const [removed, setRemoved] = React.useState(false);
+  const serverDone = task.status === "done";
+  const [done, setDone] = React.useState(serverDone);
   const [, startTransition] = React.useTransition();
+
+  React.useEffect(() => {
+    setDone(serverDone);
+  }, [serverDone]);
 
   const goal = goals.find((option) => option.id === task.goalId);
   const area = areas.find((option) => option.id === task.areaId);
-  const done = task.status === "done";
   const overdue = Boolean(task.dueDate && !done && task.dueDate < todayISO());
   const recurrence = parseRecurrence(task.recurrenceRule);
 
@@ -419,10 +442,21 @@ export function TaskRow({
   };
 
   return (
-    <li className="group border-b border-border/70 py-2.5 last:border-b-0">
+    <li
+      className={cn(
+        "group border-b border-border/70 py-2.5 transition-opacity duration-150 ease-out last:border-b-0",
+        done && "opacity-60",
+      )}
+    >
       <div className="flex items-start gap-3">
-        <span className="pt-[3px]">
-          <TaskCheckbox taskId={task.id} done={done} title={task.title} />
+        <span className="mt-0.5">
+          <TaskCheckbox
+            taskId={task.id}
+            done={done}
+            priority={task.priority}
+            title={task.title}
+            onToggle={setDone}
+          />
         </span>
         <div className="min-w-0 flex-1">
           <button
@@ -491,17 +525,106 @@ export function TaskRow({
             </button>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => setConfirming(true)}
-            aria-label={`Delete ${task.title}`}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
-          >
-            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() => setConfirming(true)}
+              aria-label={`Delete ${task.title}`}
+              className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:flex md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+            >
+              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+            <div className="relative shrink-0 md:hidden">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((value) => !value)}
+                aria-label={`Task actions for ${task.title}`}
+                aria-expanded={menuOpen}
+                className="flex h-9 w-9 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text"
+              >
+                <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+              {menuOpen ? (
+                <div className="menu-surface absolute right-0 top-full z-20 mt-1 w-32 rounded-md border border-border bg-bg p-1 shadow-[var(--shadow-popover)]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setConfirming(true);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-[4px] px-2 py-2 text-left text-[13px] text-danger transition-colors duration-150 ease-out hover:bg-bg-subtle"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    Delete
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </>
         )}
       </div>
     </li>
+  );
+}
+
+export function TaskList({
+  tasks,
+  goals,
+  areas,
+  showGoal = true,
+}: {
+  tasks: TaskItem[];
+  goals: GoalOption[];
+  areas: AreaOption[];
+  showGoal?: boolean;
+}) {
+  const [showCompleted, setShowCompleted] = React.useState(false);
+  const active = tasks.filter((task) => task.status !== "done");
+  const completed = tasks.filter((task) => task.status === "done");
+
+  return (
+    <div>
+      {active.length > 0 ? (
+        <ul>
+          {active.map((task) => (
+            <TaskRow key={task.id} task={task} goals={goals} areas={areas} showGoal={showGoal} />
+          ))}
+        </ul>
+      ) : null}
+      {completed.length > 0 ? (
+        <div className={cn(active.length > 0 && "mt-1 border-t border-border/70 pt-1")}>
+          <button
+            type="button"
+            aria-expanded={showCompleted}
+            onClick={() => setShowCompleted((value) => !value)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-md px-1 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
+          >
+            <ChevronRight
+              className={cn(
+                "h-3.5 w-3.5 transition-transform duration-150 ease-out",
+                showCompleted && "rotate-90",
+              )}
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            Completed ({completed.length})
+          </button>
+          {showCompleted ? (
+            <ul>
+              {completed.map((task) => (
+                <TaskRow
+                  key={task.id}
+                  task={task}
+                  goals={goals}
+                  areas={areas}
+                  showGoal={showGoal}
+                />
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
 }
 

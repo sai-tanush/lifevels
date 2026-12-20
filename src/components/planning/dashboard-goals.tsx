@@ -34,7 +34,7 @@ export async function DashboardGoals() {
   return (
     <Section
       title={`${year} Goals`}
-      description={`${year} goals by life area.`}
+      description="The year, by area."
       action={
         <Link
           href="/goals"

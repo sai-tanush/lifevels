@@ -24,8 +24,8 @@ export async function DashboardHabits() {
       title="Habits"
       description={
         habits.length > 0
-          ? `${doneCount} of ${habits.length} checked in today.`
-          : "Daily check-ins from your trackers."
+          ? `${doneCount} of ${habits.length} done today.`
+          : "Daily check-ins."
       }
       action={
         <Link

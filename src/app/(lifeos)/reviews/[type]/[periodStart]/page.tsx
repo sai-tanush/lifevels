@@ -73,11 +73,11 @@ export default async function ReviewDetailPage({
   const signedDelta = `${stats.goalsProgressDelta > 0 ? "+" : ""}${stats.goalsProgressDelta} pts`;
 
   return (
-    <Page>
+    <Page width="reading">
       <PageHeader
         icon={NotebookPen}
         title={template.label}
-        description={`${periodTitle} · ${template.description}`}
+        description={`${periodTitle} · Look back, plan forward.`}
         actions={
           <Button asChild variant="outline" size="sm">
             <Link href="/reviews">All reviews</Link>
@@ -109,7 +109,7 @@ export default async function ReviewDetailPage({
 
       <Section
         title="Auto-filled stats"
-        description="Pulled from tasks, goals, wins and XP for this period."
+        description="The numbers for this period."
       >
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <StatTile
@@ -145,7 +145,7 @@ export default async function ReviewDetailPage({
 
       <Section
         title="Reflection"
-        description="Save as many times as you like. Answers stay in your review history."
+        description="Write what mattered. Save anytime."
       >
         <ReviewForm
           key={`${type}-${period.start}`}

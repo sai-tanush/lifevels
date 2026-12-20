@@ -83,35 +83,35 @@ export default async function GoalsPage({
   const unassigned = roots.filter((goal) => !goal.areaId || !areaById.has(goal.areaId));
   if (unassigned.length > 0) groups.push({ key: "unassigned", areaId: null, roots: unassigned });
 
-  const addGoalControl = (
-    <GoalFormCollapsible
-      triggerLabel="New goal"
-      areas={areaOptions}
-      parents={parentOptions}
-      metricSources={metricSources}
-      defaultLevel={activeLevel}
-      defaultPeriod={defaultPeriodForLevel(activeLevel, `${year}-01-01`)}
-      submitLabel="Add goal"
-    />
-  );
-
   return (
     <Page>
       <PageHeader
         icon={Target}
         title="Goals"
-        description={`${year} · Year, quarter, month and week goals by life area. Progress rolls up from child goals, linked tasks and live metrics.`}
+        description={`What ${year} is for.`}
         actions={
-          <Button asChild variant="outline" size="sm">
-            <Link href="/goals/week">Weekly planning</Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link href="/goals/week">Weekly planning</Link>
+            </Button>
+            <GoalFormCollapsible
+              triggerLabel="New goal"
+              triggerVariant="default"
+              areas={areaOptions}
+              parents={parentOptions}
+              metricSources={metricSources}
+              defaultLevel={activeLevel}
+              defaultPeriod={defaultPeriodForLevel(activeLevel, `${year}-01-01`)}
+              submitLabel="Add goal"
+            />
+          </div>
         }
       />
 
       <ScrollTabs
         ariaLabel="Goal levels"
         activeKey={activeLevel}
-        className="mb-5"
+        className="mb-6"
         items={GOAL_LEVEL_ORDER.map((level) => ({
           key: level,
           label: `${GOAL_LEVEL_LABELS[level]} goals`,
@@ -121,72 +121,58 @@ export default async function GoalsPage({
       />
 
       {snapshot.goals.length === 0 ? (
-        <>
-          <EmptyState
-            icon={Target}
-            title={`No goals for ${year} yet.`}
-            action={
+        <EmptyState
+          icon={Target}
+          title="No goals yet."
+          action={
+            <Button asChild variant="outline" size="sm">
+              <Link href="/goals/week">Plan this week</Link>
+            </Button>
+          }
+        />
+      ) : groups.length === 0 ? (
+        <EmptyState
+          icon={Target}
+          title={`No ${GOAL_LEVEL_LABELS[activeLevel].toLowerCase()} goals yet.`}
+          action={
+            activeLevel !== "year" ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/goals">View year goals</Link>
+              </Button>
+            ) : (
               <Button asChild variant="outline" size="sm">
                 <Link href="/goals/week">Plan this week</Link>
               </Button>
-            }
-          />
-          <div className="mt-5">{addGoalControl}</div>
-        </>
+            )
+          }
+        />
       ) : (
-        <>
-          <div className="mb-6">{addGoalControl}</div>
-
-          {groups.length === 0 ? (
-            <EmptyState
-              icon={Target}
-              title={`No ${GOAL_LEVEL_LABELS[activeLevel].toLowerCase()} goals for ${year} yet.`}
-              action={
-                activeLevel !== "year" ? (
-                  <Button asChild variant="outline" size="sm">
-                    <Link href="/goals">View year goals</Link>
-                  </Button>
-                ) : (
-                  <Button asChild variant="outline" size="sm">
-                    <Link href="/goals/week">Plan this week</Link>
-                  </Button>
-                )
-              }
-            />
-          ) : (
-            <div className="space-y-8">
-              {groups.map((group) => {
-                const area = group.areaId ? areaById.get(group.areaId) : undefined;
-                const nodes = buildGoalTree(
-                  snapshot.goals,
-                  group.roots,
-                  snapshot.progress,
-                  areaById,
-                );
-                return (
-                  <section key={group.key}>
-                    <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                      <h2 className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-text">
-                        <span
-                          className="h-2 w-2 shrink-0 rounded-full"
-                          style={{
-                            backgroundColor: areaColorVar(area?.color ?? "gray"),
-                          }}
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">{area?.name ?? "Unassigned"}</span>
-                      </h2>
-                      <span className="shrink-0 text-[12px] tabular-nums text-text-muted">
-                        {group.roots.length} {group.roots.length === 1 ? "goal" : "goals"}
-                      </span>
-                    </div>
-                    <GoalTree nodes={nodes} defaultOpenDepth={1} />
-                  </section>
-                );
-              })}
-            </div>
-          )}
-        </>
+        <div className="space-y-8">
+          {groups.map((group) => {
+            const area = group.areaId ? areaById.get(group.areaId) : undefined;
+            const nodes = buildGoalTree(snapshot.goals, group.roots, snapshot.progress, areaById);
+            return (
+              <section key={group.key}>
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <h2 className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-text">
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{
+                        backgroundColor: areaColorVar(area?.color ?? "gray"),
+                      }}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{area?.name ?? "Unassigned"}</span>
+                  </h2>
+                  <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-bg-muted px-1.5 text-[11px] font-medium tabular-nums text-text-muted">
+                    {group.roots.length}
+                  </span>
+                </div>
+                <GoalTree nodes={nodes} defaultOpenDepth={1} />
+              </section>
+            );
+          })}
+        </div>
       )}
     </Page>
   );

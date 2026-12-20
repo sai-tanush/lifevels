@@ -55,8 +55,8 @@ export function TaskBoard({
       );
       return (
         <div className="flex items-start gap-2.5">
-          <span className="pt-[3px]">
-            <TaskCheckbox taskId={task.id} done={done} title={task.title} />
+          <span className="mt-0.5">
+            <TaskCheckbox taskId={task.id} done={done} priority={task.priority} title={task.title} />
           </span>
           <div className="min-w-0 flex-1">
             <p

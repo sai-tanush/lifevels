@@ -41,7 +41,7 @@ export function VisionForm({
             id="vision-theme"
             name="theme"
             defaultValue={initialTheme}
-            placeholder={`One line for ${year} — e.g. Build quietly, finish what matters.`}
+            placeholder="One line for the year…"
             maxLength={160}
             disabled={pending}
             className="text-[15px] md:text-[15px]"
@@ -55,7 +55,7 @@ export function VisionForm({
             defaultValue={initialStatement}
             rows={3}
             maxLength={4000}
-            placeholder="What is this year about, in a few sentences?"
+            placeholder="What is this year about?"
             disabled={pending}
             className="leading-relaxed"
           />
@@ -107,7 +107,7 @@ export function VisionForm({
                     defaultValue={areaStatements[area.id] ?? ""}
                     rows={2}
                     maxLength={2000}
-                    placeholder={`What does a good year in ${area.name} look like?`}
+                    placeholder={`A good year in ${area.name}.`}
                     disabled={pending}
                     className="min-h-[68px] leading-relaxed"
                   />
