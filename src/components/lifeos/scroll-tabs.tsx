@@ -118,5 +118,3 @@ export function ScrollTabs({
     </div>
   );
 }
-
-export default ScrollTabs;

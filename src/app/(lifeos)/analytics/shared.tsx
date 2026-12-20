@@ -1,5 +1,4 @@
 import { formatINR } from "@/lib/money";
-import type { BucketKind } from "@/server/services/analytics";
 
 export type DeltaTone = "positive" | "negative" | "muted";
 
@@ -30,12 +29,6 @@ export function fmtHoursValue(hours: number): string {
 export function capitalize(value: string): string {
   if (!value) return value;
   return value.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
-}
-
-export function bucketWord(bucket: BucketKind): string {
-  if (bucket === "day") return "daily";
-  if (bucket === "week") return "weekly";
-  return "monthly";
 }
 
 export function deltaText(
@@ -116,10 +109,3 @@ export function rollingAverage(values: (number | null)[], windowSize = 7): (numb
   return result;
 }
 
-export function ordinalSuffix(n: number): string {
-  if (n % 100 >= 11 && n % 100 <= 13) return `${n}th`;
-  if (n % 10 === 1) return `${n}st`;
-  if (n % 10 === 2) return `${n}nd`;
-  if (n % 10 === 3) return `${n}rd`;
-  return `${n}th`;
-}

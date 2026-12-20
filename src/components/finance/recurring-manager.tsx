@@ -419,7 +419,7 @@ function RecurringItem({
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className={active ? "text-[13.5px] text-text" : "text-[13.5px] text-text-muted"}>
+            <span className={active ? "text-[14px] text-text" : "text-[14px] text-text-muted"}>
               {rule.name}
             </span>
             {!active ? <Badge>Paused</Badge> : null}

@@ -5,6 +5,9 @@ import { AlertCircle, CheckCircle2, Undo2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type ToastVariant = "success" | "error" | "undo";
+export type ToastPlacement = "default" | "raised";
+
+type ToastOptions = { placement?: ToastPlacement };
 
 type ToastInput = {
   message: string;
@@ -12,6 +15,7 @@ type ToastInput = {
   actionLabel?: string;
   onAction?: () => void;
   duration?: number;
+  placement?: ToastPlacement;
 };
 
 type ActiveToast = Required<Pick<ToastInput, "message" | "variant">> & {
@@ -19,13 +23,14 @@ type ActiveToast = Required<Pick<ToastInput, "message" | "variant">> & {
   actionLabel?: string;
   onAction?: () => void;
   duration: number;
+  placement: ToastPlacement;
 };
 
 type ToastContextValue = {
   toast: (input: ToastInput) => void;
-  success: (message: string) => void;
-  error: (message: string) => void;
-  undo: (message: string, onUndo: () => void) => void;
+  success: (message: string, options?: ToastOptions) => void;
+  error: (message: string, options?: ToastOptions) => void;
+  undo: (message: string, onUndo: () => void, options?: ToastOptions) => void;
   dismiss: () => void;
 };
 
@@ -67,25 +72,27 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       actionLabel: input.actionLabel,
       onAction: input.onAction,
       duration,
+      placement: input.placement ?? "default",
     });
   }, []);
 
   const success = React.useCallback(
-    (message: string) => toast({ message, variant: "success" }),
+    (message: string, options?: ToastOptions) => toast({ message, variant: "success", ...options }),
     [toast],
   );
   const error = React.useCallback(
-    (message: string) => toast({ message, variant: "error" }),
+    (message: string, options?: ToastOptions) => toast({ message, variant: "error", ...options }),
     [toast],
   );
   const undo = React.useCallback(
-    (message: string, onUndo: () => void) =>
+    (message: string, onUndo: () => void, options?: ToastOptions) =>
       toast({
         message,
         variant: "undo",
         actionLabel: "Undo",
         onAction: onUndo,
         duration: 7000,
+        ...options,
       }),
     [toast],
   );
@@ -113,7 +120,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       <div
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[70] flex justify-center px-4 md:inset-x-auto md:bottom-6 md:right-6 md:justify-end md:px-0"
+        className={cn(
+          "pointer-events-none fixed inset-x-0 z-[70] flex justify-center px-4 md:inset-x-auto md:right-6 md:justify-end md:px-0",
+          active?.placement === "raised"
+            ? "bottom-[calc(8.5rem+env(safe-area-inset-bottom))] md:bottom-6"
+            : "bottom-[calc(84px+env(safe-area-inset-bottom))] md:bottom-6",
+        )}
         aria-live="polite"
         aria-atomic="true"
       >

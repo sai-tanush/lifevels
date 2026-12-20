@@ -118,7 +118,7 @@ const groupClass =
 
 function RowEnterHint() {
   return (
-    <kbd className="hidden shrink-0 rounded-[4px] border border-border px-1 py-0.5 font-mono text-[10px] leading-none text-text-muted group-data-[selected=true]:inline-block">
+    <kbd className="hidden shrink-0 rounded-[4px] border border-border px-1 py-0.5 font-mono text-[11px] leading-none text-text-muted group-data-[selected=true]:inline-block">
       ↵
     </kbd>
   );
@@ -195,7 +195,7 @@ export function CommandPalette() {
       open={open}
       onOpenChange={handleOpenChange}
       label="Command menu"
-      overlayClassName="overlay-panel fixed inset-0 z-50 bg-black/30"
+      overlayClassName="overlay-panel fixed inset-0 z-50 bg-overlay"
       contentClassName="menu-surface command-dialog fixed left-1/2 top-[16vh] z-50 flex max-h-[min(640px,78dvh)] w-[calc(100vw-2rem)] max-w-[640px] -translate-x-1/2 flex-col overflow-hidden rounded-lg border border-border bg-bg text-text shadow-[var(--shadow-dialog)] max-md:inset-0 max-md:left-0 max-md:top-0 max-md:h-dvh max-md:max-h-none max-md:w-screen max-md:max-w-none max-md:translate-x-0 max-md:rounded-none max-md:border-0"
     >
       {mode === "list" ? (
@@ -212,7 +212,7 @@ export function CommandPalette() {
               placeholder="Search pages or run a command…"
               className="command-input h-11 w-full bg-transparent text-[14px] text-text outline-none placeholder:text-text-muted"
             />
-            <kbd className="hidden shrink-0 rounded-[4px] border border-border px-1.5 py-0.5 font-mono text-[10px] text-text-muted sm:inline">
+            <kbd className="hidden shrink-0 rounded-[4px] border border-border px-1.5 py-0.5 font-mono text-[11px] text-text-muted sm:inline">
               esc
             </kbd>
           </div>
@@ -245,11 +245,11 @@ export function CommandPalette() {
                       />
                       <span className="min-w-0 flex-1 truncate">{item.label}</span>
                       {shortcut ? (
-                        <kbd className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-[4px] border border-border bg-bg-subtle px-1.5 py-0.5 font-mono text-[10px] leading-none text-text-muted">
+                        <kbd className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-[4px] border border-border bg-bg-subtle px-1.5 py-0.5 font-mono text-[11px] leading-none text-text-muted">
                           {shortcut.join(" ")}
                         </kbd>
                       ) : (
-                        <span className="ml-auto shrink-0 font-mono text-[10px] text-text-muted">
+                        <span className="ml-auto shrink-0 font-mono text-[11px] text-text-muted">
                           {item.href}
                         </span>
                       )}
@@ -277,7 +277,7 @@ export function CommandPalette() {
                       aria-hidden="true"
                     />
                     <span className="min-w-0 flex-1 truncate">{page.label}</span>
-                    <span className="ml-auto shrink-0 font-mono text-[10px] text-text-muted">
+                    <span className="ml-auto shrink-0 font-mono text-[11px] text-text-muted">
                       {page.href}
                     </span>
                     <RowEnterHint />
@@ -327,7 +327,7 @@ export function CommandPalette() {
                   aria-hidden="true"
                 />
                 <span className="min-w-0 flex-1 truncate">Keyboard shortcuts</span>
-                <kbd className="ml-auto inline-flex shrink-0 items-center rounded-[4px] border border-border bg-bg-subtle px-1.5 py-0.5 font-mono text-[10px] leading-none text-text-muted">
+                <kbd className="ml-auto inline-flex shrink-0 items-center rounded-[4px] border border-border bg-bg-subtle px-1.5 py-0.5 font-mono text-[11px] leading-none text-text-muted">
                   ?
                 </kbd>
                 <RowEnterHint />

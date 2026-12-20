@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { asc } from "drizzle-orm";
 import { Compass } from "lucide-react";
 import { EmptyState } from "@/components/lifeos/empty-state";
+import { Section } from "@/components/lifeos/section";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
 import { todayISO } from "@/lib/dates";
@@ -68,17 +69,12 @@ export default async function VisionPage() {
             ) : null}
           </div>
 
-          <section>
-            <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.02em] text-text">
-              Area visions
-            </h2>
-            <p className="mt-0.5 text-pretty text-[13px] text-text-muted">
-              What a good year looks like in each area of life.
-            </p>
+          <Section
+            title="Area visions"
+            description="What a good year looks like in each area of life."
+          >
             {visionAreas.length === 0 ? (
-              <p className="mt-4 text-[13px] text-text-muted">
-                No areas yet. Add areas in Settings to write a vision for each one.
-              </p>
+              <EmptyState title="No areas yet. Add areas in Settings to write a vision for each one." />
             ) : (
               <AreaVisionList
                 year={year}
@@ -88,7 +84,7 @@ export default async function VisionPage() {
                 }))}
               />
             )}
-          </section>
+          </Section>
         </div>
       ) : (
         <EmptyState

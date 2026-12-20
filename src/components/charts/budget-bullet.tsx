@@ -18,7 +18,7 @@ export function BudgetBulletList({ rows }: { rows: BudgetVsActualRow[] }) {
         return (
           <li key={row.budgetId} className="min-w-0">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-              <span className="flex min-w-0 items-center gap-2 text-[13.5px] text-text">
+              <span className="flex min-w-0 items-center gap-2 text-[14px] text-text">
                 <CategoryIcon name={row.name} icon={row.icon} color={row.color} size="sm" />
                 <span className="truncate">{row.name}</span>
               </span>

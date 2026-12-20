@@ -107,7 +107,7 @@ export default async function LearningPage() {
                                 />
                               ) : null}
                             </svg>
-                            <span className="absolute inset-0 flex items-center justify-center text-[10px] font-medium tabular-nums text-text">
+                            <span className="absolute inset-0 flex items-center justify-center text-[11px] font-medium tabular-nums text-text">
                               {field.itemCount > 0 ? `${field.completedCount}/${field.itemCount}` : "—"}
                             </span>
                           </div>

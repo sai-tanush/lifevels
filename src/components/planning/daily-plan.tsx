@@ -5,6 +5,7 @@ import { Check, Minus, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { useToast } from "@/components/lifeos/toast";
 import {
   addWinAction,
@@ -441,7 +442,7 @@ export function WinsPanel({ date, initialWins }: { date: string; initialWins: Wi
         </p>
       ) : null}
       {wins.length === 0 ? (
-        <p className="mt-4 text-[13px] text-text-muted">No wins yet.</p>
+        <EmptyState title="No wins yet." className="mt-3" />
       ) : (
         <ul className="mt-3">
           {wins.map((win) => (

@@ -19,7 +19,7 @@ import { QuickAddTransaction, type QuickAddDraft } from "./quick-add-transaction
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { TransactionFilters, type TransactionFilterValues } from "./transaction-filters";
 import { TransactionRowItem, type TransactionDraft } from "./transaction-row";
-import { Toast, useToast } from "./toast";
+import { useToast } from "@/components/lifeos/toast";
 import type { CategoryOption, TransactionRow } from "./types";
 import { groupTransactionsByDate } from "./utils";
 
@@ -57,7 +57,7 @@ export function TransactionsWorkspace({
   autoFocus?: boolean;
 }) {
   const router = useRouter();
-  const { toast, show, dismiss } = useToast();
+  const toast = useToast();
   const [rows, setRows] = React.useState<TransactionRow[]>(transactions);
   const tempIdRef = React.useRef(0);
   const [focusTick, setFocusTick] = React.useState(0);
@@ -93,12 +93,12 @@ export function TransactionsWorkspace({
   );
 
   function handleSaved(message: string) {
-    show({ message });
+    toast.success(message, { placement: "raised" });
     router.refresh();
   }
 
   function handleSheetSaved(message: string) {
-    show({ message });
+    toast.success(message, { placement: "raised" });
     setSheetOpen(false);
     router.refresh();
   }
@@ -186,15 +186,15 @@ export function TransactionsWorkspace({
         const result = await updateTransactionAction(tx.id, values);
         if (!result.ok) {
           setRows((prev) => prev.map((row) => (row.id === tx.id ? tx : row)));
-          show({ message: result.error, tone: "error" });
+          toast.error(result.error, { placement: "raised" });
           return;
         }
       } catch {
         setRows((prev) => prev.map((row) => (row.id === tx.id ? tx : row)));
-        show({ message: "Could not save the transaction.", tone: "error" });
+        toast.error("Could not save the transaction.", { placement: "raised" });
         return;
       }
-      show({ message: "Transaction saved" });
+      toast.success("Transaction saved", { placement: "raised" });
       router.refresh();
     })();
   }
@@ -215,15 +215,14 @@ export function TransactionsWorkspace({
         next.splice(index >= 0 ? index : 0, 0, tx);
         return next;
       });
-      show({ message: result.error, tone: "error" });
+      toast.error(result.error, { placement: "raised" });
       return;
     }
     const payload = result.data?.transaction;
     if (payload) {
-      show({
-        message: "Transaction deleted",
-        actionLabel: "Undo",
-        onAction: () => {
+      toast.undo(
+        "Transaction deleted",
+        () => {
           void (async () => {
             setRows((prev) => {
               if (prev.some((row) => row.id === tx.id)) return prev;
@@ -237,14 +236,15 @@ export function TransactionsWorkspace({
             }
             if (!restored.ok) {
               setRows((prev) => prev.filter((row) => row.id !== tx.id));
-              show({ message: restored.error, tone: "error" });
+              toast.error(restored.error, { placement: "raised" });
               return;
             }
-            show({ message: "Transaction restored" });
+            toast.success("Transaction restored", { placement: "raised" });
             router.refresh();
           })();
         },
-      });
+        { placement: "raised" },
+      );
     }
     router.refresh();
   }
@@ -423,11 +423,6 @@ export function TransactionsWorkspace({
         </Button>
       </div>
 
-      <Toast
-        toast={toast}
-        onDismiss={dismiss}
-        className="bottom-[calc(8.5rem+env(safe-area-inset-bottom))] md:bottom-6"
-      />
     </div>
   );
 }

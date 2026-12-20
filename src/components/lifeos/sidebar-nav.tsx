@@ -69,7 +69,7 @@ export function SidebarNav({
             <>
               <span className="sr-only">Search and commands</span>
               <span>Search</span>
-              <kbd className="ml-auto rounded-[4px] border border-border px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
+              <kbd className="ml-auto rounded-[4px] border border-border px-1.5 py-0.5 font-mono text-[11px] text-text-muted">
                 ⌘K
               </kbd>
             </>
@@ -116,7 +116,7 @@ export function SidebarNav({
                       {!collapsed ? <span className="truncate">{item.label}</span> : null}
                       {!collapsed && item.special ? (
                         <span
-                          className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-[#3FA9FF]"
+                          className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-hunter-accent"
                           aria-hidden="true"
                         />
                       ) : null}

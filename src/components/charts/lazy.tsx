@@ -17,11 +17,6 @@ export const SimpleBarChart = dynamic(
   { ssr: false, loading: ChartFallback },
 );
 
-export const StackedBarChart = dynamic(
-  () => import("./bar-chart").then((mod) => mod.StackedBarChart),
-  { ssr: false, loading: ChartFallback },
-);
-
 export const StackedAreaChart = dynamic(
   () => import("./learning-charts").then((mod) => mod.StackedAreaChart),
   { ssr: false, loading: ChartFallback },

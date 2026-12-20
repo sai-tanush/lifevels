@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Check, RefreshCw } from "lucide-react";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { Section } from "@/components/lifeos/section";
 import { Button } from "@/components/ui/button";
 import { getGoogleConnectionStatus } from "@/server/integrations/google";
@@ -224,9 +225,7 @@ export default async function IntegrationsSettingsPage({
                   Pick which calendars feed the planner. Changes trigger a fresh sync.
                 </p>
                 {status.availableCalendars.length === 0 ? (
-                  <p className="text-[13px] text-text-muted">
-                    No calendars loaded yet. Use &ldquo;Refresh calendar list&rdquo; above.
-                  </p>
+                  <EmptyState title="No calendars loaded yet. Use “Refresh calendar list” above." />
                 ) : (
                   <form action={saveCalendarsAction} className="space-y-3">
                     <ul className="divide-y divide-border border-y border-border">

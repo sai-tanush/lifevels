@@ -238,7 +238,7 @@ export default async function FinancePage({
                 return (
                   <li key={row.budgetId} className="space-y-1.5">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="flex min-w-0 items-center gap-2 text-[13.5px] text-text">
+                      <span className="flex min-w-0 items-center gap-2 text-[14px] text-text">
                         <CategoryIcon
                           name={row.name}
                           icon={row.icon}
@@ -336,7 +336,7 @@ export default async function FinancePage({
                             size="md"
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-[13.5px] text-text">
+                            <p className="truncate text-[14px] text-text">
                               {tx.note || tx.categoryName || "Untitled"}
                             </p>
                             <p className="truncate text-[12px] text-text-muted">

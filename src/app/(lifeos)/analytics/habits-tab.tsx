@@ -4,7 +4,9 @@ import { entityColors } from "@/components/charts/entity-colors";
 import { LineTrendChart, SimpleBarChart } from "@/components/charts/lazy";
 import { YearHeatmap } from "@/components/charts/YearHeatmap";
 import { DataTable } from "@/components/lifeos/data-table";
+import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { Section } from "@/components/lifeos/section";
+import { StatTile } from "@/components/lifeos/stat-tile";
 import type { AnalyticsPageData, StreakRow } from "@/server/services/analytics";
 import type { StreakUnit } from "@/server/services/trackers";
 import { NOT_ENOUGH_DATA, fmtNum } from "./shared";
@@ -70,14 +72,20 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
                 <ChartFrame key={tracker.id} title={tracker.name} takeaway={takeaway}>
                   {tracker.total > 0 ? (
                     <>
-                      <p className="mb-1 flex items-baseline gap-1.5">
-                        <span className="text-[22px] font-semibold leading-tight tracking-[-0.01em] tabular-nums text-text">
-                          {fmtNum(tracker.total, 1)}
-                        </span>
-                        {tracker.unit ? (
-                          <span className="text-[12px] text-text-muted">{tracker.unit}</span>
-                        ) : null}
-                      </p>
+                      <StatTile
+                        className="mb-3"
+                        label="Total"
+                        value={
+                          <>
+                            {fmtNum(tracker.total, 1)}
+                            {tracker.unit ? (
+                              <span className="ml-1 text-[12px] font-normal text-text-muted">
+                                {tracker.unit}
+                              </span>
+                            ) : null}
+                          </>
+                        }
+                      />
                       <SimpleBarChart
                         data={tracker.points.map((point) => ({
                           label: point.label,
@@ -169,18 +177,15 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
               render: (row) =>
                 row.completionPct != null ? (
                   <span className="inline-flex items-center justify-end gap-2">
-                    <span
-                      className="h-1 w-10 shrink-0 overflow-hidden rounded-[2px] bg-bg-muted sm:w-14"
-                      aria-hidden="true"
-                    >
-                      <span
-                        className="block h-full rounded-[2px]"
-                        style={{
-                          width: `${Math.max(0, Math.min(100, row.completionPct))}%`,
-                          backgroundColor: row.color,
-                        }}
-                      />
-                    </span>
+                    <ProgressBar
+                      value={row.completionPct}
+                      max={100}
+                      hideLabel
+                      size="thin"
+                      label={`${row.name} completion`}
+                      color={row.color}
+                      className="w-10 shrink-0 sm:w-14"
+                    />
                     <span className="w-[34px] text-right tabular-nums text-text">
                       {row.completionPct}%
                     </span>

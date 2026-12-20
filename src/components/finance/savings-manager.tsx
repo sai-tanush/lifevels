@@ -29,7 +29,7 @@ import {
 } from "@/app/(lifeos)/finance/actions";
 import type { SavingsEntryItem, SavingsGoalProgressItem } from "./types";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
-import { Toast, useToast } from "./toast";
+import { useToast } from "@/components/lifeos/toast";
 import { MoneyInput } from "./money-input";
 import { paiseToInput, parseAmountToPaise } from "./utils";
 
@@ -166,7 +166,7 @@ function ContributionRow({
   onRemoved: (entry: SavingsEntryItem) => void;
 }) {
   return (
-    <li className="flex items-center gap-2 py-1.5 text-[12.5px]">
+    <li className="flex items-center gap-2 py-1.5 text-[12px]">
       <span className="w-[52px] shrink-0 tabular-nums text-text-muted">
         {shortDate(entry.date)}
       </span>
@@ -429,7 +429,7 @@ function SavingsGoalCard({
         <div className="space-y-2.5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-text">
+              <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-text">
                 {goal.name}
               </h3>
               <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-text-muted">
@@ -621,7 +621,7 @@ export function SavingsManager({
   today: string;
 }) {
   const router = useRouter();
-  const { toast, show, dismiss } = useToast();
+  const toast = useToast();
   const [newOpen, setNewOpen] = React.useState(false);
   const [localGoals, setLocalGoals] = React.useState(goals);
   const tempIdRef = React.useRef(0);
@@ -631,7 +631,7 @@ export function SavingsManager({
   }, [goals]);
 
   function handleChanged(message: string) {
-    show({ message });
+    toast.success(message);
     router.refresh();
   }
 
@@ -671,10 +671,10 @@ export function SavingsManager({
       setLocalGoals((prev) =>
         prev.map((item) => (item.goal.id === goalId ? current : item)),
       );
-      show({ message: result.error, tone: "error" });
+      toast.error(result.error);
       return false;
     }
-    show({ message: "Contribution added" });
+    toast.success("Contribution added");
     router.refresh();
     return true;
   }
@@ -698,10 +698,10 @@ export function SavingsManager({
       setLocalGoals((prev) =>
         prev.map((item) => (item.goal.id === goalId ? current : item)),
       );
-      show({ message: result.error, tone: "error" });
+      toast.error(result.error);
       return false;
     }
-    show({ message: "Contribution removed" });
+    toast.success("Contribution removed");
     router.refresh();
     return true;
   }
@@ -754,7 +754,6 @@ export function SavingsManager({
         <AddGoalForm onDone={() => setNewOpen(false)} />
       </ResponsiveSheet>
 
-      <Toast toast={toast} onDismiss={dismiss} />
     </div>
   );
 }

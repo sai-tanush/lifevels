@@ -87,7 +87,7 @@ export function OnboardingChecklist({ items }: { items: OnboardingItem[] }) {
                 className={cn(
                   "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border",
                   item.done
-                    ? "border-success bg-success text-white"
+                    ? "border-success bg-success text-bg"
                     : "border-border bg-bg text-transparent",
                 )}
                 aria-hidden="true"

@@ -4,6 +4,7 @@ import * as React from "react";
 import { formatDate } from "@/lib/dates";
 import type { TrackerLogMeta } from "@/server/db/schema";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { ShowMore } from "@/components/lifeos/show-more";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -255,7 +256,7 @@ export function TrackerHistory({
   const rows = activity ? activity.logs : logs;
   const [limit, setLimit] = React.useState(20);
   if (rows.length === 0) {
-    return <p className="text-[13px] text-text-muted">No logs yet. Add the first one above.</p>;
+    return <EmptyState title="No logs yet. Add the first one above." />;
   }
   const visible = rows.slice(0, limit);
   return (

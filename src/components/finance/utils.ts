@@ -2,7 +2,6 @@ import { addDays } from "@/lib/dates";
 import { parseRupeesToPaise } from "@/lib/money";
 
 export const ACCOUNTS = ["Cash", "UPI", "Card", "Bank"] as const;
-export type AccountName = (typeof ACCOUNTS)[number];
 
 /** Format integer paise as a plain rupee string suitable for an input field. */
 export function paiseToInput(paise: number): string {
@@ -189,10 +188,6 @@ export function deltaCopy(
 
 export function isISOMonth(value: string | undefined | null): value is string {
   return !!value && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
-}
-
-export function isISODate(value: string | undefined | null): value is string {
-  return !!value && /^\d{4}-\d{2}-\d{2}$/.test(value);
 }
 
 /** Group heading for a transaction date: Today, Yesterday, "19 Dec" (year added when needed). */

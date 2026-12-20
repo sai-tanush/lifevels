@@ -1,5 +1,4 @@
 import * as React from "react";
-import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { formatINR } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { Goal, GoalLevel } from "@/server/db/schema";
@@ -101,32 +100,6 @@ export function progressSourceLabel(source: GoalProgress["source"]): string {
   if (source === "metric") return "Metric";
   if (source === "rollup") return "Roll-up";
   return "Manual";
-}
-
-export function GoalProgressBar({
-  goal,
-  progress,
-  color,
-  showValue = true,
-  className,
-}: {
-  goal: Goal;
-  progress: GoalProgress;
-  color?: string;
-  showValue?: boolean;
-  className?: string;
-}) {
-  return (
-    <ProgressBar
-      value={progress.pct}
-      max={100}
-      hideLabel={!showValue}
-      label={goal.title}
-      valueLabel={progressValueLabel(goal, progress)}
-      color={color}
-      className={className}
-    />
-  );
 }
 
 export function Sparkline({
