@@ -1,0 +1,302 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { GYM_STATS, WORKOUT_TYPES } from "@/server/db/schema";
+import {
+  allocateStat,
+  getDailyTemplate,
+  incrementQuestRequirement,
+  setHunterName,
+  updateDailyTemplate,
+} from "@/server/gamification";
+import {
+  addWorkoutSet,
+  discardWorkout,
+  finishWorkout,
+  getWorkoutSets,
+  removeWorkoutSet,
+  startWorkout,
+  WORKOUT_TEMPLATES,
+  type WorkoutType,
+} from "@/server/services/gym";
+import {
+  serializeQuestView,
+  serializeSetRows,
+  serializeWorkout,
+} from "./serialize";
+
+function revalidateGym() {
+  for (const path of ["/gym", "/gym/quest", "/gym/log", "/gym/records", "/dashboard"]) {
+    revalidatePath(path);
+  }
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error && error.message ? error.message : "Something went wrong.";
+}
+
+export async function renameHunterAction(input: {
+  name: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const parsed = z
+    .object({
+      name: z
+        .string()
+        .trim()
+        .min(1, "Name is required.")
+        .max(40, "Keep it under 40 characters."),
+    })
+    .safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the name." };
+  }
+  try {
+    await setHunterName(parsed.data.name);
+    revalidateGym();
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
+export async function allocateStatAction(input: {
+  stat: string;
+}): Promise<{
+  ok: boolean;
+  error?: string;
+  available: number;
+  allocated: Record<string, number>;
+}> {
+  const parsed = z.object({ stat: z.enum(GYM_STATS) }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Unknown stat.", available: 0, allocated: {} };
+  try {
+    const result = await allocateStat(parsed.data.stat);
+    revalidateGym();
+    return result;
+  } catch (error) {
+    return { ok: false, error: errorMessage(error), available: 0, allocated: {} };
+  }
+}
+
+export async function incrementQuestAction(input: {
+  questId: string;
+  index: number;
+  amount: number;
+}): Promise<{
+  ok: boolean;
+  error?: string;
+  view: ReturnType<typeof serializeQuestView> | null;
+  cleared: boolean;
+  xpGained: number;
+}> {
+  const parsed = z
+    .object({
+      questId: z.string().min(1),
+      index: z.number().int().min(0).max(50),
+      amount: z.number().positive("Enter an amount above 0.").max(1_000_000),
+    })
+    .safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid increment.",
+      view: null,
+      cleared: false,
+      xpGained: 0,
+    };
+  }
+  try {
+    const result = await incrementQuestRequirement(
+      parsed.data.questId,
+      parsed.data.index,
+      parsed.data.amount,
+    );
+    revalidateGym();
+    return {
+      ok: result.ok,
+      error: result.error,
+      view: result.view ? serializeQuestView(result.view) : null,
+      cleared: result.cleared,
+      xpGained: result.xpGained,
+    };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error), view: null, cleared: false, xpGained: 0 };
+  }
+}
+
+export async function updateTemplateAction(input: {
+  title: string;
+  requirements: Array<{ exercise: string; target: number; unit: string }>;
+}): Promise<{
+  ok: boolean;
+  error?: string;
+  template?: Awaited<ReturnType<typeof getDailyTemplate>>;
+}> {
+  const parsed = z
+    .object({
+      title: z.string().trim().min(1, "Give the quest a title.").max(60, "Keep it under 60 characters."),
+      requirements: z
+        .array(
+          z.object({
+            exercise: z.string().trim().min(1, "Exercise is required.").max(60),
+            target: z.number().positive("Target must be above 0.").max(1_000_000),
+            unit: z.string().trim().min(1).max(12),
+          }),
+        )
+        .min(1, "Add at least one requirement.")
+        .max(12, "Keep it to 12 requirements or fewer."),
+    })
+    .safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the template." };
+  }
+  try {
+    await updateDailyTemplate(parsed.data);
+    const template = await getDailyTemplate();
+    revalidateGym();
+    return { ok: true, template };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
+export async function startWorkoutAction(input: {
+  type?: string;
+  templateKey?: string;
+}): Promise<
+  | {
+      ok: true;
+      workout: ReturnType<typeof serializeWorkout>;
+      suggested: string[];
+    }
+  | { ok: false; error: string }
+> {
+  const parsed = z
+    .object({
+      type: z.string().optional(),
+      templateKey: z.string().optional(),
+    })
+    .safeParse(input ?? {});
+  if (!parsed.success) return { ok: false, error: "Invalid workout." };
+  try {
+    const template = WORKOUT_TEMPLATES.find((item) => item.key === parsed.data.templateKey);
+    const requestedType = parsed.data.type ?? template?.type ?? "strength";
+    const type: WorkoutType = WORKOUT_TYPES.includes(requestedType as WorkoutType)
+      ? (requestedType as WorkoutType)
+      : "strength";
+    const workout = await startWorkout({
+      type: template?.type ?? type,
+      notes: template?.name,
+    });
+    revalidateGym();
+    return {
+      ok: true,
+      workout: serializeWorkout(workout),
+      suggested: template?.exercises ?? [],
+    };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
+export async function addSetAction(input: {
+  workoutId: string;
+  exerciseId: string;
+  reps?: number | null;
+  weightKg?: number | null;
+  durationSec?: number | null;
+  distanceKm?: number | null;
+}): Promise<
+  | {
+      ok: true;
+      setId: string;
+      setNo: number;
+      sets: ReturnType<typeof serializeSetRows>;
+      prs: Array<{ metric: string; value: number; previous: number | null }>;
+      xpGained: number;
+      questCleared: boolean;
+      dungeonsCleared: string[];
+    }
+  | { ok: false; error: string }
+> {
+  const parsed = z
+    .object({
+      workoutId: z.string().min(1),
+      exerciseId: z.string().min(1),
+      reps: z.number().int().min(0).max(10_000).nullable().optional(),
+      weightKg: z.number().min(0).max(10_000).nullable().optional(),
+      durationSec: z.number().min(0).max(86_400).nullable().optional(),
+      distanceKm: z.number().min(0).max(1_000).nullable().optional(),
+    })
+    .safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the set values." };
+  }
+  try {
+    const result = await addWorkoutSet(parsed.data);
+    const rows = await getWorkoutSets(parsed.data.workoutId);
+    revalidateGym();
+    return {
+      ok: true,
+      setId: result.setId,
+      setNo: result.setNo,
+      sets: serializeSetRows(rows),
+      prs: result.prs,
+      xpGained: result.xpGained,
+      questCleared: result.questCleared,
+      dungeonsCleared: result.dungeonsCleared,
+    };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
+export async function removeSetAction(input: {
+  workoutId: string;
+  setId: string;
+}): Promise<
+  { ok: true; sets: ReturnType<typeof serializeSetRows> } | { ok: false; error: string }
+> {
+  const parsed = z.object({ workoutId: z.string().min(1), setId: z.string().min(1) }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Invalid set." };
+  try {
+    await removeWorkoutSet(parsed.data.setId);
+    const rows = await getWorkoutSets(parsed.data.workoutId);
+    revalidateGym();
+    return { ok: true, sets: serializeSetRows(rows) };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
+export async function finishWorkoutAction(input: {
+  workoutId: string;
+}): Promise<
+  | { ok: true; summary: Awaited<ReturnType<typeof finishWorkout>> }
+  | { ok: false; error: string }
+> {
+  const parsed = z.object({ workoutId: z.string().min(1) }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Invalid workout." };
+  try {
+    const summary = await finishWorkout({ workoutId: parsed.data.workoutId });
+    revalidateGym();
+    return { ok: true, summary };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
+
+export async function discardWorkoutAction(input: {
+  workoutId: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const parsed = z.object({ workoutId: z.string().min(1) }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Invalid workout." };
+  try {
+    await discardWorkout(parsed.data.workoutId);
+    revalidateGym();
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
+  }
+}
