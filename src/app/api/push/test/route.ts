@@ -11,7 +11,7 @@ export async function POST() {
     );
   }
   const result = await sendPush(
-    "Year Planner",
+    "Planvel",
     "Notifications are working on this device.",
     "/settings/notifications",
   );
