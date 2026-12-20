@@ -1,0 +1,42 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { asc } from "drizzle-orm";
+import { z } from "zod";
+import type { FormState } from "@/lib/form-state";
+import { db } from "@/server/db/client";
+import { areas } from "@/server/db/schema";
+import { saveAreaVision, saveYearVision } from "@/server/services/goals";
+
+const visionFormSchema = z.object({
+  year: z.coerce.number().int().min(2020).max(2100),
+  theme: z.string().trim().max(160, "Keep the theme under 160 characters."),
+  statement: z.string().trim().max(4000),
+});
+
+export async function saveVisionAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = visionFormSchema.safeParse({
+    year: formData.get("year") ?? 2027,
+    theme: String(formData.get("theme") ?? ""),
+    statement: String(formData.get("statement") ?? ""),
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Check the vision text." };
+  }
+
+  try {
+    const areaRows = await db.select().from(areas).orderBy(asc(areas.sortOrder), asc(areas.name));
+    await saveYearVision(parsed.data.year, parsed.data.theme, parsed.data.statement);
+    for (const area of areaRows) {
+      const statement = String(formData.get(`area_${area.id}`) ?? "").trim();
+      await saveAreaVision(parsed.data.year, area.id, statement);
+    }
+  } catch {
+    return { error: "Could not save the vision. Try again." };
+  }
+
+  revalidatePath("/vision");
+  revalidatePath("/dashboard");
+  revalidatePath("/goals");
+  return { success: "Vision saved." };
+}

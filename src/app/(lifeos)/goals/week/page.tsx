@@ -1,0 +1,316 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { asc } from "drizzle-orm";
+import {
+  ArrowLeft,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  ListChecks,
+  Target,
+} from "lucide-react";
+import { EmptyState } from "@/components/lifeos/empty-state";
+import { Page } from "@/components/lifeos/page";
+import { PageHeader } from "@/components/lifeos/page-header";
+import { Section } from "@/components/lifeos/section";
+import { StatTile } from "@/components/lifeos/stat-tile";
+import { Button } from "@/components/ui/button";
+import {
+  addDays,
+  formatDate,
+  formatDateWithWeekday,
+  formatInTimeZone,
+  isValidISODate,
+  isoWeekNumber,
+  todayISO,
+  weekPeriod,
+} from "@/lib/dates";
+import { db } from "@/server/db/client";
+import { trackers } from "@/server/db/schema";
+import {
+  STATIC_METRIC_SOURCES,
+  computeProgressMap,
+  getPlanningSnapshot,
+  trackerMetricSources,
+} from "@/server/services/goals";
+import { sortTasks } from "@/server/services/tasks";
+import { GoalFormCollapsible } from "@/components/planning/goal-form";
+import { GoalTree } from "@/components/planning/goal-tree";
+import { buildGoalTree } from "@/components/planning/goal-tree-data";
+import { QuickAddTask, TaskRow } from "@/components/planning/task-controls";
+import { TASK_PRIORITY_LABELS } from "@/components/planning/task-utils";
+import { ScheduleTaskButton } from "@/components/planning/weekly-planner";
+
+export const metadata: Metadata = { title: "Weekly planning" };
+
+type WeekSearchParams = { date?: string };
+
+export default async function WeeklyPlanningPage({
+  searchParams,
+}: {
+  searchParams: Promise<WeekSearchParams>;
+}) {
+  const params = await searchParams;
+  const today = todayISO();
+  const anchor = params.date && isValidISODate(params.date) ? params.date : today;
+  const week = weekPeriod(anchor);
+  const lastWeek = { start: addDays(week.start, -7), end: addDays(week.start, -1) };
+  const prevAnchor = addDays(week.start, -7);
+  const nextAnchor = addDays(week.start, 7);
+  const isCurrentWeek = today >= week.start && today <= week.end;
+  const targetDate = isCurrentWeek ? today : week.start;
+
+  const [snapshot, trackerRows] = await Promise.all([
+    getPlanningSnapshot(),
+    db
+      .select({ id: trackers.id, name: trackers.name })
+      .from(trackers)
+      .orderBy(asc(trackers.sortOrder), asc(trackers.name)),
+  ]);
+
+  const areaById = new Map(snapshot.areas.map((area) => [area.id, area]));
+  const goalOptions = snapshot.goals.map((goal) => ({ id: goal.id, title: goal.title }));
+  const areaOptions = snapshot.areas.map((area) => ({
+    id: area.id,
+    name: area.name,
+    color: area.color,
+  }));
+  const formAreas = snapshot.areas.map((area) => ({ id: area.id, name: area.name }));
+  const formParents = snapshot.goals.map((goal) => ({
+    id: goal.id,
+    title: goal.title,
+    level: goal.level,
+    periodStart: goal.periodStart,
+    periodEnd: goal.periodEnd,
+  }));
+  const metricSources = [
+    ...STATIC_METRIC_SOURCES.map((option) => ({ value: option.value, label: option.label })),
+    ...trackerMetricSources(trackerRows),
+  ];
+
+  const weekGoals = snapshot.goals.filter(
+    (goal) => goal.periodStart <= week.end && goal.periodEnd >= week.start,
+  );
+  const weekGoalIds = new Set(weekGoals.map((goal) => goal.id));
+  const weekGoalRoots = weekGoals.filter(
+    (goal) => !goal.parentId || !weekGoalIds.has(goal.parentId),
+  );
+
+  const weekTasks = sortTasks(
+    snapshot.tasks.filter(
+      (task) =>
+        task.dueDate !== null &&
+        task.dueDate >= week.start &&
+        task.dueDate <= week.end &&
+        task.status !== "cancelled",
+    ),
+  );
+  const weekDone = weekTasks.filter((task) => task.status === "done").length;
+
+  const backlogTasks = sortTasks(
+    snapshot.tasks.filter(
+      (task) => !task.dueDate && task.status !== "done" && task.status !== "cancelled",
+    ),
+  );
+
+  const lastWeekDue = snapshot.tasks.filter(
+    (task) =>
+      task.dueDate !== null &&
+      task.dueDate >= lastWeek.start &&
+      task.dueDate <= lastWeek.end &&
+      task.status !== "cancelled",
+  );
+  const lastWeekDueDone = lastWeekDue.filter((task) => task.status === "done").length;
+  const lastWeekCompletedAny = snapshot.tasks.filter((task) => {
+    if (!task.doneAt) return false;
+    const date = formatInTimeZone(new Date(task.doneAt));
+    return date >= lastWeek.start && date <= lastWeek.end;
+  }).length;
+  const lastWeekGoals = snapshot.goals.filter(
+    (goal) => goal.periodStart <= lastWeek.end && goal.periodEnd >= lastWeek.start,
+  );
+  const lastWeekProgress = await computeProgressMap(snapshot.goals, snapshot.tasks, {
+    asOf: lastWeek.end,
+  });
+  const lastWeekAvg =
+    lastWeekGoals.length === 0
+      ? 0
+      : Math.round(
+          lastWeekGoals.reduce(
+            (total, goal) => total + (lastWeekProgress.get(goal.id)?.pct ?? 0),
+            0,
+          ) / lastWeekGoals.length,
+        );
+  const lastWeekGoalsCompleted = snapshot.goals.filter((goal) => {
+    if (goal.status !== "completed") return false;
+    const date = formatInTimeZone(goal.updatedAt);
+    return date >= lastWeek.start && date <= lastWeek.end;
+  }).length;
+
+  const weekRangeLabel = `${formatDateWithWeekday(week.start)} – ${formatDate(week.end)}`;
+
+  return (
+    <Page>
+      <div className="mb-4">
+        <Link
+          href="/goals"
+          className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          All goals
+        </Link>
+      </div>
+
+      <PageHeader
+        icon={CalendarDays}
+        title="Weekly planning"
+        description={`Week ${isoWeekNumber(week.start)} · ${weekRangeLabel}`}
+        actions={
+          <div className="flex items-center gap-1.5">
+            <Button asChild variant="outline" size="iconSm">
+              <Link href={`/goals/week?date=${prevAnchor}`} aria-label="Previous week">
+                <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="iconSm">
+              <Link href={`/goals/week?date=${nextAnchor}`} aria-label="Next week">
+                <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </Link>
+            </Button>
+            {!isCurrentWeek ? (
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/goals/week">This week</Link>
+              </Button>
+            ) : null}
+          </div>
+        }
+      />
+
+      <Section
+        title="Last week"
+        description={`${formatDate(lastWeek.start)} – ${formatDate(lastWeek.end)}`}
+      >
+        <div className="grid gap-6 sm:grid-cols-3">
+          <StatTile
+            label="Tasks done"
+            value={lastWeekCompletedAny}
+            hint={`${lastWeekDueDone} of ${lastWeekDue.length} tasks due that week completed`}
+          />
+          <StatTile
+            label="Goal progress"
+            value={`${lastWeekAvg}%`}
+            hint={
+              lastWeekGoals.length === 0
+                ? "No goals spanned last week"
+                : `Average across ${lastWeekGoals.length} goal${
+                    lastWeekGoals.length === 1 ? "" : "s"
+                  } at week end`
+            }
+          />
+          <StatTile
+            label="Goals completed"
+            value={lastWeekGoalsCompleted}
+            hint="Marked complete during the week"
+          />
+        </div>
+      </Section>
+
+      <Section
+        title="This week's goals"
+        description="Pick the goals that matter this week. Weekly goals roll up into their parent goals."
+      >
+        <div className="space-y-5">
+          <GoalFormCollapsible
+            triggerLabel="Add weekly goal"
+            areas={formAreas}
+            parents={formParents}
+            metricSources={metricSources}
+            defaultLevel="week"
+            defaultPeriod={week}
+            submitLabel="Add week goal"
+          />
+          {weekGoals.length === 0 ? (
+            <EmptyState
+              icon={Target}
+              title="No goals cover this week yet."
+              action={
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/goals?level=quarter">Browse quarter goals</Link>
+                </Button>
+              }
+            />
+          ) : (
+            <GoalTree
+              nodes={buildGoalTree(weekGoals, weekGoalRoots, snapshot.progress, areaById)}
+              defaultOpenDepth={1}
+            />
+          )}
+        </div>
+      </Section>
+
+      <Section
+        title="This week's tasks"
+        description={`${weekTasks.length} task${weekTasks.length === 1 ? "" : "s"} planned${
+          weekDone > 0 ? ` · ${weekDone} done` : ""
+        }.`}
+      >
+        <div className="space-y-5">
+          <QuickAddTask
+            today={today}
+            defaultDueDate={targetDate}
+            placeholder="Add a task for this week, then press Enter"
+          />
+          {weekTasks.length === 0 ? (
+            <EmptyState
+              icon={ListChecks}
+              title="No tasks planned for this week yet."
+              action={
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/tasks?view=backlog">Open backlog</Link>
+                </Button>
+              }
+            />
+          ) : (
+            <ul>
+              {weekTasks.map((task) => (
+                <TaskRow key={task.id} task={task} goals={goalOptions} areas={areaOptions} />
+              ))}
+            </ul>
+          )}
+
+          {backlogTasks.length > 0 ? (
+            <div className="pt-2">
+              <h3 className="mb-1 text-[12px] font-medium text-text-muted">
+                Move a task into this week
+              </h3>
+              <ul>
+                {backlogTasks.slice(0, 20).map((task) => (
+                  <li
+                    key={task.id}
+                    className="flex items-center justify-between gap-3 border-b border-border/70 py-2.5 last:border-b-0"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-[13.5px] text-text">{task.title}</p>
+                      <p className="mt-0.5 text-[11.5px] text-text-muted">
+                        {TASK_PRIORITY_LABELS[task.priority]} · no due date
+                      </p>
+                    </div>
+                    <ScheduleTaskButton taskId={task.id} dueDate={targetDate} />
+                  </li>
+                ))}
+              </ul>
+              {backlogTasks.length > 20 ? (
+                <p className="mt-2 text-[12px] text-text-muted">
+                  Showing 20 of {backlogTasks.length} backlog tasks.{" "}
+                  <Link href="/tasks?view=backlog" className="text-accent hover:underline">
+                    Open backlog
+                  </Link>
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </Section>
+    </Page>
+  );
+}

@@ -1,0 +1,557 @@
+"use client";
+
+import * as React from "react";
+import { ArrowLeft, ArrowRight, Check, Plus, Repeat, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { addDays, parseISODate, relativeDayLabel, todayISO } from "@/lib/dates";
+import { areaColorVar } from "@/lib/area-colors";
+import { cn } from "@/lib/utils";
+import type { TaskPriority, TaskStatus } from "@/server/db/schema";
+import {
+  deleteTaskAction,
+  quickAddTaskAction,
+  saveTaskAction,
+  setTaskStatusAction,
+  toggleTaskAction,
+} from "@/app/(lifeos)/tasks/actions";
+import {
+  TASK_PRIORITY_LABELS,
+  TASK_PRIORITY_OPTIONS,
+  WEEKDAY_LABELS,
+  formatRecurrence,
+  parseRecurrence,
+  recurrenceFormState,
+  serializeRecurrence,
+} from "./task-utils";
+
+export type TaskItem = {
+  id: string;
+  title: string;
+  description: string | null;
+  priority: TaskPriority;
+  dueDate: string | null;
+  status: TaskStatus;
+  goalId: string | null;
+  areaId: string | null;
+  recurrenceRule: string | null;
+};
+
+export type GoalOption = { id: string; title: string };
+export type AreaOption = { id: string; name: string; color: string };
+
+export function TaskCheckbox({
+  taskId,
+  done,
+  title,
+  className,
+}: {
+  taskId: string;
+  done: boolean;
+  title: string;
+  className?: string;
+}) {
+  const [checked, setChecked] = React.useState(done);
+  const [, startTransition] = React.useTransition();
+
+  React.useEffect(() => {
+    setChecked(done);
+  }, [done]);
+
+  const toggle = () => {
+    const next = !checked;
+    setChecked(next);
+    startTransition(async () => {
+      const result = await toggleTaskAction(taskId, next);
+      if (result?.error) setChecked(!next);
+    });
+  };
+
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={checked ? `Reopen ${title}` : `Complete ${title}`}
+      onClick={toggle}
+      className={cn(
+        "relative flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ease-out after:absolute after:-inset-3 after:content-['']",
+        checked
+          ? "border-accent bg-accent text-white"
+          : "border-text-muted/50 bg-bg hover:border-text-muted",
+        className,
+      )}
+    >
+      {checked ? <Check className="h-2.5 w-2.5" strokeWidth={3} aria-hidden="true" /> : null}
+    </button>
+  );
+}
+
+function parseNaturalDate(
+  input: string,
+  today: string,
+): { title: string; dueDate: string | null } {
+  const match =
+    /\b(today|tomorrow|next\s+week|(?:next\s+)?(?:mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?))\s*$/i.exec(
+      input,
+    );
+  if (!match) return { title: input.trim(), dueDate: null };
+
+  const token = match[1].toLowerCase().replace(/\s+/g, " ");
+  let dueDate: string;
+  if (token === "today") {
+    dueDate = today;
+  } else if (token === "tomorrow") {
+    dueDate = addDays(today, 1);
+  } else if (token === "next week") {
+    dueDate = addDays(today, 7);
+  } else {
+    const isNext = token.startsWith("next ");
+    const name = token.replace("next ", "").slice(0, 3);
+    const names = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+    const target = names.indexOf(name);
+    const current = (parseISODate(today).getUTCDay() + 6) % 7;
+    let delta = (target - current + 7) % 7;
+    if (delta === 0) delta = 7;
+    if (isNext) delta += 7;
+    dueDate = addDays(today, delta);
+  }
+
+  return { title: input.slice(0, match.index).trim(), dueDate };
+}
+
+export function QuickAddTask({
+  today = todayISO(),
+  defaultDueDate = null,
+  defaultGoalId = null,
+  defaultAreaId = null,
+  placeholder = "Add a task, then press Enter",
+  showDueHint = true,
+}: {
+  today?: string;
+  defaultDueDate?: string | null;
+  defaultGoalId?: string | null;
+  defaultAreaId?: string | null;
+  placeholder?: string;
+  showDueHint?: boolean;
+}) {
+  const [value, setValue] = React.useState("");
+  const [error, setError] = React.useState<string | null>(null);
+  const [pending, startTransition] = React.useTransition();
+
+  const parsed = parseNaturalDate(value, today);
+  const hint = parsed.dueDate ?? defaultDueDate;
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const title = parsed.title.trim();
+    if (!title || pending) return;
+    startTransition(async () => {
+      const result = await quickAddTaskAction({
+        title,
+        dueDate: parsed.dueDate ?? defaultDueDate,
+        goalId: defaultGoalId,
+        areaId: defaultAreaId,
+      });
+      if ("error" in result) {
+        setError(result.error);
+        return;
+      }
+      setValue("");
+      setError(null);
+    });
+  };
+
+  return (
+    <form onSubmit={submit} className="w-full">
+      <div className="relative flex items-center">
+        <Plus
+          className="pointer-events-none absolute left-3 h-4 w-4 text-text-muted"
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
+        <Input
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          placeholder={placeholder}
+          aria-label="Quick add task"
+          className="pl-9 pr-24"
+          disabled={pending}
+        />
+        {showDueHint && hint ? (
+          <span className="pointer-events-none absolute right-3 text-[11px] tabular-nums text-text-muted">
+            {relativeDayLabel(hint, today)}
+          </span>
+        ) : null}
+      </div>
+      {error ? (
+        <p role="alert" className="mt-1 text-[12px] text-danger">
+          {error}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+export function RecurrenceField({
+  initialRule,
+  onChange,
+}: {
+  initialRule: string | null;
+  onChange: (rule: string) => void;
+}) {
+  const initial = recurrenceFormState(initialRule);
+  const [kind, setKind] = React.useState(initial.kind);
+  const [days, setDays] = React.useState<number[]>(initial.days);
+
+  React.useEffect(() => {
+    if (kind === "none") onChange("");
+    else if (kind === "weekly")
+      onChange(
+        days.length > 0
+          ? serializeRecurrence({ type: "weekly", days: [...days].sort((a, b) => a - b) })
+          : "",
+      );
+    else onChange(kind);
+  }, [kind, days, onChange]);
+
+  const toggleDay = (day: number) => {
+    setDays((current) =>
+      current.includes(day) ? current.filter((value) => value !== day) : [...current, day],
+    );
+  };
+
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="task-recurrence">Repeat</Label>
+      <NativeSelect
+        id="task-recurrence"
+        value={kind}
+        onChange={(event) => setKind(event.target.value as typeof kind)}
+      >
+        <option value="none">Does not repeat</option>
+        <option value="daily">Every day</option>
+        <option value="weekdays">Weekdays</option>
+        <option value="weekly">Every week</option>
+        <option value="monthly">Every month</option>
+      </NativeSelect>
+      {kind === "weekly" ? (
+        <div className="flex flex-wrap gap-1.5">
+          {WEEKDAY_LABELS.map((label, index) => {
+            const day = index + 1;
+            const active = days.includes(day);
+            return (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={active}
+                onClick={() => toggleDay(day)}
+                className={cn(
+                  "h-8 min-w-10 rounded-md px-2 text-[12px] transition-colors duration-150 ease-out",
+                  active ? "bg-accent text-white" : "bg-bg-muted text-text-muted hover:text-text",
+                )}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function TaskEditForm({
+  task,
+  goals,
+  areas,
+  onClose,
+}: {
+  task: TaskItem;
+  goals: GoalOption[];
+  areas: AreaOption[];
+  onClose: () => void;
+}) {
+  const [state, formAction, pending] = React.useActionState(saveTaskAction, undefined);
+  const [recurrence, setRecurrence] = React.useState(task.recurrenceRule ?? "");
+
+  React.useEffect(() => {
+    if (state?.success) onClose();
+  }, [state, onClose]);
+
+  return (
+    <form action={formAction} className="mt-3 space-y-3 rounded-md bg-bg-subtle p-3">
+      <input type="hidden" name="id" value={task.id} />
+      <input type="hidden" name="status" value={task.status} />
+      <input type="hidden" name="recurrenceRule" value={recurrence} />
+      <div className="space-y-1.5">
+        <Label htmlFor={`task-title-${task.id}`}>Title</Label>
+        <Input
+          id={`task-title-${task.id}`}
+          name="title"
+          defaultValue={task.title}
+          required
+          maxLength={200}
+          disabled={pending}
+        />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor={`task-due-${task.id}`}>Due date</Label>
+          <Input
+            id={`task-due-${task.id}`}
+            name="dueDate"
+            type="date"
+            defaultValue={task.dueDate ?? ""}
+            disabled={pending}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor={`task-priority-${task.id}`}>Priority</Label>
+          <NativeSelect
+            id={`task-priority-${task.id}`}
+            name="priority"
+            defaultValue={task.priority}
+            disabled={pending}
+          >
+            {TASK_PRIORITY_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor={`task-goal-${task.id}`}>Goal</Label>
+          <NativeSelect
+            id={`task-goal-${task.id}`}
+            name="goalId"
+            defaultValue={task.goalId ?? ""}
+            disabled={pending}
+          >
+            <option value="">No goal</option>
+            {goals.map((goal) => (
+              <option key={goal.id} value={goal.id}>
+                {goal.title}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor={`task-area-${task.id}`}>Area</Label>
+          <NativeSelect
+            id={`task-area-${task.id}`}
+            name="areaId"
+            defaultValue={task.areaId ?? ""}
+            disabled={pending}
+          >
+            <option value="">No area</option>
+            {areas.map((area) => (
+              <option key={area.id} value={area.id}>
+                {area.name}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+      </div>
+      <RecurrenceField initialRule={task.recurrenceRule} onChange={setRecurrence} />
+      <div className="space-y-1.5">
+        <Label htmlFor={`task-desc-${task.id}`}>Notes</Label>
+        <Textarea
+          id={`task-desc-${task.id}`}
+          name="description"
+          defaultValue={task.description ?? ""}
+          rows={2}
+          maxLength={2000}
+          disabled={pending}
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending ? "Saving…" : "Save task"}
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={onClose} disabled={pending}>
+          Cancel
+        </Button>
+        {state?.error ? (
+          <span role="alert" className="text-[12px] text-danger">
+            {state.error}
+          </span>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
+export function TaskRow({
+  task,
+  goals,
+  areas,
+  showGoal = true,
+}: {
+  task: TaskItem;
+  goals: GoalOption[];
+  areas: AreaOption[];
+  showGoal?: boolean;
+}) {
+  const [editing, setEditing] = React.useState(false);
+  const [confirming, setConfirming] = React.useState(false);
+  const [removed, setRemoved] = React.useState(false);
+  const [, startTransition] = React.useTransition();
+
+  const goal = goals.find((option) => option.id === task.goalId);
+  const area = areas.find((option) => option.id === task.areaId);
+  const done = task.status === "done";
+  const overdue = Boolean(task.dueDate && !done && task.dueDate < todayISO());
+  const recurrence = parseRecurrence(task.recurrenceRule);
+
+  if (removed) return null;
+
+  const remove = () => {
+    setRemoved(true);
+    startTransition(async () => {
+      const result = await deleteTaskAction(task.id);
+      if (result?.error) setRemoved(false);
+    });
+  };
+
+  return (
+    <li className="group border-b border-border/70 py-2.5 last:border-b-0">
+      <div className="flex items-start gap-3">
+        <span className="pt-[3px]">
+          <TaskCheckbox taskId={task.id} done={done} title={task.title} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => setEditing((value) => !value)}
+            aria-expanded={editing}
+            className={cn(
+              "block w-full text-left text-[14px] leading-snug transition-colors duration-150 ease-out hover:text-accent",
+              done ? "text-text-muted line-through" : "text-text",
+            )}
+          >
+            {task.title}
+          </button>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] text-text-muted">
+            <span
+              className={cn(
+                !done && task.priority === "urgent" && "text-danger",
+                !done && task.priority === "high" && "text-warning",
+              )}
+            >
+              {TASK_PRIORITY_LABELS[task.priority]}
+            </span>
+            {task.dueDate ? (
+              <span className={cn(overdue && "text-danger")}>{relativeDayLabel(task.dueDate)}</span>
+            ) : null}
+            {showGoal && goal ? (
+              <span className="max-w-[180px] truncate">{goal.title}</span>
+            ) : null}
+            {area ? (
+              <span className="inline-flex items-center gap-1">
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ backgroundColor: areaColorVar(area.color) }}
+                  aria-hidden="true"
+                />
+                {area.name}
+              </span>
+            ) : null}
+            {recurrence ? (
+              <span className="inline-flex items-center gap-1">
+                <Repeat className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+                {formatRecurrence(recurrence)}
+              </span>
+            ) : null}
+          </div>
+          {editing ? (
+            <TaskEditForm
+              task={task}
+              goals={goals}
+              areas={areas}
+              onClose={() => setEditing(false)}
+            />
+          ) : null}
+        </div>
+        {confirming ? (
+          <div className="flex shrink-0 items-center gap-2 text-[11.5px]">
+            <button type="button" onClick={remove} className="font-medium text-danger hover:underline">
+              Delete
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirming(false)}
+              className="text-text-muted hover:text-text"
+            >
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirming(true)}
+            aria-label={`Delete ${task.title}`}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+          >
+            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+const BOARD_STATUSES: Array<{ value: TaskStatus; label: string }> = [
+  { value: "todo", label: "To do" },
+  { value: "in_progress", label: "Doing" },
+  { value: "done", label: "Done" },
+];
+
+export function TaskStatusControls({ task }: { task: TaskItem }) {
+  const [status, setStatus] = React.useState(task.status);
+  const [, startTransition] = React.useTransition();
+
+  React.useEffect(() => {
+    setStatus(task.status);
+  }, [task.status]);
+
+  const index = BOARD_STATUSES.findIndex((entry) => entry.value === status);
+
+  const move = (direction: -1 | 1) => {
+    const next = BOARD_STATUSES[index + direction];
+    if (!next) return;
+    const previous = status;
+    setStatus(next.value);
+    startTransition(async () => {
+      const result = await setTaskStatusAction(task.id, next.value);
+      if (result?.error) setStatus(previous);
+    });
+  };
+
+  return (
+    <div className="flex items-center gap-1">
+      <button
+        type="button"
+        onClick={() => move(-1)}
+        disabled={index <= 0}
+        aria-label="Move to previous column"
+        className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text disabled:opacity-30"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={() => move(1)}
+        disabled={index >= BOARD_STATUSES.length - 1}
+        aria-label="Move to next column"
+        className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text disabled:opacity-30"
+      >
+        <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
