@@ -6,7 +6,7 @@ Update this file as work lands. See PLAN.md for architecture.
 | # | Epic | Target | Status | Progress |
 |---|---|---|---|---|
 | E1 | Foundation & infra | Dec 21 | ✅ | 8/8 |
-| E2 | Life OS shell & dashboard | Dec 21–22 | 🟨 | 5/6 |
+| E2 | Life OS shell & dashboard | Dec 21–22 | ✅ | 6/6 |
 | E3 | Goals & tasks | Dec 22 | ✅ | 7/7 |
 | E4 | Daily page | Dec 23 | ✅ | 6/6 |
 | E5 | Hobby trackers & body metrics | Dec 23 | ✅ | 6/6 |
@@ -14,7 +14,7 @@ Update this file as work lands. See PLAN.md for architecture.
 | E7 | Learning | Dec 24 | ✅ | 5/5 |
 | E8 | Gamification engine | Dec 25 | ⬜ | 0/6 |
 | E9 | Hunter System (gym) | Dec 25–26 | ⬜ | 0/10 |
-| E10 | Analytics | Dec 26 | ⬜ | 0/8 |
+| E10 | Analytics | Dec 26 | ✅ | 8/8 |
 | E11 | Reviews | Dec 26 | ✅ | 3/3 |
 | E12 | PWA, backups & deploy | Dec 27 | 🟨 | 6/7 |
 | E13 | Google Calendar integration | Week 2 | ✅ | 5/5 |
@@ -40,7 +40,7 @@ Update this file as work lands. See PLAN.md for architecture.
 **Goal:** Notion-style navigation and home page.
 - ✅ E2.1 Sidebar (collapsible, emoji/icon pages), top bar, breadcrumbs
 - ✅ E2.2 Light/dark theme, Notion-like typography and spacing
-- 🟨 E2.3 Reusable views: table, board, calendar, progress bar, page header
+- ✅ E2.3 Reusable views: table, board, calendar, progress bar, page header
 - ✅ E2.4 Areas management (Settings)
 - ✅ E2.5 Dashboard: today snapshot (top 3, tasks, habits), year progress, gym level card
 - ✅ E2.6 Mobile layout (bottom nav / drawer)
@@ -131,14 +131,14 @@ Update this file as work lands. See PLAN.md for architecture.
 
 ## E10 · Analytics
 **Goal:** One page to understand the whole year.
-- ⬜ E10.1 Year-in-progress: % year elapsed vs. % goals done
-- ⬜ E10.2 Goal progress by area + life-balance radar
-- ⬜ E10.3 Year heatmaps (overall, per tracker, gym, learning)
-- ⬜ E10.4 Streaks table (current / best)
-- ⬜ E10.5 Tasks per week + mood/energy trends
-- ⬜ E10.6 Finance charts: income vs. expense, category donut, budget vs. actual, savings curve
-- ⬜ E10.7 Body + learning + gym charts (XP over time, volume per muscle, PR timeline)
-- ⬜ E10.8 Date-range filter (week / month / quarter / year)
+- ✅ E10.1 Year-in-progress: % year elapsed vs. % goals done
+- ✅ E10.2 Goal progress by area + life-balance radar
+- ✅ E10.3 Year heatmaps (overall, per tracker, gym, learning)
+- ✅ E10.4 Streaks table (current / best)
+- ✅ E10.5 Tasks per week + mood/energy trends
+- ✅ E10.6 Finance charts: income vs. expense, category donut, budget vs. actual, savings curve
+- ✅ E10.7 Body + learning + gym charts (XP over time, volume per muscle, PR timeline)
+- ✅ E10.8 Date-range filter (week / month / quarter / year)
 
 **Done when:** Every module has at least one meaningful chart on the analytics page.
 

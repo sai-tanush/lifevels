@@ -121,7 +121,7 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
           </div>
         </div>
 
-        <div className="flex items-center gap-4 pl-11 sm:pl-0">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pl-11 sm:flex-nowrap sm:pl-0">
           <div className="shrink-0" aria-hidden="true">
             <MiniHeatmap data={tracker.mini} today={today} color={color} />
           </div>

@@ -8,11 +8,7 @@ import { Section } from "@/components/lifeos/section";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { StatTile } from "@/components/lifeos/stat-tile";
-import {
-  formatDateWithWeekday,
-  todayISO,
-  yearProgress,
-} from "@/lib/dates";
+import { todayISO, yearProgress } from "@/lib/dates";
 import { levelFromXp } from "@/lib/xp";
 import { db } from "@/server/db/client";
 import { quests, xpEvents } from "@/server/db/schema";
@@ -59,15 +55,18 @@ export default async function DashboardPage() {
       <PageHeader
         icon={LayoutDashboard}
         title="Dashboard"
-        description={formatDateWithWeekday(today)}
+        description="Your day, goals, money and training at a glance."
       />
 
       <div className="mb-8">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 className="text-[13px] font-medium text-text">{progress.year} in progress</h2>
-          <p className="text-[12px] tabular-nums text-text-muted">
-            Day {progress.day} of {progress.days} · {progress.percent}% elapsed
-          </p>
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <p className="text-[12px] tabular-nums text-text-muted">
+              Day {progress.day} of {progress.days} · {progress.percent}% elapsed
+            </p>
+            {sectionLink("/analytics", "Open analytics")}
+          </div>
         </div>
         <ProgressBar
           value={progress.day}
