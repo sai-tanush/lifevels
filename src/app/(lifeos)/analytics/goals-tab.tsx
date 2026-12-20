@@ -1,7 +1,7 @@
 import { StatTile } from "@/components/lifeos/stat-tile";
 import type { AnalyticsPageData } from "@/server/services/analytics";
 import { GoalsView } from "./goals-view";
-import type { QueryState } from "./controls";
+import type { QueryState } from "./query";
 import { fmtNum } from "./shared";
 
 export function GoalsTab({
