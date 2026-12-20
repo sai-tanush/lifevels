@@ -5,32 +5,48 @@ import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { GymLevelCard } from "@/components/hunter/gym-level-card";
-import {
-  todayISO,
-  yearProgress,
-} from "@/lib/dates";
+import { parseISODate, todayISO, yearProgress } from "@/lib/dates";
 import { getAppSettings } from "@/server/settings";
 import { DashboardGoals } from "@/components/planning/dashboard-goals";
 import { DashboardToday } from "@/components/planning/dashboard-today";
+import { DashboardHabits } from "@/components/planning/dashboard-habits";
+import { DashboardStats } from "@/components/planning/dashboard-stats";
 import { FinanceThisMonthSection } from "@/components/finance/finance-this-month";
 import { CalendarSection } from "@/components/platform/calendar-section";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
+function longDateLabel(date: string): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(parseISODate(date));
+}
+
+function greetingForNow(timeZone: string): string {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" }).format(
+      new Date(),
+    ),
+  );
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
 export default async function DashboardPage() {
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
   const progress = yearProgress(today);
+  const description = `${greetingForNow(timezone)} · ${longDateLabel(today)}`;
 
   return (
     <Page>
-      <PageHeader
-        icon={LayoutDashboard}
-        title="Dashboard"
-        description="Your day, goals, money and training at a glance."
-      />
+      <PageHeader icon={LayoutDashboard} title="Dashboard" description={description} />
 
-      <div className="mb-8">
+      <div className="mb-6">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 className="text-[13px] font-medium text-text">{progress.year} in progress</h2>
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -54,13 +70,14 @@ export default async function DashboardPage() {
         />
       </div>
 
+      <DashboardStats />
+
       <DashboardToday />
-      <CalendarSection date={todayISO()} title="Today's calendar" />
+      <DashboardHabits />
       <DashboardGoals />
-
       <GymLevelCard />
-
       <FinanceThisMonthSection />
+      <CalendarSection date={today} title="Today's calendar" />
     </Page>
   );
 }
