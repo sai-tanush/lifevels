@@ -3,7 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { LogOut, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import { openCommandPalette } from "@/components/platform/command-palette";
 import { logoutAction } from "@/server/actions/auth";
 import { cn } from "@/lib/utils";
 import { NAV_GROUPS } from "./nav-items";
@@ -42,6 +43,32 @@ export function SidebarNav({
             </span>
           ) : null}
         </Link>
+      </div>
+
+      <div className={cn("shrink-0 px-2 pb-2", collapsed && "flex justify-center")}>
+        <button
+          type="button"
+          onClick={() => {
+            onNavigate?.();
+            openCommandPalette();
+          }}
+          title={collapsed ? "Search (⌘K)" : undefined}
+          aria-label="Search and commands"
+          className={cn(
+            "flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-[13px] font-medium text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:h-8",
+            collapsed && "w-8 justify-center px-0",
+          )}
+        >
+          <Search className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          {!collapsed ? (
+            <>
+              <span>Search</span>
+              <kbd className="ml-auto rounded-[4px] border border-border px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
+                ⌘K
+              </kbd>
+            </>
+          ) : null}
+        </button>
       </div>
 
       <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-2" aria-label="Main">

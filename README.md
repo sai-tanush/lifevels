@@ -41,6 +41,8 @@ Migrations also run automatically at server start (`src/instrumentation.ts`).
 | `npm run db:migrate`          | Apply pending migrations (`scripts/migrate.ts`)                      |
 | `npm run db:seed`             | Idempotent seed (`scripts/seed.ts`)                                  |
 | `npm run db:studio`           | Drizzle Studio                                                       |
+| `npm run icons`               | Regenerate PWA PNG icons from `scripts/generate-icons.mjs` (sharp)   |
+| `scripts/backup.sh`           | Host-side SQLite backup into `data/backups/`, keeps 30              |
 
 ### Environment
 
@@ -51,6 +53,13 @@ Migrations also run automatically at server start (`src/instrumentation.ts`).
 | `SESSION_SECRET`    | Secret for signing the session cookie (required)                  |
 | `DATABASE_PATH`     | SQLite file path, default `./data/planner.db`                     |
 | `COOKIE_SECURE`     | Optional `true` to force `Secure` cookies (auto-set behind HTTPS) |
+| `BACKUP_DIR`        | Optional backup directory, default `<DATABASE_PATH dir>/backups`  |
+| `VAPID_PUBLIC_KEY`  | Web Push public key (leave empty to disable push gracefully)      |
+| `VAPID_PRIVATE_KEY` | Web Push private key                                              |
+| `VAPID_SUBJECT`     | Push contact subject, e.g. `mailto:you@example.com`               |
+| `GOOGLE_CLIENT_ID`  | Google OAuth client id (Calendar integration)                     |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret                                     |
+| `GOOGLE_REDIRECT_URI` | Optional override; defaults to `<origin>/api/integrations/google/callback` |
 
 Generate a hash: `node -e "console.log(require('bcryptjs').hashSync('your-password', 12))"`  
 Generate a secret: `openssl rand -base64 48`
@@ -71,8 +80,130 @@ docker compose up -d --build
   `./data` volume: `npm run db:seed` (it applies migrations first, then inserts the
   default areas, categories, exercises, trackers, quest template and settings).
 
-Backups: copy `./data/planner.db` (and `-wal`/`-shm`) or use `sqlite3 data/planner.db ".backup
-data/backups/planner-$(date +%F).db"`.
+Backups, exports, notifications, Google Calendar and VM deployment are covered in the sections
+below.
+
+
+## PWA & mobile install
+
+The app ships `app/manifest.ts` (standalone, monogram "27" icons + maskable), light/dark
+`theme-color` meta, iOS web-app meta tags, `public/sw.js` and `public/offline.html`.
+
+- **Android Chrome:** open the site → menu → **Install app** / **Add to Home screen**.
+- **iOS Safari:** Share → **Add to Home Screen** → open from the Home Screen icon.
+- The service worker is registered in production. It precaches the offline page and icons,
+  serves static assets cache-first, uses network-first for page navigations (falling back to
+  the last cached page or `/offline.html`), and handles push notifications.
+
+Icons live in `public/icons/`. Regenerate them with `npm run icons` (edit
+`scripts/generate-icons.mjs`).
+
+## Backups & data export
+
+- **Scheduler:** `src/server/jobs/scheduler.ts` starts from `instrumentation.ts` (node runtime
+  only, guarded against double start in dev). Jobs run with `node-cron` in `Asia/Kolkata`:
+  `nightly-backup` 02:30, `daily-rollover` 00:05 (`onDailyRollover` hooks), `quest-resolve`
+  23:59 (`onDayEnd` hooks), `calendar-sync` every 15 minutes, `reminders` every minute. Every
+  run is recorded in `job_runs`.
+- **In-app backups:** nightly `db.backup()` into `data/backups/planner-YYYY-MM-DD.db`, keeping
+  the newest 30. **Settings → Data & backups** can run one immediately, list recent backups,
+  download any copy, and shows recent job runs.
+- **Exports:** Settings → Data → JSON (all tables) or CSV zip (one file per table), plus
+  `/api/export/json` and `/api/export/csv`.
+- **Host-side cron:** add to `crontab -e` on the VM (uses `sqlite3 .backup`, or falls back to
+  the running app container):
+
+  ```cron
+  30 2 * * * /opt/year_planner/scripts/backup.sh >> /var/log/year-planner-backup.log 2>&1
+  ```
+
+- **Off-VM copy (optional):** `rsync -av --delete /opt/year_planner/data/backups/ backup-host:/srv/year-planner-backups/`
+  from the same cron or a second line, e.g. `15 3 * * *`.
+
+To restore locally: stop the app, replace `data/planner.db` with a backup (remove stale
+`planner.db-wal`/`-shm`), then start the app again.
+
+## Notifications (Web Push)
+
+Settings → **Notifications** registers this browser for push and lets you enable/disable
+reminders with times: morning daily quest (07:00), habits (20:00), evening journal (21:30),
+and budget alerts (fired by hooks). On iPhone, add the PWA to the Home Screen first (iOS 16.4+).
+
+Generate VAPID keys once and add them to `.env`:
+
+```bash
+npx web-push generate-vapid-keys
+# copy Public Key -> VAPID_PUBLIC_KEY, Private Key -> VAPID_PRIVATE_KEY
+# optional: VAPID_SUBJECT=mailto:you@example.com
+```
+
+Without keys the settings page explains what is missing and push sends are skipped gracefully.
+Subscriptions are stored in `push_subscriptions`; the push helper is
+`sendPush(title, body, url)` in `src/server/integrations/push.ts`.
+
+## Google Calendar integration
+
+Syncs the next 30 days of selected calendars into `calendar_events_cache` every 15 minutes and
+on demand. Enable it in **Settings → Integrations**: Connect, pick calendars, Sync now,
+Disconnect. Tokens are encrypted at rest with AES-256-GCM using a key derived from
+`SESSION_SECRET`.
+
+1. In the [Google Cloud Console](https://console.cloud.google.com/), create (or pick) a project.
+2. Enable **Google Calendar API** (APIs & Services → Library).
+3. Configure the **OAuth consent screen**: External, add your own Google account as a test user.
+4. Create credentials → **OAuth client ID** → **Web application**. Add authorized redirect URIs
+   matching where you run the app:
+   - `http://<vm-ip>/api/integrations/google/callback`
+   - `http://localhost:3000/api/integrations/google/callback` (local dev)
+5. Put the client id and secret in `.env` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+   optionally `GOOGLE_REDIRECT_URI` to pin one redirect URI), restart the app, then open
+   Settings → Integrations. The exact redirect URI is shown on that page.
+
+Helpers for other modules (`src/components/platform/calendar.ts`):
+
+- `getEventsForDate(date)` — cached events overlapping an IST date.
+- `<CalendarEventsList date={today} />` — server component ready to mount on the daily page
+  or dashboard.
+- `createCalendarEvent({ title, start, end })` — push a planned gym/study block to the first
+  selected calendar.
+
+## Deploy to VM
+
+Target: Ubuntu 22.04+ with Docker Engine and the Compose plugin.
+
+```bash
+# 1. Install Docker (official convenience script; review before piping)
+curl -fsSL https://get.docker.com | sh
+sudo usermod -aG docker "$USER" && newgrp docker
+
+# 2. Clone and configure
+git clone <repo> /opt/year_planner && cd /opt/year_planner
+cp .env.example .env
+# edit .env: APP_PASSWORD (or APP_PASSWORD_HASH), SESSION_SECRET
+# optional: VAPID_*, GOOGLE_*, COOKIE_SECURE=true once on HTTPS
+
+# 3. Build and start (app + Caddy on :80)
+docker compose up -d --build
+
+# 4. Seed defaults into the mounted ./data volume (idempotent, host Node/npm)
+npm ci && npm run db:seed
+
+# 5. Firewall: SSH + HTTP now
+sudo ufw allow OpenSSH
+sudo ufw allow 80/tcp
+sudo ufw enable
+```
+
+Open `http://<vm-ip>` from your phone and laptop. **Settings → Data & backups** shows the
+scheduler and backups; set up host cron + rsync as described above.
+
+- **Optional Tailscale:** `curl -fsSL https://tailscale.com/install.sh | sh && sudo tailscale up`
+  then browse to the VM's Tailscale IP and block public `80/tcp` in `ufw` if you want
+  private-only access.
+- **Domain + HTTPS later:** point an A/AAAA record at the VM, replace the `:80` block in
+  `Caddyfile` with your domain (commented template is in the file), uncomment the `443`
+  port mappings in `docker-compose.yml`, run `ufw allow 443/tcp && ufw allow 443/udp`,
+  `docker compose up -d`, and set `COOKIE_SECURE=true` in `.env` before restarting.
 
 ## Project structure
 
@@ -83,22 +214,28 @@ src/
 │  ├─ (lifeos)/               # Life OS shell: sidebar + pages
 │  │  ├─ dashboard/           # year progress + Today / Goals / Gym / Finance
 │  │  ├─ today, calendar, goals, tasks, hobbies, body, learning, finance, reviews, analytics
-│  │  └─ settings/            # preferences, areas CRUD, account notes
+│  │  └─ settings/            # preferences, areas, notifications, integrations, data
 │  ├─ (hunter)/gym/           # Hunter System placeholder (own dark layout)
-│  ├─ layout.tsx              # fonts, ThemeProvider
+│  ├─ api/                    # export, backups, push subscribe/test, Google OAuth
+│  ├─ manifest.ts             # PWA manifest
+│  ├─ layout.tsx              # fonts, ThemeProvider, PWA meta, service worker
 │  └─ globals.css             # DESIGN.md tokens (light/dark)
 ├─ components/
 │  ├─ ui/                     # shadcn-style primitives tuned to DESIGN.md
-│  └─ lifeos/                 # shell, sidebar, page header, sections, progress, tiles
+│  ├─ lifeos/                 # shell, sidebar, page header, sections, progress, tiles
+│  └─ platform/               # palette, quick add, calendar list, PWA, quick actions
 ├─ lib/                       # money, dates (IST/ISO weeks), xp curve, zod schemas, auth
 ├─ server/
 │  ├─ db/                     # schema (all modules), client, migrations runner
 │  ├─ actions/                # auth server actions
+│  ├─ jobs/                   # scheduler, registry, hooks, backups, export, reminders
+│  ├─ integrations/           # web push, Google Calendar OAuth/sync/crypto
 │  ├─ services/               # one stub file per domain for module workers
 │  └─ settings.ts             # key/value settings helpers
 ├─ middleware.ts              # protects every route except /login and static assets
-└─ instrumentation.ts         # runs pending migrations at server start
-scripts/                      # migrate.ts, seed.ts
+└─ instrumentation.ts         # migrations + scheduler at server start
+public/                       # PWA icons, sw.js, offline.html
+scripts/                      # migrate.ts, seed.ts, backup.sh, generate-icons.mjs
 drizzle/                      # generated SQL migrations
 ```
 
@@ -109,4 +246,6 @@ shared libraries (`src/lib/money.ts`, `src/lib/dates.ts`, `src/lib/xp.ts`,
 `src/lib/schemas/`), seed data, auth, the Life OS shell, a live dashboard v1 and settings.
 Module pages other than the dashboard/settings are placeholders to be implemented by the
 parallel module work (goals & tasks, daily, trackers/body, finance, learning, gamification &
-gym, analytics, reviews).
+gym, analytics, reviews). Platform features live in `src/server/jobs`, `src/server/integrations`
+and `src/components/platform`; other modules plug into the scheduler through
+`addHook("dailyRollover" | "dayEnd" | "budgetAlert", fn)` in `src/server/jobs/hooks.ts`.

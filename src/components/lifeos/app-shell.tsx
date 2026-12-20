@@ -6,15 +6,16 @@ import { usePathname } from "next/navigation";
 import {
   BarChart3,
   ChevronRight,
-  ListChecks,
   Menu,
   Plus,
+  Search,
   Sun,
   Target,
-  Wallet,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CommandPalette, openCommandPalette } from "@/components/platform/command-palette";
+import { QuickAddSheet } from "@/components/platform/quick-add-sheet";
 import { NAV_GROUPS } from "./nav-items";
 import { SidebarNav } from "./sidebar-nav";
 
@@ -134,6 +135,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ) : null}
 
       {quickAddOpen ? <QuickAddSheet onClose={() => setQuickAddOpen(false)} /> : null}
+      <CommandPalette />
     </div>
   );
 }
@@ -162,6 +164,18 @@ function TopBar({ pathname }: { pathname: string }) {
           <span className="truncate font-medium text-text" aria-current="page">
             {label}
           </span>
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            aria-label="Search and commands"
+            className="ml-auto flex h-8 items-center gap-2 rounded-md px-2 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text"
+          >
+            <Search className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <span className="hidden lg:inline">Search</span>
+            <kbd className="rounded-[4px] border border-border px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
+              ⌘K
+            </kbd>
+          </button>
         </div>
       </div>
     </div>
@@ -227,59 +241,5 @@ function MobileTabBar({
         <span>More</span>
       </button>
     </nav>
-  );
-}
-
-const QUICK_ADD_LINKS = [
-  { label: "New task", href: "/tasks", icon: ListChecks },
-  { label: "Log expense", href: "/finance", icon: Wallet },
-  { label: "Log workout", href: "/gym", icon: Target },
-  { label: "Add win", href: "/today", icon: Sun },
-];
-
-function QuickAddSheet({ onClose }: { onClose: () => void }) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end md:hidden"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Quick add"
-    >
-      <button
-        type="button"
-        aria-label="Close quick add"
-        onClick={onClose}
-        className="overlay-panel absolute inset-0 bg-black/30"
-      />
-      <div className="sheet-panel relative w-full rounded-t-lg border-t border-border bg-bg px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-[13px] font-semibold text-text">Quick add</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close quick add"
-            className="flex h-9 w-9 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text"
-          >
-            <X className="h-4 w-4" strokeWidth={1.75} />
-          </button>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          {QUICK_ADD_LINKS.map((link) => {
-            const Icon = link.icon;
-            return (
-              <Link
-                key={link.label}
-                href={link.href}
-                onClick={onClose}
-                className="flex h-12 items-center gap-2.5 rounded-md border border-border bg-bg px-3 text-[13px] font-medium text-text transition-colors duration-150 ease-out hover:bg-bg-subtle"
-              >
-                <Icon className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
-                {link.label}
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-    </div>
   );
 }

@@ -59,6 +59,7 @@ export const GYM_STATS = ["STR", "AGI", "VIT", "END"] as const;
 export const WORKOUT_TYPES = ["strength", "cardio", "sport", "mobility", "mixed", "other"] as const;
 export const QUEST_KINDS = ["daily", "dungeon", "weekly"] as const;
 export const QUEST_STATUSES = ["active", "cleared", "failed"] as const;
+export const JOB_RUN_STATUSES = ["running", "success", "error", "skipped"] as const;
 
 export type GoalLevel = (typeof GOAL_LEVELS)[number];
 export type GoalStatus = (typeof GOAL_STATUSES)[number];
@@ -672,6 +673,50 @@ export const vision = sqliteTable(
 );
 
 /* -------------------------------------------------------------------------- */
+/* Platform: job runs, push subscriptions, reminder settings                  */
+/* -------------------------------------------------------------------------- */
+
+export const jobRuns = sqliteTable(
+  "job_runs",
+  {
+    id: id(),
+    jobName: text("job_name").notNull(),
+    startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
+    finishedAt: integer("finished_at", { mode: "timestamp_ms" }),
+    status: text("status", { enum: JOB_RUN_STATUSES }).notNull().default("running"),
+    message: text("message"),
+    durationMs: integer("duration_ms"),
+  },
+  (t) => [
+    index("job_runs_job_name_idx").on(t.jobName),
+    index("job_runs_started_at_idx").on(t.startedAt),
+  ],
+);
+
+export const pushSubscriptions = sqliteTable(
+  "push_subscriptions",
+  {
+    id: id(),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("push_subscriptions_endpoint_unique").on(t.endpoint)],
+);
+
+export const reminderSettings = sqliteTable("reminder_settings", {
+  key: text("key").primaryKey(),
+  enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+  /** "HH:MM" in Asia/Kolkata. */
+  time: text("time").notNull(),
+  lastSentDate: text("last_sent_date"),
+  updatedAt: updatedAt(),
+});
+
+/* -------------------------------------------------------------------------- */
 /* Inferred row types                                                         */
 /* -------------------------------------------------------------------------- */
 
@@ -705,3 +750,6 @@ export type Integration = typeof integrations.$inferSelect;
 export type CalendarEventCache = typeof calendarEventsCache.$inferSelect;
 export type Setting = typeof settings.$inferSelect;
 export type Vision = typeof vision.$inferSelect;
+export type JobRun = typeof jobRuns.$inferSelect;
+export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
+export type ReminderSetting = typeof reminderSettings.$inferSelect;

@@ -5,5 +5,8 @@ export async function register() {
 
     const { warmPasswordCache } = await import("@/lib/auth/password");
     warmPasswordCache();
+
+    const { startScheduler } = await import("@/server/jobs/scheduler");
+    startScheduler();
   }
 }
