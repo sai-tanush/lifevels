@@ -41,9 +41,11 @@ export {
   checkAchievements,
   getAchievements,
   getAchievementSnapshot,
+  getHunterTitles,
   type AchievementDef,
   type AchievementState,
   type AchievementSnapshot,
+  type HunterTitleOption,
 } from "./achievements";
 export {
   ensureGymSystem,
@@ -75,6 +77,9 @@ export {
   getStatAllocations,
   setStatAllocations,
   HUNTER_NAME_KEY,
+  HUNTER_TITLE_KEY,
   DEFAULT_HUNTER_NAME,
+  getHunterTitle,
+  setHunterTitle,
   type StatMap,
 } from "./hunterSettings";

@@ -180,7 +180,7 @@ function LevelUpContent({
           ))}
         </div>
 
-        <p className="hunter-mono mt-6 text-[9.5px] tracking-[0.16em] text-[#8FA9CC]/75 uppercase">
+        <p className="hunter-mono mt-6 text-[9.5px] tracking-[0.16em] text-[#8FA9CC] uppercase">
           Tap to continue
         </p>
       </motion.div>

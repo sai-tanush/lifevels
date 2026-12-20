@@ -22,6 +22,7 @@ export default async function GymLogPage() {
       templates={data.templates}
       muscleLabels={muscleLabels}
       workoutTypes={WORKOUT_TYPES}
+      recent={data.recent}
       initialPlayer={{ level: player.level, rank: player.rank }}
     />
   );

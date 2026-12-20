@@ -158,7 +158,7 @@ export default async function GymRecordsPage() {
         </SystemPanel>
 
         <SystemPanel
-          eyebrow="Personal Records"
+          eyebrow="Lifts"
           title="Best lifts & marks"
           className="min-w-0 min-[1100px]:col-start-1 min-[1100px]:row-start-3"
         >
@@ -245,7 +245,7 @@ export default async function GymRecordsPage() {
                         ))}
                       </div>
                     ) : (
-                      <p className="hunter-mono mt-2 text-[10px] text-[#8FA9CC]/80">
+                      <p className="hunter-mono mt-2 text-[10px] text-[#8FA9CC]">
                         No weighted marks yet — bodyweight or timed sets only.
                       </p>
                     )}
@@ -279,23 +279,35 @@ export default async function GymRecordsPage() {
           title="Titles"
           className="min-w-0 min-[1100px]:col-start-1 min-[1100px]:row-start-2"
         >
-          <ul className="flex flex-wrap gap-2">
-            {data.titles.map((title) => (
-              <li
-                key={`${title.title}-${title.source}`}
-                className="border border-[#F5C451]/35 bg-[#F5C451]/6 px-3 py-2"
-              >
-                <span className="hunter-display block text-[13px] font-semibold text-[#F5C451]">
-                  {title.title}
-                </span>
-                <span className="hunter-mono block text-[9.5px] uppercase tracking-[0.1em] text-[#8FA9CC]">
-                  {title.source}
-                </span>
-              </li>
-            ))}
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {data.titles.map((title) => {
+              const active = title.title === data.activeTitle;
+              return (
+                <li
+                  key={`${title.title}-${title.source}`}
+                  data-active={active}
+                  className="title-chip flex items-start justify-between gap-2 border border-[#F5C451]/35 bg-[#F5C451]/6 px-3 py-2"
+                >
+                  <span className="min-w-0">
+                    <span className="hunter-display block truncate text-[13px] font-semibold text-[#F5C451]">
+                      {title.title}
+                    </span>
+                    <span className="hunter-mono block text-[9.5px] uppercase tracking-[0.1em] text-[#8FA9CC]">
+                      {title.source}
+                      {title.unlockedAt ? ` · ${formatDate(title.unlockedAt.slice(0, 10))}` : ""}
+                    </span>
+                  </span>
+                  {active ? (
+                    <span className="hunter-mono shrink-0 border border-[#F5C451]/50 bg-[#F5C451]/12 px-1.5 py-0.5 text-[8.5px] tracking-[0.12em] text-[#F5C451] uppercase">
+                      Active
+                    </span>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
           <p className="hunter-mono mt-3 text-[10.5px] text-[#8FA9CC]">
-            Rank up and clear milestones to earn more titles.
+            Rank up and clear milestones to unlock more titles, then equip one in the Status window.
           </p>
         </SystemPanel>
 
@@ -309,16 +321,20 @@ export default async function GymRecordsPage() {
               const Icon = ACHIEVEMENT_ICONS[def.icon] ?? Trophy;
               if (!unlockedAt) {
                 return (
-                  <li key={def.key} className="achv-card" aria-label="Locked achievement">
+                  <li
+                    key={def.key}
+                    className="achv-card"
+                    aria-label={`Locked achievement: ${def.hint}`}
+                  >
                     <span className="achv-icon">
                       <Lock className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <p className="hunter-display text-[14px] font-semibold text-[#8FA9CC]">???</p>
-                      <p className="hunter-mono mt-1 text-[10px] leading-relaxed text-[#8FA9CC]/75">
+                      <p className="hunter-display text-[14px] font-semibold text-[#B7C8E0]">???</p>
+                      <p className="hunter-mono mt-1 text-[10px] leading-relaxed text-[#8FA9CC]">
                         Locked achievement
                       </p>
-                      <p className="achv-lock-glyph mt-1.5">◆ Locked</p>
+                      <p className="achv-lock-glyph mt-1.5">◆ {def.hint}</p>
                     </div>
                   </li>
                 );

@@ -175,7 +175,8 @@ html:has(.hunter-root)::-webkit-scrollbar-thumb:hover,
 }
 
 .hunter-root :focus-visible {
-  outline-color: var(--h-cyan);
+  outline: 2px solid var(--h-cyan);
+  outline-offset: 2px;
 }
 
 .hunter-display {
@@ -809,7 +810,7 @@ html:has(.hunter-root)::-webkit-scrollbar-thumb:hover,
 }
 
 .hp-input::placeholder {
-  color: rgba(143, 169, 204, 0.55);
+  color: rgba(143, 169, 204, 0.82);
 }
 
 .hp-input:hover:not(:disabled) {
@@ -826,7 +827,7 @@ html:has(.hunter-root)::-webkit-scrollbar-thumb:hover,
 }
 
 .hp-input:focus-visible {
-  outline: 2px solid rgba(63, 169, 255, 0.45);
+  outline: 2px solid var(--h-cyan);
   outline-offset: 1px;
 }
 
@@ -1022,7 +1023,7 @@ select.hp-input option {
   padding: 0;
   border: 0;
   background: transparent;
-  color: rgba(143, 169, 204, 0.82);
+  color: #a9c1e2;
   font-family: var(--h-mono);
   font-size: 11px;
   font-weight: 500;
@@ -1042,7 +1043,7 @@ select.hp-input option {
 
 .status-fields {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr) minmax(0, 0.85fr);
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.6fr) minmax(0, 1.05fr);
   border: 1px solid rgba(63, 169, 255, 0.18);
   background: rgba(4, 8, 19, 0.45);
 }
@@ -1063,7 +1064,7 @@ select.hp-input option {
   font-size: 9px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(124, 199, 255, 0.72);
+  color: #93c8f5;
 }
 
 .status-field-value {
@@ -1104,9 +1105,9 @@ select.hp-input option {
 
 .status-main {
   display: grid;
-  grid-template-columns: minmax(150px, 0.82fr) minmax(0, 1.4fr);
-  gap: 1.25rem;
-  align-items: center;
+  grid-template-columns: minmax(150px, 0.86fr) minmax(0, 1.4fr);
+  gap: 1.5rem;
+  align-items: stretch;
 }
 
 @media (max-width: 767px) {
@@ -1121,16 +1122,16 @@ select.hp-input option {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
+  gap: 0.5rem;
   min-width: 0;
-  padding: 0.35rem 0;
+  padding: 0.5rem 0;
   text-align: center;
 }
 
 @media (min-width: 768px) {
   .status-level {
     border-right: 1px solid rgba(63, 169, 255, 0.18);
-    padding-right: 1.25rem;
+    padding: 0.75rem 1.5rem 0.75rem 0.25rem;
   }
 }
 
@@ -1139,14 +1140,14 @@ select.hp-input option {
   font-size: 10px;
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: rgba(124, 199, 255, 0.75);
+  color: #93c8f5;
 }
 
 .status-level-num {
   font-family: var(--h-orbital);
-  font-size: 64px;
+  font-size: 68px;
   font-weight: 900;
-  line-height: 0.95;
+  line-height: 1;
   letter-spacing: -0.02em;
   color: #fff4d6;
   text-shadow:
@@ -1156,13 +1157,14 @@ select.hp-input option {
 }
 
 .status-level-rank {
-  margin-top: 0.15rem;
+  margin-top: 0.1rem;
 }
 
 .status-vitals {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  justify-content: center;
+  gap: 1rem;
   min-width: 0;
 }
 
@@ -1192,16 +1194,16 @@ select.hp-input option {
 .status-stat-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.65rem;
+  gap: 0.75rem;
 }
 
 .status-stat {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.75rem;
   min-width: 0;
-  padding: 0.65rem 0.7rem;
+  padding: 0.8rem 0.85rem;
   border: 1px solid rgba(63, 169, 255, 0.2);
   background: rgba(4, 8, 19, 0.5);
   transition:
@@ -1224,21 +1226,57 @@ select.hp-input option {
 }
 
 .status-stat-name {
-  margin-top: 0.2rem;
+  margin-top: 0.25rem;
   font-family: var(--h-mono);
-  font-size: 8.5px;
-  letter-spacing: 0.1em;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--h-muted);
 }
 
 .status-stat-value {
   font-family: var(--h-mono);
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 700;
   line-height: 1;
   color: var(--h-text);
   text-shadow: 0 0 10px rgba(63, 169, 255, 0.35);
+}
+
+.status-allocate-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(63, 169, 255, 0.18);
+  border-radius: 0;
+  background: rgba(5, 7, 15, 0.45);
+  color: rgba(143, 169, 204, 0.45);
+  cursor: not-allowed;
+  transition:
+    border-color 180ms ease-out,
+    background-color 180ms ease-out,
+    color 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+
+.status-allocate-btn[data-active="true"] {
+  border-color: rgba(245, 196, 81, 0.72);
+  background: rgba(245, 196, 81, 0.14);
+  color: var(--h-gold);
+  cursor: pointer;
+  box-shadow:
+    0 0 14px rgba(245, 196, 81, 0.32),
+    inset 0 0 12px rgba(245, 196, 81, 0.12);
+}
+
+.status-allocate-btn[data-active="true"]:hover {
+  border-color: rgba(245, 196, 81, 0.95);
+  background: rgba(245, 196, 81, 0.22);
+  box-shadow: 0 0 18px rgba(245, 196, 81, 0.45);
 }
 
 .status-ap {
@@ -1296,7 +1334,7 @@ select.hp-input option {
   font-size: 9.5px;
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: rgba(124, 199, 255, 0.78);
+  color: #9ccffa;
 }
 
 .sys-section-label::after {
@@ -1576,6 +1614,98 @@ select.hp-input option {
   }
 }
 
+.dungeon-card {
+  position: relative;
+  border: 1px solid rgba(63, 169, 255, 0.22);
+  background: linear-gradient(135deg, rgba(63, 169, 255, 0.05), rgba(4, 8, 19, 0.55) 62%);
+  padding: 0.85rem 0.9rem;
+  transition:
+    border-color 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+
+.dungeon-card:hover {
+  border-color: rgba(63, 169, 255, 0.42);
+  box-shadow: inset 0 0 22px rgba(63, 169, 255, 0.06);
+}
+
+.dungeon-card[data-cleared="true"] {
+  border-color: rgba(245, 196, 81, 0.45);
+  background: linear-gradient(135deg, rgba(245, 196, 81, 0.09), rgba(4, 8, 19, 0.55) 62%);
+  box-shadow:
+    0 0 16px rgba(245, 196, 81, 0.14),
+    inset 0 0 22px rgba(245, 196, 81, 0.05);
+}
+
+.dungeon-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.dungeon-gate {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  color: var(--h-cyan-soft);
+  filter: drop-shadow(0 0 8px rgba(63, 169, 255, 0.45));
+}
+
+.dungeon-gate[data-cleared="true"] {
+  color: var(--h-gold);
+  filter: drop-shadow(0 0 9px rgba(245, 196, 81, 0.5));
+}
+
+.dungeon-gate-svg {
+  width: 100%;
+  height: 100%;
+  animation: dungeon-gate-breathe 5.5s ease-in-out infinite;
+}
+
+@keyframes dungeon-gate-breathe {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dungeon-gate-svg {
+    animation: none;
+  }
+}
+
+.title-picker {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.title-select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 1.75rem 0 0.55rem;
+  font-family: var(--h-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--h-text);
+}
+
 .quest-warning {
   display: flex;
   align-items: flex-start;
@@ -1754,15 +1884,16 @@ select.hp-input option {
   background:
     repeating-linear-gradient(135deg, rgba(63, 169, 255, 0.02) 0 6px, transparent 6px 12px),
     rgba(10, 18, 36, 0.45);
-  opacity: 0.72;
   transition:
-    opacity 160ms ease-out,
-    border-color 160ms ease-out;
+    border-color 160ms ease-out,
+    background-color 160ms ease-out;
 }
 
 .achv-card:hover {
-  opacity: 0.95;
-  border-color: rgba(63, 169, 255, 0.28);
+  border-color: rgba(63, 169, 255, 0.32);
+  background:
+    repeating-linear-gradient(135deg, rgba(63, 169, 255, 0.03) 0 6px, transparent 6px 12px),
+    rgba(10, 18, 36, 0.6);
 }
 
 .achv-card .achv-icon {
@@ -1802,7 +1933,15 @@ select.hp-input option {
   font-size: 9px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(143, 169, 204, 0.65);
+  color: var(--h-muted);
+}
+
+.title-chip[data-active="true"] {
+  border-color: rgba(245, 196, 81, 0.75);
+  background: rgba(245, 196, 81, 0.12);
+  box-shadow:
+    0 0 14px rgba(245, 196, 81, 0.18),
+    inset 0 0 16px rgba(245, 196, 81, 0.06);
 }
 
 /* ------------------------------------------------------------- level up */

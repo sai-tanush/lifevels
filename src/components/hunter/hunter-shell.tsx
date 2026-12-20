@@ -9,6 +9,8 @@ import {
   Dumbbell,
   ScrollText,
   Trophy,
+  Vibrate,
+  VibrateOff,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -49,7 +51,7 @@ export function HunterShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const { soundEnabled, toggleSound } = useHunterSystem();
+  const { soundEnabled, toggleSound, hapticsEnabled, toggleHaptics } = useHunterSystem();
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -109,6 +111,25 @@ export function HunterShell({
             />
             <button
               type="button"
+              onClick={toggleHaptics}
+              aria-pressed={hapticsEnabled}
+              aria-label={hapticsEnabled ? "Turn off haptics" : "Turn on haptics"}
+              title={hapticsEnabled ? "Haptics on" : "Haptics off"}
+              className={cn(
+                "inline-flex h-11 w-11 shrink-0 items-center justify-center border transition-colors duration-150",
+                hapticsEnabled
+                  ? "border-[#3FA9FF]/30 text-[#7CC7FF] hover:border-[#3FA9FF]/60 hover:bg-[#3FA9FF]/10"
+                  : "border-[#3FA9FF]/18 text-[#8FA9CC] hover:border-[#3FA9FF]/40 hover:text-[#DCEBFF]",
+              )}
+            >
+              {hapticsEnabled ? (
+                <Vibrate className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <VibrateOff className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
               onClick={toggleSound}
               aria-pressed={soundEnabled}
               aria-label={soundEnabled ? "Mute system sounds" : "Unmute system sounds"}
@@ -117,7 +138,7 @@ export function HunterShell({
                 "inline-flex h-11 w-11 shrink-0 items-center justify-center border transition-colors duration-150",
                 soundEnabled
                   ? "border-[#3FA9FF]/30 text-[#7CC7FF] hover:border-[#3FA9FF]/60 hover:bg-[#3FA9FF]/10"
-                  : "border-[#3FA9FF]/18 text-[#8FA9CC]/70 hover:border-[#3FA9FF]/40 hover:text-[#DCEBFF]",
+                  : "border-[#3FA9FF]/18 text-[#8FA9CC] hover:border-[#3FA9FF]/40 hover:text-[#DCEBFF]",
               )}
             >
               {soundEnabled ? (
