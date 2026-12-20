@@ -112,6 +112,8 @@ export function DailyQuickAdd({ date }: { date: string }) {
     });
   };
 
+  const hasInput = value.trim().length > 0;
+
   return (
     <form onSubmit={submit} className="w-full">
       <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2">
@@ -174,18 +176,20 @@ export function DailyQuickAdd({ date }: { date: string }) {
         </div>
         <Button
           type="submit"
+          variant={hasInput ? "default" : "outline"}
           size="icon"
           aria-label={mode === "task" ? "Add task" : "Add win"}
           className="h-11 w-11 shrink-0 md:hidden"
-          disabled={pending || value.trim().length === 0}
+          disabled={pending || !hasInput}
         >
           <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
         </Button>
         <Button
           type="submit"
+          variant={hasInput ? "default" : "outline"}
           size="default"
           className="hidden shrink-0 md:inline-flex"
-          disabled={pending || value.trim().length === 0}
+          disabled={pending || !hasInput}
         >
           {pending ? "Adding…" : "Add"}
         </Button>
