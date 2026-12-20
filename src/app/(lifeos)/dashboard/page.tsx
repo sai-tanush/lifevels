@@ -1,25 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { and, asc, count, desc, eq, gte, lte, ne, sql } from "drizzle-orm";
-import { ArrowRight, LayoutDashboard, ListChecks, Sun, Swords, Target, Wallet } from "lucide-react";
+import { and, asc, desc, eq, lte, gte, ne, sql } from "drizzle-orm";
+import { ArrowRight, LayoutDashboard, ListChecks, Sun, Swords, Target } from "lucide-react";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
 import { Section } from "@/components/lifeos/section";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { StatTile } from "@/components/lifeos/stat-tile";
+import { FinanceThisMonthSection } from "@/components/finance/finance-this-month";
 import { Button } from "@/components/ui/button";
 import { areaColorVar } from "@/lib/area-colors";
 import {
-  addMonthsToMonth,
   formatDateWithWeekday,
-  formatMonth,
-  monthKeyPeriod,
   todayISO,
   yearPeriod,
   yearProgress,
 } from "@/lib/dates";
-import { formatINR } from "@/lib/money";
 import { levelFromXp } from "@/lib/xp";
 import { db } from "@/server/db/client";
 import {
@@ -28,36 +25,11 @@ import {
   goals,
   quests,
   tasks,
-  transactions,
   xpEvents,
 } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
 
 export const metadata: Metadata = { title: "Dashboard" };
-
-type MonthTotals = { income: number; expense: number; entries: number };
-
-async function getMonthTotals(start: string, end: string): Promise<MonthTotals> {
-  const rows = await db
-    .select({
-      type: transactions.type,
-      total: sql<number>`coalesce(sum(${transactions.amountPaise}), 0)`,
-      entries: count(),
-    })
-    .from(transactions)
-    .where(and(gte(transactions.date, start), lte(transactions.date, end)))
-    .groupBy(transactions.type);
-
-  let income = 0;
-  let expense = 0;
-  let entries = 0;
-  for (const row of rows) {
-    if (row.type === "income") income = Number(row.total ?? 0);
-    else expense = Number(row.total ?? 0);
-    entries += Number(row.entries ?? 0);
-  }
-  return { income, expense, entries };
-}
 
 function sectionLink(href: string, label: string) {
   return (
@@ -121,17 +93,8 @@ export default async function DashboardPage() {
     .where(and(eq(quests.date, today), eq(quests.kind, "daily")))
     .limit(1);
 
-  const month = today.slice(0, 7);
-  const monthRange = monthKeyPeriod(month);
-  const prevRange = monthKeyPeriod(addMonthsToMonth(month, -1));
-  const currentTotals = await getMonthTotals(monthRange.start, monthRange.end);
-  const previousTotals = await getMonthTotals(prevRange.start, prevRange.end);
-
   const top3 = (dailyEntry?.top3 ?? []).filter((item) => item.trim().length > 0);
   const hasTodayContent = top3.length > 0 || todayTasks.length > 0;
-
-  const incomeDelta = currentTotals.income - previousTotals.income;
-  const expenseDelta = currentTotals.expense - previousTotals.expense;
 
   return (
     <Page>
@@ -302,49 +265,7 @@ export default async function DashboardPage() {
         </div>
       </Section>
 
-      <Section
-        title="Finance"
-        description={`Income and spending for ${formatMonth(month)}.`}
-        action={sectionLink("/finance", "Open finance")}
-      >
-        {currentTotals.entries === 0 ? (
-          <EmptyState
-            icon={Wallet}
-            title="No transactions this month."
-            action={
-              <Button asChild variant="outline" size="sm">
-                <Link href="/finance">Open finance</Link>
-              </Button>
-            }
-          />
-        ) : (
-          <div className="grid gap-6 sm:grid-cols-3">
-            <StatTile
-              label="Income"
-              value={formatINR(currentTotals.income)}
-              delta={`${formatINR(incomeDelta, { signed: true })} vs last month`}
-              deltaTone={incomeDelta >= 0 ? "positive" : "negative"}
-            />
-            <StatTile
-              label="Spent"
-              value={formatINR(currentTotals.expense)}
-              delta={`${formatINR(expenseDelta, { signed: true })} vs last month`}
-              deltaTone={expenseDelta <= 0 ? "positive" : "negative"}
-            />
-            <StatTile
-              label="Net saved"
-              value={formatINR(currentTotals.income - currentTotals.expense)}
-              hint={
-                currentTotals.income > 0
-                  ? `${Math.round(
-                      ((currentTotals.income - currentTotals.expense) / currentTotals.income) * 100,
-                    )}% of income saved`
-                  : "No income logged this month"
-              }
-            />
-          </div>
-        )}
-      </Section>
+      <FinanceThisMonthSection />
     </Page>
   );
 }

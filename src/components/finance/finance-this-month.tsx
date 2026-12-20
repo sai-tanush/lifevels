@@ -1,0 +1,75 @@
+import Link from "next/link";
+import { ArrowRight, Wallet } from "lucide-react";
+import { Section } from "@/components/lifeos/section";
+import { StatTile } from "@/components/lifeos/stat-tile";
+import { EmptyState } from "@/components/lifeos/empty-state";
+import { Button } from "@/components/ui/button";
+import { addMonthsToMonth, formatMonth, todayISO } from "@/lib/dates";
+import { formatINR } from "@/lib/money";
+import { getMonthSummary } from "@/server/services/finance";
+import { getAppSettings } from "@/server/settings";
+import { deltaCopy } from "./utils";
+
+export async function FinanceThisMonthSection() {
+  const { timezone } = await getAppSettings();
+  const month = todayISO(timezone).slice(0, 7);
+  const [currentTotals, previousTotals] = await Promise.all([
+    getMonthSummary(month),
+    getMonthSummary(addMonthsToMonth(month, -1)),
+  ]);
+
+  const incomeDelta = currentTotals.income - previousTotals.income;
+  const expenseDelta = currentTotals.expense - previousTotals.expense;
+
+  return (
+    <Section
+      title="Finance"
+      description={`Income and spending for ${formatMonth(month)}.`}
+      action={
+        <Link
+          href="/finance"
+          className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
+        >
+          Open finance
+          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+        </Link>
+      }
+    >
+      {currentTotals.txCount === 0 ? (
+        <EmptyState
+          icon={Wallet}
+          title="No transactions this month."
+          action={
+            <Button asChild variant="outline" size="sm">
+              <Link href="/finance">Open finance</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <div className="grid gap-6 sm:grid-cols-3">
+          <StatTile
+            label="Income"
+            value={formatINR(currentTotals.income)}
+            delta={deltaCopy(currentTotals.income, previousTotals.income, formatINR)}
+            deltaTone={incomeDelta >= 0 ? "positive" : "negative"}
+          />
+          <StatTile
+            label="Spent"
+            value={formatINR(currentTotals.expense)}
+            delta={deltaCopy(currentTotals.expense, previousTotals.expense, formatINR)}
+            deltaTone={expenseDelta <= 0 ? "positive" : "negative"}
+          />
+          <StatTile
+            label="Net saved"
+            value={formatINR(currentTotals.net)}
+            hint={
+              currentTotals.savingsRate === null
+                ? "No income logged this month"
+                : `${currentTotals.savingsRate}% of income saved`
+            }
+          />
+        </div>
+      )}
+    </Section>
+  );
+}
