@@ -4,6 +4,7 @@ import * as React from "react";
 import { formatDate } from "@/lib/dates";
 import type { TrackerLogMeta } from "@/server/db/schema";
 import { Button } from "@/components/ui/button";
+import { ShowMore } from "@/components/lifeos/show-more";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { deleteTrackerLogAction, updateTrackerLogAction } from "./actions";
@@ -249,14 +250,23 @@ export function TrackerHistory({
   tracker: { id: string; kind: string; unit: string };
   badminton: boolean;
 }) {
+  const [limit, setLimit] = React.useState(20);
   if (logs.length === 0) {
     return <p className="text-[13px] text-text-muted">No logs yet. Add the first one above.</p>;
   }
+  const visible = logs.slice(0, limit);
   return (
-    <ul className="divide-y divide-border border-t border-border">
-      {logs.map((log) => (
-        <LogRow key={log.id} log={log} tracker={tracker} badminton={badminton} />
-      ))}
-    </ul>
+    <div>
+      <ul className="divide-y divide-border border-t border-border">
+        {visible.map((log) => (
+          <LogRow key={log.id} log={log} tracker={tracker} badminton={badminton} />
+        ))}
+      </ul>
+      <ShowMore
+        shown={visible.length}
+        total={logs.length}
+        onShowMore={() => setLimit((value) => value + 20)}
+      />
+    </div>
   );
 }

@@ -288,7 +288,9 @@ export default async function FinancePage({
                       >
                         {row.status === "over"
                           ? `Over by ${formatINR(over)}`
-                          : `${formatINR(left)} left`}
+                          : left === 0
+                            ? "Limit reached"
+                            : `${formatINR(left)} left`}
                       </span>
                     </div>
                   </li>

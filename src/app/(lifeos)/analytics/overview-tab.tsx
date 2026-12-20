@@ -15,7 +15,7 @@ import type { StreakUnit } from "@/server/services/trackers";
 import { ResponsiveMoney } from "@/components/finance/money-value";
 import { GoalsView } from "./goals-view";
 import type { QueryState } from "./query";
-import { deltaText, fmtHours, fmtNum, rollingAverage } from "./shared";
+import { NOT_ENOUGH_DATA, deltaText, fmtHours, fmtNum, rollingAverage } from "./shared";
 
 const STREAK_SHORT: Record<StreakUnit, string> = { day: "d", week: "w", month: "mo" };
 
@@ -77,6 +77,18 @@ export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: Q
     compare,
     previousShort: prev,
   });
+
+  const showLevelTile = tiles.level.totalXp > 0 || tiles.level.xpCurrent > 0;
+  const showTasksTile = tiles.tasks.current > 0 || tiles.tasks.previous > 0;
+  const showWinsTile = tiles.wins.current > 0 || tiles.wins.previous > 0;
+  const showGymTile = tiles.gym.current > 0 || tiles.gym.previous > 0;
+  const showStudyTile = tiles.study.current > 0 || tiles.study.previous > 0;
+  const showNetTile =
+    tiles.finance.netPaise !== 0 ||
+    tiles.finance.previousNetPaise !== 0 ||
+    tiles.finance.incomePaise !== 0 ||
+    tiles.finance.expensePaise !== 0;
+  const showStreaksTile = tiles.streaks.activeCount > 0 || tiles.streaks.activeDays > 0;
 
   const bestTaskBucket = tasksSeries.reduce(
     (best, point) => (point.count > best.count ? point : best),
@@ -148,7 +160,9 @@ export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: Q
           <div>
             <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[12px] text-text-muted">
               <span>Yearly goals achieved</span>
-              <span className="tabular-nums text-text">{year.goalsPct}%</span>
+              <span className="tabular-nums text-text">
+                {year.goalCount > 0 ? `${year.goalsPct}%` : "No goals yet"}
+              </span>
             </div>
             <ProgressBar
               value={year.goalsPct}
@@ -188,222 +202,238 @@ export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: Q
         />
       ) : (
         <>
-        <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 @min-[640px]:grid-cols-4 md:mb-12">
-          <StatTile
-            className="h-full [&>div:last-child]:mt-auto"
-            label="Player level"
-            value={`Lv ${tiles.level.level} · ${tiles.level.rank}`}
-            delta={levelDelta.text}
-            deltaTone={levelDelta.tone}
-            hint={`${fmtNum(tiles.level.totalXp)} XP total`}
-            sparkline={<Sparkline values={tiles.level.xpSpark} color={entityColors.xp} />}
-          />
-          <StatTile
-            className="h-full [&>div:last-child]:mt-auto"
-            label="Active streaks"
-            value={`${tiles.streaks.activeCount} active`}
-            delta={
-              tiles.streaks.bestCurrent > 0
-                ? `Longest ${tiles.streaks.bestCurrent}${STREAK_SHORT[tiles.streaks.bestUnit]}${tiles.streaks.bestName ? ` · ${tiles.streaks.bestName}` : ""}`
-                : "No active streak"
-            }
-            deltaTone="muted"
-            hint={`${tiles.streaks.activeDays} active days · ${tiles.streaks.totalTrackers} trackers`}
-            sparkline={<Sparkline values={tiles.streaks.spark} color={entityColors.hobbies} />}
-          />
-          <StatTile
-            className="h-full [&>div:last-child]:mt-auto"
-            label="Tasks done"
-            value={fmtNum(tiles.tasks.current)}
-            delta={tasksDelta.text}
-            deltaTone={tasksDelta.tone}
-            hint={
-              compare && (tiles.tasks.current > 0 || tiles.tasks.previous > 0)
-                ? `${fmtNum(tiles.tasks.previous)} in ${prev}`
-                : `${range.label}`
-            }
-            sparkline={<Sparkline values={tiles.tasks.spark} color={entityColors.tasks} />}
-          />
-          <StatTile
-            className="h-full [&>div:last-child]:mt-auto"
-            label="Wins"
-            value={fmtNum(tiles.wins.current)}
-            delta={winsDelta.text}
-            deltaTone={winsDelta.tone}
-            hint={
-              compare && (tiles.wins.current > 0 || tiles.wins.previous > 0)
-                ? `${fmtNum(tiles.wins.previous)} in ${prev}`
-                : `${range.label}`
-            }
-            sparkline={<Sparkline values={tiles.wins.spark} color={entityColors.wins} />}
-          />
-          <StatTile
-            className="h-full [&>div:last-child]:mt-auto"
-            label="Gym sessions"
-            value={fmtNum(tiles.gym.current)}
-            delta={gymDelta.text}
-            deltaTone={gymDelta.tone}
-            hint={
-              compare && (tiles.gym.current > 0 || tiles.gym.previous > 0)
-                ? `${fmtNum(tiles.gym.previous)} in ${prev}`
-                : `${range.label}`
-            }
-            sparkline={<Sparkline values={tiles.gym.spark} color={entityColors.gym} />}
-          />
-          <StatTile
-            className="h-full [&>div:last-child]:mt-auto"
-            label="Study hours"
-            value={fmtHours(tiles.study.current)}
-            delta={studyDelta.text}
-            deltaTone={studyDelta.tone}
-            hint={
-              compare && (tiles.study.current > 0 || tiles.study.previous > 0)
-                ? `${fmtHours(tiles.study.previous)} in ${prev}`
-                : `${range.label}`
-            }
-            sparkline={<Sparkline values={tiles.study.spark} color={entityColors.study} />}
-          />
-          <StatTile
-            className="h-full [&>div:last-child]:mt-auto"
-            label="Net saved"
-            value={<ResponsiveMoney paise={tiles.finance.netPaise} />}
-            delta={netDelta.text}
-            deltaTone={netDelta.tone}
-            hint={
-              tiles.finance.savingsRate != null
-                ? `${tiles.finance.savingsRate}% of income saved`
-                : "No income logged"
-            }
-            sparkline={<Sparkline values={tiles.finance.sparkNet} color={entityColors.netSaved} />}
-          />
-        </div>
-
-        <div className="mb-8 border-l-2 border-accent pl-4 md:mb-12">
-          <div className="mb-2 flex items-center gap-2 text-[12px] font-medium text-text-muted">
-            <Lightbulb className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            Insights
-          </div>
-          {insights.length > 0 ? (
-            <ul className="space-y-2">
-              {insights.map((insight) => (
-                <li key={insight} className="text-[13.5px] leading-relaxed text-text">
-                  {emphasiseNumbers(insight)}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-[13px] text-text-muted">
-              Log a few tasks, workouts or expenses and plain-English insights will appear here.
-            </p>
-          )}
-        </div>
-
-        <GoalsView goals={goals} range={range} query={query} showTabLink />
-
-        <Section title="Activity" description="Everything you logged this year.">
-          <ChartFrame
-            title={`${activityHeatmap.year} activity heatmap`}
-            takeaway={
-              activityHeatmap.data.length > 0
-                ? `Active on ${activityHeatmap.activeDays} days · ${fmtNum(activityHeatmap.totalEvents)} events logged.`
-                : `No activity logged in ${activityHeatmap.year} yet.`
-            }
-          >
-            {activityHeatmap.data.length > 0 ? (
-              <YearHeatmap
-                data={activityHeatmap.data}
-                year={activityHeatmap.year}
-                color={entityColors.activity}
-                unit="events"
+          <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 @min-[640px]:grid-cols-4 md:mb-12">
+            {showLevelTile ? (
+              <StatTile
+                className="h-full [&>div:last-child]:mt-auto"
+                label="Player level"
+                value={`Lv ${tiles.level.level} · ${tiles.level.rank}`}
+                delta={levelDelta.text}
+                deltaTone={levelDelta.tone}
+                hint={`${fmtNum(tiles.level.totalXp)} XP total`}
+                sparkline={<Sparkline values={tiles.level.xpSpark} color={entityColors.xp} />}
               />
-            ) : (
-              <ChartEmpty
-                message={`Nothing logged in ${activityHeatmap.year} yet.`}
-                action={
-                  <Link
-                    href="/daily"
-                    className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline"
-                  >
-                    Open Today
-                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  </Link>
+            ) : null}
+            {showStreaksTile ? (
+              <StatTile
+                className="h-full [&>div:last-child]:mt-auto"
+                label="Active streaks"
+                value={`${tiles.streaks.activeCount} active`}
+                delta={
+                  tiles.streaks.bestCurrent > 0
+                    ? `Longest ${tiles.streaks.bestCurrent}${STREAK_SHORT[tiles.streaks.bestUnit]}${tiles.streaks.bestName ? ` · ${tiles.streaks.bestName}` : ""}`
+                    : "No active streak"
+                }
+                deltaTone="muted"
+                hint={`${tiles.streaks.activeDays} active ${tiles.streaks.activeDays === 1 ? "day" : "days"} · ${tiles.streaks.totalTrackers} ${tiles.streaks.totalTrackers === 1 ? "tracker" : "trackers"}`}
+                sparkline={<Sparkline values={tiles.streaks.spark} color={entityColors.hobbies} />}
+              />
+            ) : null}
+            {showTasksTile ? (
+              <StatTile
+                className="h-full [&>div:last-child]:mt-auto"
+                label="Tasks done"
+                value={fmtNum(tiles.tasks.current)}
+                delta={tasksDelta.text}
+                deltaTone={tasksDelta.tone}
+                hint={
+                  compare && tiles.tasks.previous > 0
+                    ? `${fmtNum(tiles.tasks.previous)} in ${prev}`
+                    : `${range.label}`
+                }
+                sparkline={<Sparkline values={tiles.tasks.spark} color={entityColors.tasks} />}
+              />
+            ) : null}
+            {showWinsTile ? (
+              <StatTile
+                className="h-full [&>div:last-child]:mt-auto"
+                label="Wins"
+                value={fmtNum(tiles.wins.current)}
+                delta={winsDelta.text}
+                deltaTone={winsDelta.tone}
+                hint={
+                  compare && tiles.wins.previous > 0
+                    ? `${fmtNum(tiles.wins.previous)} in ${prev}`
+                    : `${range.label}`
+                }
+                sparkline={<Sparkline values={tiles.wins.spark} color={entityColors.wins} />}
+              />
+            ) : null}
+            {showGymTile ? (
+              <StatTile
+                className="h-full [&>div:last-child]:mt-auto"
+                label="Gym sessions"
+                value={fmtNum(tiles.gym.current)}
+                delta={gymDelta.text}
+                deltaTone={gymDelta.tone}
+                hint={
+                  compare && tiles.gym.previous > 0
+                    ? `${fmtNum(tiles.gym.previous)} in ${prev}`
+                    : `${range.label}`
+                }
+                sparkline={<Sparkline values={tiles.gym.spark} color={entityColors.gym} />}
+              />
+            ) : null}
+            {showStudyTile ? (
+              <StatTile
+                className="h-full [&>div:last-child]:mt-auto"
+                label="Study time"
+                value={fmtHours(tiles.study.current)}
+                delta={studyDelta.text}
+                deltaTone={studyDelta.tone}
+                hint={
+                  compare && tiles.study.previous > 0
+                    ? `${fmtHours(tiles.study.previous)} in ${prev}`
+                    : `${range.label}`
+                }
+                sparkline={<Sparkline values={tiles.study.spark} color={entityColors.study} />}
+              />
+            ) : null}
+            {showNetTile ? (
+              <StatTile
+                className="h-full [&>div:last-child]:mt-auto"
+                label="Net saved"
+                value={<ResponsiveMoney paise={tiles.finance.netPaise} />}
+                delta={netDelta.text}
+                deltaTone={netDelta.tone}
+                hint={
+                  tiles.finance.savingsRate != null
+                    ? `${tiles.finance.savingsRate}% of income saved`
+                    : "No income logged"
+                }
+                sparkline={
+                  <Sparkline values={tiles.finance.sparkNet} color={entityColors.netSaved} />
                 }
               />
+            ) : null}
+          </div>
+
+          <div className="mb-8 border-l-2 border-accent pl-4 md:mb-12">
+            <div className="mb-2 flex items-center gap-2 text-[12px] font-medium text-text-muted">
+              <Lightbulb className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              Insights
+            </div>
+            {insights.length > 0 ? (
+              <ul className="space-y-2">
+                {insights.map((insight) => (
+                  <li key={insight} className="text-[13.5px] leading-relaxed text-text">
+                    {emphasiseNumbers(insight)}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-[13px] text-text-muted">
+                Log a few tasks, workouts or expenses and plain-English insights will appear here.
+              </p>
             )}
-          </ChartFrame>
-        </Section>
+          </div>
 
-        <Section title="Momentum" description="Tasks done and how the days felt.">
-          <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
-            <ChartFrame title="Tasks completed" takeaway={tasksTakeaway}>
-              {hasTasks ? (
-                <SimpleBarChart
-                  data={tasksSeries.map((point) => ({
-                    label: point.label,
-                    full: point.full,
-                    value: point.count,
-                  }))}
-                  color={entityColors.tasks}
-                  format="number"
-                  height={220}
+          <GoalsView goals={goals} range={range} query={query} showTabLink />
+
+          <Section title="Activity" description="Everything you logged this year.">
+            <ChartFrame
+              title={`${activityHeatmap.year} activity heatmap`}
+              takeaway={
+                activityHeatmap.data.length > 0
+                  ? `Active on ${activityHeatmap.activeDays} days · ${fmtNum(activityHeatmap.totalEvents)} events logged.`
+                  : `No activity logged in ${activityHeatmap.year} yet.`
+              }
+            >
+              {activityHeatmap.data.length > 0 ? (
+                <YearHeatmap
+                  data={activityHeatmap.data}
+                  year={activityHeatmap.year}
+                  color={entityColors.activity}
+                  unit="events"
                 />
               ) : (
                 <ChartEmpty
-                  message={`No tasks completed in ${range.label}.`}
-                  action={
-                    <Link
-                      href="/tasks"
-                      className="text-[13px] font-medium text-accent hover:underline"
-                    >
-                      Open tasks
-                    </Link>
-                  }
-                />
-              )}
-            </ChartFrame>
-
-            <ChartFrame title="Mood and energy" takeaway={moodTakeaway}>
-              {hasMood ? (
-                <>
-                  <ChartLegend
-                    items={[
-                      { label: "Mood · 7-point avg", color: entityColors.mood },
-                      { label: "Energy · 7-point avg", color: entityColors.energy },
-                    ]}
-                  />
-                  <LineTrendChart
-                    data={moodPoints.map((point, index) => ({
-                      label: point.label,
-                      full: point.full,
-                      mood: moodAvg[index],
-                      energy: energyAvg[index],
-                    }))}
-                    series={[
-                      { key: "mood", name: "Mood · 7-point avg", color: entityColors.mood },
-                      { key: "energy", name: "Energy · 7-point avg", color: entityColors.energy },
-                    ]}
-                    format="decimal"
-                    yDomain={[1, 5]}
-                    yTicks={[1, 2, 3, 4, 5]}
-                    height={220}
-                  />
-                </>
-              ) : (
-                <ChartEmpty
-                  message={`No mood or energy entries in ${range.label}.`}
+                  message={NOT_ENOUGH_DATA}
                   action={
                     <Link
                       href="/daily"
-                      className="text-[13px] font-medium text-accent hover:underline"
+                      className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline"
                     >
-                      Log today
+                      Open Today
+                      <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                     </Link>
                   }
                 />
               )}
             </ChartFrame>
-          </div>
-        </Section>
+          </Section>
+
+          <Section title="Momentum" description="Tasks done and how the days felt.">
+            <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
+              <ChartFrame title="Tasks completed" takeaway={tasksTakeaway}>
+                {hasTasks ? (
+                  <SimpleBarChart
+                    data={tasksSeries.map((point) => ({
+                      label: point.label,
+                      full: point.full,
+                      value: point.count,
+                    }))}
+                    color={entityColors.tasks}
+                    format="number"
+                    height={220}
+                  />
+                ) : (
+                  <ChartEmpty
+                    message={NOT_ENOUGH_DATA}
+                    action={
+                      <Link
+                        href="/tasks"
+                        className="text-[13px] font-medium text-accent hover:underline"
+                      >
+                        Open tasks
+                      </Link>
+                    }
+                  />
+                )}
+              </ChartFrame>
+
+              <ChartFrame title="Mood and energy" takeaway={moodTakeaway}>
+                {hasMood && mood.trend.entries >= 2 ? (
+                  <>
+                    <ChartLegend
+                      items={[
+                        { label: "Mood · 7-point avg", color: entityColors.mood },
+                        { label: "Energy · 7-point avg", color: entityColors.energy },
+                      ]}
+                    />
+                    <LineTrendChart
+                      data={moodPoints.map((point, index) => ({
+                        label: point.label,
+                        full: point.full,
+                        mood: moodAvg[index],
+                        energy: energyAvg[index],
+                      }))}
+                      series={[
+                        { key: "mood", name: "Mood · 7-point avg", color: entityColors.mood },
+                        { key: "energy", name: "Energy · 7-point avg", color: entityColors.energy },
+                      ]}
+                      format="decimal"
+                      yDomain={[1, 5]}
+                      yTicks={[1, 2, 3, 4, 5]}
+                      height={220}
+                    />
+                  </>
+                ) : (
+                  <ChartEmpty
+                    message={NOT_ENOUGH_DATA}
+                    action={
+                      <Link
+                        href="/daily"
+                        className="text-[13px] font-medium text-accent hover:underline"
+                      >
+                        Log today
+                      </Link>
+                    }
+                  />
+                )}
+              </ChartFrame>
+            </div>
+          </Section>
         </>
       )}
     </div>

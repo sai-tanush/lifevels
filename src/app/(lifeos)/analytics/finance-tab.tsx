@@ -17,7 +17,7 @@ import { ResponsiveMoney } from "@/components/finance/money-value";
 import { formatDate, formatMonth } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
 import type { AnalyticsPageData, FinanceAnalytics } from "@/server/services/analytics";
-import { deltaText, savingsRateDelta } from "./shared";
+import { NOT_ENOUGH_DATA, deltaText, savingsRateDelta } from "./shared";
 
 type CategoryRow = FinanceAnalytics["categories"]["rows"][number];
 
@@ -81,9 +81,10 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
   );
 
   const lastNetWorth = netWorth.points[netWorth.points.length - 1];
-  const hasNetWorth =
-    netWorth.points.length > 0 &&
-    netWorth.points.some((point) => point.netWorthPaise !== 0 || point.savingsPaise !== 0);
+  const netWorthPeriods = netWorth.points.filter(
+    (point) => point.netWorthPaise !== 0 || point.savingsPaise !== 0,
+  ).length;
+  const hasNetWorth = netWorthPeriods >= 2;
   const netWorthTakeaway = lastNetWorth
     ? `Net saved ${formatINR(lastNetWorth.netWorthPaise)} and ${formatINR(lastNetWorth.savingsPaise)} moved into savings goals by ${formatDate(range.end)}.`
     : "No income, expenses or savings entries yet.";
@@ -113,6 +114,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
   const nonNullRates = ratePoints
     .map((point) => point.rate)
     .filter((rate): rate is number => rate != null);
+  const hasRateTrend = nonNullRates.length >= 2;
   const latestRate = nonNullRates.length > 0 ? nonNullRates[nonNullRates.length - 1] : null;
   const avgRate =
     nonNullRates.length > 0
@@ -132,21 +134,33 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
           value={<ResponsiveMoney paise={tiles.incomePaise} />}
           delta={incomeDelta.text}
           deltaTone={incomeDelta.tone}
-          hint={compare ? `${formatINR(tiles.previousIncomePaise)} in ${prev}` : range.label}
+          hint={
+            compare && tiles.previousIncomePaise > 0
+              ? `${formatINR(tiles.previousIncomePaise)} in ${prev}`
+              : range.label
+          }
         />
         <StatTile
           label="Expense"
           value={<ResponsiveMoney paise={tiles.expensePaise} />}
           delta={expenseDelta.text}
           deltaTone={expenseDelta.tone}
-          hint={compare ? `${formatINR(tiles.previousExpensePaise)} in ${prev}` : range.label}
+          hint={
+            compare && tiles.previousExpensePaise > 0
+              ? `${formatINR(tiles.previousExpensePaise)} in ${prev}`
+              : range.label
+          }
         />
         <StatTile
           label="Net saved"
           value={<ResponsiveMoney paise={tiles.netPaise} />}
           delta={netDelta.text}
           deltaTone={netDelta.tone}
-          hint={compare ? `${formatINR(tiles.previousNetPaise)} in ${prev}` : range.label}
+          hint={
+            compare && tiles.previousNetPaise > 0
+              ? `${formatINR(tiles.previousNetPaise)} in ${prev}`
+              : range.label
+          }
         />
         <StatTile
           label="Savings rate"
@@ -166,7 +180,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
               <CashflowBarChart data={cashflow.points} height={250} />
             ) : (
               <ChartEmpty
-                message={`No transactions logged in ${range.label}.`}
+                message={NOT_ENOUGH_DATA}
                 action={
                   <Link
                     href="/finance"
@@ -184,7 +198,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
               <CategoryDonutChart data={donutData} />
             ) : (
               <ChartEmpty
-                message={`No expenses logged in ${range.label}.`}
+                message={NOT_ENOUGH_DATA}
                 action={
                   <Link
                     href="/finance"
@@ -206,7 +220,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
               <NetWorthChart data={netWorth.points} height={250} />
             ) : (
               <ChartEmpty
-                message={`No income, expenses or savings entries in ${range.label}.`}
+                message={NOT_ENOUGH_DATA}
                 action={
                   <Link
                     href="/finance"
@@ -220,7 +234,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
           </ChartFrame>
 
           <ChartFrame title="Savings rate trend" takeaway={rateTakeaway}>
-            {nonNullRates.length > 0 ? (
+            {hasRateTrend ? (
               <LineTrendChart
                 data={ratePoints.map((point) => ({
                   label: point.label,
@@ -233,7 +247,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
               />
             ) : (
               <ChartEmpty
-                message={`Log income in ${range.label} to see the savings rate trend.`}
+                message={NOT_ENOUGH_DATA}
                 action={
                   <Link
                     href="/finance"
@@ -246,7 +260,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
             )}
           </ChartFrame>
         </div>
-        {nonNullRates.length > 0 ? (
+        {hasRateTrend ? (
           <p className="mt-3 text-[11px] text-text-muted">Periods without income are left blank.</p>
         ) : null}
       </Section>
@@ -301,7 +315,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
               />
             ) : (
               <ChartEmpty
-                message={`No expenses logged in ${range.label}.`}
+                message={NOT_ENOUGH_DATA}
                 action={
                   <Link
                     href="/finance"
@@ -330,7 +344,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
               <BudgetBulletList rows={budgets.rows} />
             ) : (
               <ChartEmpty
-                message={`No budgets set for ${budgetMonthLabel}.`}
+                message={NOT_ENOUGH_DATA}
                 action={
                   <Link
                     href={`/finance/budgets?month=${budgets.month}`}

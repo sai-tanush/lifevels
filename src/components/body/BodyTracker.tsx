@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Section } from "@/components/lifeos/section";
+import { ShowMore } from "@/components/lifeos/show-more";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/dates";
 import { BodyLogForm } from "./BodyLogForm";
@@ -83,6 +84,8 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
   const [editing, setEditing] = React.useState<BodyHistoryRow | null>(null);
   const [formKey, setFormKey] = React.useState(0);
   const [sheetOpen, setSheetOpen] = React.useState(false);
+  const [limit, setLimit] = React.useState(20);
+  const visibleRows = rows.slice(0, limit);
 
   const clearEditing = React.useCallback(() => {
     setEditing(null);
@@ -193,7 +196,7 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
         ) : (
           <>
             <ul className="divide-y divide-border md:hidden">
-              {rows.map((row) => (
+              {visibleRows.map((row) => (
                 <li key={row.id} className="py-3 first:pt-1">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -254,7 +257,7 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {rows.map((row) => (
+                  {visibleRows.map((row) => (
                     <tr
                       key={row.id}
                       className="align-top transition-colors duration-150 ease-out hover:bg-bg-subtle"
@@ -297,6 +300,11 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
             </div>
           </>
         )}
+        <ShowMore
+          shown={visibleRows.length}
+          total={rows.length}
+          onShowMore={() => setLimit((value) => value + 20)}
+        />
       </Section>
 
       <ResponsiveSheet

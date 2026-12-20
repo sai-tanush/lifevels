@@ -11,11 +11,12 @@ import { LearningBoard } from "@/components/learning/LearningBoard";
 import { LearningFieldSettings } from "@/components/learning/LearningFieldSettings";
 import { LearningHoursChart } from "@/components/learning/LearningHoursChart";
 import { LearningSessionLogger } from "@/components/learning/LearningSessionLogger";
+import { LearningSessionsList } from "@/components/learning/LearningSessionsList";
 import { LearningSessionSheetButton } from "@/components/learning/LearningSessionSheetButton";
 import { StartSessionButton } from "@/components/learning/StartSessionButton";
 import { formatHours, formatMinutesHours } from "@/components/learning/format";
 import { areaColorVar } from "@/lib/area-colors";
-import { formatDate, todayISO } from "@/lib/dates";
+import { todayISO } from "@/lib/dates";
 import { resolveIcon } from "@/lib/icons";
 import { getFieldDetail } from "@/server/services/learning";
 import { getAppSettings } from "@/server/settings";
@@ -173,38 +174,21 @@ export default async function LearningFieldPage({ params }: { params: Params }) 
 
       <Section
         title="Recent sessions"
-        description={recentSessions.length === 0 ? "Nothing logged yet." : "Latest sessions."}
+        description={
+          recentSessions.length === 0
+            ? "Nothing logged yet."
+            : `${recentSessions.length} ${recentSessions.length === 1 ? "session" : "sessions"}, newest first.`
+        }
       >
-        {recentSessions.length > 0 ? (
-          <ul className="divide-y divide-border">
-            {recentSessions.map((session) => (
-              <li key={session.id} className="py-3 first:pt-1">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                    <span className="text-[13px] font-medium tabular-nums text-text">
-                      {formatDate(session.date)}
-                    </span>
-                    <span className="text-[13px] tabular-nums text-text">
-                      {formatMinutesHours(session.minutes)}
-                    </span>
-                    <span className="text-[12px] text-text-muted">
-                      {session.itemTitle ?? "General study"}
-                    </span>
-                  </div>
-                </div>
-                {session.notes ? (
-                  <p className="mt-1 max-w-[600px] whitespace-pre-wrap text-[13px] leading-relaxed text-text-muted">
-                    {session.notes}
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-[13px] text-text-muted">
-            Nothing yet. Start the timer above or log a session manually.
-          </p>
-        )}
+        <LearningSessionsList
+          sessions={recentSessions.map((session) => ({
+            id: session.id,
+            date: session.date,
+            minutes: session.minutes,
+            itemTitle: session.itemTitle,
+            notes: session.notes,
+          }))}
+        />
       </Section>
 
       <Section title="Field settings" description="Rename, recolor or remove.">

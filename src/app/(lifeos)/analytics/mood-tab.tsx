@@ -6,13 +6,16 @@ import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import { formatDate } from "@/lib/dates";
 import type { AnalyticsPageData } from "@/server/services/analytics";
-import { fmtNum, rollingAverage } from "./shared";
+import { NOT_ENOUGH_DATA, fmtNum, rollingAverage } from "./shared";
 
 export function MoodTab({ data }: { data: AnalyticsPageData }) {
   const { range, mood } = data;
   if (!mood) return null;
   const { trend, bestDay, worstDay, weekdays, hints } = mood;
-  const hasTrend = trend.points.length > 0;
+  const activeTrendPoints = trend.points.filter(
+    (point) => point.mood != null || point.energy != null,
+  ).length;
+  const hasTrend = trend.entries >= 2 && activeTrendPoints >= 2;
   const moodAvg = rollingAverage(
     trend.points.map((point) => point.mood),
     7,
@@ -44,7 +47,7 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
 
   return (
     <div>
-      {bestDay && worstDay ? (
+      {bestDay && worstDay && trend.entries >= 2 ? (
         <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4 md:mb-12">
           <StatTile
             label="Best mood day"
@@ -98,7 +101,7 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
             </>
           ) : (
             <ChartEmpty
-              message={`No mood or energy entries in ${range.label}.`}
+              message={NOT_ENOUGH_DATA}
               action={
                 <Link href="/daily" className="text-[13px] font-medium text-accent hover:underline">
                   Log today
@@ -132,7 +135,7 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
         )}
         <div className="mt-8">
           <ChartFrame title="Mood by weekday" takeaway={weekdayTakeaway}>
-            {weekdayPoints.length > 0 ? (
+            {weekdayPoints.length >= 2 ? (
               <SimpleBarChart
                 data={weekdayPoints}
                 color={entityColors.mood}
@@ -146,7 +149,7 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
               />
             ) : (
               <ChartEmpty
-                message={`No mood entries in ${range.label}.`}
+                message={NOT_ENOUGH_DATA}
                 action={
                   <Link
                     href="/daily"

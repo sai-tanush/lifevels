@@ -6,7 +6,7 @@ import { entityColors } from "@/components/charts/entity-colors";
 import { LineTrendChart, SleepMoodScatter } from "@/components/charts/lazy";
 import { Section } from "@/components/lifeos/section";
 import type { AnalyticsPageData } from "@/server/services/analytics";
-import { fmtNum } from "./shared";
+import { NOT_ENOUGH_DATA, fmtNum } from "./shared";
 
 function paddedDomain(values: number[]): [number, number] {
   if (values.length === 0) return [0, 1];
@@ -38,7 +38,7 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
       />
     );
   }
-  const measurementsWithData = measurements.filter((item) => item.points.length > 0);
+  const measurementsWithData = measurements.filter((item) => item.points.length >= 2);
   const weightValues = weight.points.flatMap((point) => [point.weight, point.movingAvg]);
   if (weight.target != null) weightValues.push(weight.target);
   const weightTakeaway =
@@ -55,7 +55,7 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
       <Section title="Weight & sleep" description="Daily readings against targets.">
         <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
           <ChartFrame title="Weight trend" takeaway={weightTakeaway}>
-            {weight.points.length > 0 ? (
+            {weight.points.length >= 2 ? (
               <>
                 <ChartLegend
                   items={[
@@ -92,7 +92,7 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
               </>
             ) : (
               <ChartEmpty
-                message={`No weight entries in ${range.label}.`}
+                message={NOT_ENOUGH_DATA}
                 action={
                   <Link
                     href="/body"
@@ -111,7 +111,7 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
               sleepMood.hint ?? `Log sleep and mood on the same day to see how they line up.`
             }
           >
-            {sleepMood.points.length > 0 ? (
+            {sleepMood.points.length >= 2 ? (
               <SleepMoodScatter
                 points={sleepMood.points.map((point) => ({
                   date: point.date,
@@ -122,7 +122,7 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
               />
             ) : (
               <ChartEmpty
-                message={`No overlapping sleep and mood entries in ${range.label}.`}
+                message={NOT_ENOUGH_DATA}
                 action={
                   <Link
                     href="/body"
@@ -182,7 +182,7 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
           </div>
         ) : (
           <ChartEmpty
-            message={`No measurements logged in ${range.label}.`}
+            message={NOT_ENOUGH_DATA}
             action={
               <Link href="/body" className="text-[13px] font-medium text-accent hover:underline">
                 Log measurements

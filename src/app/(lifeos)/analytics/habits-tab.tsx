@@ -7,7 +7,7 @@ import { DataTable } from "@/components/lifeos/data-table";
 import { Section } from "@/components/lifeos/section";
 import type { AnalyticsPageData, StreakRow } from "@/server/services/analytics";
 import type { StreakUnit } from "@/server/services/trackers";
-import { fmtNum } from "./shared";
+import { NOT_ENOUGH_DATA, fmtNum } from "./shared";
 
 const STREAK_SHORT: Record<StreakUnit, string> = { day: "d", week: "w", month: "mo" };
 
@@ -36,7 +36,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
             />
           ) : (
             <ChartEmpty
-              message={`Nothing logged in ${activityHeatmap.year} yet.`}
+              message={NOT_ENOUGH_DATA}
               action={
                 <Link href="/daily" className="text-[13px] font-medium text-accent hover:underline">
                   Open Today
@@ -58,7 +58,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
             }
           />
         ) : (
-          <div className="grid grid-cols-2 gap-x-5 gap-y-6 @min-[800px]:grid-cols-4 @min-[800px]:gap-x-6">
+          <div className="grid grid-cols-1 gap-x-5 gap-y-6 @min-[520px]:grid-cols-2 @min-[900px]:grid-cols-3 @min-[1200px]:grid-cols-4">
             {trackers.map((tracker) => {
               const takeaway =
                 tracker.total > 0
@@ -95,8 +95,8 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
                     </>
                   ) : (
                     <ChartEmpty
-                      message={`Nothing logged in ${range.label}.`}
-                      minHeight={148}
+                      message={NOT_ENOUGH_DATA}
+                      minHeight={72}
                       action={
                         <Link
                           href="/hobbies"
@@ -204,7 +204,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
               : "No Badminton tracker found yet."
           }
         >
-          {badminton && badminton.points.length > 0 ? (
+          {badminton && badminton.points.filter((point) => point.winRate != null).length >= 2 ? (
             <LineTrendChart
               data={badminton.points.map((point) => ({
                 label: point.label,
@@ -219,11 +219,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
             />
           ) : (
             <ChartEmpty
-              message={
-                badminton
-                  ? `Log matches played and won to see the win-rate trend.`
-                  : `Add a Badminton tracker from Hobbies to see match win rate.`
-              }
+              message={NOT_ENOUGH_DATA}
               action={
                 <Link
                   href="/hobbies"

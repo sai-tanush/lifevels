@@ -1291,7 +1291,9 @@ async function buildInsights(input: InsightInput): Promise<string[]> {
     );
   }
 
-  const overspent = budgets.filter((row) => row.status === "over");
+  const overspent = budgets.filter(
+    (row) => row.status === "over" && row.spentPaise > row.limitPaise,
+  );
   if (overspent.length > 0) {
     const worst = [...overspent].sort(
       (a, b) => b.spentPaise - b.limitPaise - (a.spentPaise - a.limitPaise),

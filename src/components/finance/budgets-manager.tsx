@@ -241,8 +241,8 @@ function BudgetItemRow({
             </div>
           </div>
           <p className="text-[12px] tabular-nums text-text-muted">
-            {formatINR(row.spentPaise)} spent of {formatINR(row.limitPaise)} ·{" "}
-            {Math.round(row.pct)}%
+            {formatINR(row.spentPaise)} spent of {formatINR(row.limitPaise)} · {Math.round(row.pct)}
+            %
           </p>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
             <ProgressBar
@@ -268,7 +268,11 @@ function BudgetItemRow({
                     : "text-text-muted",
               )}
             >
-              {row.status === "over" ? `Over by ${formatINR(over)}` : `${formatINR(left)} left`}
+              {row.status === "over"
+                ? `Over by ${formatINR(over)}`
+                : left === 0
+                  ? "Limit reached"
+                  : `${formatINR(left)} left`}
             </span>
           </div>
           {error ? (
@@ -397,7 +401,13 @@ export function BudgetsManager({
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[13px] font-semibold text-text">Category limits</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={handleCopy} disabled={copying}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleCopy}
+              disabled={copying}
+            >
               <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               {copying ? "Copying…" : "Copy last month"}
             </Button>

@@ -9,7 +9,7 @@ import { YearHeatmap } from "@/components/charts/YearHeatmap";
 import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import type { AnalyticsPageData } from "@/server/services/analytics";
-import { capitalize, fmtHours, fmtNum } from "./shared";
+import { NOT_ENOUGH_DATA, capitalize, fmtHours, fmtNum } from "./shared";
 
 export function LearningTab({ data }: { data: AnalyticsPageData }) {
   const { range, learning } = data;
@@ -47,24 +47,29 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
   const sortedFields = [...fieldTotals.entries()].sort((a, b) => b[1] - a[1]);
   const topFieldKey = sortedFields[0]?.[0];
   const topField = weekly.fields.find((field) => field.key === topFieldKey);
+  const activeBuckets = weekly.points.filter((point) =>
+    weekly.fields.some((field) => Number(point[field.key] ?? 0) > 0),
+  ).length;
+  const hasWeeklyTrend = activeBuckets >= 2;
   const weeklyTakeaway =
-    weekly.points.length > 0 && topField
-      ? `${fmtNum(learning.totalHours, 1)} h in ${range.label} — ${topField.name} leads with ${fmtNum(sortedFields[0][1], 1)} h.`
+    activeBuckets > 0 && topField && sortedFields[0]
+      ? `${fmtHours(learning.totalMinutes)} in ${range.label} — ${topField.name} leads with ${fmtHours(sortedFields[0][1] * 60)}.`
       : `No study sessions in ${range.label}.`;
 
+  const heatTotalMinutes = heatmap.data.reduce((sum, point) => sum + point.value, 0);
+  const useHeatMinutes = heatTotalMinutes < 60;
   const heatHours = heatmap.data.map((point) => ({
     date: point.date,
-    value: Math.round((point.value / 60) * 100) / 100,
+    value: useHeatMinutes ? point.value : Math.round((point.value / 60) * 100) / 100,
   }));
-  const heatTotalMinutes = heatmap.data.reduce((sum, point) => sum + point.value, 0);
   const avgMinutes = range.days > 0 ? learning.totalMinutes / range.days : 0;
 
   return (
     <div>
       <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 md:mb-12">
         <StatTile
-          label="Study hours"
-          value={`${fmtNum(learning.totalHours, 1)} h`}
+          label="Study time"
+          value={fmtHours(learning.totalMinutes)}
           hint={`${learning.activeDays} active ${learning.activeDays === 1 ? "day" : "days"} in ${range.label}`}
         />
         <StatTile
@@ -79,10 +84,10 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
         />
       </div>
 
-      <Section title="Study time" description="Hours by field and finished items.">
+      <Section title="Study time" description="Time by field and finished items.">
         <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
-          <ChartFrame title="Hours per field" takeaway={weeklyTakeaway}>
-            {weekly.points.length > 0 && weekly.fields.length > 0 ? (
+          <ChartFrame title="Study time by field" takeaway={weeklyTakeaway}>
+            {hasWeeklyTrend ? (
               <>
                 <ChartLegend
                   items={weekly.fields.map((field) => ({ label: field.name, color: field.color }))}
@@ -96,7 +101,7 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
               </>
             ) : (
               <ChartEmpty
-                message={`No study sessions in ${range.label}.`}
+                message={NOT_ENOUGH_DATA}
                 action={
                   <Link
                     href="/learning"
@@ -130,7 +135,7 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
               />
             ) : (
               <ChartEmpty
-                message="Finish a course or book to see it on the timeline."
+                message={NOT_ENOUGH_DATA}
                 action={
                   <Link
                     href="/learning"
@@ -155,10 +160,15 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
           }
         >
           {heatHours.length > 0 ? (
-            <YearHeatmap data={heatHours} year={heatmap.year} color={entityColors.study} unit="h" />
+            <YearHeatmap
+              data={heatHours}
+              year={heatmap.year}
+              color={entityColors.study}
+              unit={useHeatMinutes ? "min" : "h"}
+            />
           ) : (
             <ChartEmpty
-              message={`Nothing logged in ${heatmap.year} yet.`}
+              message={NOT_ENOUGH_DATA}
               action={
                 <Link
                   href="/learning"

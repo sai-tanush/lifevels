@@ -17,7 +17,7 @@ function chartDomain(values: number[], target?: number): [number, number] {
   const all = target != null ? [...values, target] : values;
   const min = Math.min(...all);
   const max = Math.max(...all);
-  const span = max - min || Math.max(Math.abs(max) * 0.1, 1);
+  const span = max - min || Math.max(Math.abs(max) * 0.1, 2);
   const pad = span * 0.14;
   return [Math.round((min - pad) * 10) / 10, Math.round((max + pad) * 10) / 10];
 }
@@ -73,14 +73,14 @@ function WeightChart({ data, target }: { data: WeightPoint[]; target?: number })
             name: "Weight",
             color: entityColors.weight,
             strokeWidth: 1.5,
-            dot: false,
+            dot: data.length <= 1,
           },
           {
             key: "movingAvg",
             name: "7-day avg",
             color: entityColors.movingAvg,
             strokeWidth: 2.5,
-            dot: false,
+            dot: data.length <= 1,
           },
         ]}
         format="decimal"
