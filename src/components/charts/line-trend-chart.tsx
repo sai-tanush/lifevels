@@ -12,7 +12,8 @@ import {
   YAxis,
 } from "recharts";
 import { formatINR } from "@/lib/money";
-import { AXIS_TICK, SeriesTooltip, type TooltipFormat } from "./chart-primitives";
+import { AXIS_TICK, CHART_HEIGHT_CLASS, SeriesTooltip, type TooltipFormat } from "./chart-primitives";
+import { cn } from "@/lib/utils";
 
 export type TrendPoint = { label: string; full?: string } & Record<
   string,
@@ -24,6 +25,10 @@ export type TrendSeries = {
   name: string;
   color: string;
   dashed?: boolean;
+  /** Override the default 1.75px stroke. */
+  strokeWidth?: number;
+  /** Force or suppress point markers for this series. */
+  dot?: boolean;
 };
 
 function compactNumber(value: number): string {
@@ -57,7 +62,6 @@ export function LineTrendChart({
   unit,
   yDomain,
   yTicks,
-  height = 220,
   referenceLine,
   connectNulls = false,
   showDots,
@@ -75,7 +79,7 @@ export function LineTrendChart({
 }) {
   const showDot = showDots ?? data.length <= 10;
   return (
-    <div className="w-full min-w-0" style={{ height }}>
+    <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 10, right: 12, left: -8, bottom: 0 }}>
           <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
@@ -121,21 +125,24 @@ export function LineTrendChart({
               }
             />
           ) : null}
-          {series.map((entry) => (
-            <Line
-              key={entry.key}
-              type="monotone"
-              dataKey={entry.key}
-              name={entry.name}
-              stroke={entry.color}
-              strokeWidth={1.75}
-              strokeDasharray={entry.dashed ? "4 3" : undefined}
-              dot={showDot ? { r: 2.5, strokeWidth: 0, fill: entry.color } : false}
-              activeDot={{ r: 4, strokeWidth: 0, fill: entry.color }}
-              connectNulls={connectNulls}
-              isAnimationActive={false}
-            />
-          ))}
+          {series.map((entry) => {
+            const dot = entry.dot ?? showDot;
+            return (
+              <Line
+                key={entry.key}
+                type="monotone"
+                dataKey={entry.key}
+                name={entry.name}
+                stroke={entry.color}
+                strokeWidth={entry.strokeWidth ?? 1.75}
+                strokeDasharray={entry.dashed ? "4 3" : undefined}
+                dot={dot ? { r: 2.25, strokeWidth: 0, fill: entry.color } : false}
+                activeDot={{ r: 4, strokeWidth: 0, fill: entry.color }}
+                connectNulls={connectNulls}
+                isAnimationActive={false}
+              />
+            );
+          })}
         </LineChart>
       </ResponsiveContainer>
     </div>

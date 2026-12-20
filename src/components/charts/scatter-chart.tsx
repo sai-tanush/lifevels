@@ -11,7 +11,8 @@ import {
   YAxis,
 } from "recharts";
 import { formatDate } from "@/lib/dates";
-import { AXIS_TICK } from "./chart-primitives";
+import { AXIS_TICK, CHART_HEIGHT_CLASS, TooltipCard, TooltipRow } from "./chart-primitives";
+import { cn } from "@/lib/utils";
 import { entityColors } from "./entity-colors";
 
 export type SleepMoodPoint = {
@@ -30,18 +31,15 @@ function ScatterTooltip({ active, payload }: ScatterTooltipProps) {
   const point = payload[0]?.payload;
   if (!point) return null;
   return (
-    <div className="rounded-lg border border-border bg-popover px-3 py-2 text-[12px] text-popover-foreground shadow-[var(--shadow-popover)] tabular-nums">
-      <p className="mb-0.5 font-medium text-text">{formatDate(point.date)}</p>
-      <p className="text-text-muted">
-        {point.sleepHours.toFixed(1)} h sleep · mood {point.mood}/5
-      </p>
-    </div>
+    <TooltipCard heading={formatDate(point.date)}>
+      <TooltipRow label="Sleep" value={`${point.sleepHours.toFixed(1)} h`} />
+      <TooltipRow label="Mood" value={`${point.mood}/5`} />
+    </TooltipCard>
   );
 }
 
 export function SleepMoodScatter({
   points,
-  height = 220,
 }: {
   points: SleepMoodPoint[];
   height?: number;
@@ -53,7 +51,7 @@ export function SleepMoodScatter({
     Math.ceil((maxSleep + 0.3) * 2) / 2,
   ];
   return (
-    <div className="w-full min-w-0" style={{ height }}>
+    <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
       <ResponsiveContainer width="100%" height="100%">
         <ScatterChart margin={{ top: 10, right: 12, left: -8, bottom: 4 }}>
           <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />

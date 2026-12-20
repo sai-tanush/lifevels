@@ -11,6 +11,7 @@ import {
   Tooltip,
 } from "recharts";
 import { entityColors } from "./entity-colors";
+import { TooltipCard, TooltipRow } from "./chart-primitives";
 
 export type RadarDatum = {
   name: string;
@@ -33,24 +34,26 @@ function RadarTooltip({
   const row = payload[0]?.payload;
   if (!row) return null;
   return (
-    <div className="rounded-lg border border-border bg-popover px-3 py-2 text-[12px] text-popover-foreground shadow-[var(--shadow-popover)] tabular-nums">
-      <p className="font-medium text-text">{row.name}</p>
-      <p className="text-text-muted">Balance score {Math.round(row.score)} / 100</p>
-    </div>
+    <TooltipCard heading={row.name}>
+      <TooltipRow label="Balance score" value={`${Math.round(row.score)} / 100`} />
+    </TooltipCard>
   );
 }
 
 export function LifeBalanceRadar({
   data,
-  height = 260,
 }: {
   data: RadarDatum[];
   height?: number;
 }) {
   return (
-    <div className="w-full min-w-0" style={{ height }}>
+    <div className="h-[220px] w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
-        <RadarChart data={data} outerRadius="72%">
+        <RadarChart
+          data={data}
+          outerRadius="62%"
+          margin={{ top: 22, right: 46, bottom: 22, left: 46 }}
+        >
           <PolarGrid stroke="var(--border)" />
           <PolarAngleAxis
             dataKey="name"

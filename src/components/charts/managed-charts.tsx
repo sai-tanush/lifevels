@@ -12,7 +12,8 @@ import {
   YAxis,
 } from "recharts";
 import { formatINR } from "@/lib/money";
-import { AXIS_TICK, SeriesTooltip } from "./chart-primitives";
+import { AXIS_TICK, CHART_HEIGHT_CLASS, SeriesTooltip, TooltipCard, TooltipRow } from "./chart-primitives";
+import { cn } from "@/lib/utils";
 import { ChartLegend } from "./chart-frame";
 import { entityColors } from "./entity-colors";
 import { axisFormatter } from "./line-trend-chart";
@@ -32,7 +33,6 @@ export type CashflowPoint = {
 
 export function CashflowBarChart({
   data,
-  height = 240,
 }: {
   data: CashflowPoint[];
   height?: number;
@@ -45,7 +45,7 @@ export function CashflowBarChart({
           { label: "Expense", color: entityColors.expense },
         ]}
       />
-      <div style={{ height }}>
+      <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 4, right: 4, left: -8, bottom: 0 }} barGap={4}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
@@ -102,7 +102,6 @@ export type NetWorthPoint = {
 
 export function NetWorthChart({
   data,
-  height = 240,
 }: {
   data: NetWorthPoint[];
   height?: number;
@@ -115,7 +114,7 @@ export function NetWorthChart({
           { label: "Savings contributions", color: entityColors.savings },
         ]}
       />
-      <div style={{ height }}>
+      <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 4, right: 8, left: -8, bottom: 0 }}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
@@ -190,37 +189,19 @@ function GymXpTooltip({
   const point = payload[0]?.payload;
   if (!point) return null;
   return (
-    <div className="rounded-lg border border-border bg-popover px-3 py-2 text-[12px] text-popover-foreground shadow-[var(--shadow-popover)] tabular-nums">
-      <p className="mb-1 font-medium text-text">{point.full}</p>
-      <div className="flex items-center justify-between gap-4">
-        <span className="flex items-center gap-1.5 text-text-muted">
-          <span
-            className="h-2 w-2 rounded-full"
-            style={{ backgroundColor: entityColors.xp }}
-            aria-hidden="true"
-          />
-          XP earned
-        </span>
-        <span className="text-text">{compactNumber(point.xp)} XP</span>
-      </div>
-      <div className="flex items-center justify-between gap-4">
-        <span className="flex items-center gap-1.5 text-text-muted">
-          <span
-            className="h-2 w-2 rounded-full"
-            style={{ backgroundColor: entityColors.level }}
-            aria-hidden="true"
-          />
-          Level
-        </span>
-        <span className="text-text">Lv {point.level}</span>
-      </div>
-    </div>
+    <TooltipCard heading={point.full}>
+      <TooltipRow
+        color={entityColors.xp}
+        label="XP earned"
+        value={`${compactNumber(point.xp)} XP`}
+      />
+      <TooltipRow color={entityColors.level} label="Level" value={`Lv ${point.level}`} />
+    </TooltipCard>
   );
 }
 
 export function GymXpChart({
   data,
-  height = 240,
 }: {
   data: GymXpPoint[];
   height?: number;
@@ -230,12 +211,12 @@ export function GymXpChart({
       <ChartLegend
         items={[
           { label: "XP earned", color: entityColors.xp },
-          { label: "Level", color: entityColors.level },
+          { label: "Level (right axis)", color: entityColors.level },
         ]}
       />
-      <div style={{ height }}>
+      <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 4, right: 0, left: -8, bottom: 0 }}>
+          <ComposedChart data={data} margin={{ top: 4, right: 10, left: -8, bottom: 0 }}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="label"
@@ -261,10 +242,20 @@ export function GymXpChart({
               tick={AXIS_TICK}
               tickLine={false}
               axisLine={false}
-              width={32}
+              width={40}
               tickCount={4}
               allowDecimals={false}
               tickFormatter={(value: number) => `L${Number(value)}`}
+              label={{
+                value: "Level",
+                angle: 90,
+                position: "insideRight",
+                style: {
+                  fill: "var(--text-muted)",
+                  fontSize: 11,
+                  textAnchor: "middle",
+                },
+              }}
             />
             <Tooltip content={<GymXpTooltip />} cursor={{ fill: "var(--bg-subtle)" }} />
             <Bar
@@ -278,7 +269,7 @@ export function GymXpChart({
             />
             <Line
               yAxisId="level"
-              type="monotone"
+              type="stepAfter"
               dataKey="level"
               name="Level"
               stroke={entityColors.level}

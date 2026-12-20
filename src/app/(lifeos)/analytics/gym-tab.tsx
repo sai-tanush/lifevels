@@ -139,7 +139,14 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
                 />
               </>
             ) : (
-              <ChartEmpty message={`No weighted sets logged in ${range.label}.`} />
+              <ChartEmpty
+                message={`No weighted sets logged in ${range.label}.`}
+                action={
+                  <Link href="/gym" className="text-[13px] font-medium text-accent hover:underline">
+                    Log a workout
+                  </Link>
+                }
+              />
             )}
           </ChartFrame>
 
@@ -184,7 +191,14 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
                 }))}
               />
             ) : (
-              <ChartEmpty message={`No personal records in ${range.label}.`} />
+              <ChartEmpty
+                message={`No personal records in ${range.label}.`}
+                action={
+                  <Link href="/gym" className="text-[13px] font-medium text-accent hover:underline">
+                    Open gym
+                  </Link>
+                }
+              />
             )}
           </ChartFrame>
 
@@ -203,7 +217,14 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
                 height={240}
               />
             ) : (
-              <ChartEmpty message={`No quests resolved in ${range.label}.`} />
+              <ChartEmpty
+                message={`No quests resolved in ${range.label}.`}
+                action={
+                  <Link href="/gym" className="text-[13px] font-medium text-accent hover:underline">
+                    Open gym
+                  </Link>
+                }
+              />
             )}
           </ChartFrame>
         </div>
