@@ -1,14 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { ChartSkeleton } from "./chart-skeleton";
 
 function ChartFallback() {
-  return (
-    <div
-      aria-hidden="true"
-      className="skeleton-pulse h-[180px] w-full rounded-md bg-bg-muted/70 md:h-[220px]"
-    />
-  );
+  return <ChartSkeleton className="h-[180px] md:h-[220px]" />;
 }
 
 export const LineTrendChart = dynamic(

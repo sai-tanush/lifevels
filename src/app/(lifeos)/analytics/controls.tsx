@@ -30,7 +30,15 @@ const RANGE_OPTIONS: { key: "week" | "month" | "quarter" | "year"; label: string
 const SCROLL_ROW =
   "overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden";
 
-export function AnalyticsControls({ range, tab }: QueryState) {
+export function AnalyticsControls({
+  range,
+  tab,
+  onTabSelect,
+  onTabPrefetch,
+}: QueryState & {
+  onTabSelect?: (tab: AnalyticsTab) => void;
+  onTabPrefetch?: (tab: AnalyticsTab) => void;
+}) {
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const tabsRef = React.useRef<HTMLElement>(null);
   const activeTabRef = React.useRef<HTMLAnchorElement>(null);
@@ -94,6 +102,7 @@ export function AnalyticsControls({ range, tab }: QueryState) {
         <span className="inline-flex items-center gap-2">
           <Link
             href={analyticsHref({ range, tab }, { compare: !range.compare })}
+            prefetch={false}
             role="switch"
             aria-checked={range.compare}
             aria-label="Compare to previous period"
@@ -131,6 +140,7 @@ export function AnalyticsControls({ range, tab }: QueryState) {
                 <Link
                   key={option.key}
                   href={analyticsHref({ range, tab }, { rangeKey: option.key })}
+                  prefetch={false}
                   aria-current={active ? "true" : undefined}
                   className={cn(
                     "inline-flex h-9 w-full items-center justify-center rounded-md px-1 text-[12px] font-medium transition-colors duration-150 ease-out md:h-8 md:w-auto md:px-3 md:text-[13px]",
@@ -146,6 +156,7 @@ export function AnalyticsControls({ range, tab }: QueryState) {
                 { range, tab },
                 { rangeKey: "custom", from: range.start, to: range.end },
               )}
+              prefetch={false}
               aria-current={customActive ? "true" : undefined}
               className={cn(
                 "hidden h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors duration-150 ease-out md:inline-flex",
@@ -252,6 +263,24 @@ export function AnalyticsControls({ range, tab }: QueryState) {
                 key={link.key}
                 ref={active ? activeTabRef : undefined}
                 href={analyticsHref({ range, tab }, { tab: link.key })}
+                prefetch={false}
+                onClick={(event) => {
+                  if (!onTabSelect) return;
+                  if (
+                    event.defaultPrevented ||
+                    event.button !== 0 ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  ) {
+                    return;
+                  }
+                  event.preventDefault();
+                  onTabSelect(link.key);
+                }}
+                onMouseEnter={() => onTabPrefetch?.(link.key)}
+                onFocus={() => onTabPrefetch?.(link.key)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "-mb-px inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-0.5 text-[13px] font-medium transition-colors duration-150 ease-out md:min-h-9",

@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import {
+  evaluateMoneyExpression,
+  formatMoneyDisplay,
+  parseAmountToPaise,
+  sanitizeMoneyInput,
+} from "./utils";
+
+describe("money input helpers", () => {
+  it("groups Indian digit placement as you type", () => {
+    expect(formatMoneyDisplay("120000")).toBe("1,20,000");
+    expect(formatMoneyDisplay("12345678")).toBe("1,23,45,678");
+    expect(formatMoneyDisplay("120000.5")).toBe("1,20,000.5");
+    expect(formatMoneyDisplay("120000.")).toBe("1,20,000.");
+    expect(formatMoneyDisplay("")).toBe("");
+  });
+
+  it("formats expressions token by token", () => {
+    expect(formatMoneyDisplay("1200+80")).toBe("1,200+80");
+  });
+
+  it("sanitizes amounts and optional math input", () => {
+    expect(sanitizeMoneyInput("₹1,20,000")).toBe("120000");
+    expect(sanitizeMoneyInput("120+80")).toBe("12080");
+    expect(sanitizeMoneyInput("120+80", true)).toBe("120+80");
+    expect(sanitizeMoneyInput("120abc+80", true)).toBe("120+80");
+    expect(sanitizeMoneyInput("12.345", true)).toBe("12.34");
+  });
+
+  it("evaluates quick math with precedence and parentheses", () => {
+    expect(evaluateMoneyExpression("120+80")).toBe(200);
+    expect(evaluateMoneyExpression("1200 - 200")).toBe(1000);
+    expect(evaluateMoneyExpression("2*3+4")).toBe(10);
+    expect(evaluateMoneyExpression("(2+3)*4")).toBe(20);
+    expect(evaluateMoneyExpression("120/4")).toBe(30);
+    expect(evaluateMoneyExpression("")).toBeNull();
+    expect(evaluateMoneyExpression("120+")).toBeNull();
+    expect(evaluateMoneyExpression("abc")).toBeNull();
+  });
+
+  it("converts amounts and math expressions to integer paise", () => {
+    expect(parseAmountToPaise("1,25,000")).toBe(12500000);
+    expect(parseAmountToPaise("120+80", true)).toBe(20000);
+    expect(parseAmountToPaise("120+80")).toBeNull();
+    expect(parseAmountToPaise("120+", true)).toBeNull();
+  });
+});

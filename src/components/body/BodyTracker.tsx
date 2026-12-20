@@ -1,15 +1,17 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Section } from "@/components/lifeos/section";
 import { ShowMore } from "@/components/lifeos/show-more";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/dates";
-import { BodyLogForm } from "./BodyLogForm";
+import { BodyLogForm, type BodyLogDraft } from "./BodyLogForm";
 import { deleteBodyMetricAction } from "./actions";
 import { formatMetric } from "./format";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
+import { Toast, useToast } from "@/components/lifeos/inline-toast";
 
 export type BodyHistoryRow = {
   id: string;
@@ -81,20 +83,48 @@ function DeleteRowButton({ id }: { id: string }) {
 }
 
 export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryRow[] }) {
+  const router = useRouter();
+  const { toast, show, dismiss } = useToast();
   const [editing, setEditing] = React.useState<BodyHistoryRow | null>(null);
   const [formKey, setFormKey] = React.useState(0);
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const [limit, setLimit] = React.useState(20);
-  const visibleRows = rows.slice(0, limit);
+  const [optimisticRows, setOptimisticRows] = React.useState<BodyLogDraft[]>([]);
+
+  React.useEffect(() => {
+    setOptimisticRows([]);
+  }, [rows]);
+
+  const displayRows = React.useMemo(() => {
+    if (optimisticRows.length === 0) return rows;
+    const byDate = new Map<string, BodyHistoryRow>();
+    for (const row of rows) byDate.set(row.date, row);
+    for (const draft of optimisticRows) {
+      byDate.set(draft.date, { ...draft, id: `optimistic-${draft.date}` });
+    }
+    return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date));
+  }, [rows, optimisticRows]);
+
+  const visibleRows = displayRows.slice(0, limit);
 
   const clearEditing = React.useCallback(() => {
     setEditing(null);
     setFormKey((value) => value + 1);
   }, []);
 
-  const onSaved = React.useCallback(() => {
+  const handleSaved = React.useCallback(() => {
+    setSheetOpen(false);
     setEditing(null);
     setFormKey((value) => value + 1);
+    router.refresh();
+  }, [router]);
+
+  const handleOptimistic = React.useCallback((draft: BodyLogDraft) => {
+    setOptimisticRows((prev) => [...prev.filter((row) => row.date !== draft.date), draft]);
+  }, []);
+
+  const handleOptimisticFailed = React.useCallback((draft: BodyLogDraft) => {
+    setOptimisticRows((prev) => prev.filter((row) => row.date !== draft.date));
   }, []);
 
   const isMobile = () =>
@@ -166,16 +196,19 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
                 }
               : null
           }
-          onSaved={editing ? onSaved : undefined}
+          onSaved={handleSaved}
           onClearEdit={clearEditing}
+          onOptimistic={handleOptimistic}
+          onOptimisticFailed={handleOptimisticFailed}
+          notify={show}
         />
       </Section>
 
       <Section
         title="History"
-        description={`${rows.length} ${rows.length === 1 ? "day" : "days"} logged, newest first.`}
+        description={`${displayRows.length} ${displayRows.length === 1 ? "day" : "days"} logged, newest first.`}
         action={
-          rows.length > 0 ? (
+          displayRows.length > 0 ? (
             <Button
               type="button"
               variant="outline"
@@ -189,7 +222,7 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
           ) : undefined
         }
       >
-        {rows.length === 0 ? (
+        {displayRows.length === 0 ? (
           <p className="text-[13px] text-text-muted">
             No entries yet. Log today&apos;s metrics to start your trend.
           </p>
@@ -245,7 +278,7 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
                 <thead>
                   <tr className="border-b border-border text-[12px] text-text-muted">
                     <th className="py-2 pr-3 font-medium">Date</th>
-                    {rowValues(rows[0]).map((column) => (
+                    {rowValues(displayRows[0]).map((column) => (
                       <th key={column.label} className="py-2 pr-3 text-right font-medium">
                         {column.label}
                         {column.unit ? ` (${column.unit})` : ""}
@@ -302,7 +335,7 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
         )}
         <ShowMore
           shown={visibleRows.length}
-          total={rows.length}
+          total={displayRows.length}
           onShowMore={() => setLimit((value) => value + 20)}
         />
       </Section>
@@ -323,17 +356,17 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
           key={formKey}
           today={today}
           initial={sheetInitial}
-          onSaved={() => {
-            setSheetOpen(false);
-            setEditing(null);
-            setFormKey((value) => value + 1);
-          }}
+          onSaved={handleSaved}
           onClearEdit={() => {
             setEditing(null);
             setFormKey((value) => value + 1);
           }}
+          onOptimistic={handleOptimistic}
+          onOptimisticFailed={handleOptimisticFailed}
+          notify={show}
         />
       </ResponsiveSheet>
+      <Toast toast={toast} onDismiss={dismiss} />
     </>
   );
 }

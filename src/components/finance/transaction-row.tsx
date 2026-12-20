@@ -4,28 +4,35 @@ import * as React from "react";
 import { Check, Pencil, Repeat, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
-import { areaColorVar } from "@/lib/area-colors";
-import { resolveIcon } from "@/lib/icons";
-import { formatINR, parseRupeesToPaise } from "@/lib/money";
-import { updateTransactionAction } from "@/app/(lifeos)/finance/actions";
+import { formatINR } from "@/lib/money";
 import type { CategoryOption, FinType, TransactionRow } from "./types";
-import { ACCOUNTS, paiseToInput, sanitizeAmountInput } from "./utils";
+import { ACCOUNTS, paiseToInput, parseAmountToPaise } from "./utils";
+import { CategoryIcon } from "./category-icon";
+import { MoneyInput } from "./money-input";
+
+export type TransactionDraft = {
+  date: string;
+  amountPaise: number;
+  type: FinType;
+  categoryId: string | null;
+  account: string | null;
+  note: string | null;
+};
 
 export function TransactionRowItem({
   tx,
   categories,
   variant,
   onRequestDelete,
-  onSaved,
+  onUpdate,
 }: {
   tx: TransactionRow;
   categories: CategoryOption[];
   variant: "table" | "list";
   onRequestDelete: (tx: TransactionRow) => void;
-  onSaved: (message: string) => void;
+  onUpdate: (tx: TransactionRow, values: TransactionDraft) => void;
 }) {
   const [editing, setEditing] = React.useState(false);
-  const Icon = resolveIcon(tx.categoryIcon);
   const isIncome = tx.type === "income";
 
   const categoryLabel = tx.categoryName ?? "Uncategorized";
@@ -33,19 +40,12 @@ export function TransactionRowItem({
 
   const categoryNode = (
     <span className="flex min-w-0 items-center gap-2">
-      <span
-        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[5px]"
-        style={{
-          backgroundColor: `color-mix(in srgb, ${areaColorVar(tx.categoryColor ?? undefined)} 16%, transparent)`,
-        }}
-        aria-hidden="true"
-      >
-        <Icon
-          className="h-3.5 w-3.5"
-          strokeWidth={1.75}
-          style={{ color: areaColorVar(tx.categoryColor ?? undefined) }}
-        />
-      </span>
+      <CategoryIcon
+        name={tx.categoryName}
+        icon={tx.categoryIcon}
+        color={tx.categoryColor}
+        size="sm"
+      />
       <span
         className={
           categoryLabel === "Uncategorized" ? "truncate text-text-muted" : "truncate text-text"
@@ -68,9 +68,9 @@ export function TransactionRowItem({
     </span>
   );
 
-  const finishEdit = (message: string) => {
+  const handleSubmitEdit = (values: TransactionDraft) => {
     setEditing(false);
-    onSaved(message);
+    onUpdate(tx, values);
   };
 
   if (variant === "table") {
@@ -82,7 +82,7 @@ export function TransactionRowItem({
               tx={tx}
               categories={categories}
               onCancel={() => setEditing(false)}
-              onSaved={finishEdit}
+              onSubmit={handleSubmitEdit}
             />
           </td>
         </tr>
@@ -149,7 +149,7 @@ export function TransactionRowItem({
           tx={tx}
           categories={categories}
           onCancel={() => setEditing(false)}
-          onSaved={finishEdit}
+          onSubmit={handleSubmitEdit}
         />
       </li>
     );
@@ -191,12 +191,12 @@ function EditTransactionForm({
   tx,
   categories,
   onCancel,
-  onSaved,
+  onSubmit,
 }: {
   tx: TransactionRow;
   categories: CategoryOption[];
   onCancel: () => void;
-  onSaved: (message: string) => void;
+  onSubmit: (values: TransactionDraft) => void;
 }) {
   const [amount, setAmount] = React.useState(paiseToInput(tx.amountPaise));
   const [type, setType] = React.useState<FinType>(tx.type);
@@ -205,7 +205,6 @@ function EditTransactionForm({
   const [account, setAccount] = React.useState(tx.account ?? "UPI");
   const [note, setNote] = React.useState(tx.note ?? "");
   const [error, setError] = React.useState<string | null>(null);
-  const [pending, setPending] = React.useState(false);
 
   const typeCategories = categories.filter((category) => category.type === type);
 
@@ -215,16 +214,15 @@ function EditTransactionForm({
     }
   }, [type, categoryId, typeCategories]);
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const amountPaise = parseRupeesToPaise(amount);
+    const amountPaise = parseAmountToPaise(amount, true);
     if (amountPaise === null || amountPaise <= 0) {
       setError("Enter a valid amount.");
       return;
     }
-    setPending(true);
     setError(null);
-    const result = await updateTransactionAction(tx.id, {
+    onSubmit({
       date,
       amountPaise,
       type,
@@ -232,22 +230,16 @@ function EditTransactionForm({
       account: account || null,
       note: note.trim() || null,
     });
-    setPending(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    onSaved("Transaction saved");
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-2 rounded-md bg-bg-subtle p-3">
       <div className="grid grid-cols-2 gap-2 md:grid-cols-[110px_112px_152px_132px_112px_minmax(0,1fr)] md:items-center">
-        <Input
+        <MoneyInput
           aria-label="Amount in rupees"
-          inputMode="decimal"
+          allowMath
           value={amount}
-          onChange={(event) => setAmount(sanitizeAmountInput(event.target.value))}
+          onChange={setAmount}
           placeholder="Amount"
           required
         />
@@ -305,13 +297,13 @@ function EditTransactionForm({
             {error}
           </span>
         ) : null}
-        <Button type="button" variant="ghost" size="sm" onClick={onCancel} disabled={pending}>
+        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
           <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           Cancel
         </Button>
-        <Button type="submit" size="sm" disabled={pending}>
+        <Button type="submit" size="sm">
           <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-          {pending ? "Saving…" : "Save"}
+          Save
         </Button>
       </div>
     </form>

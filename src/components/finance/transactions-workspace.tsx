@@ -9,14 +9,35 @@ import { EmptyState } from "@/components/lifeos/empty-state";
 import { ShowMore } from "@/components/lifeos/show-more";
 import { formatMonth } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
-import { deleteTransactionAction, restoreTransactionAction } from "@/app/(lifeos)/finance/actions";
-import { QuickAddTransaction } from "./quick-add-transaction";
+import {
+  createTransactionAction,
+  deleteTransactionAction,
+  restoreTransactionAction,
+  updateTransactionAction,
+} from "@/app/(lifeos)/finance/actions";
+import { QuickAddTransaction, type QuickAddDraft } from "./quick-add-transaction";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { TransactionFilters, type TransactionFilterValues } from "./transaction-filters";
-import { TransactionRowItem } from "./transaction-row";
+import { TransactionRowItem, type TransactionDraft } from "./transaction-row";
 import { Toast, useToast } from "./toast";
 import type { CategoryOption, TransactionRow } from "./types";
 import { groupTransactionsByDate } from "./utils";
+
+function sortRows(rows: TransactionRow[]): TransactionRow[] {
+  return [...rows].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+function matchesFilters(draft: TransactionDraft, filters: TransactionFilterValues): boolean {
+  if (filters.month !== "all" && draft.date.slice(0, 7) !== filters.month) return false;
+  if (filters.categoryId && draft.categoryId !== filters.categoryId) return false;
+  if (filters.type && draft.type !== filters.type) return false;
+  const query = filters.q.trim().toLowerCase();
+  if (query) {
+    const haystack = `${draft.note ?? ""} ${draft.account ?? ""}`.toLowerCase();
+    if (!haystack.includes(query)) return false;
+  }
+  return true;
+}
 
 export function TransactionsWorkspace({
   categories,
@@ -37,13 +58,14 @@ export function TransactionsWorkspace({
 }) {
   const router = useRouter();
   const { toast, show, dismiss } = useToast();
-  const [removed, setRemoved] = React.useState<Set<string>>(() => new Set());
+  const [rows, setRows] = React.useState<TransactionRow[]>(transactions);
+  const tempIdRef = React.useRef(0);
   const [focusTick, setFocusTick] = React.useState(0);
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const [limit, setLimit] = React.useState(20);
 
   React.useEffect(() => {
-    setRemoved(new Set());
+    setRows(transactions);
   }, [transactions]);
 
   React.useEffect(() => {
@@ -56,7 +78,7 @@ export function TransactionsWorkspace({
     if (window.matchMedia("(max-width: 767px)").matches) setSheetOpen(true);
   }, [autoFocus]);
 
-  const visible = transactions.filter((tx) => !removed.has(tx.id));
+  const visible = rows;
   const sliced = visible.slice(0, limit);
   const groups = groupTransactionsByDate(sliced, today);
   const hasNonMonthFilters =
@@ -86,34 +108,138 @@ export function TransactionsWorkspace({
     setSheetOpen(true);
   }
 
-  async function handleDelete(tx: TransactionRow) {
-    const result = await deleteTransactionAction(tx.id);
+  async function handleCreate(draft: QuickAddDraft): Promise<{ ok: true } | { ok: false; error: string }> {
+    const category = draft.categoryId
+      ? categories.find((item) => item.id === draft.categoryId)
+      : undefined;
+    const optimisticRow: TransactionRow = {
+      id: `temp-${tempIdRef.current++}`,
+      date: draft.date,
+      amountPaise: draft.amountPaise,
+      type: draft.type,
+      categoryId: draft.categoryId,
+      account: draft.account,
+      note: draft.note,
+      recurringId: null,
+      categoryName: category?.name ?? null,
+      categoryColor: category?.color ?? null,
+      categoryIcon: category?.icon ?? null,
+    };
+    const showOptimistic = matchesFilters(
+      {
+        date: draft.date,
+        amountPaise: draft.amountPaise,
+        type: draft.type,
+        categoryId: draft.categoryId,
+        account: draft.account,
+        note: draft.note,
+      },
+      filters,
+    );
+    if (showOptimistic) {
+      setRows((prev) => sortRows([optimisticRow, ...prev]));
+    }
+    let result: Awaited<ReturnType<typeof createTransactionAction>>;
+    try {
+      result = await createTransactionAction(draft);
+    } catch {
+      result = { ok: false, error: "Could not save the transaction." };
+    }
     if (!result.ok) {
+      if (showOptimistic) {
+        setRows((prev) => prev.filter((row) => row.id !== optimisticRow.id));
+      }
+      return { ok: false, error: result.error };
+    }
+    if (showOptimistic) {
+      const realId = result.data?.id;
+      setRows((prev) =>
+        prev.map((row) =>
+          row.id === optimisticRow.id && realId ? { ...row, id: realId } : row,
+        ),
+      );
+    }
+    return { ok: true };
+  }
+
+  function handleUpdate(tx: TransactionRow, values: TransactionDraft) {
+    const category = values.categoryId
+      ? categories.find((item) => item.id === values.categoryId)
+      : undefined;
+    const optimisticRow: TransactionRow = {
+      ...tx,
+      date: values.date,
+      amountPaise: values.amountPaise,
+      type: values.type,
+      categoryId: values.categoryId,
+      account: values.account,
+      note: values.note,
+      categoryName: category?.name ?? null,
+      categoryColor: category?.color ?? null,
+      categoryIcon: category?.icon ?? null,
+    };
+    setRows((prev) =>
+      prev.map((row) => (row.id === tx.id ? optimisticRow : row)),
+    );
+    void (async () => {
+      try {
+        const result = await updateTransactionAction(tx.id, values);
+        if (!result.ok) {
+          setRows((prev) => prev.map((row) => (row.id === tx.id ? tx : row)));
+          show({ message: result.error, tone: "error" });
+          return;
+        }
+      } catch {
+        setRows((prev) => prev.map((row) => (row.id === tx.id ? tx : row)));
+        show({ message: "Could not save the transaction.", tone: "error" });
+        return;
+      }
+      show({ message: "Transaction saved" });
+      router.refresh();
+    })();
+  }
+
+  async function handleDelete(tx: TransactionRow) {
+    const index = rows.findIndex((row) => row.id === tx.id);
+    setRows((prev) => prev.filter((row) => row.id !== tx.id));
+    let result: Awaited<ReturnType<typeof deleteTransactionAction>>;
+    try {
+      result = await deleteTransactionAction(tx.id);
+    } catch {
+      result = { ok: false, error: "Could not delete the transaction." };
+    }
+    if (!result.ok) {
+      setRows((prev) => {
+        if (prev.some((row) => row.id === tx.id)) return prev;
+        const next = [...prev];
+        next.splice(index >= 0 ? index : 0, 0, tx);
+        return next;
+      });
       show({ message: result.error, tone: "error" });
       return;
     }
     const payload = result.data?.transaction;
-    setRemoved((prev) => {
-      const next = new Set(prev);
-      next.add(tx.id);
-      return next;
-    });
     if (payload) {
       show({
         message: "Transaction deleted",
         actionLabel: "Undo",
         onAction: () => {
           void (async () => {
-            const restored = await restoreTransactionAction(payload);
+            setRows((prev) => {
+              if (prev.some((row) => row.id === tx.id)) return prev;
+              return sortRows([tx, ...prev]);
+            });
+            let restored: Awaited<ReturnType<typeof restoreTransactionAction>>;
+            try {
+              restored = await restoreTransactionAction(payload);
+            } catch {
+              restored = { ok: false, error: "Could not restore the transaction." };
+            }
             if (!restored.ok) {
+              setRows((prev) => prev.filter((row) => row.id !== tx.id));
               show({ message: restored.error, tone: "error" });
               return;
             }
-            setRemoved((prev) => {
-              const next = new Set(prev);
-              next.delete(tx.id);
-              return next;
-            });
             show({ message: "Transaction restored" });
             router.refresh();
           })();
@@ -134,6 +260,7 @@ export function TransactionsWorkspace({
           autoFocus={autoFocus}
           idPrefix="inline-add"
           onSaved={handleSaved}
+          onCreate={handleCreate}
         />
       </div>
 
@@ -152,6 +279,7 @@ export function TransactionsWorkspace({
           focusTick={sheetOpen ? 1 : 0}
           idPrefix="sheet-add"
           onSaved={handleSheetSaved}
+          onCreate={handleCreate}
         />
       </ResponsiveSheet>
 
@@ -246,7 +374,7 @@ export function TransactionsWorkspace({
                         categories={categories}
                         variant="table"
                         onRequestDelete={handleDelete}
-                        onSaved={handleSaved}
+                        onUpdate={handleUpdate}
                       />
                     ))}
                   </tbody>
@@ -268,7 +396,7 @@ export function TransactionsWorkspace({
                         categories={categories}
                         variant="list"
                         onRequestDelete={handleDelete}
-                        onSaved={handleSaved}
+                        onUpdate={handleUpdate}
                       />
                     ))}
                   </ul>

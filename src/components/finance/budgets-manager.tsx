@@ -4,15 +4,13 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Check, Copy, Pencil, Plus, Target, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input, NativeSelect } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
-import { areaColorVar } from "@/lib/area-colors";
-import { resolveIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
-import { formatINR, parseRupeesToPaise } from "@/lib/money";
+import { formatINR } from "@/lib/money";
 import {
   copyLastMonthBudgetsAction,
   deleteBudgetAction,
@@ -22,18 +20,22 @@ import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import type { BudgetRow, CategoryOption } from "./types";
 import { ResponsiveMoney } from "./money-value";
 import { Toast, useToast } from "./toast";
-import { paiseToInput, sanitizeAmountInput } from "./utils";
+import { CategoryIcon } from "./category-icon";
+import { MoneyInput } from "./money-input";
+import { paiseToInput, parseAmountToPaise } from "./utils";
+
+function statusFor(pct: number): BudgetRow["status"] {
+  return pct > 100 ? "over" : pct >= 80 ? "warning" : "ok";
+}
 
 function BudgetItemRow({
   row,
-  month,
-  onSaved,
-  onRemoved,
+  onSetLimit,
+  onRemove,
 }: {
   row: BudgetRow;
-  month: string;
-  onSaved: (message: string) => void;
-  onRemoved: (message: string) => void;
+  onSetLimit: (row: BudgetRow, limitPaise: number) => Promise<boolean>;
+  onRemove: (row: BudgetRow) => Promise<boolean>;
 }) {
   const [limit, setLimit] = React.useState(paiseToInput(row.limitPaise));
   const [editing, setEditing] = React.useState(false);
@@ -42,13 +44,12 @@ function BudgetItemRow({
   const [confirming, setConfirming] = React.useState(false);
   const formRef = React.useRef<HTMLFormElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const Icon = resolveIcon(row.icon);
 
   React.useEffect(() => {
     setLimit(paiseToInput(row.limitPaise));
   }, [row.limitPaise]);
 
-  const dirty = parseRupeesToPaise(limit) !== row.limitPaise;
+  const dirty = parseAmountToPaise(limit) !== row.limitPaise;
 
   function startEditing() {
     setLimit(paiseToInput(row.limitPaise));
@@ -68,7 +69,7 @@ function BudgetItemRow({
 
   async function saveLimit() {
     if (pending) return;
-    const limitPaise = parseRupeesToPaise(limit);
+    const limitPaise = parseAmountToPaise(limit);
     if (limitPaise === null || limitPaise <= 0) {
       setError("Enter a monthly limit above ₹0.");
       inputRef.current?.focus();
@@ -81,14 +82,10 @@ function BudgetItemRow({
     }
     setPending(true);
     setError(null);
-    const result = await setBudgetAction({ categoryId: row.categoryId, month, limitPaise });
-    setPending(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
     setEditing(false);
-    onSaved(`${row.name} budget saved`);
+    const ok = await onSetLimit(row, limitPaise);
+    setPending(false);
+    if (!ok) setLimit(paiseToInput(row.limitPaise));
   }
 
   function handleSave(event: React.FormEvent<HTMLFormElement>) {
@@ -109,14 +106,9 @@ function BudgetItemRow({
   async function handleDelete() {
     setPending(true);
     setError(null);
-    const result = await deleteBudgetAction(row.budgetId);
+    setConfirming(false);
+    await onRemove(row);
     setPending(false);
-    if (!result.ok) {
-      setError(result.error);
-      setConfirming(false);
-      return;
-    }
-    onRemoved(`${row.name} budget removed`);
   }
 
   const over = Math.max(0, row.spentPaise - row.limitPaise);
@@ -125,11 +117,8 @@ function BudgetItemRow({
   return (
     <li className="py-3.5">
       <div className="flex items-start gap-3">
-        <span
-          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-bg-muted"
-          aria-hidden="true"
-        >
-          <Icon className="h-4 w-4" strokeWidth={1.75} style={{ color: areaColorVar(row.color) }} />
+        <span className="mt-0.5 shrink-0">
+          <CategoryIcon name={row.name} icon={row.icon} color={row.color} size="md" />
         </span>
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex items-center justify-between gap-2">
@@ -148,13 +137,13 @@ function BudgetItemRow({
                     >
                       ₹
                     </span>
-                    <Input
+                    <MoneyInput
                       ref={inputRef}
                       aria-label={`${row.name} monthly limit in rupees`}
                       aria-invalid={error ? true : undefined}
                       value={limit}
-                      onChange={(event) => {
-                        setLimit(sanitizeAmountInput(event.target.value));
+                      onChange={(next) => {
+                        setLimit(next);
                         if (error) setError(null);
                       }}
                       onBlur={handleBlur}
@@ -164,9 +153,8 @@ function BudgetItemRow({
                           cancelEditing();
                         }
                       }}
-                      inputMode="decimal"
                       disabled={pending}
-                      className="h-11 w-[104px] pl-6 pr-2 text-right tabular-nums md:h-8"
+                      className="h-11 w-[112px] pl-6 pr-2 text-right md:h-8"
                     />
                   </div>
                   <button
@@ -290,7 +278,6 @@ export function BudgetsManager({
   month,
   rows,
   categories,
-  totals,
 }: {
   month: string;
   rows: BudgetRow[];
@@ -299,11 +286,22 @@ export function BudgetsManager({
 }) {
   const router = useRouter();
   const { toast, show, dismiss } = useToast();
+  const [localRows, setLocalRows] = React.useState<BudgetRow[]>(rows);
   const [copying, setCopying] = React.useState(false);
   const [copyError, setCopyError] = React.useState<string | null>(null);
   const [addOpen, setAddOpen] = React.useState(false);
 
-  const budgetedIds = new Set(rows.map((row) => row.categoryId));
+  React.useEffect(() => {
+    setLocalRows(rows);
+  }, [rows]);
+
+  const totals = React.useMemo(() => {
+    const limitPaise = localRows.reduce((total, row) => total + row.limitPaise, 0);
+    const spentPaise = localRows.reduce((total, row) => total + row.spentPaise, 0);
+    return { limitPaise, spentPaise, remainingPaise: limitPaise - spentPaise };
+  }, [localRows]);
+
+  const budgetedIds = new Set(localRows.map((row) => row.categoryId));
   const available = categories.filter((category) => !budgetedIds.has(category.id));
 
   const [categoryId, setCategoryId] = React.useState(available[0]?.id ?? "");
@@ -317,9 +315,64 @@ export function BudgetsManager({
     }
   }, [available, categoryId]);
 
-  function handleSaved(message: string) {
-    show({ message });
+  async function handleSetLimit(row: BudgetRow, limitPaise: number): Promise<boolean> {
+    const pct =
+      limitPaise > 0
+        ? (row.spentPaise / limitPaise) * 100
+        : row.spentPaise > 0
+          ? 100
+          : 0;
+    const roundedPct = Math.round(pct * 10) / 10;
+    const optimisticRow: BudgetRow = {
+      ...row,
+      limitPaise,
+      pct: roundedPct,
+      status:
+        row.spentPaise > limitPaise ? "over" : statusFor(roundedPct),
+    };
+    setLocalRows((prev) =>
+      prev.map((item) => (item.budgetId === row.budgetId ? optimisticRow : item)),
+    );
+    let result: Awaited<ReturnType<typeof setBudgetAction>>;
+    try {
+      result = await setBudgetAction({ categoryId: row.categoryId, month, limitPaise });
+    } catch {
+      result = { ok: false, error: "Could not save the budget." };
+    }
+    if (!result.ok) {
+      setLocalRows((prev) =>
+        prev.map((item) => (item.budgetId === row.budgetId ? row : item)),
+      );
+      show({ message: result.error, tone: "error" });
+      return false;
+    }
+    show({ message: `${row.name} budget saved` });
     router.refresh();
+    return true;
+  }
+
+  async function handleRemove(row: BudgetRow): Promise<boolean> {
+    const index = localRows.findIndex((item) => item.budgetId === row.budgetId);
+    setLocalRows((prev) => prev.filter((item) => item.budgetId !== row.budgetId));
+    let result: Awaited<ReturnType<typeof deleteBudgetAction>>;
+    try {
+      result = await deleteBudgetAction(row.budgetId);
+    } catch {
+      result = { ok: false, error: "Could not remove the budget." };
+    }
+    if (!result.ok) {
+      setLocalRows((prev) => {
+        if (prev.some((item) => item.budgetId === row.budgetId)) return prev;
+        const next = [...prev];
+        next.splice(index >= 0 ? index : 0, 0, row);
+        return next;
+      });
+      show({ message: result.error, tone: "error" });
+      return false;
+    }
+    show({ message: `${row.name} budget removed` });
+    router.refresh();
+    return true;
   }
 
   async function handleCopy() {
@@ -341,7 +394,7 @@ export function BudgetsManager({
       setAddError("Choose a category.");
       return;
     }
-    const limitPaise = parseRupeesToPaise(limit);
+    const limitPaise = parseAmountToPaise(limit);
     if (limitPaise === null || limitPaise <= 0) {
       setAddError("Enter a valid limit.");
       return;
@@ -352,6 +405,7 @@ export function BudgetsManager({
     setAdding(false);
     if (!result.ok) {
       setAddError(result.error);
+      show({ message: result.error, tone: "error" });
       return;
     }
     setLimit("");
@@ -365,7 +419,7 @@ export function BudgetsManager({
 
   return (
     <div className="space-y-8">
-      {rows.length > 0 ? (
+      {localRows.length > 0 ? (
         <div>
           <div className="grid grid-cols-2 gap-x-6 gap-y-6 @min-[560px]:grid-cols-3">
             <StatTile label="Budgeted" value={<ResponsiveMoney paise={totals.limitPaise} />} />
@@ -411,7 +465,7 @@ export function BudgetsManager({
               <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               {copying ? "Copying…" : "Copy last month"}
             </Button>
-            {available.length > 0 && rows.length > 0 ? (
+            {available.length > 0 && localRows.length > 0 ? (
               <Button type="button" variant="outline" size="sm" onClick={() => setAddOpen(true)}>
                 <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 Add budget
@@ -425,7 +479,7 @@ export function BudgetsManager({
           </p>
         ) : null}
 
-        {rows.length === 0 ? (
+        {localRows.length === 0 ? (
           <EmptyState
             icon={Target}
             title="No budgets set for this month yet."
@@ -440,16 +494,12 @@ export function BudgetsManager({
           />
         ) : (
           <ul className="divide-y divide-border border-t border-border">
-            {rows.map((row) => (
+            {localRows.map((row) => (
               <BudgetItemRow
                 key={row.budgetId}
                 row={row}
-                month={month}
-                onSaved={handleSaved}
-                onRemoved={(message) => {
-                  show({ message });
-                  router.refresh();
-                }}
+                onSetLimit={handleSetLimit}
+                onRemove={handleRemove}
               />
             ))}
           </ul>
@@ -493,13 +543,12 @@ export function BudgetsManager({
               >
                 ₹
               </span>
-              <Input
+              <MoneyInput
                 id="budget-limit"
                 value={limit}
-                onChange={(event) => setLimit(sanitizeAmountInput(event.target.value))}
-                inputMode="decimal"
+                onChange={setLimit}
                 placeholder="0"
-                className="pl-7 tabular-nums"
+                className="pl-7"
                 disabled={adding}
               />
             </div>

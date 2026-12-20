@@ -1,12 +1,14 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { Play, Plus, Square } from "lucide-react";
-import type { FormState } from "@/lib/form-state";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Toast, useToast } from "@/components/lifeos/inline-toast";
 import { logSessionAction } from "./actions";
+import { useLearningSessions } from "./LearningSessionsContext";
 
 function formatClock(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600);
@@ -28,15 +30,23 @@ export function LearningSessionLogger({
   today: string;
   autoStart?: boolean;
 }) {
+  const router = useRouter();
+  const { toast, show, dismiss } = useToast();
+  const sessionsCtx = useLearningSessions();
   const [itemId, setItemId] = React.useState("");
   const [startedAt, setStartedAt] = React.useState<number | null>(null);
   const [elapsed, setElapsed] = React.useState(0);
   const [timerNote, setTimerNote] = React.useState("");
-  const [timerResult, setTimerResult] = React.useState<FormState>(undefined);
   const [savingTimer, startTimerSave] = React.useTransition();
 
   const [manualState, manualAction, manualPending] = React.useActionState(
-    logSessionAction,
+    async (prev: Parameters<typeof logSessionAction>[0], formData: FormData) => {
+      try {
+        return await logSessionAction(prev, formData);
+      } catch {
+        return { error: "Could not save the session. Try again." };
+      }
+    },
     undefined,
   );
   const [manualErrors, setManualErrors] = React.useState<{
@@ -45,11 +55,18 @@ export function LearningSessionLogger({
   }>({});
   const manualRef = React.useRef<HTMLFormElement>(null);
   const timerRef = React.useRef<HTMLDivElement>(null);
+  const manualRollbackRef = React.useRef<(() => void) | null>(null);
+
+  function itemTitleFor(id: string): string | null {
+    if (!id) return null;
+    return items.find((item) => item.id === id)?.title ?? null;
+  }
 
   function handleManualSubmit(event: React.FormEvent<HTMLFormElement>) {
     const data = new FormData(event.currentTarget);
     const next: { date?: string; minutes?: string } = {};
-    if (!String(data.get("date") ?? "").trim()) {
+    const date = String(data.get("date") ?? "").trim();
+    if (!date) {
       next.date = "Pick a date for this session.";
     }
     const rawMinutes = String(data.get("minutes") ?? "").trim();
@@ -64,6 +81,16 @@ export function LearningSessionLogger({
       return;
     }
     setManualErrors({});
+    if (sessionsCtx) {
+      const notes = String(data.get("notes") ?? "").trim();
+      const formItemId = String(data.get("itemId") ?? "").trim() || itemId;
+      manualRollbackRef.current = sessionsCtx.addOptimisticSession({
+        date,
+        minutes,
+        itemTitle: itemTitleFor(formItemId),
+        notes: notes ? notes.slice(0, 500) : null,
+      });
+    }
   }
 
   React.useEffect(() => {
@@ -76,13 +103,19 @@ export function LearningSessionLogger({
 
   React.useEffect(() => {
     if (manualState?.success) {
+      manualRollbackRef.current = null;
       manualRef.current?.reset();
       setManualErrors({});
+      show({ message: manualState.success });
+      router.refresh();
+    } else if (manualState?.error) {
+      manualRollbackRef.current?.();
+      manualRollbackRef.current = null;
+      show({ message: manualState.error, tone: "error" });
     }
-  }, [manualState]);
+  }, [manualState, show, router]);
 
   const startTimer = React.useCallback(() => {
-    setTimerResult(undefined);
     setElapsed(0);
     setStartedAt(Date.now());
   }, []);
@@ -108,19 +141,43 @@ export function LearningSessionLogger({
     if (startedAt == null || savingTimer) return;
     const seconds = Math.max(1, Math.floor((Date.now() - startedAt) / 1000));
     const minutes = Math.max(1, Math.round(seconds / 60));
+    const noteSnapshot = timerNote;
     const formData = new FormData();
     formData.set("fieldId", fieldId);
     if (itemId) formData.set("itemId", itemId);
     formData.set("date", today);
     formData.set("minutes", String(minutes));
-    formData.set("notes", timerNote);
+    formData.set("notes", noteSnapshot);
+    const prevStartedAt = startedAt;
+    const prevElapsed = elapsed;
+    const rollback = sessionsCtx?.addOptimisticSession({
+      date: today,
+      minutes,
+      itemTitle: itemTitleFor(itemId),
+      notes: noteSnapshot.trim() ? noteSnapshot.trim().slice(0, 500) : null,
+    });
+    setStartedAt(null);
+    setElapsed(0);
+    setTimerNote("");
     startTimerSave(async () => {
-      const result = await logSessionAction(undefined, formData);
-      setTimerResult(result);
+      let result: Awaited<ReturnType<typeof logSessionAction>>;
+      try {
+        result = await logSessionAction(undefined, formData);
+      } catch {
+        result = { error: "Could not save the session. Try again." };
+      }
       if (result?.success) {
-        setStartedAt(null);
-        setElapsed(0);
-        setTimerNote("");
+        show({ message: result.success });
+        router.refresh();
+      } else {
+        rollback?.();
+        setStartedAt(prevStartedAt);
+        setElapsed(prevElapsed);
+        setTimerNote(noteSnapshot);
+        show({
+          message: result?.error ?? "Could not save the session.",
+          tone: "error",
+        });
       }
     });
   }
@@ -128,7 +185,6 @@ export function LearningSessionLogger({
   function cancelTimer() {
     setStartedAt(null);
     setElapsed(0);
-    setTimerResult(undefined);
   }
 
   const running = startedAt != null;
@@ -225,17 +281,6 @@ export function LearningSessionLogger({
         </div>
       </div>
 
-      {timerResult?.error ? (
-        <p role="alert" className="text-[12px] text-danger">
-          {timerResult.error}
-        </p>
-      ) : null}
-      {timerResult?.success ? (
-        <p role="status" className="text-[12px] text-success">
-          {timerResult.success}
-        </p>
-      ) : null}
-
       <details className="group border-t border-border pt-4">
         <summary className="inline-flex cursor-pointer list-none items-center gap-2 text-[13px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text [&::-webkit-details-marker]:hidden">
           <Plus
@@ -327,19 +372,10 @@ export function LearningSessionLogger({
             <Button type="submit" variant="outline" disabled={manualPending}>
               {manualPending ? "Saving…" : "Save session"}
             </Button>
-            {manualState?.error ? (
-              <p role="alert" className="text-[12px] text-danger">
-                {manualState.error}
-              </p>
-            ) : null}
-            {manualState?.success ? (
-              <p role="status" className="text-[12px] text-success">
-                {manualState.success}
-              </p>
-            ) : null}
           </div>
         </form>
       </details>
+      <Toast toast={toast} onDismiss={dismiss} />
     </div>
   );
 }

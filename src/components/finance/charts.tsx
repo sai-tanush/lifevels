@@ -15,7 +15,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { areaColorVar } from "@/lib/area-colors";
 import { formatMonth } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
 import {
@@ -27,7 +26,10 @@ import {
   summarizePoints,
   useChartMotion,
 } from "@/components/charts/chart-primitives";
+import { entityColors } from "@/components/charts/entity-colors";
 import { cn } from "@/lib/utils";
+import { CategoryIcon } from "./category-icon";
+import { categoryVisual } from "./category-visuals";
 import { shortMonthLabel } from "./utils";
 
 /* -------------------------------------------------------------------------- */
@@ -76,8 +78,8 @@ function ChartTooltip({ active, payload, label, kind = "month" }: ChartTooltipPr
   );
 }
 
-const INCOME_COLOR = "var(--area-green)";
-const EXPENSE_COLOR = "var(--area-orange)";
+const INCOME_COLOR = entityColors.income;
+const EXPENSE_COLOR = entityColors.expense;
 
 /* -------------------------------------------------------------------------- */
 /* Income vs expense bar chart                                                */
@@ -179,6 +181,7 @@ export type DonutSlice = {
   categoryId: string | null;
   name: string;
   color: string;
+  icon?: string;
   total: number;
 };
 
@@ -189,15 +192,16 @@ export function CategoryDonutChart({ data }: { data: DonutSlice[] }) {
     const restTotal = data.slice(5).reduce((total, row) => total + row.total, 0);
     const withRest: Array<DonutSlice & { fill: string }> = top.map((row) => ({
       ...row,
-      fill: areaColorVar(row.color),
+      fill: categoryVisual({ name: row.name, icon: row.icon, color: row.color }).colorVar,
     }));
     if (restTotal > 0) {
       withRest.push({
         categoryId: null,
         name: "Other",
         color: "gray",
+        icon: "circle",
         total: restTotal,
-        fill: areaColorVar("gray"),
+        fill: categoryVisual({ name: "Other", color: "gray" }).colorVar,
       });
     }
     return withRest;
@@ -248,10 +252,11 @@ export function CategoryDonutChart({ data }: { data: DonutSlice[] }) {
         <ul className="mx-auto min-w-0 w-full max-w-[320px] space-y-1.5 @min-[460px]:mx-0 @min-[460px]:max-w-none">
           {slices.map((slice) => (
             <li key={slice.name} className="flex items-center gap-2 text-[13px]">
-              <span
-                className="h-2 w-2 shrink-0 rounded-full"
-                style={{ backgroundColor: slice.fill }}
-                aria-hidden="true"
+              <CategoryIcon
+                name={slice.name}
+                icon={slice.icon}
+                color={slice.color}
+                size="xs"
               />
               <span className="min-w-0 flex-1 truncate text-text">{slice.name}</span>
               <span className="shrink-0 text-[12px] tabular-nums text-text-muted">

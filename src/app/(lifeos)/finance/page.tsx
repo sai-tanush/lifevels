@@ -11,11 +11,10 @@ import { FinanceNav } from "@/components/finance/finance-nav";
 import { MonthSwitcher } from "@/components/finance/month-switcher";
 import { ResponsiveMoney } from "@/components/finance/money-value";
 import { CategoryDonutChart, IncomeExpenseChart } from "@/components/finance/charts";
+import { CategoryIcon } from "@/components/finance/category-icon";
 import { Sparkline } from "@/components/charts/sparkline";
 import { entityColors } from "@/components/charts/entity-colors";
 import { Button } from "@/components/ui/button";
-import { areaColorVar } from "@/lib/area-colors";
-import { resolveIcon } from "@/lib/icons";
 import { currentMonth, formatMonth, todayISO } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
 import { getFinanceOverview, materializeRecurring } from "@/server/services/finance";
@@ -85,6 +84,7 @@ export default async function FinancePage({
     row.income > 0 ? Math.round((row.net / row.income) * 1000) / 10 : 0,
   );
 
+  const topBudgets = budgetHealth.slice(0, 5);
   const addHref = `/finance/transactions?month=${month}&new=1`;
   const recentGroups = groupTransactionsByDate(recentTransactions, today);
   const isEmpty =
@@ -212,11 +212,13 @@ export default async function FinancePage({
         <Section
           title="Budget health"
           description={
-            budgetHealth.length > 0
-              ? "Spending against monthly limits."
-              : "Set monthly limits per category."
+            budgetHealth.length > 5
+              ? `Top 5 by % used of ${budgetHealth.length} budgets.`
+              : budgetHealth.length > 0
+                ? "Spending against monthly limits."
+                : "Set monthly limits per category."
           }
-          action={sectionLink(`/finance/budgets?month=${month}`, "Open budgets")}
+          action={sectionLink(`/finance/budgets?month=${month}`, "All budgets")}
         >
           {budgetHealth.length === 0 ? (
             <EmptyState
@@ -230,18 +232,18 @@ export default async function FinancePage({
             />
           ) : (
             <ul className="space-y-4">
-              {budgetHealth.map((row) => {
-                const Icon = resolveIcon(row.icon);
+              {topBudgets.map((row) => {
                 const left = Math.max(0, row.limitPaise - row.spentPaise);
                 const over = Math.max(0, row.spentPaise - row.limitPaise);
                 return (
                   <li key={row.budgetId} className="space-y-1.5">
                     <div className="flex items-center justify-between gap-3">
                       <span className="flex min-w-0 items-center gap-2 text-[13.5px] text-text">
-                        <Icon
-                          className="h-4 w-4 shrink-0 text-text-muted"
-                          strokeWidth={1.75}
-                          aria-hidden="true"
+                        <CategoryIcon
+                          name={row.name}
+                          icon={row.icon}
+                          color={row.color}
+                          size="sm"
                         />
                         <span className="truncate">{row.name}</span>
                       </span>
@@ -322,22 +324,17 @@ export default async function FinancePage({
                   <h3 className="mb-1 px-2 text-[12px] font-medium text-text-muted">{group.label}</h3>
                   <ul className="divide-y divide-border/70 border-t border-border">
                     {group.rows.map((tx) => {
-                      const Icon = resolveIcon(tx.categoryIcon);
-                      const color = areaColorVar(tx.categoryColor ?? undefined);
                       return (
                         <li
                           key={tx.id}
                           className="flex items-center gap-3 rounded-md px-2 py-2.5 transition-colors duration-150 ease-out hover:bg-bg-subtle"
                         >
-                          <span
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
-                            style={{
-                              backgroundColor: `color-mix(in srgb, ${color} 16%, transparent)`,
-                            }}
-                            aria-hidden="true"
-                          >
-                            <Icon className="h-3.5 w-3.5" strokeWidth={1.75} style={{ color }} />
-                          </span>
+                          <CategoryIcon
+                            name={tx.categoryName}
+                            icon={tx.categoryIcon}
+                            color={tx.categoryColor}
+                            size="md"
+                          />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-[13.5px] text-text">
                               {tx.note || tx.categoryName || "Untitled"}

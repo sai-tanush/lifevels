@@ -1,12 +1,11 @@
-import { resolveIcon } from "@/lib/icons";
 import { formatINR } from "@/lib/money";
 import type { BudgetVsActualRow } from "@/server/services/finance";
+import { CategoryIcon } from "@/components/finance/category-icon";
 
 export function BudgetBulletList({ rows }: { rows: BudgetVsActualRow[] }) {
   return (
     <ul className="space-y-5">
       {rows.map((row) => {
-        const Icon = resolveIcon(row.icon);
         const max = Math.max(row.limitPaise, row.spentPaise, 1);
         const spentPct = Math.min(100, (row.spentPaise / max) * 100);
         const limitPct = Math.min(100, (row.limitPaise / max) * 100);
@@ -20,11 +19,7 @@ export function BudgetBulletList({ rows }: { rows: BudgetVsActualRow[] }) {
           <li key={row.budgetId} className="min-w-0">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
               <span className="flex min-w-0 items-center gap-2 text-[13.5px] text-text">
-                <Icon
-                  className="h-4 w-4 shrink-0 text-text-muted"
-                  strokeWidth={1.75}
-                  aria-hidden="true"
-                />
+                <CategoryIcon name={row.name} icon={row.icon} color={row.color} size="sm" />
                 <span className="truncate">{row.name}</span>
               </span>
               <span className="flex shrink-0 items-baseline gap-2 text-[12px] tabular-nums">

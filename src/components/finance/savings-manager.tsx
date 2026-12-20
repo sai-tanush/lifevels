@@ -2,14 +2,24 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Calendar, Check, Pencil, PiggyBank, Plus, Trash2, X } from "lucide-react";
+import {
+  Calendar,
+  Check,
+  ChevronRight,
+  Pencil,
+  PiggyBank,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { formatDate } from "@/lib/dates";
-import { formatINR, parseRupeesToPaise } from "@/lib/money";
+import { formatINR } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import {
   addSavingsEntryAction,
   createSavingsGoalAction,
@@ -20,13 +30,33 @@ import {
 import type { SavingsEntryItem, SavingsGoalProgressItem } from "./types";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { Toast, useToast } from "./toast";
-import { paiseToInput, sanitizeAmountInput } from "./utils";
+import { MoneyInput } from "./money-input";
+import { paiseToInput, parseAmountToPaise } from "./utils";
 
 function shortDate(date: string): string {
   return formatDate(date).replace(/\s\d{4}$/, "");
 }
 
-function AddGoalForm({ today, onDone }: { today: string; onDone?: () => void }) {
+function withEntries(
+  item: SavingsGoalProgressItem,
+  entries: SavingsEntryItem[],
+): SavingsGoalProgressItem {
+  const savedPaise = entries.reduce((total, entry) => total + entry.amountPaise, 0);
+  const remainingPaise = Math.max(0, item.goal.targetPaise - savedPaise);
+  const pct =
+    item.goal.targetPaise > 0 ? Math.min(100, (savedPaise / item.goal.targetPaise) * 100) : 0;
+  return {
+    ...item,
+    entries,
+    savedPaise,
+    remainingPaise,
+    pct: Math.round(pct * 10) / 10,
+    entryCount: entries.length,
+    lastEntryDate: entries[0]?.date ?? null,
+  };
+}
+
+function AddGoalForm({ onDone }: { onDone?: () => void }) {
   const router = useRouter();
   const [name, setName] = React.useState("");
   const [target, setTarget] = React.useState("");
@@ -34,7 +64,6 @@ function AddGoalForm({ today, onDone }: { today: string; onDone?: () => void }) 
   const [note, setNote] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
-  void today;
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,7 +71,7 @@ function AddGoalForm({ today, onDone }: { today: string; onDone?: () => void }) 
       setError("Name is required.");
       return;
     }
-    const targetPaise = parseRupeesToPaise(target);
+    const targetPaise = parseAmountToPaise(target);
     if (targetPaise === null || targetPaise <= 0) {
       setError("Enter a valid target amount.");
       return;
@@ -85,11 +114,10 @@ function AddGoalForm({ today, onDone }: { today: string; onDone?: () => void }) 
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="goal-target">Target (₹)</Label>
-          <Input
+          <MoneyInput
             id="goal-target"
             value={target}
-            onChange={(event) => setTarget(sanitizeAmountInput(event.target.value))}
-            inputMode="decimal"
+            onChange={setTarget}
             placeholder="0"
             required
             disabled={pending}
@@ -135,24 +163,10 @@ function ContributionRow({
   onRemoved,
 }: {
   entry: SavingsEntryItem;
-  onRemoved: (message: string) => void;
+  onRemoved: (entry: SavingsEntryItem) => void;
 }) {
-  const [pending, setPending] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
-
-  async function handleDelete() {
-    setPending(true);
-    const result = await deleteSavingsEntryAction(entry.id);
-    setPending(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    onRemoved("Contribution removed");
-  }
-
   return (
-    <li className="flex items-center gap-2 py-1 text-[12.5px]">
+    <li className="flex items-center gap-2 py-1.5 text-[12.5px]">
       <span className="w-[52px] shrink-0 tabular-nums text-text-muted">
         {shortDate(entry.date)}
       </span>
@@ -163,17 +177,11 @@ function ContributionRow({
       <button
         type="button"
         aria-label={`Remove contribution of ${formatINR(entry.amountPaise)}`}
-        onClick={handleDelete}
-        disabled={pending}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger disabled:opacity-50 md:h-8 md:w-8"
+        onClick={() => onRemoved(entry)}
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:h-8 md:w-8"
       >
         <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
       </button>
-      {error ? (
-        <span role="alert" className="text-danger">
-          {error}
-        </span>
-      ) : null}
     </li>
   );
 }
@@ -200,7 +208,7 @@ function EditGoalForm({
       setError("Name is required.");
       return;
     }
-    const targetPaise = parseRupeesToPaise(target);
+    const targetPaise = parseAmountToPaise(target);
     if (targetPaise === null || targetPaise <= 0) {
       setError("Enter a valid target amount.");
       return;
@@ -232,11 +240,10 @@ function EditGoalForm({
           maxLength={80}
           required
         />
-        <Input
+        <MoneyInput
           aria-label="Target in rupees"
           value={target}
-          onChange={(event) => setTarget(sanitizeAmountInput(event.target.value))}
-          inputMode="decimal"
+          onChange={setTarget}
           required
         />
         <Input
@@ -273,14 +280,20 @@ function EditGoalForm({
   );
 }
 
-function ContributionForm({
-  goalId,
+function ContributionSheetForm({
   today,
-  onAdded,
+  onSubmit,
+  onDone,
+  idPrefix,
 }: {
-  goalId: string;
   today: string;
-  onAdded: (message: string) => void;
+  onSubmit: (input: {
+    date: string;
+    amountPaise: number;
+    note: string | null;
+  }) => Promise<boolean>;
+  onDone: () => void;
+  idPrefix: string;
 }) {
   const [amount, setAmount] = React.useState("");
   const [date, setDate] = React.useState(today);
@@ -290,68 +303,73 @@ function ContributionForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const amountPaise = parseRupeesToPaise(amount);
+    const amountPaise = parseAmountToPaise(amount);
     if (amountPaise === null || amountPaise <= 0) {
       setError("Enter a valid amount.");
       return;
     }
     setPending(true);
     setError(null);
-    const result = await addSavingsEntryAction({
-      goalId,
-      date,
-      amountPaise,
-      note: note.trim() || null,
-    });
+    const ok = await onSubmit({ date, amountPaise, note: note.trim() || null });
     setPending(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
+    if (!ok) return;
     setAmount("");
     setNote("");
-    onAdded("Contribution added");
+    onDone();
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-2">
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-[120px_136px_minmax(0,1fr)_auto] md:items-center">
-        <Input
-          aria-label="Contribution amount in rupees"
+    <form onSubmit={handleSubmit} className="space-y-3">
+      <div className="space-y-1.5">
+        <Label htmlFor={`${idPrefix}-amount`}>Amount (₹)</Label>
+        <MoneyInput
+          id={`${idPrefix}-amount`}
           value={amount}
-          onChange={(event) => setAmount(sanitizeAmountInput(event.target.value))}
-          inputMode="decimal"
-          placeholder="Amount ₹"
+          onChange={setAmount}
+          placeholder="0"
           required
+          autoFocus
           disabled={pending}
         />
-        <Input
-          aria-label="Contribution date"
-          type="date"
-          value={date}
-          onChange={(event) => setDate(event.target.value)}
-          required
-          disabled={pending}
-        />
-        <Input
-          aria-label="Contribution note"
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-          placeholder="Note (optional)"
-          maxLength={200}
-          disabled={pending}
-          className="col-span-2 md:col-span-1"
-        />
-        <Button type="submit" variant="outline" disabled={pending} className="col-span-2 md:col-span-1">
-          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-          {pending ? "Adding…" : "Add"}
-        </Button>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-1.5">
+          <Label htmlFor={`${idPrefix}-date`}>Date</Label>
+          <Input
+            id={`${idPrefix}-date`}
+            type="date"
+            value={date}
+            onChange={(event) => setDate(event.target.value)}
+            required
+            disabled={pending}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor={`${idPrefix}-note`}>Note</Label>
+          <Input
+            id={`${idPrefix}-note`}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            placeholder="Optional"
+            maxLength={200}
+            disabled={pending}
+          />
+        </div>
       </div>
       {error ? (
         <p role="alert" className="text-[12px] text-danger">
           {error}
         </p>
       ) : null}
+      <div className="flex items-center justify-end gap-2 pt-1">
+        <Button type="button" variant="ghost" onClick={onDone} disabled={pending}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={pending}>
+          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          {pending ? "Adding…" : "Add contribution"}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -360,17 +378,30 @@ function SavingsGoalCard({
   item,
   today,
   onChanged,
+  onAddEntry,
+  onRemoveEntry,
 }: {
   item: SavingsGoalProgressItem;
   today: string;
   onChanged: (message: string) => void;
+  onAddEntry: (
+    goalId: string,
+    input: { date: string; amountPaise: number; note: string | null },
+  ) => Promise<boolean>;
+  onRemoveEntry: (goalId: string, entry: SavingsEntryItem) => Promise<boolean>;
 }) {
   const [editing, setEditing] = React.useState(false);
   const [confirming, setConfirming] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [addOpen, setAddOpen] = React.useState(false);
+  const [historyOpen, setHistoryOpen] = React.useState(false);
+  const [showAllHistory, setShowAllHistory] = React.useState(false);
 
   const { goal } = item;
   const complete = item.remainingPaise === 0;
+  const historyId = `savings-history-${goal.id}`;
+  const historyCount = item.entryCount || item.entries.length;
+  const visibleEntries = showAllHistory ? item.entries : item.entries.slice(0, 3);
 
   async function handleDelete() {
     setError(null);
@@ -414,6 +445,16 @@ function SavingsGoalCard({
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-0.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-11 px-2.5 md:h-8"
+                onClick={() => setAddOpen(true)}
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                Add
+              </Button>
               <button
                 type="button"
                 aria-label={`Edit ${goal.name}`}
@@ -475,51 +516,99 @@ function SavingsGoalCard({
               label={`${goal.name} progress`}
               color={complete ? "var(--success)" : "var(--accent)"}
             />
-            <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-text-muted">
-              <span>
-                {complete
-                  ? "Goal complete."
-                  : `${formatINR(item.remainingPaise)} to go`}
-              </span>
+            <dl className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 text-[12px]">
               {item.requiredMonthlyPaise !== null ? (
-                <span className={complete ? "text-success" : "text-text"}>
-                  {item.requiredMonthlyPaise === 0
-                    ? "Nothing more needed this month"
-                    : `${formatINR(item.requiredMonthlyPaise)}/month needed to hit the deadline`}
-                </span>
+                <div className="flex items-baseline gap-1.5">
+                  <dt className="text-text-muted">Required</dt>
+                  <dd className={complete ? "text-success" : "tabular-nums text-text"}>
+                    {complete
+                      ? "Done"
+                      : item.requiredMonthlyPaise === 0
+                        ? "₹0 / month"
+                        : `${formatINR(item.requiredMonthlyPaise)}/mo`}
+                  </dd>
+                </div>
               ) : null}
-              {item.projectedDate ? (
-                <span>Projected {formatDate(item.projectedDate)}</span>
-              ) : !complete ? (
-                <span>Add a contribution to project completion</span>
+              <div className="flex items-baseline gap-1.5">
+                <dt className="text-text-muted">Projected</dt>
+                <dd className="tabular-nums text-text">
+                  {item.projectedDate
+                    ? formatDate(item.projectedDate)
+                    : complete
+                      ? "Reached"
+                      : "Add a contribution"}
+                </dd>
+              </div>
+              {!complete ? (
+                <div className="flex items-baseline gap-1.5">
+                  <dt className="text-text-muted">To go</dt>
+                  <dd className="tabular-nums text-text">{formatINR(item.remainingPaise)}</dd>
+                </div>
               ) : null}
-            </p>
+            </dl>
           </div>
 
-          <ContributionForm
-            goalId={goal.id}
-            today={today}
-            onAdded={(message) => {
-              onChanged(message);
-            }}
-          />
-
-          {item.entries.length > 0 ? (
+          {historyCount > 0 ? (
             <div>
-              <ul className="divide-y divide-border border-t border-border">
-                {item.entries.slice(0, 6).map((entry) => (
-                  <ContributionRow key={entry.id} entry={entry} onRemoved={onChanged} />
-                ))}
-              </ul>
-              {item.entries.length > 6 ? (
-                <p className="mt-1 text-[12px] text-text-muted">
-                  Showing latest 6 of {item.entries.length} contributions.
-                </p>
+              <button
+                type="button"
+                aria-expanded={historyOpen}
+                aria-controls={historyId}
+                onClick={() => setHistoryOpen((open) => !open)}
+                className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text md:min-h-8"
+              >
+                <ChevronRight
+                  className={cn(
+                    "h-3.5 w-3.5 transition-transform duration-150 ease-out",
+                    historyOpen && "rotate-90",
+                  )}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                History ({historyCount})
+              </button>
+              {historyOpen ? (
+                <div id={historyId} className="mt-1">
+                  <ul className="divide-y divide-border border-t border-border">
+                    {visibleEntries.map((entry) => (
+                      <ContributionRow
+                        key={entry.id}
+                        entry={entry}
+                        onRemoved={(removed) => {
+                          void onRemoveEntry(goal.id, removed);
+                        }}
+                      />
+                    ))}
+                  </ul>
+                  {item.entries.length > 3 ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllHistory((value) => !value)}
+                      className="mt-1 inline-flex min-h-11 items-center px-1 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text md:min-h-8"
+                    >
+                      {showAllHistory ? "Show latest 3" : `Show all ${item.entries.length}`}
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
             </div>
           ) : null}
         </div>
       )}
+
+      <ResponsiveSheet
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        title={`Add to ${goal.name}`}
+        description="Log a contribution toward this goal."
+      >
+        <ContributionSheetForm
+          today={today}
+          idPrefix={`contribution-${goal.id}`}
+          onDone={() => setAddOpen(false)}
+          onSubmit={(input) => onAddEntry(goal.id, input)}
+        />
+      </ResponsiveSheet>
     </li>
   );
 }
@@ -534,10 +623,87 @@ export function SavingsManager({
   const router = useRouter();
   const { toast, show, dismiss } = useToast();
   const [newOpen, setNewOpen] = React.useState(false);
+  const [localGoals, setLocalGoals] = React.useState(goals);
+  const tempIdRef = React.useRef(0);
+
+  React.useEffect(() => {
+    setLocalGoals(goals);
+  }, [goals]);
 
   function handleChanged(message: string) {
     show({ message });
     router.refresh();
+  }
+
+  async function handleAddEntry(
+    goalId: string,
+    input: { date: string; amountPaise: number; note: string | null },
+  ): Promise<boolean> {
+    const current = localGoals.find((item) => item.goal.id === goalId);
+    if (!current) return false;
+    const optimisticEntry: SavingsEntryItem = {
+      id: `temp-${tempIdRef.current++}`,
+      goalId,
+      date: input.date,
+      amountPaise: input.amountPaise,
+      note: input.note,
+    };
+    const nextEntries = [optimisticEntry, ...current.entries].sort((a, b) =>
+      b.date.localeCompare(a.date),
+    );
+    setLocalGoals((prev) =>
+      prev.map((item) =>
+        item.goal.id === goalId ? withEntries(item, nextEntries) : item,
+      ),
+    );
+    let result: Awaited<ReturnType<typeof addSavingsEntryAction>>;
+    try {
+      result = await addSavingsEntryAction({
+        goalId,
+        date: input.date,
+        amountPaise: input.amountPaise,
+        note: input.note,
+      });
+    } catch {
+      result = { ok: false, error: "Could not add the contribution." };
+    }
+    if (!result.ok) {
+      setLocalGoals((prev) =>
+        prev.map((item) => (item.goal.id === goalId ? current : item)),
+      );
+      show({ message: result.error, tone: "error" });
+      return false;
+    }
+    show({ message: "Contribution added" });
+    router.refresh();
+    return true;
+  }
+
+  async function handleRemoveEntry(goalId: string, entry: SavingsEntryItem): Promise<boolean> {
+    const current = localGoals.find((item) => item.goal.id === goalId);
+    if (!current) return false;
+    const nextEntries = current.entries.filter((item) => item.id !== entry.id);
+    setLocalGoals((prev) =>
+      prev.map((item) =>
+        item.goal.id === goalId ? withEntries(item, nextEntries) : item,
+      ),
+    );
+    let result: Awaited<ReturnType<typeof deleteSavingsEntryAction>>;
+    try {
+      result = await deleteSavingsEntryAction(entry.id);
+    } catch {
+      result = { ok: false, error: "Could not delete the contribution." };
+    }
+    if (!result.ok) {
+      setLocalGoals((prev) =>
+        prev.map((item) => (item.goal.id === goalId ? current : item)),
+      );
+      show({ message: result.error, tone: "error" });
+      return false;
+    }
+    show({ message: "Contribution removed" });
+    router.refresh();
+    return true;
   }
 
   return (
@@ -545,14 +711,14 @@ export function SavingsManager({
       <div>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[13px] font-semibold text-text">Your goals</h2>
-          {goals.length > 0 ? (
+          {localGoals.length > 0 ? (
             <Button type="button" variant="outline" size="sm" onClick={() => setNewOpen(true)}>
               <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               New goal
             </Button>
           ) : null}
         </div>
-        {goals.length === 0 ? (
+        {localGoals.length === 0 ? (
           <EmptyState
             icon={PiggyBank}
             title="No savings goals yet."
@@ -565,12 +731,14 @@ export function SavingsManager({
           />
         ) : (
           <ul className="divide-y divide-border border-t border-border">
-            {goals.map((item) => (
+            {localGoals.map((item) => (
               <SavingsGoalCard
                 key={item.goal.id}
                 item={item}
                 today={today}
                 onChanged={handleChanged}
+                onAddEntry={handleAddEntry}
+                onRemoveEntry={handleRemoveEntry}
               />
             ))}
           </ul>
@@ -583,7 +751,7 @@ export function SavingsManager({
         title="New savings goal"
         description="Set a target and track contributions toward it."
       >
-        <AddGoalForm today={today} onDone={() => setNewOpen(false)} />
+        <AddGoalForm onDone={() => setNewOpen(false)} />
       </ResponsiveSheet>
 
       <Toast toast={toast} onDismiss={dismiss} />

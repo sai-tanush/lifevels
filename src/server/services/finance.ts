@@ -983,7 +983,7 @@ export async function getFinanceOverview(month: ISOMonth): Promise<FinanceOvervi
       getMonthlyTotals(chartRange),
       getCategoryBreakdown(range, "expense"),
       getBudgetVsActual(month),
-      listTransactions({ month, limit: 8 }),
+      listTransactions({ month, limit: 6 }),
     ]);
   return {
     month,

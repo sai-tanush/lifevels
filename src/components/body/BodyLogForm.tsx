@@ -5,8 +5,20 @@ import { Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { BODY_METRIC_FIELDS, BODY_METRIC_KEYS } from "./metrics";
+import { BODY_METRIC_FIELDS, BODY_METRIC_KEYS, type BodyMetricKey } from "./metrics";
 import { saveBodyMetricAction } from "./actions";
+
+export type BodyLogDraft = {
+  date: string;
+  weight: number | null;
+  bodyFat: number | null;
+  waist: number | null;
+  chest: number | null;
+  arm: number | null;
+  sleepHours: number | null;
+  steps: number | null;
+  note: string | null;
+};
 
 export type BodyLogDefaults = {
   date: string;
@@ -25,28 +37,63 @@ export function BodyLogForm({
   initial,
   onSaved,
   onClearEdit,
+  onOptimistic,
+  onOptimisticFailed,
+  notify,
 }: {
   today: string;
   initial?: BodyLogDefaults | null;
   onSaved?: () => void;
   onClearEdit?: () => void;
+  onOptimistic?: (draft: BodyLogDraft) => void;
+  onOptimisticFailed?: (draft: BodyLogDraft) => void;
+  notify?: (input: { message: string; tone?: "default" | "error" }) => void;
 }) {
-  const [state, formAction, pending] = React.useActionState(saveBodyMetricAction, undefined);
+  const [state, formAction, pending] = React.useActionState(
+    async (prev: Parameters<typeof saveBodyMetricAction>[0], formData: FormData) => {
+      try {
+        return await saveBodyMetricAction(prev, formData);
+      } catch {
+        return { error: "Could not save the entry. Try again." };
+      }
+    },
+    undefined,
+  );
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const formRef = React.useRef<HTMLFormElement>(null);
+  const draftRef = React.useRef<BodyLogDraft | null>(null);
   const editing = Boolean(initial);
 
   React.useEffect(() => {
-    if (!state?.success) return;
-    setErrors({});
-    if (onSaved) onSaved();
-    else formRef.current?.reset();
-  }, [state, onSaved]);
+    if (state?.success) {
+      draftRef.current = null;
+      setErrors({});
+      notify?.({ message: "Entry saved" });
+      if (onSaved) onSaved();
+      else formRef.current?.reset();
+    } else if (state?.error) {
+      if (draftRef.current) onOptimisticFailed?.(draftRef.current);
+      draftRef.current = null;
+      notify?.({ message: state.error, tone: "error" });
+    }
+  }, [state, onSaved, onOptimisticFailed, notify]);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     const data = new FormData(event.currentTarget);
     const next: Record<string, string> = {};
-    if (!String(data.get("date") ?? "").trim()) {
+    const date = String(data.get("date") ?? "").trim();
+    const draft: BodyLogDraft = {
+      date,
+      weight: null,
+      bodyFat: null,
+      waist: null,
+      chest: null,
+      arm: null,
+      sleepHours: null,
+      steps: null,
+      note: String(data.get("note") ?? "").trim() || null,
+    };
+    if (!date) {
       next.date = "Pick a date for this entry.";
     }
     let hasValue = false;
@@ -64,6 +111,7 @@ export function BodyLogForm({
         next[metric] = `${config.label} should be a whole number.`;
         continue;
       }
+      draft[metric as BodyMetricKey] = num;
       hasValue = true;
     }
     if (Object.keys(next).length === 0 && !hasValue) {
@@ -77,6 +125,8 @@ export function BodyLogForm({
       return;
     }
     setErrors({});
+    draftRef.current = draft;
+    onOptimistic?.(draft);
   }
 
   return (
@@ -190,16 +240,6 @@ export function BodyLogForm({
         {errors.general ? (
           <p role="alert" className="text-[12px] text-danger">
             {errors.general}
-          </p>
-        ) : null}
-        {state?.error ? (
-          <p role="alert" className="text-[12px] text-danger">
-            {state.error}
-          </p>
-        ) : null}
-        {state?.success ? (
-          <p role="status" className="text-[12px] text-success">
-            {state.success}
           </p>
         ) : null}
       </div>

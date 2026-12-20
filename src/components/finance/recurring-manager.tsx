@@ -8,10 +8,8 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/lifeos/empty-state";
-import { areaColorVar } from "@/lib/area-colors";
 import { formatDate, formatWeekday } from "@/lib/dates";
-import { resolveIcon } from "@/lib/icons";
-import { formatINR, parseRupeesToPaise } from "@/lib/money";
+import { formatINR } from "@/lib/money";
 import {
   createRecurringAction,
   deleteRecurringAction,
@@ -19,8 +17,10 @@ import {
   updateRecurringAction,
 } from "@/app/(lifeos)/finance/actions";
 import type { CategoryOption, FinType, RecurringRow } from "./types";
-import { ACCOUNTS, paiseToInput, sanitizeAmountInput } from "./utils";
+import { ACCOUNTS, paiseToInput, parseAmountToPaise } from "./utils";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
+import { CategoryIcon } from "./category-icon";
+import { MoneyInput } from "./money-input";
 
 const FREQUENCIES = [
   { value: "monthly", label: "Monthly" },
@@ -105,7 +105,7 @@ function RecurringForm({
       setError("Name is required.");
       return;
     }
-    const amountPaise = parseRupeesToPaise(values.amount);
+    const amountPaise = parseAmountToPaise(values.amount);
     if (amountPaise === null || amountPaise <= 0) {
       setError("Enter a valid amount.");
       return;
@@ -175,11 +175,10 @@ function RecurringForm({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`rec-amount-${item?.id ?? "new"}`}>Amount (₹)</Label>
-          <Input
+          <MoneyInput
             id={`rec-amount-${item?.id ?? "new"}`}
             value={values.amount}
-            onChange={(event) => set("amount", sanitizeAmountInput(event.target.value))}
-            inputMode="decimal"
+            onChange={(next) => set("amount", next)}
             placeholder="0"
             required
             disabled={pending}
@@ -342,7 +341,6 @@ function RecurringItem({
   const [active, setActive] = React.useState(rule.active);
   const [confirming, setConfirming] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const Icon = resolveIcon(rule.categoryIcon);
 
   React.useEffect(() => {
     setActive(rule.active);
@@ -412,14 +410,12 @@ function RecurringItem({
           </span>
         </button>
 
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-bg-muted">
-          <Icon
-            className="h-4 w-4"
-            strokeWidth={1.75}
-            style={{ color: areaColorVar(rule.categoryColor ?? undefined) }}
-            aria-hidden="true"
-          />
-        </div>
+        <CategoryIcon
+          name={rule.categoryName ?? rule.name}
+          icon={rule.categoryIcon}
+          color={rule.categoryColor}
+          size="md"
+        />
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
