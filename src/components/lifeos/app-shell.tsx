@@ -3,16 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  BarChart3,
-  ChevronRight,
-  Menu,
-  Plus,
-  Search,
-  Sun,
-  Target,
-  X,
-} from "lucide-react";
+import { BarChart3, ChevronRight, Menu, Plus, Search, Sun, Target, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CommandPalette, openCommandPalette } from "@/components/platform/command-palette";
 import { QuickAddSheet } from "@/components/platform/quick-add-sheet";
@@ -31,6 +22,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = React.useState(false);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [quickAddOpen, setQuickAddOpen] = React.useState(false);
+  const [tabBarHidden, setTabBarHidden] = React.useState(false);
+  const lastScrollY = React.useRef(0);
 
   React.useEffect(() => {
     try {
@@ -54,6 +47,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setDrawerOpen(false);
     setQuickAddOpen(false);
   }, [pathname]);
+
+  React.useEffect(() => {
+    lastScrollY.current = window.scrollY;
+    setTabBarHidden(false);
+  }, [pathname]);
+
+  React.useEffect(() => {
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        const currentY = Math.max(0, window.scrollY);
+        if (currentY < 64) {
+          setTabBarHidden(false);
+          lastScrollY.current = currentY;
+          return;
+        }
+        if (currentY > lastScrollY.current + 6) {
+          setTabBarHidden(true);
+          lastScrollY.current = currentY;
+        } else if (currentY < lastScrollY.current - 6) {
+          setTabBarHidden(false);
+          lastScrollY.current = currentY;
+        }
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
 
   const overlayOpen = drawerOpen || quickAddOpen;
   React.useEffect(() => {
@@ -96,13 +122,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       >
         <TopBar pathname={pathname} />
-        <main className="flex-1 px-4 pb-28 pt-6 md:px-12 md:pb-16 md:pt-0 lg:px-24">
+        <main className="flex-1 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 md:px-12 md:pb-16 md:pt-0 lg:px-24">
           {children}
         </main>
       </div>
 
       <MobileTabBar
         pathname={pathname}
+        hidden={tabBarHidden}
         onMore={() => setDrawerOpen(true)}
         onAdd={() => setQuickAddOpen(true)}
       />
@@ -144,7 +171,7 @@ function TopBar({ pathname }: { pathname: string }) {
   const current = NAV_GROUPS.flatMap((group) => group.items).find((item) =>
     isActivePath(pathname, item.href),
   );
-  const label = current?.label ?? "Year Planner";
+  const label = current?.label ?? "Planvel";
 
   return (
     <div className="sticky top-0 z-20 hidden h-12 bg-bg md:block">
@@ -154,7 +181,7 @@ function TopBar({ pathname }: { pathname: string }) {
             href="/dashboard"
             className="text-text-muted transition-colors duration-150 ease-out hover:text-text"
           >
-            Year Planner
+            Planvel
           </Link>
           <ChevronRight
             className="h-3.5 w-3.5 text-text-muted/70"
@@ -184,34 +211,39 @@ function TopBar({ pathname }: { pathname: string }) {
 
 function MobileTabBar({
   pathname,
+  hidden,
   onMore,
   onAdd,
 }: {
   pathname: string;
+  hidden: boolean;
   onMore: () => void;
   onAdd: () => void;
 }) {
-  const todayActive = isActivePath(pathname, "/today");
+  const todayActive = isActivePath(pathname, "/daily");
   const goalsActive = isActivePath(pathname, "/goals");
   const analyticsActive = isActivePath(pathname, "/analytics");
 
   const tabClass = (active: boolean) =>
     cn(
-      "flex min-h-[56px] flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors duration-150 ease-out",
-      active ? "text-accent" : "text-text-muted hover:text-text",
+      "flex min-w-0 flex-col items-center justify-center gap-0.5 text-[10px] transition-colors duration-150 ease-out",
+      active ? "font-semibold text-accent" : "font-medium text-text-muted hover:text-text",
     );
 
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-bg pb-[env(safe-area-inset-bottom)] md:hidden"
+      className={cn(
+        "fixed inset-x-0 bottom-0 z-30 grid h-[calc(64px+env(safe-area-inset-bottom))] grid-cols-5 items-stretch border-t border-border bg-bg pb-[env(safe-area-inset-bottom)] transition-transform duration-200 ease-out supports-[backdrop-filter]:bg-bg/85 supports-[backdrop-filter]:backdrop-blur-xl md:hidden",
+        hidden && "translate-y-[calc(100%+16px)]",
+      )}
     >
       <Link
-        href="/today"
+        href="/daily"
         className={tabClass(todayActive)}
         aria-current={todayActive ? "page" : undefined}
       >
-        <Sun className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+        <Sun className="h-5 w-5" strokeWidth={todayActive ? 2 : 1.75} aria-hidden="true" />
         <span>Today</span>
       </Link>
       <Link
@@ -219,21 +251,29 @@ function MobileTabBar({
         className={tabClass(goalsActive)}
         aria-current={goalsActive ? "page" : undefined}
       >
-        <Target className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+        <Target className="h-5 w-5" strokeWidth={goalsActive ? 2 : 1.75} aria-hidden="true" />
         <span>Goals</span>
       </Link>
-      <button type="button" onClick={onAdd} aria-label="Quick add" className={tabClass(false)}>
-        <span className="flex h-8 w-8 items-center justify-center rounded-md bg-accent text-white">
-          <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+      <button
+        type="button"
+        onClick={onAdd}
+        aria-label="Quick add"
+        className="flex items-center justify-center"
+      >
+        <span className="-translate-y-4 flex h-12 w-12 items-center justify-center rounded-full bg-accent text-white transition-transform duration-150 ease-out active:scale-95">
+          <Plus className="h-5 w-5" strokeWidth={2.25} aria-hidden="true" />
         </span>
-        <span>Add</span>
       </button>
       <Link
         href="/analytics"
         className={tabClass(analyticsActive)}
         aria-current={analyticsActive ? "page" : undefined}
       >
-        <BarChart3 className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+        <BarChart3
+          className="h-5 w-5"
+          strokeWidth={analyticsActive ? 2 : 1.75}
+          aria-hidden="true"
+        />
         <span>Analytics</span>
       </Link>
       <button type="button" onClick={onMore} className={tabClass(false)} aria-label="More pages">

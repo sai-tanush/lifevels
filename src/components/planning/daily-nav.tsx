@@ -3,10 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { addDays, relativeDayLabel, todayISO } from "@/lib/dates";
+import { addDays, parseISODate, relativeDayLabel, todayISO } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { quickAddTaskAction } from "@/app/(lifeos)/tasks/actions";
 import { addWinAction } from "@/app/(lifeos)/daily/actions";
@@ -14,26 +14,61 @@ import { addWinAction } from "@/app/(lifeos)/daily/actions";
 const navButtonClass =
   "inline-flex h-11 w-11 items-center justify-center rounded-md border border-border bg-bg text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-8 md:w-8";
 
+function compactDateLabel(date: string): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "UTC",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).format(parseISODate(date));
+}
+
 export function DateNav({ date }: { date: string }) {
   const router = useRouter();
   const today = todayISO();
   const prev = addDays(date, -1);
   const next = addDays(date, 1);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+
+  const openPicker = () => {
+    const input = inputRef.current;
+    if (!input) return;
+    try {
+      if (typeof input.showPicker === "function") input.showPicker();
+      else input.click();
+    } catch {
+      input.click();
+    }
+  };
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-nowrap items-center gap-1.5">
       <Link href={`/daily/${prev}`} aria-label="Previous day" className={navButtonClass}>
         <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
       </Link>
-      <Input
+      <button
+        type="button"
+        onClick={openPicker}
+        className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-bg px-2.5 text-[13px] font-medium tabular-nums text-text transition-colors duration-150 ease-out hover:bg-bg-subtle md:h-8"
+      >
+        <CalendarDays
+          className="h-3.5 w-3.5 text-text-muted"
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
+        {compactDateLabel(date)}
+      </button>
+      <input
+        ref={inputRef}
         type="date"
         value={date}
         aria-label="Pick a date"
+        tabIndex={-1}
+        className="sr-only"
         onChange={(event) => {
           const nextDate = event.target.value;
           if (nextDate) router.push(`/daily/${nextDate}`);
         }}
-        className="h-11 w-[152px] px-2 text-[13px] md:h-8"
       />
       <Link href={`/daily/${next}`} aria-label="Next day" className={navButtonClass}>
         <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -79,11 +114,11 @@ export function DailyQuickAdd({ date }: { date: string }) {
 
   return (
     <form onSubmit={submit} className="w-full">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2">
         <div
           role="group"
           aria-label="Quick add type"
-          className="flex items-center gap-0.5 rounded-md bg-bg-muted p-0.5"
+          className="flex shrink-0 items-center gap-0.5 rounded-md bg-bg-muted p-0.5"
         >
           {(
             [
@@ -103,10 +138,8 @@ export function DailyQuickAdd({ date }: { date: string }) {
                   setStatus(null);
                 }}
                 className={cn(
-                  "h-10 rounded-[4px] px-3 text-[12px] font-medium transition-colors duration-150 ease-out md:h-8",
-                  active
-                    ? "bg-bg text-text shadow-none"
-                    : "text-text-muted hover:text-text",
+                  "h-10 rounded-[4px] px-2.5 text-[12px] font-medium transition-colors duration-150 ease-out md:h-8 md:px-3",
+                  active ? "bg-bg text-text shadow-none" : "text-text-muted hover:text-text",
                 )}
               >
                 {option.label}
@@ -114,9 +147,9 @@ export function DailyQuickAdd({ date }: { date: string }) {
             );
           })}
         </div>
-        <div className="relative min-w-[200px] flex-1">
+        <div className="relative min-w-0 flex-1">
           <Plus
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
+            className="pointer-events-none absolute left-3 top-1/2 hidden h-4 w-4 -translate-y-1/2 text-text-muted sm:block"
             strokeWidth={1.75}
             aria-hidden="true"
           />
@@ -127,19 +160,33 @@ export function DailyQuickAdd({ date }: { date: string }) {
               setStatus(null);
               setError(null);
             }}
-            placeholder={mode === "task" ? "Quick add a task for this day" : "Quick add a win"}
+            placeholder={mode === "task" ? "Quick add a task" : "Quick add a win"}
             aria-label={mode === "task" ? "Quick add task" : "Quick add win"}
-            className="pl-9 pr-24"
+            className="pl-3 sm:pl-9 sm:pr-24"
             maxLength={mode === "win" ? 300 : 200}
             disabled={pending}
           />
           {mode === "task" ? (
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] tabular-nums text-text-muted">
+            <span className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 text-[11px] tabular-nums text-text-muted sm:inline">
               {relativeDayLabel(date)}
             </span>
           ) : null}
         </div>
-        <Button type="submit" size="default" disabled={pending || value.trim().length === 0}>
+        <Button
+          type="submit"
+          size="icon"
+          aria-label={mode === "task" ? "Add task" : "Add win"}
+          className="h-11 w-11 shrink-0 md:hidden"
+          disabled={pending || value.trim().length === 0}
+        >
+          <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+        </Button>
+        <Button
+          type="submit"
+          size="default"
+          className="hidden shrink-0 md:inline-flex"
+          disabled={pending || value.trim().length === 0}
+        >
           {pending ? "Adding…" : "Add"}
         </Button>
       </div>

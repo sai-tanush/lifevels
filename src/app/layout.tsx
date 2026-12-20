@@ -25,15 +25,15 @@ const rajdhani = Rajdhani({
 
 export const metadata: Metadata = {
   title: {
-    default: "Year Planner",
-    template: "%s · Year Planner",
+    default: "Planvel",
+    template: "%s · Planvel",
   },
   description: "Personal life planner for goals, days, money, learning and the gym.",
-  applicationName: "Year Planner",
+  applicationName: "Planvel",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "Year Planner",
+    title: "Planvel",
     statusBarStyle: "default",
   },
   icons: {
