@@ -7,19 +7,19 @@ Update this file as work lands. See PLAN.md for architecture.
 |---|---|---|---|---|
 | E1 | Foundation & infra | Dec 21 | ✅ | 8/8 |
 | E2 | Life OS shell & dashboard | Dec 21–22 | 🟨 | 5/6 |
-| E3 | Goals & tasks | Dec 22 | ⬜ | 0/7 |
-| E4 | Daily page | Dec 23 | ⬜ | 0/6 |
+| E3 | Goals & tasks | Dec 22 | ✅ | 7/7 |
+| E4 | Daily page | Dec 23 | ✅ | 6/6 |
 | E5 | Hobby trackers & body metrics | Dec 23 | ⬜ | 0/6 |
 | E6 | Finance (₹) | Dec 24 | ⬜ | 0/7 |
 | E7 | Learning | Dec 24 | ⬜ | 0/5 |
 | E8 | Gamification engine | Dec 25 | ⬜ | 0/6 |
 | E9 | Hunter System (gym) | Dec 25–26 | ⬜ | 0/10 |
 | E10 | Analytics | Dec 26 | ⬜ | 0/8 |
-| E11 | Reviews | Dec 26 | ⬜ | 0/3 |
+| E11 | Reviews | Dec 26 | ✅ | 3/3 |
 | E12 | PWA, backups & deploy | Dec 27 | ⬜ | 0/7 |
 | E13 | Google Calendar integration | Week 2 | ⬜ | 0/5 |
 | E14 | Polish & 2027 launch | Week 2 | ⬜ | 0/5 |
-| E15 | Productivity UX (gap fill) | Dec 22–27 | 🟨 | 0/7 |
+| E15 | Productivity UX (gap fill) | Dec 22–27 | 🟨 | 3/7 |
 
 ---
 
@@ -49,24 +49,24 @@ Update this file as work lands. See PLAN.md for architecture.
 
 ## E3 · Goals & tasks
 **Goal:** Year → quarter → month → week goal cascade, plus tasks.
-- ⬜ E3.1 Goal CRUD with level, area, parent, period, target/unit
-- ⬜ E3.2 Year view (goals by area) and drill-down to quarter, month, week
-- ⬜ E3.3 Progress roll-up: child goals and tasks feed parent progress
-- ⬜ E3.4 Metric-bound goals (`gym.sessions.count`, `finance.savings.total`, `learning.hours.sum`, tracker sums)
-- ⬜ E3.5 Task CRUD: priority, due date, goal link, status
-- ⬜ E3.6 Task views: Today / Upcoming / Backlog / Board
-- ⬜ E3.7 Weekly planning page (pick this week's goals and tasks)
+- ✅ E3.1 Goal CRUD with level, area, parent, period, target/unit
+- ✅ E3.2 Year view (goals by area) and drill-down to quarter, month, week
+- ✅ E3.3 Progress roll-up: child goals and tasks feed parent progress
+- ✅ E3.4 Metric-bound goals (`gym.sessions.count`, `finance.savings.total`, `learning.hours.sum`, tracker sums)
+- ✅ E3.5 Task CRUD: priority, due date, goal link, status
+- ✅ E3.6 Task views: Today / Upcoming / Backlog / Board
+- ✅ E3.7 Weekly planning page (pick this week's goals and tasks)
 
 **Done when:** A 2027 goal can be broken down to weekly goals and shows live progress.
 
 ## E4 · Daily page
 **Goal:** One page per day to plan and reflect.
-- ⬜ E4.1 `/daily/[date]` with prev/next navigation and calendar picker
-- ⬜ E4.2 Top 3 goals for the day
-- ⬜ E4.3 Today's tasks + habit check-ins inline
-- ⬜ E4.4 Wins / achievements list
-- ⬜ E4.5 Mood and energy (1–5) + journal (markdown)
-- ⬜ E4.6 Quick-add bar (task / win / expense / log)
+- ✅ E4.1 `/daily/[date]` with prev/next navigation and calendar picker
+- ✅ E4.2 Top 3 goals for the day
+- ✅ E4.3 Today's tasks + habit check-ins inline
+- ✅ E4.4 Wins / achievements list
+- ✅ E4.5 Mood and energy (1–5) + journal (markdown)
+- ✅ E4.6 Quick-add bar (task / win / expense / log)
 
 **Done when:** A full day can be planned and reviewed from one page in under 2 minutes.
 
@@ -143,9 +143,9 @@ Update this file as work lands. See PLAN.md for architecture.
 **Done when:** Every module has at least one meaningful chart on the analytics page.
 
 ## E11 · Reviews
-- ⬜ E11.1 Weekly review template (wins, misses, next week focus) with auto-filled stats
-- ⬜ E11.2 Monthly and quarterly review templates
-- ⬜ E11.3 Review history list
+- ✅ E11.1 Weekly review template (wins, misses, next week focus) with auto-filled stats
+- ✅ E11.2 Monthly and quarterly review templates
+- ✅ E11.3 Review history list
 
 ## E12 · PWA, backups & deploy
 - ⬜ E12.1 PWA manifest, icons, service worker, installable on phone
@@ -175,11 +175,11 @@ Update this file as work lands. See PLAN.md for architecture.
 ## E15 · Productivity UX (gaps found in review)
 - ⬜ E15.1 Command palette (⌘K / Ctrl+K): jump to any page, quick-add task/expense/log/win
 - ⬜ E15.2 Global quick-add FAB on mobile (one-tap log for gym, expense, habit, win)
-- ⬜ E15.3 Recurring tasks & habits (daily / weekdays / weekly / custom)
+- ✅ E15.3 Recurring tasks & habits (daily / weekdays / weekly / custom)
 - ⬜ E15.4 Reminders: browser/PWA push for daily quest, habits, evening journal, budget alerts
-- ⬜ E15.5 Year calendar view (365-day grid; click a day to open its daily page)
+- ✅ E15.5 Year calendar view (365-day grid; click a day to open its daily page)
 - 🟨 E15.6 Settings: profile, timezone (Asia/Kolkata), week start (Mon), currency (₹), password change
-- ⬜ E15.7 Vision / "2027 theme" page: one-line year theme, vision statements per area, pinned on dashboard
+- ✅ E15.7 Vision / "2027 theme" page: one-line year theme, vision statements per area, pinned on dashboard
 
 ## Backlog (post-launch)
 - Bank integration (Account Aggregator) or **bank statement PDF upload → auto-extract transactions**
