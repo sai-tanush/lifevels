@@ -546,6 +546,11 @@ export const quests = sqliteTable(
       .$type<QuestRequirement[]>()
       .notNull()
       .default(sql`'[]'`),
+    /** Manual increments per requirement (same order as `requirements`); auto progress is computed from sets. */
+    manualProgress: text("manual_progress", { mode: "json" })
+      .$type<number[]>()
+      .notNull()
+      .default(sql`'[]'`),
     status: text("status", { enum: QUEST_STATUSES }).notNull().default("active"),
     rewardXp: integer("reward_xp").notNull().default(0),
     penaltyXp: integer("penalty_xp").notNull().default(0),

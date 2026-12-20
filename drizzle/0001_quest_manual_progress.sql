@@ -1,0 +1,1 @@
+ALTER TABLE `quests` ADD `manual_progress` text DEFAULT '[]' NOT NULL;
