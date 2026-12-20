@@ -27,6 +27,7 @@ import { XPBar } from "@/components/hunter/xp-bar";
 import { XPLevelChart, MuscleVolumeChart } from "@/components/hunter/records-charts";
 import { WorkoutHistory } from "@/components/hunter/workout-history";
 import { formatMetricValue, formatNumber } from "@/components/hunter/format";
+import { CountUp } from "@/components/hunter/count-up";
 
 export const metadata: Metadata = { title: "Records" };
 
@@ -113,12 +114,24 @@ export default async function GymRecordsPage() {
             <div className="grid grid-cols-2 gap-2">
               {[
                 { label: "Level / Rank", value: `Lv ${player.level} · ${player.rank}` },
-                { label: "Gym XP", value: formatNumber(totals.gymXp) },
-                { label: "Workouts", value: formatNumber(totals.workouts) },
+                {
+                  label: "Gym XP",
+                  value: <CountUp value={totals.gymXp} />,
+                },
+                {
+                  label: "Workouts",
+                  value: <CountUp value={totals.workouts} />,
+                },
                 {
                   label: "Volume lifted",
                   value:
-                    totals.volumeKg > 0 ? `${formatNumber(totals.volumeKg)} kg` : "Bodyweight",
+                    totals.volumeKg > 0 ? (
+                      <>
+                        <CountUp value={totals.volumeKg} /> kg
+                      </>
+                    ) : (
+                      "Bodyweight"
+                    ),
                 },
               ].map((tile) => (
                 <div
@@ -138,7 +151,11 @@ export default async function GymRecordsPage() {
               value={player.xpInto}
               max={player.xpNext}
               label={`Level ${player.level} progress`}
-              valueLabel={`${formatNumber(player.xpInto)} / ${formatNumber(player.xpNext)} XP`}
+              valueLabel={
+                <>
+                  <CountUp value={player.xpInto} /> / {formatNumber(player.xpNext)} XP
+                </>
+              }
               color="#F5C451"
               height={9}
             />

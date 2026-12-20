@@ -3,10 +3,15 @@
 import * as React from "react";
 import { SystemNotificationHost, type NotificationTone } from "./system-notification";
 import {
+  HAPTIC_PATTERNS,
   readHapticsPreference,
   readSoundPreference,
+  setSoundEnabled as setAudioEnabled,
+  unlockAudio,
   writeHapticsPreference,
   writeSoundPreference,
+  type HapticEvent,
+  type SoundCue,
 } from "./sound";
 import { claimOnceKey, questNoticeKey } from "./notices";
 
@@ -15,6 +20,7 @@ export type NotifyInput = {
   message: string;
   lines?: string[];
   tone?: NotificationTone;
+  cue?: SoundCue;
   playSound?: boolean;
   autoDismissMs?: number;
 };
@@ -26,6 +32,7 @@ type SystemContextValue = {
   hapticsEnabled: boolean;
   toggleHaptics: () => void;
   vibrate: (pattern?: number | number[]) => void;
+  haptic: (event: HapticEvent) => void;
 };
 
 const SystemContext = React.createContext<SystemContextValue>({
@@ -35,6 +42,7 @@ const SystemContext = React.createContext<SystemContextValue>({
   hapticsEnabled: true,
   toggleHaptics: () => undefined,
   vibrate: () => undefined,
+  haptic: () => undefined,
 });
 
 export function useHunterSystem(): SystemContextValue {
@@ -50,8 +58,22 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   const idRef = React.useRef(1);
 
   React.useEffect(() => {
-    setSoundEnabled(readSoundPreference());
+    const stored = readSoundPreference();
+    setSoundEnabled(stored);
+    setAudioEnabled(stored);
     setHapticsEnabled(readHapticsPreference());
+  }, []);
+
+  React.useEffect(() => {
+    const unlock = () => unlockAudio();
+    window.addEventListener("pointerdown", unlock, { once: true, passive: true });
+    window.addEventListener("keydown", unlock, { once: true });
+    window.addEventListener("touchstart", unlock, { once: true, passive: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+      window.removeEventListener("touchstart", unlock);
+    };
   }, []);
 
   const notify = React.useCallback((input: NotifyInput) => {
@@ -61,9 +83,11 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleSound = React.useCallback(() => {
+    unlockAudio();
     setSoundEnabled((current) => {
       const next = !current;
       writeSoundPreference(next);
+      setAudioEnabled(next);
       return next;
     });
   }, []);
@@ -90,13 +114,27 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
     [hapticsEnabled],
   );
 
+  const haptic = React.useCallback(
+    (event: HapticEvent) => {
+      if (!hapticsEnabled) return;
+      try {
+        if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+          navigator.vibrate(HAPTIC_PATTERNS[event]);
+        }
+      } catch {
+        // Vibration unsupported or blocked: ignore.
+      }
+    },
+    [hapticsEnabled],
+  );
+
   const dismissCurrent = React.useCallback(() => {
     setQueue((current) => current.slice(1));
   }, []);
 
   const value = React.useMemo(
-    () => ({ notify, soundEnabled, toggleSound, hapticsEnabled, toggleHaptics, vibrate }),
-    [notify, soundEnabled, toggleSound, hapticsEnabled, toggleHaptics, vibrate],
+    () => ({ notify, soundEnabled, toggleSound, hapticsEnabled, toggleHaptics, vibrate, haptic }),
+    [notify, soundEnabled, toggleSound, hapticsEnabled, toggleHaptics, vibrate, haptic],
   );
 
   return (

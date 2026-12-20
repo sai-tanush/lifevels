@@ -30,6 +30,8 @@ import { SystemPanel } from "./system-panel";
 import { XPBar } from "./xp-bar";
 import { RankBadge } from "./rank-badge";
 import { useHunterSystem } from "./system-provider";
+import { playCue } from "./sound";
+import { CountUp } from "./count-up";
 import { claimOnceKey, questLabel, questNoticeForState, questNoticeKey } from "./notices";
 import { formatNumber } from "./format";
 import type { DailyTemplateClient, DungeonViewClient, QuestViewClient } from "./types";
@@ -173,7 +175,7 @@ export function QuestClearOverlay({
 
   return (
     <motion.div
-      className="fixed inset-0 z-[85] flex items-center justify-center bg-[#05070F]/88 px-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[85] flex items-center justify-center bg-[#05070F]/88 px-4 hunter-overlay"
       role="dialog"
       aria-modal="true"
       aria-label="Daily quest completed"
@@ -248,7 +250,7 @@ export function QuestBoard({
   weekVolumeKg: number;
   weekSessions: number;
 }) {
-  const { notify, vibrate } = useHunterSystem();
+  const { notify, haptic } = useHunterSystem();
   const router = useRouter();
   const [quest, setQuest] = React.useState<QuestViewClient | null>(initialQuest);
   const [pendingIndex, setPendingIndex] = React.useState<number | null>(null);
@@ -336,9 +338,9 @@ export function QuestBoard({
         setQuest(result.view);
         setCustomAmounts((current) => ({ ...current, [index]: "" }));
         setCustomOpenIndex((current) => (current === index ? null : current));
-        if (objectiveCompleted || result.cleared) vibrate(30);
         if (result.cleared) {
           claimOnceKey(questNoticeKey(result.view.quest.date, "cleared"));
+          haptic("clear");
           setClearedEvent({
             xp: result.xpGained,
             title: questLabel(result.view.quest.title),
@@ -347,9 +349,13 @@ export function QuestBoard({
             title: "Quest Cleared",
             message: "[You have completed the Daily Quest.]",
             tone: "success",
+            cue: "clear",
             autoDismissMs: 4000,
           });
           router.refresh();
+        } else if (objectiveCompleted) {
+          haptic("objective");
+          playCue("objective");
         }
       })
       .catch(() => {
@@ -529,7 +535,7 @@ export function QuestBoard({
               <div className="mt-4 mb-2 flex flex-wrap items-center gap-2">
                 <span className="sys-section-label flex-1">Goals</span>
                 <span className="hunter-mono text-[11px] text-[#DCEBFF]">
-                  {activeQuest.percent}%
+                  <CountUp value={activeQuest.percent} format={(n) => `${Math.round(n)}%`} />
                 </span>
               </div>
               <XPBar
@@ -570,7 +576,8 @@ export function QuestBoard({
                           data-done={row.done}
                           title={`Auto from sets: ${formatNumber(row.auto)} ${unit} · Manual: ${formatNumber(row.manual)} ${unit}`}
                         >
-                          [{formatNumber(row.current)}/{formatNumber(row.target)}]
+                          [<CountUp value={row.current} format={formatNumber} />/
+                          {formatNumber(row.target)}]
                         </span>
                         {status === "active" && !row.done ? (
                           <div
@@ -793,7 +800,12 @@ export function QuestBoard({
                               value={row.current}
                               max={row.target}
                               label="Gate progress"
-                              valueLabel={`${formatNumber(row.current)} / ${formatNumber(row.target)} ${row.requirement.unit}`}
+                              valueLabel={
+                                <>
+                                  <CountUp value={row.current} format={formatNumber} /> /{" "}
+                                  {formatNumber(row.target)} {row.requirement.unit}
+                                </>
+                              }
                               color={cleared ? "#F5C451" : "#3FA9FF"}
                               height={9}
                             />

@@ -42,7 +42,7 @@ export function AwakeningOverlay({
   today: string;
 }) {
   const router = useRouter();
-  const { notify, vibrate } = useHunterSystem();
+  const { notify, haptic } = useHunterSystem();
   const reduceMotion = useReducedMotion();
   const [open, setOpen] = React.useState(false);
   const [phase, setPhase] = React.useState<"intro" | "name" | "ready">("intro");
@@ -85,7 +85,7 @@ export function AwakeningOverlay({
     (skipped: boolean, displayName?: string) => {
       markAwakened();
       setOpen(false);
-      vibrate(skipped ? 10 : 30);
+      haptic(skipped ? "tap" : "objective");
       if (skipped) {
         notify({
           title: "System",
@@ -104,7 +104,7 @@ export function AwakeningOverlay({
         if (displayName) router.refresh();
       }
     },
-    [notify, router, vibrate],
+    [haptic, notify, router],
   );
 
   React.useEffect(() => {
@@ -145,7 +145,7 @@ export function AwakeningOverlay({
         }
         setSavedName(trimmed);
         setPhase("ready");
-        vibrate(30);
+        haptic("clear");
       })
       .catch(() => setError("Could not register the name."))
       .finally(() => setPending(false));
@@ -156,7 +156,7 @@ export function AwakeningOverlay({
       {open ? (
         <motion.div
           key="awakening"
-          className="fixed inset-0 z-[95] flex items-center justify-center overflow-y-auto bg-[#05070F]/95 px-3 py-6 backdrop-blur-md"
+          className="fixed inset-0 z-[95] flex items-center justify-center overflow-y-auto bg-[#05070F]/95 px-3 py-6 hunter-overlay"
           role="dialog"
           aria-modal="true"
           aria-label="Hunter System awakening"

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { playDing } from "./sound";
+import { playCue, type SoundCue } from "./sound";
 
 export type NotificationTone = "info" | "success" | "warn" | "danger";
 
@@ -19,6 +19,7 @@ export type SystemNotificationProps = {
   message: string;
   lines?: string[];
   tone?: NotificationTone;
+  cue?: SoundCue;
   soundEnabled?: boolean;
   playSound?: boolean;
   /** Characters per second for the typing effect. */
@@ -40,6 +41,7 @@ export function SystemNotification({
   message,
   lines,
   tone = "info",
+  cue,
   soundEnabled = true,
   playSound = true,
   speed = 30,
@@ -78,8 +80,9 @@ export function SystemNotification({
   }, [message, title, lineKey, hasLines]);
 
   React.useEffect(() => {
-    if (soundEnabled && playSound) playDing(tone);
-  }, [soundEnabled, playSound, tone]);
+    if (!soundEnabled || !playSound) return;
+    playCue(cue ?? (tone === "danger" ? "penalty" : "notification"));
+  }, [cue, soundEnabled, playSound, tone]);
 
   React.useEffect(() => {
     if (phase !== "intro" || !hasLines) return;
@@ -320,6 +323,7 @@ export function SystemNotificationHost({
     message: string;
     lines?: string[];
     tone?: NotificationTone;
+    cue?: SoundCue;
     playSound?: boolean;
     autoDismissMs?: number;
   }>;
@@ -333,7 +337,7 @@ export function SystemNotificationHost({
       : `${current.title ?? "System"}: ${current.message}`
     : "";
   return (
-    <div className="pointer-events-none fixed top-[calc(4rem+8px)] right-0 left-0 z-[80] flex justify-center px-2">
+    <div className="pointer-events-none fixed top-[calc(4rem+8px+env(safe-area-inset-top))] right-0 left-0 z-[80] flex justify-center px-2">
       <div className="sr-only" role="status" aria-live="polite">
         {announcement}
       </div>
@@ -346,6 +350,7 @@ export function SystemNotificationHost({
               message={current.message}
               lines={current.lines}
               tone={current.tone}
+              cue={current.cue}
               soundEnabled={soundEnabled}
               playSound={current.playSound}
               autoDismissMs={current.autoDismissMs ?? 4000}
