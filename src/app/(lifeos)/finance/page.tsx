@@ -1,16 +1,292 @@
 import type { Metadata } from "next";
-import { Wallet } from "lucide-react";
-import { ModulePlaceholder } from "@/components/lifeos/module-placeholder";
+import Link from "next/link";
+import { ArrowRight, Plus, Receipt, Wallet } from "lucide-react";
+import { Page } from "@/components/lifeos/page";
+import { PageHeader } from "@/components/lifeos/page-header";
+import { Section } from "@/components/lifeos/section";
+import { StatTile } from "@/components/lifeos/stat-tile";
+import { ProgressBar } from "@/components/lifeos/progress-bar";
+import { EmptyState } from "@/components/lifeos/empty-state";
+import { FinanceNav } from "@/components/finance/finance-nav";
+import { MonthSwitcher } from "@/components/finance/month-switcher";
+import { CategoryDonutChart, IncomeExpenseChart } from "@/components/finance/charts";
+import { Button } from "@/components/ui/button";
+import { areaColorVar } from "@/lib/area-colors";
+import { resolveIcon } from "@/lib/icons";
+import { currentMonth, formatDate, formatMonth, todayISO } from "@/lib/dates";
+import { formatINR } from "@/lib/money";
+import { getFinanceOverview, materializeRecurring } from "@/server/services/finance";
+import { getAppSettings } from "@/server/settings";
+import { deltaCopy as deltaText, isISOMonth } from "@/components/finance/utils";
 
 export const metadata: Metadata = { title: "Finance" };
 
-export default function FinancePage() {
+function sectionLink(href: string, label: string) {
   return (
-    <ModulePlaceholder
-      icon={Wallet}
-      title="Finance"
-      description="Income, expenses, budgets and savings goals in rupees."
-      emptyLine="No transactions yet."
-    />
+    <Link
+      href={href}
+      className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
+    >
+      {label}
+      <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+    </Link>
+  );
+}
+
+export default async function FinancePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ month?: string }>;
+}) {
+  const params = await searchParams;
+  const { timezone } = await getAppSettings();
+  const today = todayISO(timezone);
+  const current = currentMonth(timezone);
+  const month = isISOMonth(params.month) ? params.month : current;
+
+  await materializeRecurring(today);
+  const overview = await getFinanceOverview(month);
+  const { summary, previous, monthlyTotals, categoryBreakdown, budgetHealth, recentTransactions } =
+    overview;
+
+  const incomeDiff = summary.income - previous.income;
+  const expenseDiff = summary.expense - previous.expense;
+  const netDiff = summary.net - previous.net;
+  const savingsRateDiff =
+    summary.savingsRate !== null && previous.savingsRate !== null
+      ? Math.round((summary.savingsRate - previous.savingsRate) * 10) / 10
+      : null;
+
+  const hasAnything = monthlyTotals.some((row) => row.income > 0 || row.expense > 0);
+  const topCategory = categoryBreakdown[0];
+  const donutTakeaway = topCategory
+    ? `${topCategory.name} is the biggest expense at ${Math.round((topCategory.total / Math.max(1, summary.expense)) * 100)}% of the month.`
+    : "No expenses logged for this month yet.";
+  const barTakeaway =
+    summary.income === 0 && summary.expense === 0
+      ? "Nothing logged this month yet."
+      : summary.net >= 0
+        ? `Kept ${formatINR(summary.net)} of ${formatINR(summary.income)} income.`
+        : `Spent ${formatINR(-summary.net)} more than came in.`;
+
+  const addHref = `/finance/transactions?month=${month}&new=1`;
+
+  return (
+    <Page>
+      <PageHeader
+        icon={Wallet}
+        title="Finance"
+        description="Income, spending, budgets and savings in rupees."
+        actions={
+          <Button asChild>
+            <Link href={addHref}>
+              <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              Add transaction
+            </Link>
+          </Button>
+        }
+      />
+      <FinanceNav />
+
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <MonthSwitcher month={month} currentMonth={current} basePath="/finance" />
+        <p className="text-[12px] tabular-nums text-text-muted">
+          {summary.txCount} transaction{summary.txCount === 1 ? "" : "s"} in {formatMonth(month)}
+        </p>
+      </div>
+
+      <div className="mb-10 grid grid-cols-2 gap-x-6 gap-y-7 md:grid-cols-4">
+        <StatTile
+          label="Income"
+          value={formatINR(summary.income)}
+          delta={deltaText(summary.income, previous.income, formatINR)}
+          deltaTone={incomeDiff >= 0 ? "positive" : "negative"}
+        />
+        <StatTile
+          label="Expense"
+          value={formatINR(summary.expense)}
+          delta={deltaText(summary.expense, previous.expense, formatINR)}
+          deltaTone={expenseDiff <= 0 ? "positive" : "negative"}
+        />
+        <StatTile
+          label="Net saved"
+          value={formatINR(summary.net)}
+          delta={deltaText(summary.net, previous.net, formatINR)}
+          deltaTone={netDiff >= 0 ? "positive" : "negative"}
+        />
+        <StatTile
+          label="Savings rate"
+          value={summary.savingsRate === null ? "—" : `${summary.savingsRate}%`}
+          delta={
+            savingsRateDiff === null
+              ? previous.savingsRate === null
+                ? "No income last month"
+                : "Same as last month"
+              : `${savingsRateDiff > 0 ? "+" : ""}${savingsRateDiff} pp vs last month`
+          }
+          deltaTone={savingsRateDiff === null ? "muted" : savingsRateDiff >= 0 ? "positive" : "negative"}
+          hint={summary.savingsRate === null ? "Log income to see a rate" : undefined}
+        />
+      </div>
+
+      <Section
+        title="Income vs expense"
+        description={barTakeaway}
+      >
+        {hasAnything ? (
+          <IncomeExpenseChart data={monthlyTotals} />
+        ) : (
+          <EmptyState
+            icon={Receipt}
+            title="No transactions in the last six months."
+            action={
+              <Button asChild variant="outline" size="sm">
+                <Link href={addHref}>Add transaction</Link>
+              </Button>
+            }
+          />
+        )}
+      </Section>
+
+      <Section title="Expense by category" description={donutTakeaway}>
+        {categoryBreakdown.length > 0 ? (
+          <CategoryDonutChart data={categoryBreakdown} />
+        ) : (
+          <EmptyState
+            icon={Receipt}
+            title={`No expenses logged for ${formatMonth(month)}.`}
+            action={
+              <Button asChild variant="outline" size="sm">
+                <Link href={addHref}>Log an expense</Link>
+              </Button>
+            }
+          />
+        )}
+      </Section>
+
+      <Section
+        title="Budget health"
+        description={
+          budgetHealth.length > 0
+            ? "Spending against monthly limits; warnings at 80% and over at 100%."
+            : "Set monthly limits per expense category to track them here."
+        }
+        action={sectionLink(`/finance/budgets?month=${month}`, "Open budgets")}
+      >
+        {budgetHealth.length === 0 ? (
+          <EmptyState
+            icon={Wallet}
+            title="No budgets set for this month."
+            action={
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/finance/budgets?month=${month}`}>Set budgets</Link>
+              </Button>
+            }
+          />
+        ) : (
+          <ul className="space-y-4">
+            {budgetHealth.map((row) => {
+              const Icon = resolveIcon(row.icon);
+              return (
+                <li key={row.budgetId} className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex min-w-0 items-center gap-2 text-[13.5px] text-text">
+                      <Icon
+                        className="h-4 w-4 shrink-0 text-text-muted"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{row.name}</span>
+                    </span>
+                    <span className="flex shrink-0 items-baseline gap-2 text-[12px] tabular-nums">
+                      <span className="text-text">
+                        {formatINR(row.spentPaise)} / {formatINR(row.limitPaise)}
+                      </span>
+                      <span
+                        className={
+                          row.status === "over"
+                            ? "text-danger"
+                            : row.status === "warning"
+                              ? "text-warning"
+                              : "text-text-muted"
+                        }
+                      >
+                        {Math.round(row.pct)}%
+                      </span>
+                    </span>
+                  </div>
+                  <ProgressBar
+                    value={Math.min(row.spentPaise, row.limitPaise)}
+                    max={row.limitPaise}
+                    hideLabel
+                    label={`${row.name} budget`}
+                    color={
+                      row.status === "over"
+                        ? "var(--danger)"
+                        : row.status === "warning"
+                          ? "var(--warning)"
+                          : "var(--accent)"
+                    }
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Section>
+
+      <Section
+        title="Recent transactions"
+        description={`Latest entries in ${formatMonth(month)}.`}
+        action={sectionLink(`/finance/transactions?month=${month}`, "View all")}
+      >
+        {recentTransactions.length === 0 ? (
+          <EmptyState
+            icon={Receipt}
+            title={`No transactions logged for ${formatMonth(month)}.`}
+            action={
+              <Button asChild variant="outline" size="sm">
+                <Link href={addHref}>Add transaction</Link>
+              </Button>
+            }
+          />
+        ) : (
+          <ul className="-mx-2 divide-y divide-border">
+            {recentTransactions.map((tx) => (
+              <li
+                key={tx.id}
+                className="flex items-center gap-3 rounded-md px-2 py-2.5 transition-colors duration-150 ease-out hover:bg-bg-subtle"
+              >
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: areaColorVar(tx.categoryColor ?? undefined) }}
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13.5px] text-text">
+                    {tx.note || tx.categoryName || "Untitled"}
+                  </p>
+                  <p className="truncate text-[12px] text-text-muted">
+                    {formatDate(tx.date)}
+                    {tx.categoryName ? ` · ${tx.categoryName}` : ""}
+                    {tx.account ? ` · ${tx.account}` : ""}
+                  </p>
+                </div>
+                <span
+                  className={
+                    tx.type === "income"
+                      ? "shrink-0 text-[13px] font-medium tabular-nums text-success"
+                      : "shrink-0 text-[13px] font-medium tabular-nums text-text"
+                  }
+                >
+                  {tx.type === "income" ? "+" : "−"}
+                  {formatINR(tx.amountPaise)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    </Page>
   );
 }
