@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/lifeos/empty-state";
 import { formatINR } from "@/lib/money";
 import { deleteTransactionAction, restoreTransactionAction } from "@/app/(lifeos)/finance/actions";
 import { QuickAddTransaction } from "./quick-add-transaction";
-import { Sheet } from "./sheet";
+import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { TransactionFilters, type TransactionFilterValues } from "./transaction-filters";
 import { TransactionRowItem } from "./transaction-row";
 import { Toast, useToast } from "./toast";
@@ -123,13 +123,14 @@ export function TransactionsWorkspace({
         />
       </div>
 
-      <Sheet
+      <ResponsiveSheet
         open={sheetOpen}
         onOpenChange={(open) => {
           setSheetOpen(open);
           if (open) setFocusTick((value) => value + 1);
         }}
         title="Add transaction"
+        description="Log money in or out."
       >
         <QuickAddTransaction
           categories={categories}
@@ -137,7 +138,7 @@ export function TransactionsWorkspace({
           focusTick={sheetOpen ? 1 : 0}
           onSaved={handleSheetSaved}
         />
-      </Sheet>
+      </ResponsiveSheet>
 
       <div className="space-y-4">
         <TransactionFilters categories={categories} currentMonth={currentMonth} initial={filters} />

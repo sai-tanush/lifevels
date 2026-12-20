@@ -15,6 +15,7 @@ import {
   AXIS_TICK,
   CHART_HEIGHT_CLASS,
   SeriesTooltip,
+  summarizePoints,
   useChartMotion,
   type TooltipFormat,
 } from "./chart-primitives";
@@ -45,6 +46,8 @@ export function SimpleBarChart({
   showValues = false,
   yDomain,
   yTicks,
+  ariaLabel,
+  summary,
 }: {
   data: BarPoint[];
   color: string;
@@ -58,10 +61,20 @@ export function SimpleBarChart({
   showValues?: boolean;
   yDomain?: [number, number];
   yTicks?: number[];
+  ariaLabel?: string;
+  summary?: string;
 }) {
   const motion = useChartMotion();
+  const defaultSummary = summarizePoints(
+    data.map((point) => ({ label: point.full ?? point.label, value: point.value })),
+    format,
+    unit,
+  );
   return (
+    <div className="min-w-0">
     <div
+      role="img"
+      aria-label={ariaLabel ?? `Bar chart of ${data.length} ${data.length === 1 ? "value" : "values"}`}
       className={cn("w-full min-w-0", !height && CHART_HEIGHT_CLASS)}
       style={height ? { height } : undefined}
     >
@@ -71,7 +84,7 @@ export function SimpleBarChart({
           margin={{ top: 8, right: 4, left: showYAxis ? -8 : 0, bottom: 0 }}
           barCategoryGap="28%"
         >
-          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="label"
             tick={AXIS_TICK}
@@ -119,6 +132,8 @@ export function SimpleBarChart({
         </BarChart>
       </ResponsiveContainer>
     </div>
+    <p className="sr-only">{summary ?? defaultSummary}</p>
+    </div>
   );
 }
 
@@ -134,6 +149,8 @@ export function StackedBarChart({
   unit,
   height,
   yWidth = 48,
+  ariaLabel,
+  summary,
 }: {
   data: StackedPoint[];
   series: { key: string; name: string; color: string }[];
@@ -141,10 +158,26 @@ export function StackedBarChart({
   unit?: string;
   height?: number;
   yWidth?: number;
+  ariaLabel?: string;
+  summary?: string;
 }) {
   const motion = useChartMotion();
+  const defaultSummary = series
+    .map((entry) => {
+      const points = data.map((point) => ({
+        label: point.full ?? point.label,
+        value: typeof point[entry.key] === "number" ? (point[entry.key] as number) : null,
+      }));
+      return `${entry.name}: ${summarizePoints(points, format, unit)}`;
+    })
+    .join(" ");
   return (
+    <div className="min-w-0">
     <div
+      role="img"
+      aria-label={
+        ariaLabel ?? `Stacked bar chart comparing ${series.map((entry) => entry.name).join(", ")}`
+      }
       className={cn("w-full min-w-0", !height && CHART_HEIGHT_CLASS)}
       style={height ? { height } : undefined}
     >
@@ -154,7 +187,7 @@ export function StackedBarChart({
           margin={{ top: 8, right: 4, left: -8, bottom: 0 }}
           barCategoryGap="26%"
         >
-          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+          <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
           <XAxis
             dataKey="label"
             tick={AXIS_TICK}
@@ -190,6 +223,8 @@ export function StackedBarChart({
           ))}
         </BarChart>
       </ResponsiveContainer>
+    </div>
+    <p className="sr-only">{summary ?? defaultSummary}</p>
     </div>
   );
 }

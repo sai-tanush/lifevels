@@ -14,7 +14,7 @@ import {
   updateCategoryAction,
 } from "@/app/(lifeos)/finance/actions";
 import type { FinType } from "./types";
-import { Sheet } from "./sheet";
+import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 
 export type CategoryItem = {
   id: string;
@@ -323,14 +323,14 @@ export function CategoriesManager({ categories }: { categories: CategoryItem[] }
           New category
         </Button>
       </div>
-      <Sheet
+      <ResponsiveSheet
         open={newOpen}
         onOpenChange={setNewOpen}
         title="New category"
         description="Give it a name, type, icon and color."
       >
         <AddCategoryForm onDone={() => setNewOpen(false)} />
-      </Sheet>
+      </ResponsiveSheet>
       {[
         { title: "Expense categories", items: expense, empty: "No expense categories yet." },
         { title: "Income categories", items: income, empty: "No income categories yet." },

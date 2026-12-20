@@ -133,6 +133,24 @@ export function YearHeatmap({ data, year, color, unit, className }: YearHeatmapP
   }
 
   const unitLabel = unit.trim();
+  const monthlyTotals = monthLabels
+    .map((month) => {
+      const prefix = `${year}-${pad2(month.month)}`;
+      const totalForMonth = data
+        .filter((entry) => entry.date.startsWith(prefix) && entry.value > 0)
+        .reduce((sum, entry) => sum + entry.value, 0);
+      return { label: month.label, total: totalForMonth };
+    })
+    .filter((entry) => entry.total > 0);
+  const srSummary =
+    monthlyTotals.length > 0
+      ? `Monthly totals: ${monthlyTotals
+          .map(
+            (entry) =>
+              `${entry.label} ${formatValue(entry.total)}${unitLabel ? ` ${unitLabel}` : ""}`,
+          )
+          .join(", ")}.`
+      : `No activity recorded in ${year}.`;
 
   return (
     <div ref={wrapRef} className={cn("relative w-full min-w-0", className)}>
@@ -248,6 +266,7 @@ export function YearHeatmap({ data, year, color, unit, className }: YearHeatmapP
           <span>More</span>
         </span>
       </div>
+      <p className="sr-only">{srSummary}</p>
     </div>
   );
 }

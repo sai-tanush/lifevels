@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Sheet } from "@/components/finance/sheet";
+import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { TrackerCreateForm, type AreaOption } from "./TrackerCreateForm";
 
 export function TrackerCreateButton({
@@ -29,7 +29,7 @@ export function TrackerCreateButton({
         <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
         {label}
       </Button>
-      <Sheet
+      <ResponsiveSheet
         open={open}
         onOpenChange={setOpen}
         title="New tracker"
@@ -40,7 +40,7 @@ export function TrackerCreateButton({
           hasBadminton={hasBadminton}
           onDone={() => setOpen(false)}
         />
-      </Sheet>
+      </ResponsiveSheet>
     </>
   );
 }

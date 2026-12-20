@@ -75,6 +75,30 @@ export function formatTooltipValue(
   }
 }
 
+/** Concise plain-text data summary for screen readers. */
+export function summarizePoints(
+  points: Array<{ label: string; value?: number | null }>,
+  format: TooltipFormat = "number",
+  unit?: string,
+): string {
+  const valid = points.filter(
+    (point): point is { label: string; value: number } =>
+      typeof point.value === "number" && Number.isFinite(point.value),
+  );
+  if (valid.length === 0) return "No data.";
+  let max = valid[0];
+  let min = valid[0];
+  for (const point of valid) {
+    if (point.value > max.value) max = point;
+    if (point.value < min.value) min = point;
+  }
+  const first = valid[0];
+  const last = valid[valid.length - 1];
+  const fmt = (value: number) => formatTooltipValue(value, format, unit);
+  if (valid.length === 1) return `${first.label}: ${fmt(first.value)}.`;
+  return `${valid.length} points, from ${first.label} (${fmt(first.value)}) to ${last.label} (${fmt(last.value)}). Highest: ${max.label} (${fmt(max.value)}). Lowest: ${min.label} (${fmt(min.value)}).`;
+}
+
 type TooltipRow = {
   name?: string | number;
   value?: number | string;

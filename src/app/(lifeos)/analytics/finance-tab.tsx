@@ -3,14 +3,17 @@ import { Wallet } from "lucide-react";
 import { ChartEmpty, ChartFrame } from "@/components/charts/chart-frame";
 import { BudgetBulletList } from "@/components/charts/budget-bullet";
 import { entityColors } from "@/components/charts/entity-colors";
-import { LineTrendChart } from "@/components/charts/line-trend-chart";
-import { CashflowBarChart, NetWorthChart } from "@/components/charts/managed-charts";
+import {
+  CashflowBarChart,
+  CategoryDonutChart,
+  LineTrendChart,
+  NetWorthChart,
+} from "@/components/charts/lazy";
 import { DataTable } from "@/components/lifeos/data-table";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import { ResponsiveMoney } from "@/components/finance/money-value";
-import { CategoryDonutChart } from "@/components/finance/charts";
 import { formatDate, formatMonth } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
 import type { AnalyticsPageData, FinanceAnalytics } from "@/server/services/analytics";

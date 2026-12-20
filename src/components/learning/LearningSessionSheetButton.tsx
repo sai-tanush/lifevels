@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Sheet } from "@/components/finance/sheet";
+import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { LearningSessionLogger } from "./LearningSessionLogger";
 
 export function LearningSessionSheetButton({
@@ -44,7 +44,7 @@ export function LearningSessionSheetButton({
         <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
         Log session
       </Button>
-      <Sheet
+      <ResponsiveSheet
         open={open}
         onOpenChange={setOpen}
         title="Study session"
@@ -56,7 +56,7 @@ export function LearningSessionSheetButton({
           today={today}
           autoStart={autoStart}
         />
-      </Sheet>
+      </ResponsiveSheet>
     </>
   );
 }

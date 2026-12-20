@@ -16,6 +16,7 @@ import {
   CHART_HEIGHT_CLASS,
   TooltipCard,
   TooltipRow,
+  summarizePoints,
   useChartMotion,
 } from "@/components/charts/chart-primitives";
 import { cn } from "@/lib/utils";
@@ -55,6 +56,11 @@ export function TrackerMonthlyChart({
   }
   const hasData = total > 0;
   const motion = useChartMotion();
+  const summary = summarizePoints(
+    data.map((item) => ({ label: item.label, value: item.value })),
+    "decimal",
+    unit || undefined,
+  );
 
   return (
     <div className="min-w-0">
@@ -67,14 +73,19 @@ export function TrackerMonthlyChart({
         </p>
       </div>
       {hasData ? (
-        <div className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}>
+        <>
+        <div
+          role="img"
+          aria-label="Monthly totals bar chart"
+          className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}
+        >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={data}
               margin={{ top: 8, right: 4, left: -6, bottom: 0 }}
               barCategoryGap="28%"
             >
-              <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+              <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
               <XAxis
                 dataKey="label"
                 tickLine={false}
@@ -98,6 +109,8 @@ export function TrackerMonthlyChart({
             </BarChart>
           </ResponsiveContainer>
         </div>
+        <p className="sr-only">{summary}</p>
+        </>
       ) : (
         <p className="text-[13px] text-text-muted">Log an entry above to start the chart.</p>
       )}

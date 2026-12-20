@@ -39,8 +39,32 @@ export function LearningSessionLogger({
     logSessionAction,
     undefined,
   );
+  const [manualErrors, setManualErrors] = React.useState<{
+    date?: string;
+    minutes?: string;
+  }>({});
   const manualRef = React.useRef<HTMLFormElement>(null);
   const timerRef = React.useRef<HTMLDivElement>(null);
+
+  function handleManualSubmit(event: React.FormEvent<HTMLFormElement>) {
+    const data = new FormData(event.currentTarget);
+    const next: { date?: string; minutes?: string } = {};
+    if (!String(data.get("date") ?? "").trim()) {
+      next.date = "Pick a date for this session.";
+    }
+    const rawMinutes = String(data.get("minutes") ?? "").trim();
+    const minutes = Number(rawMinutes);
+    if (!rawMinutes || !Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
+      next.minutes = "Enter whole minutes between 1 and 1,440.";
+    }
+    if (next.date || next.minutes) {
+      event.preventDefault();
+      setManualErrors(next);
+      document.getElementById(next.date ? "session-date" : "session-minutes")?.focus();
+      return;
+    }
+    setManualErrors({});
+  }
 
   React.useEffect(() => {
     if (startedAt == null) return;
@@ -51,7 +75,10 @@ export function LearningSessionLogger({
   }, [startedAt]);
 
   React.useEffect(() => {
-    if (manualState?.success) manualRef.current?.reset();
+    if (manualState?.success) {
+      manualRef.current?.reset();
+      setManualErrors({});
+    }
   }, [manualState]);
 
   const startTimer = React.useCallback(() => {
@@ -218,7 +245,13 @@ export function LearningSessionLogger({
           />
           Log manually
         </summary>
-        <form ref={manualRef} action={manualAction} className="mt-4 space-y-3">
+        <form
+          ref={manualRef}
+          action={manualAction}
+          onSubmit={handleManualSubmit}
+          noValidate
+          className="mt-4 space-y-3"
+        >
           <input type="hidden" name="fieldId" value={fieldId} />
           <input type="hidden" name="itemId" value={itemId} />
           <div className="grid gap-3 sm:grid-cols-3">
@@ -231,7 +264,21 @@ export function LearningSessionLogger({
                 defaultValue={today}
                 required
                 disabled={manualPending}
+                aria-invalid={manualErrors.date ? true : undefined}
+                aria-describedby={manualErrors.date ? "session-date-error" : undefined}
+                onChange={() => {
+                  if (manualErrors.date) setManualErrors((prev) => ({ ...prev, date: undefined }));
+                }}
               />
+              {manualErrors.date ? (
+                <p
+                  id="session-date-error"
+                  role="alert"
+                  className="text-[12px] leading-snug text-danger"
+                >
+                  {manualErrors.date}
+                </p>
+              ) : null}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="session-minutes">Minutes</Label>
@@ -246,8 +293,23 @@ export function LearningSessionLogger({
                 required
                 placeholder="e.g. 45"
                 disabled={manualPending}
+                aria-invalid={manualErrors.minutes ? true : undefined}
+                aria-describedby={manualErrors.minutes ? "session-minutes-error" : undefined}
+                onChange={() => {
+                  if (manualErrors.minutes)
+                    setManualErrors((prev) => ({ ...prev, minutes: undefined }));
+                }}
                 className="tabular-nums"
               />
+              {manualErrors.minutes ? (
+                <p
+                  id="session-minutes-error"
+                  role="alert"
+                  className="text-[12px] leading-snug text-danger"
+                >
+                  {manualErrors.minutes}
+                </p>
+              ) : null}
             </div>
             <div className="space-y-1.5 sm:col-span-3">
               <Label htmlFor="session-notes">Notes</Label>

@@ -1,12 +1,21 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, X } from "lucide-react";
-import { Input, NativeSelect } from "@/components/ui/input";
+import { Check, ChevronDown, Search, X } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import { addMonthsToMonth, formatMonth } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import type { CategoryOption, FinType } from "./types";
+import { shortMonthLabel } from "./utils";
 
 export type TransactionFilterValues = {
   month: string; // "all" or "YYYY-MM"
@@ -14,6 +23,15 @@ export type TransactionFilterValues = {
   type: "" | FinType;
   q: string;
 };
+
+const CHIP =
+  "inline-flex h-11 items-center gap-1.5 rounded-md border px-2.5 text-[13px] font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:h-9";
+
+function monthChipLabel(month: string, currentMonth: string): string {
+  if (month === "all") return "All months";
+  const sameYear = month.slice(0, 4) === currentMonth.slice(0, 4);
+  return sameYear ? shortMonthLabel(month) : formatMonth(month, "short");
+}
 
 export function TransactionFilters({
   categories,
@@ -27,8 +45,10 @@ export function TransactionFilters({
   const router = useRouter();
   const [values, setValues] = React.useState<TransactionFilterValues>(initial);
   const [searchText, setSearchText] = React.useState(initial.q);
+  const [searchOpen, setSearchOpen] = React.useState(Boolean(initial.q));
   const lastAppliedQ = React.useRef(initial.q);
   const valuesRef = React.useRef(values);
+  const searchRef = React.useRef<HTMLInputElement>(null);
   valuesRef.current = values;
 
   React.useEffect(() => {
@@ -37,6 +57,7 @@ export function TransactionFilters({
       lastAppliedQ.current = initial.q;
       setSearchText(initial.q);
     }
+    if (initial.q) setSearchOpen(true);
   }, [initial]);
 
   const apply = React.useCallback(
@@ -72,6 +93,25 @@ export function TransactionFilters({
     apply(next);
   }
 
+  function openSearch() {
+    setSearchOpen(true);
+    window.requestAnimationFrame(() => searchRef.current?.focus());
+  }
+
+  function closeSearch() {
+    setSearchText("");
+    setSearchOpen(false);
+    if (values.q) update({ q: "" });
+  }
+
+  function clearAll() {
+    const next: TransactionFilterValues = { month: currentMonth, categoryId: "", type: "", q: "" };
+    setValues(next);
+    setSearchText("");
+    setSearchOpen(false);
+    apply(next);
+  }
+
   const monthOptions = React.useMemo(() => {
     const options: string[] = [];
     for (let i = 0; i < 12; i += 1) options.push(addMonthsToMonth(currentMonth, -i));
@@ -82,88 +122,299 @@ export function TransactionFilters({
     return options;
   }, [currentMonth, values.month]);
 
-  const hasActiveFilters =
-    values.month !== currentMonth || !!values.categoryId || !!values.type || !!values.q;
-
-  const incomeCategories = categories.filter((category) => category.type === "income");
   const expenseCategories = categories.filter((category) => category.type === "expense");
+  const incomeCategories = categories.filter((category) => category.type === "income");
+  const selectedCategory = categories.find((category) => category.id === values.categoryId);
+
+  const monthActive = values.month !== currentMonth;
+  const typeActive = Boolean(values.type);
+  const categoryActive = Boolean(values.categoryId);
+  const qActive = Boolean(values.q.trim());
+  const hasActiveFilters = monthActive || typeActive || categoryActive || qActive;
+
+  const monthLabel = monthChipLabel(values.month, currentMonth);
+  const typeLabel = values.type === "expense" ? "Expense" : values.type === "income" ? "Income" : "Type";
+  const categoryLabel = selectedCategory?.name ?? "Category";
+
+  const activeChips: { key: string; label: string; value: string; onRemove: () => void }[] = [];
+  if (monthActive) {
+    activeChips.push({
+      key: "month",
+      label: "Month",
+      value: values.month === "all" ? "All months" : formatMonth(values.month, "short"),
+      onRemove: () => update({ month: currentMonth }),
+    });
+  }
+  if (typeActive) {
+    activeChips.push({
+      key: "type",
+      label: "Type",
+      value: values.type === "expense" ? "Expense" : "Income",
+      onRemove: () => update({ type: "" }),
+    });
+  }
+  if (categoryActive) {
+    activeChips.push({
+      key: "category",
+      label: "Category",
+      value: selectedCategory?.name ?? "Selected",
+      onRemove: () => update({ categoryId: "" }),
+    });
+  }
+  if (qActive) {
+    activeChips.push({
+      key: "q",
+      label: "Search",
+      value: `“${values.q.trim()}”`,
+      onRemove: () => {
+        setSearchText("");
+        setSearchOpen(false);
+        update({ q: "" });
+      },
+    });
+  }
+
+  function menuItemClass(selected: boolean) {
+    return cn(
+      "min-h-11 justify-between pl-2.5 pr-2 md:min-h-9",
+      selected && "bg-bg-subtle font-medium text-text",
+    );
+  }
 
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-[148px_160px_124px_minmax(0,1fr)] md:items-center">
-        <NativeSelect
-          aria-label="Filter by month"
-          value={values.month}
-          onChange={(event) => update({ month: event.target.value })}
-          className="text-[13px]"
-        >
-          <option value="all">All months</option>
-          {monthOptions.map((month) => (
-            <option key={month} value={month}>
-              {formatMonth(month, "short")}
-            </option>
-          ))}
-        </NativeSelect>
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 md:flex-nowrap md:gap-2">
+        <div className="flex min-w-0 items-center gap-1.5 md:gap-2">
+          {/* Month chip */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label={`Filter by month, currently ${monthLabel}`}
+                className={cn(
+                  CHIP,
+                  "min-w-0",
+                  monthActive
+                    ? "border-accent/40 bg-accent/5 text-text"
+                    : "border-border bg-bg text-text hover:bg-bg-subtle",
+                )}
+              >
+                <span className="truncate">{monthLabel}</span>
+                <ChevronDown
+                  className="h-3.5 w-3.5 shrink-0 text-text-muted"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-h-72 w-[200px] overflow-y-auto">
+              <DropdownMenuLabel>Month</DropdownMenuLabel>
+              <DropdownMenuItem
+                className={menuItemClass(values.month === "all")}
+                onSelect={() => update({ month: "all" })}
+              >
+                All months
+                {values.month === "all" ? (
+                  <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                ) : null}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              {monthOptions.map((month) => (
+                <DropdownMenuItem
+                  key={month}
+                  className={menuItemClass(values.month === month)}
+                  onSelect={() => update({ month })}
+                >
+                  {formatMonth(month, "short")}
+                  {values.month === month ? (
+                    <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  ) : null}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-        <NativeSelect
-          aria-label="Filter by type"
-          value={values.type}
-          onChange={(event) => update({ type: event.target.value as "" | FinType })}
-          className="text-[13px]"
-        >
-          <option value="">All types</option>
-          <option value="expense">Expense</option>
-          <option value="income">Income</option>
-        </NativeSelect>
+          {/* Type chip */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label={`Filter by type, currently ${typeLabel}`}
+                className={cn(
+                  CHIP,
+                  "min-w-0",
+                  typeActive
+                    ? "border-accent/40 bg-accent/5 text-text"
+                    : "border-border bg-bg text-text hover:bg-bg-subtle",
+                )}
+              >
+                <span className="truncate">{typeLabel}</span>
+                <ChevronDown
+                  className="h-3.5 w-3.5 shrink-0 text-text-muted"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-[150px]">
+              <DropdownMenuLabel>Type</DropdownMenuLabel>
+              {[
+                { value: "" as const, label: "All types" },
+                { value: "expense" as const, label: "Expense" },
+                { value: "income" as const, label: "Income" },
+              ].map((option) => (
+                <DropdownMenuItem
+                  key={option.label}
+                  className={menuItemClass(values.type === option.value)}
+                  onSelect={() => update({ type: option.value })}
+                >
+                  {option.label}
+                  {values.type === option.value ? (
+                    <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  ) : null}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-        <NativeSelect
-          aria-label="Filter by category"
-          value={values.categoryId}
-          onChange={(event) => update({ categoryId: event.target.value })}
-          className="text-[13px]"
-        >
-          <option value="">All categories</option>
-          <optgroup label="Expense">
-            {expenseCategories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </optgroup>
-          <optgroup label="Income">
-            {incomeCategories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </optgroup>
-        </NativeSelect>
-
-        <div className="relative col-span-2 md:col-span-1">
-          <Search
-            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted"
-            strokeWidth={1.75}
-            aria-hidden="true"
-          />
-          <Input
-            aria-label="Search notes and accounts"
-            type="search"
-            placeholder="Search notes, accounts…"
-            value={searchText}
-            onChange={(event) => setSearchText(event.target.value)}
-            className="pl-8 text-[13px]"
-          />
+          {/* Category chip */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label={`Filter by category, currently ${categoryLabel}`}
+                className={cn(
+                  CHIP,
+                  "min-w-0",
+                  categoryActive
+                    ? "border-accent/40 bg-accent/5 text-text"
+                    : "border-border bg-bg text-text hover:bg-bg-subtle",
+                )}
+              >
+                <span className="truncate">{categoryLabel}</span>
+                <ChevronDown
+                  className="h-3.5 w-3.5 shrink-0 text-text-muted"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-h-80 w-[220px] overflow-y-auto">
+              <DropdownMenuLabel>Category</DropdownMenuLabel>
+              <DropdownMenuItem
+                className={menuItemClass(!values.categoryId)}
+                onSelect={() => update({ categoryId: "" })}
+              >
+                All categories
+                {!values.categoryId ? (
+                  <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                ) : null}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              {expenseCategories.length > 0 ? (
+                <DropdownMenuLabel>Expense</DropdownMenuLabel>
+              ) : null}
+              {expenseCategories.map((category) => (
+                <DropdownMenuItem
+                  key={category.id}
+                  className={menuItemClass(values.categoryId === category.id)}
+                  onSelect={() => update({ categoryId: category.id })}
+                >
+                  <span className="min-w-0 flex-1 truncate">{category.name}</span>
+                  {values.categoryId === category.id ? (
+                    <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+                  ) : null}
+                </DropdownMenuItem>
+              ))}
+              {incomeCategories.length > 0 ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel>Income</DropdownMenuLabel>
+                </>
+              ) : null}
+              {incomeCategories.map((category) => (
+                <DropdownMenuItem
+                  key={category.id}
+                  className={menuItemClass(values.categoryId === category.id)}
+                  onSelect={() => update({ categoryId: category.id })}
+                >
+                  <span className="min-w-0 flex-1 truncate">{category.name}</span>
+                  {values.categoryId === category.id ? (
+                    <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+                  ) : null}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-      </div>
-      {hasActiveFilters ? (
-        <div className="flex items-center">
-          <Link
-            href="/finance/transactions"
-            className="inline-flex items-center gap-1 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:text-text"
+
+        {searchOpen ? (
+          <div className="relative flex min-w-0 basis-full items-center md:ml-auto md:max-w-[260px] md:basis-auto md:flex-1">
+            <Search
+              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <Input
+              ref={searchRef}
+              aria-label="Search notes and accounts"
+              type="search"
+              placeholder="Search notes, accounts…"
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  closeSearch();
+                }
+              }}
+              className="h-11 pl-8 pr-10 text-[13px] md:h-9 [&::-webkit-search-cancel-button]:hidden"
+            />
+            <button
+              type="button"
+              aria-label="Close search"
+              onClick={closeSearch}
+              className="absolute right-0.5 flex h-10 w-10 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:h-8 md:w-8"
+            >
+              <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            aria-label="Search transactions"
+            onClick={openSearch}
+            className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border bg-bg text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-9 md:w-9"
           >
-            <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            Clear filters
-          </Link>
+            <Search className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      {hasActiveFilters ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {activeChips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              onClick={chip.onRemove}
+              aria-label={`Remove ${chip.label} filter: ${chip.value}`}
+              className="inline-flex h-10 items-center gap-1.5 rounded-md border border-border bg-bg-subtle pl-2.5 pr-1.5 text-[12px] text-text transition-colors duration-150 ease-out hover:bg-bg-muted md:h-8"
+            >
+              <span className="text-text-muted">{chip.label}</span>
+              <span className="max-w-[140px] truncate font-medium">{chip.value}</span>
+              <X className="h-3.5 w-3.5 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          ))}
+          {activeChips.length > 1 ? (
+            <button
+              type="button"
+              onClick={clearAll}
+              className="ml-0.5 inline-flex h-10 items-center px-1.5 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:text-text md:h-8"
+            >
+              Clear all
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>
