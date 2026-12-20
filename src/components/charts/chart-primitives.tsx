@@ -1,0 +1,129 @@
+"use client";
+
+import * as React from "react";
+import { formatINR } from "@/lib/money";
+
+export const AXIS_TICK = { fill: "var(--text-muted)", fontSize: 11 };
+
+export type TooltipFormat =
+  | "number"
+  | "decimal"
+  | "inr"
+  | "inrCompact"
+  | "hours"
+  | "percent"
+  | "xp"
+  | "kg"
+  | "minutes"
+  | "days";
+
+const numberFormatter = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+const decimalFormatter = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 });
+
+export function formatTooltipValue(
+  value: number,
+  format: TooltipFormat = "number",
+  unit?: string,
+): string {
+  switch (format) {
+    case "inr":
+      return formatINR(value);
+    case "inrCompact":
+      return formatINR(value, { compact: true });
+    case "hours":
+      return `${decimalFormatter.format(value)} h`;
+    case "percent":
+      return `${decimalFormatter.format(value)}%`;
+    case "kg":
+      return `${numberFormatter.format(Math.round(value))} kg`;
+    case "minutes":
+      return `${numberFormatter.format(Math.round(value))} min`;
+    case "days":
+      return `${numberFormatter.format(Math.round(value))} ${Math.round(value) === 1 ? "day" : "days"}`;
+    case "xp":
+      return `${numberFormatter.format(Math.round(value))} XP`;
+    case "decimal":
+      return `${decimalFormatter.format(value)}${unit ? ` ${unit}` : ""}`;
+    default:
+      return `${numberFormatter.format(value)}${unit ? ` ${unit}` : ""}`;
+  }
+}
+
+type TooltipRow = {
+  name?: string | number;
+  value?: number | string;
+  color?: string;
+  dataKey?: string | number;
+  payload?: Record<string, unknown>;
+};
+
+export type SeriesTooltipProps = {
+  active?: boolean;
+  payload?: ReadonlyArray<TooltipRow>;
+  label?: string | number;
+  format?: TooltipFormat;
+  unit?: string;
+  headingKey?: string;
+  nameKey?: string;
+  valueTransform?: (value: number, row: TooltipRow) => string;
+};
+
+/** Shared tooltip matching DESIGN.md: popover surface, 12px, tabular numbers. */
+export function SeriesTooltip({
+  active,
+  payload,
+  label,
+  format = "number",
+  unit,
+  headingKey = "full",
+  nameKey,
+  valueTransform,
+}: SeriesTooltipProps) {
+  if (!active || !payload || payload.length === 0) return null;
+  const first = payload[0];
+  const payloadFull = first?.payload?.[headingKey];
+  const heading =
+    typeof payloadFull === "string" && payloadFull
+      ? payloadFull
+      : typeof label === "string"
+        ? label
+        : label != null
+          ? String(label)
+          : "";
+
+  return (
+    <div className="rounded-lg border border-border bg-popover px-3 py-2 text-[12px] text-popover-foreground shadow-[var(--shadow-popover)]">
+      {heading ? <p className="mb-1 font-medium text-text">{heading}</p> : null}
+      <div className="space-y-0.5 tabular-nums">
+        {payload.map((row, index) => {
+          const name = nameKey
+            ? String(row.payload?.[nameKey] ?? row.name ?? "")
+            : String(row.name ?? "");
+          const numeric = typeof row.value === "number" ? row.value : Number(row.value);
+          const rendered =
+            valueTransform && Number.isFinite(numeric)
+              ? valueTransform(numeric, row)
+              : typeof row.value === "number"
+                ? formatTooltipValue(row.value, format, unit)
+                : String(row.value ?? "");
+          const color = row.color;
+          return (
+            <div key={index} className="flex items-center justify-between gap-4">
+              <span className="flex items-center gap-1.5 text-text-muted">
+                {color ? (
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: color }}
+                    aria-hidden="true"
+                  />
+                ) : null}
+                {name}
+              </span>
+              <span className="text-text">{rendered}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
