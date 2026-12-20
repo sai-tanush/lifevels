@@ -10,11 +10,7 @@ import { fmtNum } from "./shared";
 export function GoalsTab({ data, query }: { data: AnalyticsPageData; query: QueryState }) {
   const { range, goals } = data;
   if (!goals) return null;
-  const hasAny =
-    goals.totals.total > 0 ||
-    goals.areas.length > 0 ||
-    goals.radar.some((area) => area.score > 0) ||
-    goals.atRisk.length > 0;
+  const hasAny = goals.totals.total > 0 || goals.areas.length > 0;
   if (!hasAny) {
     return (
       <EmptyState
@@ -53,9 +49,11 @@ export function GoalsTab({ data, query }: { data: AnalyticsPageData; query: Quer
           label="Behind schedule"
           value={fmtNum(goals.atRisk.length)}
           hint={
-            goals.atRisk.length > 0
-              ? `Worst gap: ${goals.atRisk[0].gap.toFixed(0)} pts`
-              : "All on pace"
+            goals.totals.active === 0
+              ? "No active goals"
+              : goals.atRisk.length > 0
+                ? `Worst gap: ${goals.atRisk[0].gap.toFixed(0)} pts`
+                : "All on pace"
           }
         />
       </div>

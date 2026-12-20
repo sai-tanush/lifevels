@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity, ArchiveRestore } from "lucide-react";
+import { Activity, ArchiveRestore, ArrowRight } from "lucide-react";
 import { asc } from "drizzle-orm";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
@@ -36,16 +36,16 @@ export default async function HobbiesPage() {
 
   return (
     <Page>
-      <PageHeader
-        icon={Activity}
-        title="Hobbies"
-        description="Things you do for joy."
-      />
+      <PageHeader icon={Activity} title="Hobbies" description="Things you do for joy." />
 
       <Section
         title="Trackers"
         description="One-tap log for today."
-        action={active.length > 0 ? <TrackerCreateButton areas={areaRows} hasBadminton={hasBadminton} /> : undefined}
+        action={
+          active.length > 0 ? (
+            <TrackerCreateButton areas={areaRows} hasBadminton={hasBadminton} />
+          ) : undefined
+        }
       >
         {active.length > 0 ? (
           <ul className="divide-y divide-border">
@@ -54,26 +54,35 @@ export default async function HobbiesPage() {
             ))}
           </ul>
         ) : (
-          <EmptyState
-            icon={Activity}
-            title="No active trackers yet."
-            action={
-              <TrackerCreateButton
-                areas={areaRows}
-                hasBadminton={hasBadminton}
-                label="Add a tracker"
-                primary
-              />
-            }
-          />
+          <div className="space-y-3">
+            <EmptyState
+              icon={Activity}
+              title="No active trackers yet. Log anything you do for joy — reading, badminton, guitar."
+              action={
+                <TrackerCreateButton
+                  areas={areaRows}
+                  hasBadminton={hasBadminton}
+                  label="Add a tracker"
+                  primary
+                />
+              }
+            />
+            <p className="text-[12px] text-text-muted">
+              Looking for workouts?{" "}
+              <Link
+                href="/gym"
+                className="inline-flex items-center gap-1 font-medium text-accent underline-offset-4 hover:underline"
+              >
+                Gym lives in Hunter mode
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              </Link>
+            </p>
+          </div>
         )}
       </Section>
 
       {archived.length > 0 ? (
-        <Section
-          title="Archived"
-          description="Kept for history."
-        >
+        <Section title="Archived" description="Kept for history.">
           <ul className="divide-y divide-border">
             {archived.map((tracker) => {
               const Icon = resolveIcon(tracker.icon);

@@ -17,6 +17,7 @@ export function QuickAddTransaction({
   today,
   focusTick = 0,
   autoFocus = false,
+  idPrefix = "quick",
   onSaved,
 }: {
   categories: CategoryOption[];
@@ -24,8 +25,17 @@ export function QuickAddTransaction({
   /** Increment to move focus to the amount field (e.g. pressing `n`). */
   focusTick?: number;
   autoFocus?: boolean;
+  /** Keeps element ids unique when the inline and sheet forms are both mounted. */
+  idPrefix?: string;
   onSaved: (message: string) => void;
 }) {
+  const ids = {
+    amount: `${idPrefix}-amount`,
+    date: `${idPrefix}-date`,
+    note: `${idPrefix}-note`,
+    account: `${idPrefix}-account`,
+    error: `${idPrefix}-amount-error`,
+  };
   const [type, setType] = React.useState<FinType>("expense");
   const [amount, setAmount] = React.useState("");
   const [categoryId, setCategoryId] = React.useState<string | null>(null);
@@ -43,14 +53,16 @@ export function QuickAddTransaction({
 
   const focusAmount = React.useCallback(() => {
     const el = amountRef.current;
-    if (!el) return;
+    if (!el || el.offsetParent === null) return;
     el.focus({ preventScroll: true });
     el.scrollIntoView({ block: "center", behavior: "smooth" });
   }, []);
 
   React.useEffect(() => {
     if (autoFocus) {
-      const timer = window.setTimeout(() => amountRef.current?.focus(), 60);
+      const timer = window.setTimeout(() => {
+        if (amountRef.current?.offsetParent !== null) amountRef.current?.focus();
+      }, 60);
       return () => window.clearTimeout(timer);
     }
   }, [autoFocus]);
@@ -112,7 +124,7 @@ export function QuickAddTransaction({
     setAmount("");
     setNote("");
     onSaved(`${type === "income" ? "Income" : "Expense"} of ${formatINR(amountPaise)} logged`);
-    amountRef.current?.focus();
+    if (amountRef.current?.offsetParent !== null) amountRef.current?.focus();
   }
 
   function pressKey(key: string) {
@@ -132,14 +144,14 @@ export function QuickAddTransaction({
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1 basis-[220px] space-y-1.5">
-          <Label htmlFor="quick-amount">Amount (₹)</Label>
+          <Label htmlFor={ids.amount}>Amount (₹)</Label>
           <div className="flex items-baseline gap-1.5 border-b border-border pb-1 transition-colors duration-150 ease-out focus-within:border-accent">
             <span className="text-[22px] font-medium text-text-muted" aria-hidden="true">
               ₹
             </span>
             <input
               ref={amountRef}
-              id="quick-amount"
+              id={ids.amount}
               name="amount"
               value={amount}
               onChange={(event) => {
@@ -150,7 +162,7 @@ export function QuickAddTransaction({
               enterKeyHint="done"
               autoComplete="off"
               placeholder="0"
-              aria-describedby={error ? "quick-amount-error" : undefined}
+              aria-describedby={error ? ids.error : undefined}
               className="h-11 w-full min-w-0 bg-transparent text-[26px] font-semibold tracking-[-0.01em] tabular-nums text-text outline-none placeholder:text-text-muted/50"
             />
           </div>
@@ -257,9 +269,9 @@ export function QuickAddTransaction({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="quick-date">Date</Label>
+          <Label htmlFor={ids.date}>Date</Label>
           <Input
-            id="quick-date"
+            id={ids.date}
             type="date"
             value={date}
             onChange={(event) => setDate(event.target.value)}
@@ -267,9 +279,9 @@ export function QuickAddTransaction({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="quick-note">Note</Label>
+          <Label htmlFor={ids.note}>Note</Label>
           <Input
-            id="quick-note"
+            id={ids.note}
             value={note}
             onChange={(event) => setNote(event.target.value)}
             placeholder="e.g. Lunch with team"
@@ -280,9 +292,9 @@ export function QuickAddTransaction({
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1.5">
-          <Label htmlFor="quick-account">Account</Label>
+          <Label htmlFor={ids.account}>Account</Label>
           <NativeSelect
-            id="quick-account"
+            id={ids.account}
             value={account}
             onChange={(event) => setAccount(event.target.value)}
             className="w-[120px]"
@@ -317,7 +329,7 @@ export function QuickAddTransaction({
       </div>
 
       {error ? (
-        <p id="quick-amount-error" role="alert" className="text-[12px] text-danger">
+        <p id={ids.error} role="alert" className="text-[12px] text-danger">
           {error}
         </p>
       ) : null}

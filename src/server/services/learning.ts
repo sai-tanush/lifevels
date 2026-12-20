@@ -326,13 +326,17 @@ export async function getFieldDetail(fieldId: string, today: string): Promise<Fi
     counts,
     heatmap,
     monthly,
-    recentSessions: sessions.slice(0, 12),
+    recentSessions: sessions,
     year,
   };
 }
 
 export function formatLearningHours(minutes: number): string {
   if (!(minutes > 0)) return "0 h";
+  if (minutes < 1) return "<1 min";
+  const rounded = Math.round(minutes);
+  if (rounded < 60)
+    return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(rounded)} min`;
   const hours = minutes / 60;
   return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(hours)} h`;
 }

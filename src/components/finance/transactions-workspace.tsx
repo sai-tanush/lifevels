@@ -1,10 +1,13 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/lifeos/empty-state";
+import { ShowMore } from "@/components/lifeos/show-more";
+import { formatMonth } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
 import { deleteTransactionAction, restoreTransactionAction } from "@/app/(lifeos)/finance/actions";
 import { QuickAddTransaction } from "./quick-add-transaction";
@@ -21,6 +24,7 @@ export function TransactionsWorkspace({
   today,
   currentMonth,
   filters,
+  hasAnyTransactions,
   autoFocus = false,
 }: {
   categories: CategoryOption[];
@@ -28,6 +32,7 @@ export function TransactionsWorkspace({
   today: string;
   currentMonth: string;
   filters: TransactionFilterValues;
+  hasAnyTransactions: boolean;
   autoFocus?: boolean;
 }) {
   const router = useRouter();
@@ -35,10 +40,15 @@ export function TransactionsWorkspace({
   const [removed, setRemoved] = React.useState<Set<string>>(() => new Set());
   const [focusTick, setFocusTick] = React.useState(0);
   const [sheetOpen, setSheetOpen] = React.useState(false);
+  const [limit, setLimit] = React.useState(20);
 
   React.useEffect(() => {
     setRemoved(new Set());
   }, [transactions]);
+
+  React.useEffect(() => {
+    setLimit(20);
+  }, [filters.month, filters.categoryId, filters.type, filters.q]);
 
   React.useEffect(() => {
     if (!autoFocus) return;
@@ -47,7 +57,10 @@ export function TransactionsWorkspace({
   }, [autoFocus]);
 
   const visible = transactions.filter((tx) => !removed.has(tx.id));
-  const groups = groupTransactionsByDate(visible, today);
+  const sliced = visible.slice(0, limit);
+  const groups = groupTransactionsByDate(sliced, today);
+  const hasNonMonthFilters =
+    Boolean(filters.categoryId) || Boolean(filters.type) || Boolean(filters.q.trim());
   const totals = visible.reduce(
     (acc, tx) => {
       if (tx.type === "income") acc.income += tx.amountPaise;
@@ -119,6 +132,7 @@ export function TransactionsWorkspace({
           today={today}
           focusTick={focusTick}
           autoFocus={autoFocus}
+          idPrefix="inline-add"
           onSaved={handleSaved}
         />
       </div>
@@ -136,6 +150,7 @@ export function TransactionsWorkspace({
           categories={categories}
           today={today}
           focusTick={sheetOpen ? 1 : 0}
+          idPrefix="sheet-add"
           onSaved={handleSheetSaved}
         />
       </ResponsiveSheet>
@@ -159,14 +174,32 @@ export function TransactionsWorkspace({
           <EmptyState
             icon={Receipt}
             title={
-              transactions.length === 0
-                ? "No transactions match these filters."
-                : "No transactions in this view."
+              !hasAnyTransactions
+                ? "No transactions yet."
+                : hasNonMonthFilters
+                  ? "No transactions match these filters."
+                  : filters.month !== "all"
+                    ? `No transactions in ${formatMonth(filters.month)}.`
+                    : "No transactions in this view."
             }
             action={
-              <Button type="button" variant="outline" size="sm" onClick={openSheet}>
-                Add transaction
-              </Button>
+              !hasAnyTransactions ? (
+                <Button type="button" variant="outline" size="sm" onClick={openSheet}>
+                  Add transaction
+                </Button>
+              ) : hasNonMonthFilters ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/finance/transactions">Clear filters</Link>
+                </Button>
+              ) : filters.month !== "all" ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/finance/transactions?month=all">View all months</Link>
+                </Button>
+              ) : (
+                <Button type="button" variant="outline" size="sm" onClick={openSheet}>
+                  Add transaction
+                </Button>
+              )
             }
           />
         ) : (
@@ -242,6 +275,11 @@ export function TransactionsWorkspace({
                 </div>
               ))}
             </div>
+            <ShowMore
+              shown={sliced.length}
+              total={visible.length}
+              onShowMore={() => setLimit((value) => value + 20)}
+            />
           </>
         )}
       </div>
@@ -257,7 +295,11 @@ export function TransactionsWorkspace({
         </Button>
       </div>
 
-      <Toast toast={toast} onDismiss={dismiss} />
+      <Toast
+        toast={toast}
+        onDismiss={dismiss}
+        className="bottom-[calc(8.5rem+env(safe-area-inset-bottom))] md:bottom-6"
+      />
     </div>
   );
 }

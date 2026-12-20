@@ -36,7 +36,7 @@ export function ChartFrame({
 export function ChartEmpty({
   message,
   action,
-  minHeight = 140,
+  minHeight = 96,
   className,
 }: {
   message: string;
@@ -47,7 +47,7 @@ export function ChartEmpty({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-text-muted",
+        "flex flex-col items-start justify-center gap-2 text-[13px] text-text-muted",
         className,
       )}
       style={{ minHeight }}
@@ -68,7 +68,10 @@ export function ChartLegend({
   if (items.length === 0) return null;
   return (
     <div
-      className={cn("mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-text-muted", className)}
+      className={cn(
+        "mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-text-muted",
+        className,
+      )}
     >
       {items.map((item) => (
         <span key={item.label} className="inline-flex items-center gap-1.5">

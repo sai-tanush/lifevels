@@ -79,7 +79,7 @@ export default async function BodyPage() {
                   delta={
                     item.delta7 != null
                       ? `${formatDelta(item.delta7, config.unit)} vs 7d`
-                      : "No 7d baseline"
+                      : "First reading"
                   }
                   deltaTone={goalTone(metric, item.delta7)}
                   hint={

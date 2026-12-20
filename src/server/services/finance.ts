@@ -134,7 +134,7 @@ async function todayInAppTz(): Promise<ISODate> {
 }
 
 export function budgetStatus(pct: number): BudgetStatus {
-  if (pct >= 100) return "over";
+  if (pct > 100) return "over";
   if (pct >= 80) return "warning";
   return "ok";
 }
@@ -674,7 +674,7 @@ export async function getBudgetVsActual(month: ISOMonth): Promise<BudgetVsActual
       limitPaise: row.limitPaise,
       spentPaise,
       pct: Math.round(pct * 10) / 10,
-      status: budgetStatus(pct),
+      status: spentPaise > row.limitPaise ? "over" : budgetStatus(pct),
     };
   });
   result.sort((a, b) => b.pct - a.pct || a.name.localeCompare(b.name));

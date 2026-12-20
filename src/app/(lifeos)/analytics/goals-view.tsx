@@ -8,6 +8,7 @@ import { Section } from "@/components/lifeos/section";
 import { formatDate } from "@/lib/dates";
 import type { AnalyticsRange, GoalsAnalytics } from "@/server/services/analytics";
 import { analyticsHref, type QueryState } from "./query";
+import { NOT_ENOUGH_DATA } from "./shared";
 
 function goalsTabLink(state: QueryState | undefined) {
   if (!state) return null;
@@ -33,6 +34,28 @@ export function GoalsView({
   query?: QueryState;
   showTabLink?: boolean;
 }) {
+  if (goals.totals.total === 0 && goals.areas.length === 0) {
+    return (
+      <Section
+        title="Goals"
+        description={`${goals.totals.active} active · ${goals.totals.completed} completed.`}
+        action={showTabLink ? goalsTabLink(query) : null}
+      >
+        <ChartEmpty
+          message={NOT_ENOUGH_DATA}
+          action={
+            <Link
+              href="/goals"
+              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline"
+            >
+              <Target className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              Plan goals
+            </Link>
+          }
+        />
+      </Section>
+    );
+  }
   const topArea = [...goals.areas].sort((a, b) => b.pct - a.pct)[0];
   const barsTakeaway =
     goals.areas.length > 0 && topArea
@@ -41,15 +64,18 @@ export function GoalsView({
   const scored = [...goals.radar].sort((a, b) => b.score - a.score);
   const strongest = scored[0];
   const weakest = scored[scored.length - 1];
-  const hasRadar = goals.radar.some((area) => area.score > 0);
+  const maxRadarScore = Math.max(0, ...goals.radar.map((area) => area.score));
+  const hasRadar = goals.radar.some((area) => area.score > 0) && maxRadarScore >= 10;
   const radarTakeaway =
     hasRadar && strongest && weakest
       ? `Strongest: ${strongest.name} (${strongest.score}). Largest gap: ${weakest.name} (${weakest.score}).`
       : "Goal progress and logged activity combine into one balance score per area.";
   const atRiskTakeaway =
-    goals.atRisk.length > 0
-      ? `${goals.atRisk.length} active ${goals.atRisk.length === 1 ? "goal is" : "goals are"} behind the elapsed calendar.`
-      : "Every active goal in this period is on pace with the calendar.";
+    goals.totals.active === 0
+      ? "No active goals in this period."
+      : goals.atRisk.length > 0
+        ? `${goals.atRisk.length} active ${goals.atRisk.length === 1 ? "goal is" : "goals are"} behind the elapsed calendar.`
+        : "Every active goal in this period is on pace with the calendar.";
 
   return (
     <Section
@@ -72,7 +98,7 @@ export function GoalsView({
             />
           ) : (
             <ChartEmpty
-              message={`No goals overlap ${range.label} yet.`}
+              message={NOT_ENOUGH_DATA}
               action={
                 <Link
                   href="/goals"
@@ -109,7 +135,7 @@ export function GoalsView({
             </div>
           ) : (
             <ChartEmpty
-              message="Log goals and activity to build your life-balance radar."
+              message={NOT_ENOUGH_DATA}
               action={
                 <Link
                   href="/goals"
@@ -172,7 +198,9 @@ export function GoalsView({
             </ul>
           ) : (
             <p className="text-[13px] text-text-muted">
-              No active goals are behind schedule in this period.
+              {goals.totals.active === 0
+                ? "No active goals to track yet."
+                : "No active goals are behind schedule in this period."}
             </p>
           )}
         </ChartFrame>

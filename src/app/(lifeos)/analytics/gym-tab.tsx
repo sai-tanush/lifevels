@@ -13,7 +13,7 @@ import { TimelineList } from "@/components/charts/timeline";
 import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import type { AnalyticsPageData } from "@/server/services/analytics";
-import { capitalize, deltaText, fmtHours, fmtNum, rollingAverage } from "./shared";
+import { NOT_ENOUGH_DATA, capitalize, deltaText, fmtHours, fmtNum, rollingAverage } from "./shared";
 
 export function GymTab({ data }: { data: AnalyticsPageData }) {
   const { range, gym } = data;
@@ -25,10 +25,8 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
   const hasAnyGym =
     tiles.sessions > 0 ||
     tiles.durationMin > 0 ||
-    tiles.xpEarned > 0 ||
-    tiles.totalXp > 0 ||
     prs.length > 0 ||
-    quests.rate !== null;
+    quests.cleared + quests.failed > 0;
   if (!hasAnyGym) {
     return (
       <EmptyState
@@ -138,11 +136,11 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
               : `No XP events in ${range.label} yet.`
           }
         >
-          {xp.points.length > 0 && tiles.totalXp > 0 ? (
+          {xp.points.some((point) => point.xp > 0) ? (
             <GymXpChart data={xp.points} height={250} />
           ) : (
             <ChartEmpty
-              message={`No XP earned in ${range.label}.`}
+              message={NOT_ENOUGH_DATA}
               action={
                 <Link href="/gym" className="text-[13px] font-medium text-accent hover:underline">
                   Open gym
@@ -161,15 +159,11 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
                 <ChartLegend
                   items={volumeSeries.map((entry) => ({ label: entry.name, color: entry.color }))}
                 />
-                <VolumeByMuscleChart
-                  data={volume.points}
-                  series={volumeSeries}
-                  height={280}
-                />
+                <VolumeByMuscleChart data={volume.points} series={volumeSeries} height={280} />
               </>
             ) : (
               <ChartEmpty
-                message={`No weighted sets logged in ${range.label}.`}
+                message={NOT_ENOUGH_DATA}
                 action={
                   <Link href="/gym" className="text-[13px] font-medium text-accent hover:underline">
                     Log a workout
@@ -200,7 +194,7 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
               </>
             ) : (
               <ChartEmpty
-                message={`No workouts logged in ${range.label}.`}
+                message={NOT_ENOUGH_DATA}
                 action={
                   <Link href="/gym" className="text-[13px] font-medium text-accent hover:underline">
                     Log a workout
@@ -230,7 +224,7 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
               />
             ) : (
               <ChartEmpty
-                message={`No personal records in ${range.label}.`}
+                message={NOT_ENOUGH_DATA}
                 action={
                   <Link href="/gym" className="text-[13px] font-medium text-accent hover:underline">
                     Open gym
@@ -256,7 +250,7 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
               />
             ) : (
               <ChartEmpty
-                message={`No quests resolved in ${range.label}.`}
+                message={NOT_ENOUGH_DATA}
                 action={
                   <Link href="/gym" className="text-[13px] font-medium text-accent hover:underline">
                     Open gym

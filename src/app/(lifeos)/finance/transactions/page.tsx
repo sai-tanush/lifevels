@@ -7,11 +7,7 @@ import { TransactionsWorkspace } from "@/components/finance/transactions-workspa
 import type { CategoryOption, FinType, TransactionRow } from "@/components/finance/types";
 import { isISOMonth } from "@/components/finance/utils";
 import { currentMonth, todayISO } from "@/lib/dates";
-import {
-  listCategories,
-  listTransactions,
-  materializeRecurring,
-} from "@/server/services/finance";
+import { listCategories, listTransactions, materializeRecurring } from "@/server/services/finance";
 import { getAppSettings } from "@/server/settings";
 
 export const metadata: Metadata = { title: "Transactions · Finance" };
@@ -34,20 +30,22 @@ export default async function TransactionsPage({
 
   const month = params.month === "all" ? "all" : isISOMonth(params.month) ? params.month : current;
   const categoryId = params.category?.trim() ?? "";
-  const type: "" | FinType = params.type === "income" || params.type === "expense" ? params.type : "";
+  const type: "" | FinType =
+    params.type === "income" || params.type === "expense" ? params.type : "";
   const q = (params.q ?? "").trim().slice(0, 100);
 
   await materializeRecurring(today);
 
-  const [categoryRows, transactionRows] = await Promise.all([
+  const [categoryRows, transactionRows, anyTransactionRows] = await Promise.all([
     listCategories(),
     listTransactions({
       month: month === "all" ? undefined : month,
       categoryId: categoryId || undefined,
       type: type || undefined,
       search: q || undefined,
-      limit: 300,
+      limit: 5000,
     }),
+    listTransactions({ limit: 1 }),
   ]);
 
   const categories: CategoryOption[] = categoryRows.map((row) => ({
@@ -74,11 +72,7 @@ export default async function TransactionsPage({
 
   return (
     <Page>
-      <PageHeader
-        icon={Receipt}
-        title="Transactions"
-        description="Every rupee, in and out."
-      />
+      <PageHeader icon={Receipt} title="Transactions" description="Every rupee, in and out." />
       <FinanceNav />
       <TransactionsWorkspace
         categories={categories}
@@ -86,6 +80,7 @@ export default async function TransactionsPage({
         today={today}
         currentMonth={current}
         filters={{ month, categoryId, type, q }}
+        hasAnyTransactions={anyTransactionRows.length > 0}
         autoFocus={params.new === "1"}
       />
     </Page>
