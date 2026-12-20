@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { and, asc, count, desc, eq, gte, lte, ne, sql } from "drizzle-orm";
-import { ArrowRight, LayoutDashboard, ListChecks, Sun, Swords, Target, Wallet } from "lucide-react";
+import { ArrowRight, LayoutDashboard, ListChecks, Sun, Target, Wallet } from "lucide-react";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
 import { Section } from "@/components/lifeos/section";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { StatTile } from "@/components/lifeos/stat-tile";
+import { GymLevelCard } from "@/components/hunter/gym-level-card";
 import { Button } from "@/components/ui/button";
 import { areaColorVar } from "@/lib/area-colors";
 import {
@@ -20,16 +21,13 @@ import {
   yearProgress,
 } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
-import { levelFromXp } from "@/lib/xp";
 import { db } from "@/server/db/client";
 import {
   areas,
   dailyEntries,
   goals,
-  quests,
   tasks,
   transactions,
-  xpEvents,
 } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
 
@@ -108,18 +106,6 @@ export default async function DashboardPage() {
 
   const activeGoals = yearGoals.filter((goal) => goal.status === "active");
   const completedGoals = yearGoals.filter((goal) => goal.status === "completed");
-
-  const [xpRow] = await db
-    .select({ total: sql<number>`coalesce(sum(${xpEvents.xp}), 0)` })
-    .from(xpEvents);
-  const totalXp = Number(xpRow?.total ?? 0);
-  const levelInfo = levelFromXp(totalXp);
-
-  const [todayQuest] = await db
-    .select()
-    .from(quests)
-    .where(and(eq(quests.date, today), eq(quests.kind, "daily")))
-    .limit(1);
 
   const month = today.slice(0, 7);
   const monthRange = monthKeyPeriod(month);
@@ -270,37 +256,7 @@ export default async function DashboardPage() {
         )}
       </Section>
 
-      <Section
-        title="Gym"
-        description="Hunter System level from logged workouts and quests."
-        action={sectionLink("/gym", "Open Hunter System")}
-      >
-        <div className="grid gap-6 sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)] sm:items-start">
-          <StatTile
-            label="Hunter level"
-            value={`Lv ${levelInfo.level} · Rank ${levelInfo.rank}`}
-            hint={`${totalXp.toLocaleString("en-IN")} XP total`}
-          />
-          <div className="space-y-3">
-            <ProgressBar
-              value={levelInfo.currentLevelXp}
-              max={levelInfo.xpForNext}
-              label={`Level ${levelInfo.level} progress`}
-              valueLabel={`${levelInfo.currentLevelXp} / ${levelInfo.xpForNext} XP`}
-            />
-            {todayQuest ? (
-              <p className="text-[12px] text-text-muted">
-                Today&apos;s quest: <span className="text-text">{todayQuest.title}</span> ·{" "}
-                {todayQuest.status}
-              </p>
-            ) : totalXp === 0 ? (
-              <EmptyState icon={Swords} title="No workouts logged yet." className="py-0" />
-            ) : (
-              <p className="text-[12px] text-text-muted">No daily quest for today.</p>
-            )}
-          </div>
-        </div>
-      </Section>
+      <GymLevelCard />
 
       <Section
         title="Finance"
