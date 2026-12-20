@@ -1,0 +1,230 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #ffffff;
+  --bg-subtle: #f7f7f5;
+  --bg-muted: #f1f1ef;
+  --border: #e9e9e7;
+  --text: #37352f;
+  --text-muted: #787774;
+  --accent: #2383e2;
+  --accent-hover: #1b74cc;
+  --success: #0f7b6c;
+  --warning: #d9730d;
+  --danger: #e03e3e;
+
+  --area-gray: #9b9b98;
+  --area-brown: #a2775e;
+  --area-orange: #d9730d;
+  --area-yellow: #dfab01;
+  --area-green: #0f7b6c;
+  --area-blue: #2383e2;
+  --area-purple: #6940a5;
+  --area-pink: #ad1a72;
+  --area-red: #e03e3e;
+
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #191919;
+  --bg-subtle: #202020;
+  --bg-muted: #2a2a2a;
+  --border: #2f2f2f;
+  --text: #e6e6e4;
+  --text-muted: #9b9b98;
+  --accent: #3b95ee;
+  --accent-hover: #5aa6f2;
+  --success: #4dab9a;
+  --warning: #ffa344;
+  --danger: #ff6b6b;
+
+  --area-gray: #8f8f8c;
+  --area-brown: #b08570;
+  --area-orange: #ff9f45;
+  --area-yellow: #e5b800;
+  --area-green: #4dab9a;
+  --area-blue: #529cca;
+  --area-purple: #9a6dd7;
+  --area-pink: #e255a1;
+  --area-red: #ff6b6b;
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", monospace;
+  --font-display: var(--font-rajdhani), var(--font-inter), sans-serif;
+
+  --color-bg: var(--bg);
+  --color-bg-subtle: var(--bg-subtle);
+  --color-bg-muted: var(--bg-muted);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--bg);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--bg);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--accent);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--bg-muted);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--bg-muted);
+  --color-muted-foreground: var(--text-muted);
+  --color-destructive: var(--danger);
+  --color-input: var(--border);
+  --color-ring: var(--accent);
+
+  --color-area-gray: var(--area-gray);
+  --color-area-brown: var(--area-brown);
+  --color-area-orange: var(--area-orange);
+  --color-area-yellow: var(--area-yellow);
+  --color-area-green: var(--area-green);
+  --color-area-blue: var(--area-blue);
+  --color-area-purple: var(--area-purple);
+  --color-area-pink: var(--area-pink);
+  --color-area-red: var(--area-red);
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  --shadow-popover: 0 4px 16px rgba(15, 15, 15, 0.08);
+  --shadow-dialog: 0 8px 32px rgba(15, 15, 15, 0.12);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  @media (min-width: 768px) {
+    body {
+      font-size: 14px;
+    }
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@utility text-balance {
+  text-wrap: balance;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0.6;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(-16px);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.menu-surface[data-state="open"] {
+  animation: menu-in 140ms ease-out;
+}
+
+.sheet-panel {
+  animation: sheet-up 160ms ease-out;
+}
+
+.drawer-panel {
+  animation: drawer-in 160ms ease-out;
+}
+
+.overlay-panel {
+  animation: overlay-in 140ms ease-out;
+}

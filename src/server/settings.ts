@@ -1,0 +1,37 @@
+import { db } from "@/server/db/client";
+import { settings } from "@/server/db/schema";
+import { DEFAULT_TIMEZONE } from "@/lib/dates";
+
+export const SETTING_KEYS = {
+  timezone: "timezone",
+  weekStart: "week_start",
+  currency: "currency",
+} as const;
+
+export type AppSettings = {
+  timezone: string;
+  /** 1 = Monday (fixed by DESIGN.md). */
+  weekStart: number;
+  /** Fixed to INR for now. */
+  currency: string;
+};
+
+export async function getAppSettings(): Promise<AppSettings> {
+  const rows = await db.select().from(settings);
+  const map = new Map(rows.map((row) => [row.key, row.value]));
+  return {
+    timezone: map.get(SETTING_KEYS.timezone) ?? DEFAULT_TIMEZONE,
+    weekStart: Number(map.get(SETTING_KEYS.weekStart) ?? 1) || 1,
+    currency: map.get(SETTING_KEYS.currency) ?? "INR",
+  };
+}
+
+export async function setSetting(key: string, value: string): Promise<void> {
+  await db
+    .insert(settings)
+    .values({ key, value })
+    .onConflictDoUpdate({
+      target: settings.key,
+      set: { value, updatedAt: new Date() },
+    });
+}
