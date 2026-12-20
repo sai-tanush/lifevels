@@ -110,9 +110,17 @@ const THEME_ITEMS = [
 ] as const;
 
 const itemClass =
-  "flex min-h-9 cursor-default select-none items-center gap-2.5 rounded-md px-2 text-[13px] text-text outline-none transition-colors duration-150 ease-out data-[selected=true]:bg-bg-muted data-[disabled=true]:opacity-50 [&_svg]:shrink-0";
+  "group flex min-h-9 cursor-default select-none items-center gap-2.5 rounded-md px-2 text-[13px] text-text outline-none transition-colors duration-150 ease-out data-[selected=true]:bg-bg-muted data-[disabled=true]:opacity-50 [&_svg]:shrink-0";
 const groupClass =
-  "[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.06em] [&_[cmdk-group-heading]]:text-text-muted";
+  "[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:text-[12px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-text-muted";
+
+function RowEnterHint() {
+  return (
+    <kbd className="hidden shrink-0 rounded-[4px] border border-border px-1 py-0.5 font-mono text-[10px] leading-none text-text-muted group-data-[selected=true]:inline-block">
+      ↵
+    </kbd>
+  );
+}
 
 export function CommandPalette() {
   const router = useRouter();
@@ -173,23 +181,23 @@ export function CommandPalette() {
       onOpenChange={handleOpenChange}
       label="Command menu"
       overlayClassName="overlay-panel fixed inset-0 z-50 bg-black/30"
-      contentClassName="menu-surface fixed left-1/2 top-[16vh] z-50 w-[calc(100vw-2rem)] max-w-[640px] -translate-x-1/2 overflow-hidden rounded-lg border border-border bg-bg text-text shadow-[var(--shadow-dialog)]"
+      contentClassName="menu-surface command-dialog fixed left-1/2 top-[16vh] z-50 flex max-h-[min(640px,78dvh)] w-[calc(100vw-2rem)] max-w-[640px] -translate-x-1/2 flex-col overflow-hidden rounded-lg border border-border bg-bg text-text shadow-[var(--shadow-dialog)] max-md:inset-0 max-md:left-0 max-md:top-0 max-md:h-dvh max-md:max-h-none max-md:w-screen max-md:max-w-none max-md:translate-x-0 max-md:rounded-none max-md:border-0"
     >
       {mode === "list" ? (
-        <div className="flex flex-col">
-          <div className="flex items-center gap-2.5 border-b border-border px-3.5">
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex shrink-0 items-center gap-2.5 border-b border-border px-3.5 max-md:pt-[env(safe-area-inset-top)]">
             <Search className="h-4 w-4 shrink-0 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
             <Command.Input
               value={search}
               onValueChange={setSearch}
               placeholder="Search pages or run a command…"
-              className="h-11 w-full bg-transparent text-[14px] text-text outline-none placeholder:text-text-muted"
+              className="command-input h-11 w-full bg-transparent text-[14px] text-text outline-none placeholder:text-text-muted"
             />
             <kbd className="hidden shrink-0 rounded-[4px] border border-border px-1.5 py-0.5 font-mono text-[10px] text-text-muted sm:inline">
               esc
             </kbd>
           </div>
-          <Command.List className="max-h-[min(440px,62vh)] overflow-y-auto p-1.5">
+          <Command.List className="min-h-0 max-h-[min(440px,62vh)] flex-1 overflow-y-auto p-1.5 max-md:max-h-none">
             <Command.Empty className="py-8 text-center text-[13px] text-text-muted">
               No results.
             </Command.Empty>
@@ -212,9 +220,10 @@ export function CommandPalette() {
                     >
                       <Icon className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
                       <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                      <span className="shrink-0 font-mono text-[10px] text-text-muted">
+                      <span className="ml-auto shrink-0 font-mono text-[10px] text-text-muted">
                         {item.href}
                       </span>
+                      <RowEnterHint />
                     </Command.Item>
                   );
                 })}
@@ -234,9 +243,10 @@ export function CommandPalette() {
                   >
                     <Icon className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate">{page.label}</span>
-                    <span className="shrink-0 font-mono text-[10px] text-text-muted">
+                    <span className="ml-auto shrink-0 font-mono text-[10px] text-text-muted">
                       {page.href}
                     </span>
+                    <RowEnterHint />
                   </Command.Item>
                 );
               })}
@@ -261,7 +271,8 @@ export function CommandPalette() {
                 >
                   <Plus className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  <span className="shrink-0 text-[11px] text-text-muted">{item.hint}</span>
+                  <span className="ml-auto shrink-0 text-[11px] text-text-muted">{item.hint}</span>
+                  <RowEnterHint />
                 </Command.Item>
               ))}
             </Command.Group>
@@ -285,17 +296,23 @@ export function CommandPalette() {
                   >
                     <Icon className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
                     <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                    {active ? (
-                      <Check className="h-3.5 w-3.5 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
-                    ) : null}
+                    <span className="ml-auto flex shrink-0 items-center gap-2">
+                      {active ? (
+                        <Check className="h-3.5 w-3.5 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
+                      ) : null}
+                      <RowEnterHint />
+                    </span>
                   </Command.Item>
                 );
               })}
             </Command.Group>
           </Command.List>
+          <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-3.5 py-2 text-[11px] text-text-muted max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+            <span>↑↓ to navigate · ↵ to open · esc</span>
+          </div>
         </div>
       ) : (
-        <div className="p-4">
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 max-md:pt-[calc(1rem+env(safe-area-inset-top))]">
           <div className="mb-3 flex items-center gap-1.5">
             <button
               type="button"
@@ -305,7 +322,7 @@ export function CommandPalette() {
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
             </button>
-            <span className="text-[13px] font-semibold text-text">
+            <span className="text-[16px] font-semibold tracking-[-0.02em] text-text">
               {mode === "task" ? "New task" : "New win"}
             </span>
           </div>

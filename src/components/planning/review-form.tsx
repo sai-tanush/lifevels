@@ -1,10 +1,13 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { saveReviewAction, deleteReviewAction } from "@/app/(lifeos)/reviews/actions";
 
 export type ReviewPromptProp = { key: string; label: string; placeholder: string };
@@ -183,5 +186,68 @@ export function DeleteReviewButton({
         </span>
       ) : null}
     </div>
+  );
+}
+
+export function ReviewStartSheet({
+  starts,
+  types,
+  defaultAnchor,
+}: {
+  starts: Array<{
+    type: string;
+    label: string;
+    description: string;
+    href: string;
+    periodLabel: string;
+    existing: boolean;
+  }>;
+  types: Array<{ value: string; label: string }>;
+  defaultAnchor: string;
+}) {
+  const [open, setOpen] = React.useState(false);
+
+  return (
+    <ResponsiveSheet
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        <Button type="button" size="sm">
+          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          Start review
+        </Button>
+      }
+      title="Start a review"
+      description="Pick a period to reflect on."
+    >
+      <ul>
+        {starts.map((start) => (
+          <li
+            key={start.type}
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border/70 py-3 first:pt-0 last:border-b-0"
+          >
+            <div className="min-w-0">
+              <p className="text-[14px] font-medium leading-snug text-text">{start.label}</p>
+              <p className="mt-0.5 text-[12px] text-text-muted">{start.description}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-3">
+              <span className="text-[12px] tabular-nums text-text-muted">
+                {start.periodLabel}
+              </span>
+              <Button asChild variant="outline" size="sm">
+                <Link href={start.href} onClick={() => setOpen(false)}>
+                  {start.existing ? "Open review" : "Start review"}
+                </Link>
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-5 border-t border-border pt-4">
+        <p className="mb-3 text-[12px] font-medium text-text-muted">Open another period</p>
+        <ReviewPicker types={types} defaultAnchor={defaultAnchor} />
+      </div>
+    </ResponsiveSheet>
   );
 }

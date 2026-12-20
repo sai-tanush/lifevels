@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { todayISO } from "@/lib/dates";
 import type { GoalLevel, GoalStatus } from "@/server/db/schema";
 import { saveGoalAction } from "@/app/(lifeos)/goals/actions";
@@ -342,30 +343,29 @@ export function GoalForm({
 export function GoalFormCollapsible({
   triggerLabel,
   triggerVariant = "outline",
+  sheetDescription,
   ...props
 }: React.ComponentProps<typeof GoalForm> & {
   triggerLabel: string;
   triggerVariant?: "default" | "outline";
+  sheetDescription?: string;
 }) {
   const [open, setOpen] = React.useState(false);
 
   return (
-    <div>
-      <Button
-        type="button"
-        variant={triggerVariant}
-        size="sm"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-      >
-        <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-        {triggerLabel}
-      </Button>
-      {open ? (
-        <div className="mt-4 rounded-md bg-bg-subtle p-4 md:p-5">
-          <GoalForm {...props} onCancel={() => setOpen(false)} onSaved={() => setOpen(false)} />
-        </div>
-      ) : null}
-    </div>
+    <ResponsiveSheet
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        <Button type="button" variant={triggerVariant} size="sm">
+          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          {triggerLabel}
+        </Button>
+      }
+      title={triggerLabel}
+      description={sheetDescription}
+    >
+      <GoalForm {...props} onCancel={() => setOpen(false)} onSaved={() => setOpen(false)} />
+    </ResponsiveSheet>
   );
 }

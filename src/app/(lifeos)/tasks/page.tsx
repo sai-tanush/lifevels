@@ -102,6 +102,13 @@ export default async function TasksPage({
         icon={ListChecks}
         title="Tasks"
         description="What needs doing, and when."
+        actions={
+          <NewTaskPanel
+            goals={goalOptions}
+            areas={areaOptions}
+            defaultDueDate={view === "today" ? today : null}
+          />
+        }
       />
 
       <ScrollTabs
@@ -114,14 +121,6 @@ export default async function TasksPage({
           href: `/tasks?view=${entry.value}`,
         }))}
       />
-
-      <div className="mb-6">
-        <NewTaskPanel
-          goals={goalOptions}
-          areas={areaOptions}
-          defaultDueDate={view === "today" ? today : null}
-        />
-      </div>
 
       {view === "today" ? (
         <>
@@ -195,8 +194,8 @@ export default async function TasksPage({
                   return (
                     <div key={group.date}>
                       <h3 className="mb-1 flex items-baseline justify-between gap-2">
-                        <span className="text-[13px] font-medium text-text">{label}</span>
-                        <span className="text-[11.5px] tabular-nums text-text-muted">
+                        <span className="text-[14px] font-medium text-text">{label}</span>
+                        <span className="text-[12px] tabular-nums text-text-muted">
                           {group.tasks.length} task{group.tasks.length === 1 ? "" : "s"}
                         </span>
                       </h3>

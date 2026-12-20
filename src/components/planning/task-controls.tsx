@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowLeft, ArrowRight, Check, ChevronRight, MoreHorizontal, Plus, Repeat, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronRight, MoreHorizontal, Plus, Repeat, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,6 +13,7 @@ import {
   deleteTaskAction,
   quickAddTaskAction,
   saveTaskAction,
+  scheduleTaskAction,
   setTaskStatusAction,
   toggleTaskAction,
 } from "@/app/(lifeos)/tasks/actions";
@@ -403,6 +404,10 @@ function TaskEditForm({
   );
 }
 
+const SWIPE_REVEAL_WIDTH = 152;
+const SWIPE_COMPLETE_THRESHOLD = 56;
+const SWIPE_REVEAL_THRESHOLD = -64;
+
 export function TaskRow({
   task,
   goals,
@@ -418,150 +423,428 @@ export function TaskRow({
   const [confirming, setConfirming] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [removed, setRemoved] = React.useState(false);
+  const [removing, setRemoving] = React.useState(false);
   const serverDone = task.status === "done";
   const [done, setDone] = React.useState(serverDone);
+  const [dueDate, setDueDate] = React.useState(task.dueDate);
+  const [rescheduling, setRescheduling] = React.useState(false);
+  const [rescheduleDate, setRescheduleDate] = React.useState(task.dueDate ?? addDays(todayISO(), 1));
+  const [rescheduleError, setRescheduleError] = React.useState<string | null>(null);
+  const [scheduling, setScheduling] = React.useState(false);
+  const [revealed, setRevealed] = React.useState(false);
+  const [offset, setOffset] = React.useState(0);
+  const [dragging, setDragging] = React.useState(false);
   const [, startTransition] = React.useTransition();
+  const offsetRef = React.useRef(0);
+  const suppressClickRef = React.useRef(false);
+  const gestureRef = React.useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    baseOffset: number;
+    active: boolean;
+    lock: "none" | "h" | "v";
+  } | null>(null);
 
   React.useEffect(() => {
     setDone(serverDone);
   }, [serverDone]);
 
+  React.useEffect(() => {
+    setDueDate(task.dueDate);
+    setRescheduleDate(task.dueDate ?? addDays(todayISO(), 1));
+  }, [task.dueDate]);
+
   const goal = goals.find((option) => option.id === task.goalId);
   const area = areas.find((option) => option.id === task.areaId);
-  const overdue = Boolean(task.dueDate && !done && task.dueDate < todayISO());
+  const overdue = Boolean(dueDate && !done && dueDate < todayISO());
   const recurrence = parseRecurrence(task.recurrenceRule);
 
   if (removed) return null;
 
+  const applyOffset = (next: number) => {
+    offsetRef.current = next;
+    setOffset(next);
+  };
+
+  const closeReveal = () => {
+    setRevealed(false);
+    applyOffset(0);
+  };
+
+  const openReveal = () => {
+    setRevealed(true);
+    applyOffset(-SWIPE_REVEAL_WIDTH);
+  };
+
+  const completeTask = () => {
+    if (done) return;
+    setDone(true);
+    startTransition(async () => {
+      const result = await toggleTaskAction(task.id, true);
+      if (result?.error) setDone(false);
+    });
+  };
+
   const remove = () => {
-    setRemoved(true);
+    setRemoving(true);
+    closeReveal();
     startTransition(async () => {
       const result = await deleteTaskAction(task.id);
-      if (result?.error) setRemoved(false);
+      if (result?.error) {
+        setRemoving(false);
+        return;
+      }
+      window.setTimeout(() => setRemoved(true), 200);
     });
+  };
+
+  const submitReschedule = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!rescheduleDate || scheduling) return;
+    setScheduling(true);
+    setRescheduleError(null);
+    startTransition(async () => {
+      const result = await scheduleTaskAction(task.id, rescheduleDate);
+      setScheduling(false);
+      if (result?.error) {
+        setRescheduleError(result.error);
+        return;
+      }
+      setDueDate(rescheduleDate);
+      setRescheduling(false);
+    });
+  };
+
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "mouse" || removing) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("[data-no-swipe]")) return;
+    gestureRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      baseOffset: revealed ? -SWIPE_REVEAL_WIDTH : 0,
+      active: false,
+      lock: "none",
+    };
+    suppressClickRef.current = false;
+  };
+
+  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const gesture = gestureRef.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    const dx = event.clientX - gesture.startX;
+    const dy = event.clientY - gesture.startY;
+    if (gesture.lock === "none") {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx)) {
+        gestureRef.current = null;
+        return;
+      }
+      gesture.lock = "h";
+      gesture.active = true;
+      suppressClickRef.current = true;
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        // pointer capture can fail if the pointer was released
+      }
+      setDragging(true);
+    }
+    if (!gesture.active) return;
+    event.preventDefault();
+    let next = gesture.baseOffset + dx;
+    if (next > 0) next = Math.min(next, 96);
+    if (next < -SWIPE_REVEAL_WIDTH) next = -SWIPE_REVEAL_WIDTH;
+    applyOffset(next);
+  };
+
+  const finishPointer = (event: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
+    const gesture = gestureRef.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    gestureRef.current = null;
+    if (!gesture.active) {
+      if (revealed) closeReveal();
+      return;
+    }
+    setDragging(false);
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // ignore capture release errors
+    }
+    if (cancelled) {
+      if (revealed) openReveal();
+      else applyOffset(0);
+      return;
+    }
+    const finalOffset = offsetRef.current;
+    if (finalOffset > SWIPE_COMPLETE_THRESHOLD) {
+      closeReveal();
+      completeTask();
+    } else if (finalOffset < SWIPE_REVEAL_THRESHOLD) {
+      openReveal();
+    } else {
+      closeReveal();
+    }
   };
 
   return (
     <li
       className={cn(
-        "group border-b border-border/70 py-2.5 transition-opacity duration-150 ease-out last:border-b-0",
-        done && "opacity-60",
+        "group motion-row motion-row-enter grid grid-rows-[1fr] border-b border-border/70 last:border-b-0",
+        (removing || removed) && "grid-rows-[0fr] opacity-0",
       )}
     >
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5">
-          <TaskCheckbox
-            taskId={task.id}
-            done={done}
-            priority={task.priority}
-            title={task.title}
-            onToggle={setDone}
-          />
-        </span>
-        <div className="min-w-0 flex-1">
-          <button
-            type="button"
-            onClick={() => setEditing((value) => !value)}
-            aria-expanded={editing}
+      <div className="min-h-0 overflow-hidden">
+        <div className="relative">
+          <div
             className={cn(
-              "block w-full text-left text-[14px] leading-snug transition-colors duration-150 ease-out hover:text-accent",
-              done ? "text-text-muted line-through" : "text-text",
+              "absolute inset-y-0 left-0 flex items-center gap-1.5 pl-3 text-[11px] font-medium text-success transition-opacity duration-150 ease-out md:hidden",
+              offset > 0 && !done ? "opacity-100" : "opacity-0",
             )}
+            aria-hidden="true"
           >
-            {task.title}
-          </button>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] text-text-muted">
-            <span
-              className={cn(
-                !done && task.priority === "urgent" && "text-danger",
-                !done && task.priority === "high" && "text-warning",
-              )}
-            >
-              {TASK_PRIORITY_LABELS[task.priority]}
-            </span>
-            {task.dueDate ? (
-              <span className={cn(overdue && "text-danger")}>{relativeDayLabel(task.dueDate)}</span>
-            ) : null}
-            {showGoal && goal ? (
-              <span className="max-w-[180px] truncate">{goal.title}</span>
-            ) : null}
-            {area ? (
-              <span className="inline-flex items-center gap-1">
-                <span
-                  className="h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: areaColorVar(area.color) }}
-                  aria-hidden="true"
-                />
-                {area.name}
-              </span>
-            ) : null}
-            {recurrence ? (
-              <span className="inline-flex items-center gap-1">
-                <Repeat className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-                {formatRecurrence(recurrence)}
-              </span>
-            ) : null}
+            <Check className="h-4 w-4" strokeWidth={2} />
+            Done
           </div>
-          {editing ? (
-            <TaskEditForm
-              task={task}
-              goals={goals}
-              areas={areas}
-              onClose={() => setEditing(false)}
-            />
-          ) : null}
-        </div>
-        {confirming ? (
-          <div className="flex shrink-0 items-center gap-2 text-[11.5px]">
-            <button type="button" onClick={remove} className="font-medium text-danger hover:underline">
+          <div
+            className={cn(
+              "absolute inset-y-0 right-0 z-20 flex w-[152px] items-stretch md:hidden",
+              revealed || offset < 0 ? "visible" : "invisible",
+              dragging ? "transition-none" : "transition-transform duration-200 ease-out",
+            )}
+            style={{
+              transform: `translateX(${Math.min(100, Math.max(0, 100 + (offset / SWIPE_REVEAL_WIDTH) * 100))}%)`,
+            }}
+            aria-hidden={!revealed}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                closeReveal();
+                setRescheduling(true);
+              }}
+              tabIndex={revealed ? 0 : -1}
+              className="flex flex-1 flex-col items-center justify-center gap-0.5 bg-bg-muted text-[11px] font-medium text-text active:brightness-95"
+            >
+              <CalendarDays className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              Reschedule
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                closeReveal();
+                setConfirming(true);
+              }}
+              tabIndex={revealed ? 0 : -1}
+              className="flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-danger active:brightness-95"
+              style={{ backgroundColor: "color-mix(in srgb, var(--danger) 10%, var(--bg))" }}
+            >
+              <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               Delete
             </button>
-            <button
-              type="button"
-              onClick={() => setConfirming(false)}
-              className="text-text-muted hover:text-text"
-            >
-              Cancel
-            </button>
           </div>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={() => setConfirming(true)}
-              aria-label={`Delete ${task.title}`}
-              className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:flex md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
-            >
-              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            </button>
-            <div className="relative shrink-0 md:hidden">
-              <button
-                type="button"
-                onClick={() => setMenuOpen((value) => !value)}
-                aria-label={`Task actions for ${task.title}`}
-                aria-expanded={menuOpen}
-                className="flex h-9 w-9 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text"
-              >
-                <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              </button>
-              {menuOpen ? (
-                <div className="menu-surface absolute right-0 top-full z-20 mt-1 w-32 rounded-md border border-border bg-bg p-1 shadow-[var(--shadow-popover)]">
+
+          <div
+            className={cn(
+              "relative z-10 touch-pan-y bg-bg py-2.5",
+              dragging ? "transition-none" : "transition-transform duration-200 ease-out",
+              done && "opacity-60",
+            )}
+            style={{ transform: `translateX(${Math.max(0, offset)}px)` }}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={(event) => finishPointer(event, false)}
+            onPointerCancel={(event) => finishPointer(event, true)}
+          >
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5" data-no-swipe>
+                <TaskCheckbox
+                  taskId={task.id}
+                  done={done}
+                  priority={task.priority}
+                  title={task.title}
+                  onToggle={setDone}
+                />
+              </span>
+              <div className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (suppressClickRef.current) {
+                      suppressClickRef.current = false;
+                      return;
+                    }
+                    if (revealed) {
+                      closeReveal();
+                      return;
+                    }
+                    setEditing((value) => !value);
+                  }}
+                  aria-expanded={editing}
+                  className={cn(
+                    "line-clamp-2 w-full break-words text-left text-[14px] leading-snug transition-colors duration-150 ease-out hover:text-accent",
+                    done ? "text-text-muted line-through" : "text-text",
+                  )}
+                >
+                  {task.title}
+                </button>
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-text-muted">
+                  <span
+                    className={cn(
+                      !done && task.priority === "urgent" && "text-danger",
+                      !done && task.priority === "high" && "text-warning",
+                    )}
+                  >
+                    {TASK_PRIORITY_LABELS[task.priority]}
+                  </span>
+                  {dueDate ? (
+                    <span className={cn(overdue && "text-danger")}>
+                      {relativeDayLabel(dueDate)}
+                    </span>
+                  ) : null}
+                  {showGoal && goal ? (
+                    <span className="max-w-[180px] truncate">{goal.title}</span>
+                  ) : null}
+                  {area ? (
+                    <span className="inline-flex items-center gap-1">
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ backgroundColor: areaColorVar(area.color) }}
+                        aria-hidden="true"
+                      />
+                      {area.name}
+                    </span>
+                  ) : null}
+                  {recurrence ? (
+                    <span className="inline-flex items-center gap-1">
+                      <Repeat className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+                      {formatRecurrence(recurrence)}
+                    </span>
+                  ) : null}
+                </div>
+                {rescheduling ? (
+                  <form
+                    onSubmit={submitReschedule}
+                    data-no-swipe
+                    className="mt-2 flex flex-wrap items-center gap-2"
+                  >
+                    <Input
+                      type="date"
+                      value={rescheduleDate}
+                      onChange={(event) => setRescheduleDate(event.target.value)}
+                      aria-label={`New due date for ${task.title}`}
+                      className="h-9 w-[132px] text-[12px] tabular-nums"
+                      disabled={scheduling}
+                    />
+                    <Button type="submit" size="sm" disabled={scheduling} className="px-2.5">
+                      {scheduling ? "Moving…" : "Move"}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setRescheduling(false);
+                        setRescheduleError(null);
+                      }}
+                      disabled={scheduling}
+                      className="px-2.5"
+                    >
+                      Cancel
+                    </Button>
+                    {rescheduleError ? (
+                      <span role="alert" className="text-[12px] text-danger">
+                        {rescheduleError}
+                      </span>
+                    ) : null}
+                  </form>
+                ) : null}
+                {editing ? (
+                  <TaskEditForm
+                    task={task}
+                    goals={goals}
+                    areas={areas}
+                    onClose={() => setEditing(false)}
+                  />
+                ) : null}
+              </div>
+              {confirming ? (
+                <div
+                  className="flex shrink-0 items-center gap-2 text-[12px]"
+                  data-no-swipe
+                >
                   <button
                     type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setConfirming(true);
-                    }}
-                    className="flex w-full items-center gap-2 rounded-[4px] px-2 py-2 text-left text-[13px] text-danger transition-colors duration-150 ease-out hover:bg-bg-subtle"
+                    onClick={remove}
+                    className="font-medium text-danger hover:underline"
                   >
-                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                     Delete
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirming(false)}
+                    className="text-text-muted hover:text-text"
+                  >
+                    Cancel
+                  </button>
                 </div>
-              ) : null}
+              ) : (
+                <div data-no-swipe>
+                  <button
+                    type="button"
+                    onClick={() => setConfirming(true)}
+                    aria-label={`Delete ${task.title}`}
+                    className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:flex md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                  <div className="relative shrink-0 md:hidden">
+                    <button
+                      type="button"
+                      onClick={() => setMenuOpen((value) => !value)}
+                      aria-label={`Task actions for ${task.title}`}
+                      aria-expanded={menuOpen}
+                      className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text"
+                    >
+                      <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                    {menuOpen ? (
+                      <div className="menu-surface absolute right-0 top-full z-20 mt-1 w-40 rounded-md border border-border bg-bg p-1 shadow-[var(--shadow-popover)]">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            setRescheduling(true);
+                          }}
+                          className="flex min-h-10 w-full items-center gap-2 rounded-[4px] px-2 py-2 text-left text-[13px] text-text transition-colors duration-150 ease-out hover:bg-bg-subtle"
+                        >
+                          <CalendarDays className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          Reschedule
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            setConfirming(true);
+                          }}
+                          className="flex min-h-10 w-full items-center gap-2 rounded-[4px] px-2 py-2 text-left text-[13px] text-danger transition-colors duration-150 ease-out hover:bg-bg-subtle"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          Delete
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              )}
             </div>
-          </>
-        )}
+          </div>
+        </div>
       </div>
     </li>
   );

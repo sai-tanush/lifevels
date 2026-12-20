@@ -1,113 +1,92 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { asc } from "drizzle-orm";
-import { Bell, ChevronRight, HardDrive, Plug, Settings as SettingsIcon } from "lucide-react";
-import { Page } from "@/components/lifeos/page";
-import { PageHeader } from "@/components/lifeos/page-header";
+import { ChevronRight } from "lucide-react";
 import { Section } from "@/components/lifeos/section";
 import { db } from "@/server/db/client";
 import { areas } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
-import { AreasManager } from "./areas-manager";
 import { PreferencesForm } from "./preferences-form";
+import { SETTINGS_NAV, SettingsFrame, type SettingsSectionKey } from "./settings-frame";
 
 export const metadata: Metadata = { title: "Settings" };
 
+const GROUPS: Array<{ label?: string; keys: SettingsSectionKey[] }> = [
+  { label: "General", keys: ["preferences", "areas"] },
+  { label: "Platform", keys: ["integrations", "notifications", "data"] },
+  { label: "Account", keys: ["account"] },
+];
+
 export default async function SettingsPage() {
-  const { timezone } = await getAppSettings();
-  const areaRows = await db
-    .select({
-      id: areas.id,
-      name: areas.name,
-      icon: areas.icon,
-      color: areas.color,
-      description: areas.description,
-    })
-    .from(areas)
-    .orderBy(asc(areas.sortOrder), asc(areas.name));
+  const [{ timezone }, areaRows] = await Promise.all([
+    getAppSettings(),
+    db.select({ id: areas.id }).from(areas).orderBy(asc(areas.name)),
+  ]);
+
+  const values: Record<SettingsSectionKey, string> = {
+    preferences: timezone,
+    areas: `${areaRows.length} area${areaRows.length === 1 ? "" : "s"}`,
+    integrations: "Google Calendar",
+    notifications: "Push & reminders",
+    data: "Export & backups",
+    account: "Sign-in & password",
+  };
+  const navByKey = new Map(SETTINGS_NAV.map((item) => [item.key, item]));
+
+  const mobileIndex = (
+    <div className="space-y-6">
+      {GROUPS.map((group, groupIndex) => (
+        <section key={group.label ?? groupIndex}>
+          {group.label ? (
+            <h2 className="mb-2 px-1 text-[12px] font-medium text-text-muted">{group.label}</h2>
+          ) : null}
+          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-bg">
+            {group.keys.map((key) => {
+              const item = navByKey.get(key);
+              if (!item) return null;
+              const Icon = item.icon;
+              return (
+                <li key={key}>
+                  <Link
+                    href={item.href}
+                    className="flex min-h-[52px] items-center gap-3 px-4 py-3 text-[14px] text-text transition-colors duration-150 ease-out active:bg-bg-subtle"
+                  >
+                    <Icon
+                      className="h-4 w-4 shrink-0 text-text-muted"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                    <span className="max-w-[45%] shrink-0 truncate text-right text-[12px] text-text-muted">
+                      {values[key]}
+                    </span>
+                    <ChevronRight
+                      className="-mr-1 h-4 w-4 shrink-0 text-text-muted/70"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
 
   return (
-    <Page width="reading">
-      <PageHeader
-        icon={SettingsIcon}
-        title="Settings"
-        description="Preferences, life areas and account."
-      />
-
+    <SettingsFrame
+      active="preferences"
+      title="Settings"
+      description="Preferences, life areas and account."
+      mobile={mobileIndex}
+    >
       <Section title="Preferences" description="Dates, weeks and money.">
-        <PreferencesForm timezone={timezone} />
-      </Section>
-
-      <Section title="Areas" description="Rename, recolor, or add areas.">
-        <AreasManager areas={areaRows} />
-      </Section>
-
-      <Section title="Platform" description="Reminders, calendar and data.">
-        <ul className="max-w-[640px] divide-y divide-border border-y border-border">
-          {[
-            {
-              href: "/settings/notifications",
-              label: "Notifications",
-              hint: "Daily quest, habits, journal, budgets",
-              icon: Bell,
-            },
-            {
-              href: "/settings/integrations",
-              label: "Integrations",
-              hint: "Google Calendar sync",
-              icon: Plug,
-            },
-            {
-              href: "/settings/data",
-              label: "Data & backups",
-              hint: "Export, backups and jobs",
-              icon: HardDrive,
-            },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className="flex min-h-11 items-center gap-3 py-2.5 text-[13px] transition-colors duration-150 ease-out hover:text-accent"
-                >
-                  <Icon className="h-4 w-4 shrink-0 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium text-text">{item.label}</span>
-                    <span className="block text-[12px] text-text-muted">{item.hint}</span>
-                  </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </Section>
-
-      <Section title="Account" description="Sign-in lives in .env.">
-        <div className="max-w-[640px] space-y-3 text-[13px] leading-relaxed text-text-muted">
-          <p>
-            Password and session settings live in{" "}
-            <code className="rounded-[4px] bg-bg-muted px-1.5 py-0.5 font-mono text-[12px] text-text">
-              .env
-            </code>
-            :{" "}
-            <code className="rounded-[4px] bg-bg-muted px-1.5 py-0.5 font-mono text-[12px] text-text">
-              APP_PASSWORD
-            </code>{" "}
-            (hashed at boot) or{" "}
-            <code className="rounded-[4px] bg-bg-muted px-1.5 py-0.5 font-mono text-[12px] text-text">
-              APP_PASSWORD_HASH
-            </code>
-            , plus{" "}
-            <code className="rounded-[4px] bg-bg-muted px-1.5 py-0.5 font-mono text-[12px] text-text">
-              SESSION_SECRET
-            </code>
-            . Changing them needs a server restart.
-          </p>
-          <p>Signing out from the sidebar clears the session cookie on this device.</p>
+        <div className="max-w-[640px]">
+          <PreferencesForm timezone={timezone} />
         </div>
       </Section>
-    </Page>
+    </SettingsFrame>
   );
 }

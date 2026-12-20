@@ -14,7 +14,7 @@ import {
   reviewPeriod,
   type ReviewType,
 } from "@/server/services/reviews";
-import { DeleteReviewButton, ReviewPicker } from "@/components/planning/review-form";
+import { DeleteReviewButton, ReviewStartSheet } from "@/components/planning/review-form";
 
 export const metadata: Metadata = { title: "Reviews" };
 
@@ -46,48 +46,21 @@ export default async function ReviewsPage() {
         icon={NotebookPen}
         title="Reviews"
         description="Look back, then plan forward."
-      />
-
-      <Section
-        title="Start a review"
-        description="Pick a period to reflect on."
-      >
-        <ul>
-          {starters.map(({ type, period, existing }) => (
-            <li
-              key={type}
-              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border/70 py-3 last:border-b-0"
-            >
-              <div className="min-w-0">
-                <p className="text-[14px] font-medium leading-snug text-text">
-                  {REVIEW_TEMPLATES[type].label}
-                </p>
-                <p className="mt-0.5 text-[12.5px] text-text-muted">
-                  {REVIEW_TEMPLATES[type].description}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-3">
-                <span className="text-[12px] tabular-nums text-text-muted">
-                  {reviewLabel(type, period)}
-                </span>
-                <Button asChild variant="outline" size="sm">
-                  <Link href={`/reviews/${type}/${period.start}`}>
-                    {existing ? "Open review" : "Start review"}
-                  </Link>
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-
-        <div className="mt-6 border-t border-border pt-5">
-          <p className="mb-3 text-[12px] font-medium text-text-muted">Open another period</p>
-          <ReviewPicker
+        actions={
+          <ReviewStartSheet
+            starts={starters.map(({ type, period, existing }) => ({
+              type,
+              label: REVIEW_TEMPLATES[type].label,
+              description: REVIEW_TEMPLATES[type].description,
+              href: `/reviews/${type}/${period.start}`,
+              periodLabel: reviewLabel(type, period),
+              existing: Boolean(existing),
+            }))}
             types={REVIEW_ORDER.map((type) => ({ value: type, label: TYPE_LABELS[type] }))}
             defaultAnchor={today}
           />
-        </div>
-      </Section>
+        }
+      />
 
       <Section
         title="History"
@@ -127,7 +100,7 @@ export default async function ReviewsPage() {
                     className="min-w-0 flex-1 group"
                   >
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                      <span className="text-[13.5px] font-medium text-text transition-colors duration-150 ease-out group-hover:text-accent">
+                      <span className="text-[14px] font-medium text-text transition-colors duration-150 ease-out group-hover:text-accent">
                         {REVIEW_TEMPLATES[review.type].label}
                       </span>
                       <span className="text-[12px] tabular-nums text-text-muted">
@@ -135,11 +108,11 @@ export default async function ReviewsPage() {
                       </span>
                     </div>
                     {firstAnswer ? (
-                      <p className="mt-0.5 line-clamp-2 text-[12.5px] leading-relaxed text-text-muted">
+                      <p className="mt-0.5 line-clamp-2 text-[13px] leading-relaxed text-text-muted">
                         {firstAnswer}
                       </p>
                     ) : null}
-                    <p className="mt-1 text-[11.5px] tabular-nums text-text-muted">
+                    <p className="mt-1 text-[12px] tabular-nums text-text-muted">
                       Updated {formatDate(formatInTimeZone(review.updatedAt))}
                     </p>
                   </Link>

@@ -61,13 +61,13 @@ export function TaskBoard({
           <div className="min-w-0 flex-1">
             <p
               className={cn(
-                "text-[13.5px] leading-snug",
+                "line-clamp-2 break-words text-[14px] leading-snug",
                 done ? "text-text-muted line-through" : "text-text",
               )}
             >
               {task.title}
             </p>
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-text-muted">
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-text-muted">
               <span
                 className={cn(
                   !done && task.priority === "urgent" && "text-danger",

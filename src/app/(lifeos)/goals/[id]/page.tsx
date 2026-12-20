@@ -264,6 +264,7 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
             manualProgress: goal.manualProgress,
           }}
           submitLabel="Save goal"
+          sheetDescription="Update the goal, its period or how progress is tracked."
         />
       </div>
 
@@ -280,7 +281,11 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
                       Browse {GOAL_LEVEL_LABELS[childLevel].toLowerCase()} goals
                     </Link>
                   </Button>
-                ) : undefined
+                ) : (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/goals">View all goals</Link>
+                  </Button>
+                )
               }
             />
             {childLevel ? (
