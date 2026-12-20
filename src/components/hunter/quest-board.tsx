@@ -570,7 +570,7 @@ export function QuestBoard({
                               }
                               className="goal-step"
                             >
-                              −
+                              <span aria-hidden="true">−</span>
                             </button>
                             <button
                               type="button"
@@ -580,7 +580,7 @@ export function QuestBoard({
                               title="Add 10"
                               className="goal-step goal-step-add"
                             >
-                              +10
+                              <span aria-hidden="true">+10</span>
                             </button>
                             <button
                               type="button"
@@ -590,7 +590,7 @@ export function QuestBoard({
                               title="Add 25"
                               className="goal-step goal-step-add"
                             >
-                              +25
+                              <span aria-hidden="true">+25</span>
                             </button>
                             <button
                               type="button"
@@ -605,7 +605,7 @@ export function QuestBoard({
                               title="Custom amount"
                               className="goal-step goal-step-custom"
                             >
-                              ⋯
+                              <span aria-hidden="true">⋯</span>
                             </button>
                           </div>
                         ) : null}

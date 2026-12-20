@@ -97,7 +97,8 @@ export function HunterShell({
           </nav>
 
           <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 md:flex-none md:gap-2.5">
-            <span className="hunter-lv" aria-label={`Level ${player.level}`}>
+            <span className="hunter-lv">
+              <span className="sr-only">Level {player.level}</span>
               <span className="hunter-lv-kicker" aria-hidden="true">
                 LV
               </span>

@@ -68,6 +68,7 @@ export default async function GymStatusPage() {
 
   return (
     <div className="w-full">
+      <h1 className="sr-only">Status</h1>
       <NotificationTrigger
         items={notifications}
         onceKey={quest ? questNoticeKey(data.today, quest.quest.status) : undefined}
@@ -106,8 +107,9 @@ export default async function GymStatusPage() {
             <div className="status-main">
               <div className="status-level">
                 <span className="status-level-label">Level</span>
-                <span className="status-level-num" aria-label={`Level ${player.level}`}>
-                  {player.level}
+                <span className="status-level-num">
+                  <span className="sr-only">Level </span>
+                  <span aria-hidden="true">{player.level}</span>
                 </span>
                 <div className="status-level-rank">
                   <RankBadge rank={player.rank} size="md" showTitle />
@@ -121,7 +123,7 @@ export default async function GymStatusPage() {
                   height={7}
                   className="mt-1 w-full"
                 />
-                <p className="hunter-mono text-[9.5px] tracking-[0.08em] text-[#8FA9CC]/85 uppercase">
+                <p className="hunter-mono text-[9.5px] tracking-[0.08em] text-[#8FA9CC] uppercase">
                   {data.trainedToday ? "Trained today" : "Not trained today"} ·{" "}
                   {formatNumber(player.xpTotal)} total XP
                 </p>

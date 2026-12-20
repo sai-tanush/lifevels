@@ -103,7 +103,8 @@ export function HunterNameEditor({ name, unset = false }: { name: string; unset?
         <button
           type="button"
           onClick={startEditing}
-          aria-label="Set your hunter name"
+          aria-label="Set your name"
+          title="Set your hunter name"
           className="hunter-name-prompt"
         >
           [Set your name]
@@ -114,9 +115,9 @@ export function HunterNameEditor({ name, unset = false }: { name: string; unset?
 
   return (
     <span className="flex min-w-0 items-center gap-1.5">
-      <h1 className="hunter-display m-0 min-w-0 truncate text-[16px] leading-none font-bold text-[#DCEBFF] md:text-[18px]">
+      <p className="hunter-name-value hunter-display m-0 min-w-0 truncate text-[16px] leading-none font-bold text-[#DCEBFF] md:text-[18px]">
         {name}
-      </h1>
+      </p>
       <button
         type="button"
         onClick={startEditing}

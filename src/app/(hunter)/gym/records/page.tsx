@@ -86,6 +86,7 @@ export default async function GymRecordsPage() {
 
   return (
     <div className="w-full">
+      <h1 className="sr-only">Records</h1>
       <div className="grid gap-5 min-[1100px]:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] min-[1100px]:items-start">
         <SystemPanel
           eyebrow="Records"

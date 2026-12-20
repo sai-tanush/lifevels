@@ -101,7 +101,7 @@ function NumberStepper({
           aria-label={`Decrease ${label}`}
           className="set-stepper-btn"
         >
-          −
+          <span aria-hidden="true">−</span>
         </button>
         <input
           id={id}
@@ -919,8 +919,9 @@ export function WorkoutLogger({
               <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
                 <div className="min-w-0">
                   <span className="hp-label block">Elapsed</span>
-                  <span className="sys-timer block" aria-label={`Elapsed ${timerLabel}`}>
-                    {timerLabel}
+                  <span className="sys-timer block">
+                    <span className="sr-only">Elapsed {timerLabel}</span>
+                    <span aria-hidden="true">{timerLabel}</span>
                   </span>
                   <p className="hunter-mono mt-1.5 text-[11px] text-[#8FA9CC]">
                     {formatDate(active.workout.date)}
@@ -1295,9 +1296,8 @@ export function WorkoutLogger({
         title="Workout Logger"
         className="min-w-0 min-[1100px]:col-start-1 min-[1100px]:row-start-1"
       >
-        <p className="hunter-mono text-[11.5px] leading-relaxed text-[#8FA9CC]">
-          Start a session, log sets as you go, and finish to bank XP, daily quest progress and
-          personal records.
+        <p className="hunter-mono text-[11.5px] text-[#8FA9CC]">
+          Log sets. Earn XP. Break records.
         </p>
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <div className="w-full sm:w-auto">
@@ -1352,37 +1352,57 @@ export function WorkoutLogger({
           />
         </div>
 
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          {templates.map((template) => (
-            <SystemPanel
-              key={template.key}
-              tone="quiet"
-              eyebrow={template.type}
-              title={template.name}
-            >
-              <ul className="flex flex-wrap gap-1.5">
-                {template.exercises.map((exercise) => (
-                  <li
-                    key={exercise}
-                    className="hunter-mono border border-[#3FA9FF]/20 bg-[#05070F]/50 px-2 py-1 text-[10.5px] text-[#8FA9CC]"
-                  >
-                    {exercise}
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                onClick={() => handleStart(template)}
-                disabled={pending}
-                aria-label={`Start ${template.name}`}
-                className="hp-btn hp-btn-gold hp-btn-pulse mt-4 w-full"
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2 min-[1100px]:grid-cols-1">
+          {templates.map((template) => {
+            const visibleExercises = template.exercises.slice(0, 3);
+            const extraCount = template.exercises.length - visibleExercises.length;
+            return (
+              <li
+                key={template.key}
+                className="flex min-w-0 items-center gap-2.5 border border-[#3FA9FF]/20 bg-[#05070F]/45 py-2 pr-2 pl-3"
               >
-                <Play className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                {pending ? "Starting…" : "Start"}
-              </button>
-            </SystemPanel>
-          ))}
-        </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 items-baseline gap-1.5">
+                    <span className="hunter-mono shrink-0 text-[8.5px] tracking-[0.12em] text-[#7CC7FF] uppercase">
+                      {template.type}
+                    </span>
+                    <span className="hunter-display truncate text-[14px] leading-tight font-semibold text-[#DCEBFF]">
+                      {template.name}
+                    </span>
+                  </div>
+                  <ul className="mt-1 flex min-w-0 flex-wrap items-center gap-1">
+                    {visibleExercises.map((exercise) => (
+                      <li
+                        key={exercise}
+                        className="hunter-mono border border-[#3FA9FF]/16 bg-[#05070F]/50 px-1.5 py-0.5 text-[9.5px] leading-tight text-[#8FA9CC]"
+                      >
+                        {exercise}
+                      </li>
+                    ))}
+                    {extraCount > 0 ? (
+                      <li
+                        className="hunter-mono border border-[#3FA9FF]/25 px-1.5 py-0.5 text-[9.5px] leading-tight text-[#7CC7FF]"
+                        aria-label={`${extraCount} more exercise${extraCount === 1 ? "" : "s"}`}
+                      >
+                        +{extraCount}
+                      </li>
+                    ) : null}
+                  </ul>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleStart(template)}
+                  disabled={pending}
+                  aria-label={`Start ${template.name}`}
+                  className="hp-btn hp-btn-gold hp-btn-sm shrink-0"
+                >
+                  <Play className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  {pending ? "…" : "Start"}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       <SystemPanel
