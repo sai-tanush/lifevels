@@ -10,7 +10,7 @@ Update this file as work lands. See PLAN.md for architecture.
 | E3 | Goals & tasks | Dec 22 | ⬜ | 0/7 |
 | E4 | Daily page | Dec 23 | ⬜ | 0/6 |
 | E5 | Hobby trackers & body metrics | Dec 23 | ⬜ | 0/6 |
-| E6 | Finance (₹) | Dec 24 | ⬜ | 0/7 |
+| E6 | Finance (₹) | Dec 24 | ✅ | 7/7 |
 | E7 | Learning | Dec 24 | ⬜ | 0/5 |
 | E8 | Gamification engine | Dec 25 | ⬜ | 0/6 |
 | E9 | Hunter System (gym) | Dec 25–26 | ⬜ | 0/10 |
@@ -83,13 +83,13 @@ Update this file as work lands. See PLAN.md for architecture.
 
 ## E6 · Finance (₹)
 **Goal:** Know where the money goes and track savings.
-- ⬜ E6.1 Categories (income/expense) management
-- ⬜ E6.2 Transactions CRUD, filter by month/category, fast entry
-- ⬜ E6.3 Recurring transactions (rent, SIPs, subscriptions)
-- ⬜ E6.4 Monthly budgets per category with near/over-limit warnings
-- ⬜ E6.5 Savings goals + contributions
-- ⬜ E6.6 Monthly summary: income, expense, savings rate
-- ⬜ E6.7 CSV import (bank statement), stretch
+- ✅ E6.1 Categories (income/expense) management
+- ✅ E6.2 Transactions CRUD, filter by month/category, fast entry
+- ✅ E6.3 Recurring transactions (rent, SIPs, subscriptions)
+- ✅ E6.4 Monthly budgets per category with near/over-limit warnings
+- ✅ E6.5 Savings goals + contributions
+- ✅ E6.6 Monthly summary: income, expense, savings rate
+- ✅ E6.7 CSV import (bank statement), stretch
 
 **Done when:** A month of spending can be logged and compared against budgets.
 
