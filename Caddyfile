@@ -1,0 +1,7 @@
+# Serves plain HTTP on the VM IP until a domain exists.
+# When you have a domain, replace `:80` with it (e.g. planner.example.com)
+# and Caddy will provision HTTPS automatically.
+:80 {
+	encode zstd gzip
+	reverse_proxy app:3000
+}
