@@ -21,10 +21,12 @@ export function LearningSessionLogger({
   fieldId,
   items,
   today,
+  autoStart = false,
 }: {
   fieldId: string;
   items: { id: string; title: string }[];
   today: string;
+  autoStart?: boolean;
 }) {
   const [itemId, setItemId] = React.useState("");
   const [startedAt, setStartedAt] = React.useState<number | null>(null);
@@ -57,6 +59,13 @@ export function LearningSessionLogger({
     setElapsed(0);
     setStartedAt(Date.now());
   }, []);
+
+  const autoStarted = React.useRef(false);
+  React.useEffect(() => {
+    if (!autoStart || autoStarted.current) return;
+    autoStarted.current = true;
+    startTimer();
+  }, [autoStart, startTimer]);
 
   React.useEffect(() => {
     const onStart = () => {

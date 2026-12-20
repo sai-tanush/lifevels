@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { HeartPulse, Plus, Target } from "lucide-react";
+import { HeartPulse, Target } from "lucide-react";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
 import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
-import { EmptyState } from "@/components/lifeos/empty-state";
 import { BodyCharts } from "@/components/body/BodyCharts";
 import { BodyTargetsForm } from "@/components/body/BodyTargetsForm";
 import { BodyTracker } from "@/components/body/BodyTracker";
+import { BodyLogTrigger } from "@/components/body/BodyLogTrigger";
 import { formatDelta, formatMetric } from "@/components/body/format";
 import {
   BODY_METRIC_FIELDS,
@@ -49,23 +48,18 @@ export default async function BodyPage() {
 
   return (
     <Page className="@container">
-      <PageHeader icon={HeartPulse} title="Body" description="The body, measured." />
+      <PageHeader
+        icon={HeartPulse}
+        title="Body"
+        description="The body, measured."
+        actions={
+          <div className="md:hidden">
+            <BodyLogTrigger label="Log metrics" />
+          </div>
+        }
+      />
 
-      {totalEntries === 0 ? (
-        <EmptyState
-          icon={HeartPulse}
-          title="No body metrics logged yet."
-          action={
-            <Link
-              href="#body-log"
-              className="inline-flex h-11 items-center gap-2 rounded-md bg-accent px-3.5 text-[13px] font-medium text-white transition-colors duration-150 ease-out hover:bg-accent-hover md:h-9"
-            >
-              <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              Log today&apos;s metrics
-            </Link>
-          }
-        />
-      ) : (
+      {totalEntries > 0 ? (
         <Section
           title="Latest values"
           description={`Latest reading vs 7 days ago.${latestDate ? ` Updated ${formatDate(latestDate)}.` : ""}`}
@@ -96,7 +90,7 @@ export default async function BodyPage() {
             })}
           </div>
         </Section>
-      )}
+      ) : null}
 
       {hasChartData ? (
         <Section title="Trends" description="Dashed lines mark targets.">

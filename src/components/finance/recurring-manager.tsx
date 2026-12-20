@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { areaColorVar } from "@/lib/area-colors";
 import { formatDate, formatWeekday } from "@/lib/dates";
 import { resolveIcon } from "@/lib/icons";
@@ -19,6 +20,7 @@ import {
 } from "@/app/(lifeos)/finance/actions";
 import type { CategoryOption, FinType, RecurringRow } from "./types";
 import { ACCOUNTS, paiseToInput, sanitizeAmountInput } from "./utils";
+import { Sheet } from "./sheet";
 
 const FREQUENCIES = [
   { value: "monthly", label: "Monthly" },
@@ -143,7 +145,7 @@ function RecurringForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2 space-y-1.5">
           <Label htmlFor={`rec-name-${item?.id ?? "new"}`}>Name</Label>
           <Input
@@ -183,7 +185,7 @@ function RecurringForm({
             disabled={pending}
           />
         </div>
-        <div className="col-span-2 space-y-1.5 md:col-span-1">
+        <div className="col-span-2 space-y-1.5">
           <Label htmlFor={`rec-category-${item?.id ?? "new"}`}>Category</Label>
           <NativeSelect
             id={`rec-category-${item?.id ?? "new"}`}
@@ -277,7 +279,7 @@ function RecurringForm({
             disabled={pending}
           />
         </div>
-        <label className="col-span-2 flex min-h-11 cursor-pointer items-center gap-2 text-[13px] text-text md:col-span-4 md:min-h-8">
+        <label className="col-span-2 flex min-h-11 cursor-pointer items-center gap-2 text-[13px] text-text md:min-h-8">
           <input
             type="checkbox"
             checked={values.active}
@@ -513,7 +515,7 @@ export function RecurringManager({
   today: string;
 }) {
   const router = useRouter();
-  const [newOpen, setNewOpen] = React.useState(recurring.length === 0);
+  const [newOpen, setNewOpen] = React.useState(false);
   const [status, setStatus] = React.useState<string | null>(null);
 
   function handleChanged(message: string) {
@@ -523,39 +525,32 @@ export function RecurringManager({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-lg border border-border p-4 md:p-5">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[14px] font-semibold text-text">New recurring item</h2>
-          {!newOpen ? (
+      <div>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[13px] font-semibold text-text">Scheduled items</h2>
+          {recurring.length > 0 ? (
             <Button type="button" variant="outline" size="sm" onClick={() => setNewOpen(true)}>
               <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               Add recurring
             </Button>
           ) : null}
         </div>
-        {newOpen ? (
-          <div className="mt-4">
-            <RecurringForm
-              categories={categories}
-              today={today}
-              onDone={(message) => handleChanged(message)}
-              onCancel={recurring.length > 0 ? () => setNewOpen(false) : undefined}
-            />
-          </div>
-        ) : null}
         {status ? (
-          <p role="status" className="mt-2 text-[12px] text-success">
+          <p role="status" className="mb-2 text-[12px] text-success">
             {status}
           </p>
         ) : null}
-      </div>
-
-      <div>
-        <h2 className="mb-2 text-[13px] font-semibold text-text">Scheduled items</h2>
         {recurring.length === 0 ? (
-          <p className="text-[13px] text-text-muted">
-            No recurring items yet. Add rent, SIPs or subscriptions to log them automatically.
-          </p>
+          <EmptyState
+            icon={Repeat}
+            title="No recurring items yet."
+            action={
+              <Button type="button" variant="outline" size="sm" onClick={() => setNewOpen(true)}>
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                Add recurring
+              </Button>
+            }
+          />
         ) : (
           <ul className="divide-y divide-border border-t border-border">
             {recurring.map((rule) => (
@@ -570,6 +565,22 @@ export function RecurringManager({
           </ul>
         )}
       </div>
+
+      <Sheet
+        open={newOpen}
+        onOpenChange={setNewOpen}
+        title="New recurring item"
+        description="Rent, SIPs and subscriptions generate automatically."
+      >
+        <RecurringForm
+          categories={categories}
+          today={today}
+          onDone={(message) => {
+            handleChanged(message);
+            setNewOpen(false);
+          }}
+        />
+      </Sheet>
     </div>
   );
 }

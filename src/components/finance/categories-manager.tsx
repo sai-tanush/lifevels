@@ -14,6 +14,7 @@ import {
   updateCategoryAction,
 } from "@/app/(lifeos)/finance/actions";
 import type { FinType } from "./types";
+import { Sheet } from "./sheet";
 
 export type CategoryItem = {
   id: string;
@@ -47,7 +48,7 @@ function IconOptions() {
   );
 }
 
-function AddCategoryForm() {
+function AddCategoryForm({ onDone }: { onDone?: () => void }) {
   const router = useRouter();
   const [name, setName] = React.useState("");
   const [type, setType] = React.useState<FinType>("expense");
@@ -76,13 +77,14 @@ function AddCategoryForm() {
     setSuccess(result.message ?? "Added.");
     setName("");
     router.refresh();
+    onDone?.();
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-2">
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_120px_140px_130px_auto] sm:items-end">
-        <div className="space-y-1.5">
-          <Label htmlFor="new-category-name">New category</Label>
+    <form onSubmit={handleSubmit} className="space-y-3">
+      <div className="grid grid-cols-2 gap-3">
+        <div className="col-span-2 space-y-1.5">
+          <Label htmlFor="new-category-name">Name</Label>
           <div className="flex items-center gap-2">
             <span
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-bg-muted md:h-8 md:w-8"
@@ -136,9 +138,9 @@ function AddCategoryForm() {
             <ColorOptions />
           </NativeSelect>
         </div>
-        <Button type="submit" disabled={pending} className="sm:h-9">
+        <Button type="submit" disabled={pending} className="col-span-2">
           <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-          {pending ? "Adding…" : "Add"}
+          {pending ? "Adding…" : "Add category"}
         </Button>
       </div>
       {error ? (
@@ -310,10 +312,25 @@ function CategoryRow({ category }: { category: CategoryItem }) {
 export function CategoriesManager({ categories }: { categories: CategoryItem[] }) {
   const expense = categories.filter((category) => category.type === "expense");
   const income = categories.filter((category) => category.type === "income");
+  const [newOpen, setNewOpen] = React.useState(false);
 
   return (
     <div className="space-y-8">
-      <AddCategoryForm />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[13px] font-semibold text-text">Manage categories</h2>
+        <Button type="button" variant="outline" size="sm" onClick={() => setNewOpen(true)}>
+          <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          New category
+        </Button>
+      </div>
+      <Sheet
+        open={newOpen}
+        onOpenChange={setNewOpen}
+        title="New category"
+        description="Give it a name, type, icon and color."
+      >
+        <AddCategoryForm onDone={() => setNewOpen(false)} />
+      </Sheet>
       {[
         { title: "Expense categories", items: expense, empty: "No expense categories yet." },
         { title: "Income categories", items: income, empty: "No income categories yet." },

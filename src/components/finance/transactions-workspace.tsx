@@ -2,12 +2,13 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Receipt } from "lucide-react";
+import { Plus, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { formatINR } from "@/lib/money";
 import { deleteTransactionAction, restoreTransactionAction } from "@/app/(lifeos)/finance/actions";
 import { QuickAddTransaction } from "./quick-add-transaction";
+import { Sheet } from "./sheet";
 import { TransactionFilters, type TransactionFilterValues } from "./transaction-filters";
 import { TransactionRowItem } from "./transaction-row";
 import { Toast, useToast } from "./toast";
@@ -33,10 +34,17 @@ export function TransactionsWorkspace({
   const { toast, show, dismiss } = useToast();
   const [removed, setRemoved] = React.useState<Set<string>>(() => new Set());
   const [focusTick, setFocusTick] = React.useState(0);
+  const [sheetOpen, setSheetOpen] = React.useState(false);
 
   React.useEffect(() => {
     setRemoved(new Set());
   }, [transactions]);
+
+  React.useEffect(() => {
+    if (!autoFocus) return;
+    if (typeof window === "undefined") return;
+    if (window.matchMedia("(max-width: 767px)").matches) setSheetOpen(true);
+  }, [autoFocus]);
 
   const visible = transactions.filter((tx) => !removed.has(tx.id));
   const groups = groupTransactionsByDate(visible, today);
@@ -52,6 +60,17 @@ export function TransactionsWorkspace({
   function handleSaved(message: string) {
     show({ message });
     router.refresh();
+  }
+
+  function handleSheetSaved(message: string) {
+    show({ message });
+    setSheetOpen(false);
+    router.refresh();
+  }
+
+  function openSheet() {
+    setFocusTick((value) => value + 1);
+    setSheetOpen(true);
   }
 
   async function handleDelete(tx: TransactionRow) {
@@ -92,8 +111,8 @@ export function TransactionsWorkspace({
   }
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-lg border border-border p-4 md:p-5">
+    <div className="space-y-6 max-md:pb-16">
+      <div className="hidden rounded-lg border border-border p-4 md:block md:p-5">
         <h3 className="mb-3 text-[14px] font-semibold text-text">Quick add</h3>
         <QuickAddTransaction
           categories={categories}
@@ -103,6 +122,22 @@ export function TransactionsWorkspace({
           onSaved={handleSaved}
         />
       </div>
+
+      <Sheet
+        open={sheetOpen}
+        onOpenChange={(open) => {
+          setSheetOpen(open);
+          if (open) setFocusTick((value) => value + 1);
+        }}
+        title="Add transaction"
+      >
+        <QuickAddTransaction
+          categories={categories}
+          today={today}
+          focusTick={sheetOpen ? 1 : 0}
+          onSaved={handleSheetSaved}
+        />
+      </Sheet>
 
       <div className="space-y-4">
         <TransactionFilters categories={categories} currentMonth={currentMonth} initial={filters} />
@@ -128,12 +163,7 @@ export function TransactionsWorkspace({
                 : "No transactions in this view."
             }
             action={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setFocusTick((value) => value + 1)}
-              >
+              <Button type="button" variant="outline" size="sm" onClick={openSheet}>
                 Add transaction
               </Button>
             }
@@ -213,6 +243,17 @@ export function TransactionsWorkspace({
             </div>
           </>
         )}
+      </div>
+
+      <div className="fixed inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 md:hidden">
+        <Button
+          type="button"
+          onClick={openSheet}
+          className="h-12 w-full shadow-[var(--shadow-popover)]"
+        >
+          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          Add transaction
+        </Button>
       </div>
 
       <Toast toast={toast} onDismiss={dismiss} />

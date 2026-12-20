@@ -2,10 +2,12 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Check, Copy, Plus, Trash2, X } from "lucide-react";
+import { Check, Copy, Plus, Target, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { StatTile } from "@/components/lifeos/stat-tile";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { areaColorVar } from "@/lib/area-colors";
 import { resolveIcon } from "@/lib/icons";
@@ -17,6 +19,8 @@ import {
   setBudgetAction,
 } from "@/app/(lifeos)/finance/actions";
 import type { BudgetRow, CategoryOption } from "./types";
+import { Sheet } from "./sheet";
+import { ResponsiveMoney } from "./money-value";
 import { Toast, useToast } from "./toast";
 import { paiseToInput, sanitizeAmountInput } from "./utils";
 
@@ -198,6 +202,7 @@ export function BudgetsManager({
   const { toast, show, dismiss } = useToast();
   const [copying, setCopying] = React.useState(false);
   const [copyError, setCopyError] = React.useState<string | null>(null);
+  const [addOpen, setAddOpen] = React.useState(false);
 
   const budgetedIds = new Set(rows.map((row) => row.categoryId));
   const available = categories.filter((category) => !budgetedIds.has(category.id));
@@ -251,6 +256,7 @@ export function BudgetsManager({
       return;
     }
     setLimit("");
+    setAddOpen(false);
     show({ message: "Budget added" });
     router.refresh();
   }
@@ -260,43 +266,53 @@ export function BudgetsManager({
 
   return (
     <div className="space-y-8">
-      <div>
-        <div className="grid grid-cols-2 gap-x-6 gap-y-6 @min-[560px]:grid-cols-3">
-          <StatTile label="Budgeted" value={formatINR(totals.limitPaise)} />
-          <StatTile label="Spent" value={formatINR(totals.spentPaise)} />
-          <StatTile
-            label={totals.remainingPaise < 0 ? "Over budget" : "Remaining"}
-            value={formatINR(Math.abs(totals.remainingPaise))}
-            delta={totals.limitPaise > 0 ? `${pct}% of budget used` : undefined}
-            deltaTone={totals.remainingPaise < 0 ? "negative" : pct >= 80 ? "muted" : "positive"}
-          />
-        </div>
-        {totals.limitPaise > 0 ? (
-          <div className="mt-5">
-            <ProgressBar
-              value={Math.min(totals.spentPaise, totals.limitPaise)}
-              max={totals.limitPaise}
-              hideLabel
-              label="Overall monthly budget"
-              color={
-                totals.spentPaise > totals.limitPaise
-                  ? "var(--danger)"
-                  : pct >= 80
-                    ? "var(--warning)"
-                    : "var(--accent)"
-              }
+      {rows.length > 0 ? (
+        <div>
+          <div className="grid grid-cols-2 gap-x-6 gap-y-6 @min-[560px]:grid-cols-3">
+            <StatTile label="Budgeted" value={<ResponsiveMoney paise={totals.limitPaise} />} />
+            <StatTile label="Spent" value={<ResponsiveMoney paise={totals.spentPaise} />} />
+            <StatTile
+              label={totals.remainingPaise < 0 ? "Over budget" : "Remaining"}
+              value={<ResponsiveMoney paise={Math.abs(totals.remainingPaise)} />}
+              delta={totals.limitPaise > 0 ? `${pct}% of budget used` : undefined}
+              deltaTone={totals.remainingPaise < 0 ? "negative" : pct >= 80 ? "muted" : "positive"}
             />
           </div>
-        ) : null}
-      </div>
+          {totals.limitPaise > 0 ? (
+            <div className="mt-5">
+              <ProgressBar
+                value={Math.min(totals.spentPaise, totals.limitPaise)}
+                max={totals.limitPaise}
+                hideLabel
+                label="Overall monthly budget"
+                color={
+                  totals.spentPaise > totals.limitPaise
+                    ? "var(--danger)"
+                    : pct >= 80
+                      ? "var(--warning)"
+                      : "var(--accent)"
+                }
+              />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       <div>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[13px] font-semibold text-text">Category limits</h2>
-          <Button type="button" variant="outline" size="sm" onClick={handleCopy} disabled={copying}>
-            <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            {copying ? "Copying…" : "Copy last month"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={handleCopy} disabled={copying}>
+              <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              {copying ? "Copying…" : "Copy last month"}
+            </Button>
+            {available.length > 0 && rows.length > 0 ? (
+              <Button type="button" variant="outline" size="sm" onClick={() => setAddOpen(true)}>
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                Add budget
+              </Button>
+            ) : null}
+          </div>
         </div>
         {copyError ? (
           <p role="alert" className="mb-2 text-[12px] text-danger">
@@ -305,7 +321,18 @@ export function BudgetsManager({
         ) : null}
 
         {rows.length === 0 ? (
-          <p className="py-2 text-[13px] text-text-muted">No budgets set for this month yet.</p>
+          <EmptyState
+            icon={Target}
+            title="No budgets set for this month yet."
+            action={
+              available.length > 0 ? (
+                <Button type="button" variant="outline" size="sm" onClick={() => setAddOpen(true)}>
+                  <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  Add budget
+                </Button>
+              ) : undefined
+            }
+          />
         ) : (
           <ul className="divide-y divide-border border-t border-border">
             {rows.map((row) => (
@@ -323,56 +350,66 @@ export function BudgetsManager({
           </ul>
         )}
 
-        {available.length > 0 ? (
-          <form onSubmit={handleAdd} className="mt-4 space-y-2">
-            <h3 className="text-[13px] font-semibold text-text">Add a budget</h3>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,220px)_140px_auto] sm:items-center">
-              <NativeSelect
-                aria-label="Expense category"
-                value={categoryId}
-                onChange={(event) => setCategoryId(event.target.value)}
-                disabled={adding}
-              >
-                {available.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </NativeSelect>
-              <div className="relative">
-                <span
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-text-muted"
-                  aria-hidden="true"
-                >
-                  ₹
-                </span>
-                <Input
-                  aria-label="Monthly limit in rupees"
-                  value={limit}
-                  onChange={(event) => setLimit(sanitizeAmountInput(event.target.value))}
-                  inputMode="decimal"
-                  placeholder="0"
-                  className="pl-7"
-                  disabled={adding}
-                />
-              </div>
-              <Button type="submit" disabled={adding}>
-                <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                {adding ? "Adding…" : "Add budget"}
-              </Button>
-            </div>
-            {addError ? (
-              <p role="alert" className="text-[12px] text-danger">
-                {addError}
-              </p>
-            ) : null}
-          </form>
-        ) : categories.length > 0 ? (
+        {available.length === 0 && categories.length > 0 ? (
           <p className="mt-4 text-[13px] text-text-muted">
             Every expense category has a budget this month.
           </p>
         ) : null}
       </div>
+
+      <Sheet
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        title="Add a budget"
+        description="Set a monthly limit for an expense category."
+      >
+        <form onSubmit={handleAdd} className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="budget-category">Category</Label>
+            <NativeSelect
+              id="budget-category"
+              value={categoryId}
+              onChange={(event) => setCategoryId(event.target.value)}
+              disabled={adding}
+            >
+              {available.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="budget-limit">Monthly limit (₹)</Label>
+            <div className="relative">
+              <span
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-text-muted"
+                aria-hidden="true"
+              >
+                ₹
+              </span>
+              <Input
+                id="budget-limit"
+                value={limit}
+                onChange={(event) => setLimit(sanitizeAmountInput(event.target.value))}
+                inputMode="decimal"
+                placeholder="0"
+                className="pl-7 tabular-nums"
+                disabled={adding}
+              />
+            </div>
+          </div>
+          <Button type="submit" disabled={adding} className="w-full">
+            <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            {adding ? "Adding…" : "Add budget"}
+          </Button>
+          {addError ? (
+            <p role="alert" className="text-[12px] text-danger">
+              {addError}
+            </p>
+          ) : null}
+        </form>
+      </Sheet>
 
       <Toast toast={toast} onDismiss={dismiss} />
     </div>

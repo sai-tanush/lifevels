@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { Dumbbell } from "lucide-react";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { ChartEmpty, ChartFrame, ChartLegend } from "@/components/charts/chart-frame";
-import { SimpleBarChart, StackedBarChart } from "@/components/charts/bar-chart";
 import { entityColors, muscleColor } from "@/components/charts/entity-colors";
 import { LineTrendChart } from "@/components/charts/line-trend-chart";
 import { GymXpChart } from "@/components/charts/managed-charts";
@@ -8,7 +9,8 @@ import { TimelineList } from "@/components/charts/timeline";
 import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import type { AnalyticsPageData } from "@/server/services/analytics";
-import { capitalize, deltaText, fmtHours, fmtNum } from "./shared";
+import { capitalize, deltaText, fmtHours, fmtNum, rollingAverage } from "./shared";
+import { SessionsPerWeekChart, VolumeByMuscleChart } from "./gym-charts";
 
 export function GymTab({ data }: { data: AnalyticsPageData }) {
   const { range, gym } = data;
@@ -16,6 +18,27 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
   const { tiles, xp, volume, sessions, prs, quests } = gym;
   const prev = range.previousShort;
   const compare = range.compare;
+
+  const hasAnyGym =
+    tiles.sessions > 0 ||
+    tiles.durationMin > 0 ||
+    tiles.xpEarned > 0 ||
+    tiles.totalXp > 0 ||
+    prs.length > 0 ||
+    quests.rate !== null;
+  if (!hasAnyGym) {
+    return (
+      <EmptyState
+        icon={Dumbbell}
+        title={`No workouts logged in ${range.label} yet.`}
+        action={
+          <Link href="/gym" className="text-[13px] font-medium text-accent hover:underline">
+            Open gym
+          </Link>
+        }
+      />
+    );
+  }
 
   const sessionDelta = deltaText(tiles.sessions, tiles.previousSessions, {
     kind: "count",
@@ -54,6 +77,10 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
     full: point.full,
     value: point.sessions,
   }));
+  const sessionAverage = rollingAverage(
+    sessionPoints.map((point) => point.value),
+    4,
+  );
   const hasSessions = sessionPoints.some((point) => point.value > 0);
   const sessionsTakeaway =
     tiles.sessions > 0
@@ -124,18 +151,17 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
       </Section>
 
       <Section title="Training" description="Volume by muscle group and sessions.">
-        <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
+        <div className="grid gap-x-10 gap-y-8 @min-[1100px]:grid-cols-2">
           <ChartFrame title="Volume by muscle group" takeaway={volumeTakeaway}>
             {volume.points.length > 0 && volumeSeries.length > 0 ? (
               <>
                 <ChartLegend
                   items={volumeSeries.map((entry) => ({ label: entry.name, color: entry.color }))}
                 />
-                <StackedBarChart
+                <VolumeByMuscleChart
                   data={volume.points}
                   series={volumeSeries}
-                  format="kg"
-                  height={260}
+                  height={280}
                 />
               </>
             ) : (
@@ -152,12 +178,23 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
 
           <ChartFrame title="Sessions per week" takeaway={sessionsTakeaway}>
             {hasSessions ? (
-              <SimpleBarChart
-                data={sessionPoints}
-                color={entityColors.sessions}
-                format="number"
-                height={260}
-              />
+              <>
+                <ChartLegend
+                  items={[
+                    { label: "Sessions", color: entityColors.sessions },
+                    { label: "4-week average", color: entityColors.accent },
+                  ]}
+                />
+                <SessionsPerWeekChart
+                  data={sessionPoints.map((point, index) => ({
+                    ...point,
+                    avg: sessionAverage[index],
+                  }))}
+                  color={entityColors.sessions}
+                  avgColor={entityColors.accent}
+                  height={280}
+                />
+              </>
             ) : (
               <ChartEmpty
                 message={`No workouts logged in ${range.label}.`}

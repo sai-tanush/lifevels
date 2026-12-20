@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity, ArchiveRestore, Plus } from "lucide-react";
+import { Activity, ArchiveRestore } from "lucide-react";
 import { asc } from "drizzle-orm";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
 import { Section } from "@/components/lifeos/section";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { TrackerCard } from "@/components/trackers/TrackerCard";
-import { TrackerCreateForm } from "@/components/trackers/TrackerCreateForm";
+import { TrackerCreateButton } from "@/components/trackers/TrackerCreateButton";
 import { toggleTrackerActiveAction } from "@/components/trackers/actions";
 import { Button } from "@/components/ui/button";
 import { todayISO } from "@/lib/dates";
@@ -45,6 +45,7 @@ export default async function HobbiesPage() {
       <Section
         title="Trackers"
         description="One-tap log for today."
+        action={active.length > 0 ? <TrackerCreateButton areas={areaRows} hasBadminton={hasBadminton} /> : undefined}
       >
         {active.length > 0 ? (
           <ul className="divide-y divide-border">
@@ -57,32 +58,15 @@ export default async function HobbiesPage() {
             icon={Activity}
             title="No active trackers yet."
             action={
-              <Link
-                href="#new-tracker"
-                className="inline-flex h-11 items-center gap-2 rounded-md bg-accent px-3.5 text-[13px] font-medium text-white transition-colors duration-150 ease-out hover:bg-accent-hover md:h-9"
-              >
-                <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                Add a tracker
-              </Link>
+              <TrackerCreateButton
+                areas={areaRows}
+                hasBadminton={hasBadminton}
+                label="Add a tracker"
+                primary
+              />
             }
           />
         )}
-      </Section>
-
-      <Section title="New tracker" description="Bool, count, duration or number.">
-        <details id="new-tracker" className="group" open={active.length === 0}>
-          <summary className="inline-flex cursor-pointer list-none items-center gap-2 text-[13px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text [&::-webkit-details-marker]:hidden">
-            <Plus
-              className="h-4 w-4 transition-transform duration-150 ease-out group-open:rotate-45"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-            Add a tracker
-          </summary>
-          <div className="mt-4">
-            <TrackerCreateForm areas={areaRows} hasBadminton={hasBadminton} />
-          </div>
-        </details>
       </Section>
 
       {archived.length > 0 ? (

@@ -9,18 +9,21 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createFieldAction } from "./actions";
 
-export function LearningFieldCreateForm() {
+export function LearningFieldCreateForm({ onDone }: { onDone?: () => void }) {
   const [state, formAction, pending] = React.useActionState(createFieldAction, undefined);
   const formRef = React.useRef<HTMLFormElement>(null);
 
   React.useEffect(() => {
-    if (state?.success) formRef.current?.reset();
-  }, [state]);
+    if (state?.success) {
+      formRef.current?.reset();
+      onDone?.();
+    }
+  }, [state, onDone]);
 
   return (
     <form ref={formRef} action={formAction} className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="space-y-1.5 sm:col-span-2">
+      <div className="grid grid-cols-2 gap-3">
+        <div className="col-span-2 space-y-1.5">
           <Label htmlFor="field-name">Name</Label>
           <Input
             id="field-name"

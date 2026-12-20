@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpen, Plus } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
 import { Section } from "@/components/lifeos/section";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
-import { LearningFieldCreateForm } from "@/components/learning/LearningFieldCreateForm";
+import { LearningFieldCreateButton } from "@/components/learning/LearningFieldCreateButton";
 import { LearningNotesFeed } from "@/components/learning/LearningNotesFeed";
 import { TYPE_LABELS, formatHours } from "@/components/learning/format";
 import { areaColorVar } from "@/lib/area-colors";
@@ -38,6 +38,7 @@ export default async function LearningPage() {
             ? `${formatHours(weekMinutes)} this week · ${formatHours(monthMinutes)} this month.`
             : "Study time per field."
         }
+        action={fields.length > 0 ? <LearningFieldCreateButton /> : undefined}
       >
         {fields.length > 0 ? (
           <ul className="divide-y divide-border">
@@ -122,36 +123,9 @@ export default async function LearningPage() {
           <EmptyState
             icon={BookOpen}
             title="No learning fields yet."
-            action={
-              <Link
-                href="#new-field"
-                className="inline-flex h-11 items-center gap-2 rounded-md bg-accent px-3.5 text-[13px] font-medium text-white transition-colors duration-150 ease-out hover:bg-accent-hover md:h-9"
-              >
-                <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                Add a field
-              </Link>
-            }
+            action={<LearningFieldCreateButton label="Add a field" primary />}
           />
         )}
-      </Section>
-
-      <Section
-        title="New field"
-        description="Group study by discipline."
-      >
-        <details id="new-field" className="group" open={fields.length === 0}>
-          <summary className="inline-flex cursor-pointer list-none items-center gap-2 text-[13px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text [&::-webkit-details-marker]:hidden">
-            <Plus
-              className="h-4 w-4 transition-transform duration-150 ease-out group-open:rotate-45"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-            Add a field
-          </summary>
-          <div className="mt-4">
-            <LearningFieldCreateForm />
-          </div>
-        </details>
       </Section>
 
       <Section
@@ -208,12 +182,14 @@ export default async function LearningPage() {
             icon={BookOpen}
             title="Nothing in progress right now."
             action={
-              <Link
-                href={fields.length > 0 ? `/learning/${fields[0].id}` : "#new-field"}
-                className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline"
-              >
-                {fields.length > 0 ? `Open ${fields[0].name}` : "Add a field"}
-              </Link>
+              fields.length > 0 ? (
+                <Link
+                  href={`/learning/${fields[0].id}`}
+                  className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline"
+                >
+                  Open {fields[0].name}
+                </Link>
+              ) : undefined
             }
           />
         )}

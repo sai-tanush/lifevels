@@ -2,11 +2,12 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Calendar, Check, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Calendar, Check, Pencil, PiggyBank, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { formatDate } from "@/lib/dates";
 import { formatINR, parseRupeesToPaise } from "@/lib/money";
 import {
@@ -17,6 +18,7 @@ import {
   updateSavingsGoalAction,
 } from "@/app/(lifeos)/finance/actions";
 import type { SavingsEntryItem, SavingsGoalProgressItem } from "./types";
+import { Sheet } from "./sheet";
 import { Toast, useToast } from "./toast";
 import { paiseToInput, sanitizeAmountInput } from "./utils";
 
@@ -24,7 +26,7 @@ function shortDate(date: string): string {
   return formatDate(date).replace(/\s\d{4}$/, "");
 }
 
-function AddGoalForm({ today }: { today: string }) {
+function AddGoalForm({ today, onDone }: { today: string; onDone?: () => void }) {
   const router = useRouter();
   const [name, setName] = React.useState("");
   const [target, setTarget] = React.useState("");
@@ -63,12 +65,13 @@ function AddGoalForm({ today }: { today: string }) {
     setDeadline("");
     setNote("");
     router.refresh();
+    onDone?.();
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-2.5">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-[minmax(0,1.4fr)_150px_160px_minmax(0,1fr)_auto] md:items-end">
-        <div className="col-span-2 space-y-1.5 md:col-span-1">
+    <form onSubmit={handleSubmit} className="space-y-3">
+      <div className="grid grid-cols-2 gap-3">
+        <div className="col-span-2 space-y-1.5">
           <Label htmlFor="goal-name">Goal name</Label>
           <Input
             id="goal-name"
@@ -102,7 +105,7 @@ function AddGoalForm({ today }: { today: string }) {
             disabled={pending}
           />
         </div>
-        <div className="col-span-2 space-y-1.5 md:col-span-1">
+        <div className="col-span-2 space-y-1.5">
           <Label htmlFor="goal-note">Note</Label>
           <Input
             id="goal-note"
@@ -113,7 +116,7 @@ function AddGoalForm({ today }: { today: string }) {
             disabled={pending}
           />
         </div>
-        <Button type="submit" disabled={pending} className="col-span-2 md:col-span-1">
+        <Button type="submit" disabled={pending} className="col-span-2">
           <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           {pending ? "Adding…" : "Add goal"}
         </Button>
@@ -530,6 +533,7 @@ export function SavingsManager({
 }) {
   const router = useRouter();
   const { toast, show, dismiss } = useToast();
+  const [newOpen, setNewOpen] = React.useState(false);
 
   function handleChanged(message: string) {
     show({ message });
@@ -538,17 +542,27 @@ export function SavingsManager({
 
   return (
     <div className="space-y-8">
-      <div className="rounded-lg border border-border p-4 md:p-5">
-        <h2 className="mb-3 text-[14px] font-semibold text-text">New savings goal</h2>
-        <AddGoalForm today={today} />
-      </div>
-
       <div>
-        <h2 className="mb-2 text-[13px] font-semibold text-text">Your goals</h2>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[13px] font-semibold text-text">Your goals</h2>
+          {goals.length > 0 ? (
+            <Button type="button" variant="outline" size="sm" onClick={() => setNewOpen(true)}>
+              <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              New goal
+            </Button>
+          ) : null}
+        </div>
         {goals.length === 0 ? (
-          <p className="text-[13px] text-text-muted">
-            No savings goals yet. Add one above to track contributions and projected completion.
-          </p>
+          <EmptyState
+            icon={PiggyBank}
+            title="No savings goals yet."
+            action={
+              <Button type="button" variant="outline" size="sm" onClick={() => setNewOpen(true)}>
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                New goal
+              </Button>
+            }
+          />
         ) : (
           <ul className="divide-y divide-border border-t border-border">
             {goals.map((item) => (
@@ -562,6 +576,15 @@ export function SavingsManager({
           </ul>
         )}
       </div>
+
+      <Sheet
+        open={newOpen}
+        onOpenChange={setNewOpen}
+        title="New savings goal"
+        description="Set a target and track contributions toward it."
+      >
+        <AddGoalForm today={today} onDone={() => setNewOpen(false)} />
+      </Sheet>
 
       <Toast toast={toast} onDismiss={dismiss} />
     </div>
