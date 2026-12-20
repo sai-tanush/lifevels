@@ -81,9 +81,13 @@ export async function DashboardGoals() {
         <div>
           <p className="mb-4 text-[13px] text-text-muted">
             <span className="font-medium tabular-nums text-text">{activeGoals.length}</span> active
-            {" · "}
-            <span className="font-medium tabular-nums text-text">{completedGoals.length}</span>{" "}
-            completed
+            {completedGoals.length > 0 ? (
+              <>
+                {" · "}
+                <span className="font-medium tabular-nums text-text">{completedGoals.length}</span>{" "}
+                completed
+              </>
+            ) : null}
           </p>
           {topGoals.length === 0 ? (
             <EmptyState

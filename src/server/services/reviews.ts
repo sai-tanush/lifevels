@@ -126,6 +126,7 @@ export type ReviewStats = {
   tasksDone: number;
   tasksCreated: number;
   wins: number;
+  goalsTracked: number;
   goalsCompleted: number;
   goalsAvgProgress: number;
   goalsProgressDelta: number;
@@ -183,6 +184,7 @@ export async function getReviewStats(period: Period): Promise<ReviewStats> {
     tasksDone: Number(doneRows[0]?.total ?? 0),
     tasksCreated: Number(createdRows[0]?.total ?? 0),
     wins: Number(winRows[0]?.total ?? 0),
+    goalsTracked: relevantGoals.length,
     goalsCompleted,
     goalsAvgProgress: average(currentPcts),
     goalsProgressDelta: average(currentPcts) - average(startPcts),

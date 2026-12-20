@@ -71,7 +71,7 @@ export default async function WeeklyPlanningPage({
   const [snapshot, trackerRows] = await Promise.all([
     getPlanningSnapshot(),
     db
-      .select({ id: trackers.id, name: trackers.name })
+      .select({ id: trackers.id, name: trackers.name, unit: trackers.unit })
       .from(trackers)
       .orderBy(asc(trackers.sortOrder), asc(trackers.name)),
   ]);
@@ -91,10 +91,7 @@ export default async function WeeklyPlanningPage({
     periodStart: goal.periodStart,
     periodEnd: goal.periodEnd,
   }));
-  const metricSources = [
-    ...STATIC_METRIC_SOURCES.map((option) => ({ value: option.value, label: option.label })),
-    ...trackerMetricSources(trackerRows),
-  ];
+  const metricSources = [...STATIC_METRIC_SOURCES, ...trackerMetricSources(trackerRows)];
 
   const weekGoals = snapshot.goals.filter(
     (goal) => goal.periodStart <= week.end && goal.periodEnd >= week.start,
@@ -154,6 +151,11 @@ export default async function WeeklyPlanningPage({
     const date = formatInTimeZone(goal.updatedAt);
     return date >= lastWeek.start && date <= lastWeek.end;
   }).length;
+  const hasLastWeekData =
+    lastWeekDue.length > 0 ||
+    lastWeekGoals.length > 0 ||
+    lastWeekCompletedAny > 0 ||
+    lastWeekGoalsCompleted > 0;
 
   return (
     <Page>
@@ -208,35 +210,42 @@ export default async function WeeklyPlanningPage({
         title="Last week"
         description={`${formatDate(lastWeek.start)} – ${formatDate(lastWeek.end)}`}
       >
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          <StatTile
-            compact
-            className="rounded-md bg-bg-subtle px-3 py-2.5"
-            label="Tasks done"
-            value={lastWeekCompletedAny}
-            hint={`${lastWeekDueDone} of ${lastWeekDue.length} due that week`}
-          />
-          <StatTile
-            compact
-            className="rounded-md bg-bg-subtle px-3 py-2.5"
-            label="Goal progress"
-            value={`${lastWeekAvg}%`}
-            hint={
-              lastWeekGoals.length === 0
-                ? "No goals last week"
-                : `Average across ${lastWeekGoals.length} goal${
-                    lastWeekGoals.length === 1 ? "" : "s"
-                  }`
-            }
-          />
-          <StatTile
-            compact
-            className="col-span-2 rounded-md bg-bg-subtle px-3 py-2.5 sm:col-span-1"
-            label="Goals completed"
-            value={lastWeekGoalsCompleted}
-            hint="During the week"
-          />
-        </div>
+        {hasLastWeekData ? (
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            <StatTile
+              compact
+              className="rounded-md bg-bg-subtle px-3 py-2.5"
+              label="Tasks done"
+              value={lastWeekCompletedAny}
+              hint={`${lastWeekDueDone} of ${lastWeekDue.length} due that week`}
+            />
+            <StatTile
+              compact
+              className="rounded-md bg-bg-subtle px-3 py-2.5"
+              label="Goal progress"
+              value={`${lastWeekAvg}%`}
+              hint={
+                lastWeekGoals.length === 0
+                  ? "No goals last week"
+                  : `Average across ${lastWeekGoals.length} goal${
+                      lastWeekGoals.length === 1 ? "" : "s"
+                    }`
+              }
+            />
+            <StatTile
+              compact
+              className="col-span-2 rounded-md bg-bg-subtle px-3 py-2.5 sm:col-span-1"
+              label="Goals completed"
+              value={lastWeekGoalsCompleted}
+              hint="During the week"
+            />
+          </div>
+        ) : (
+          <p className="text-[13px] leading-relaxed text-text-muted">
+            Nothing logged last week yet. Your first recap will appear here once tasks, goals
+            and check-ins start rolling in.
+          </p>
+        )}
       </Section>
 
       <Section
@@ -261,9 +270,15 @@ export default async function WeeklyPlanningPage({
               icon={Target}
               title="No goals this week yet."
               action={
-                <Button asChild variant="outline" size="sm">
-                  <Link href="/goals?level=quarter">Browse quarter goals</Link>
-                </Button>
+                snapshot.goals.length === 0 ? (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/goals">Set a yearly goal</Link>
+                  </Button>
+                ) : (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/goals?level=quarter">Browse quarter goals</Link>
+                  </Button>
+                )
               }
             />
           ) : (
@@ -290,9 +305,11 @@ export default async function WeeklyPlanningPage({
               icon={ListChecks}
               title="No tasks this week yet."
               action={
-                <Button asChild variant="outline" size="sm">
-                  <Link href="/tasks?view=backlog">Open backlog</Link>
-                </Button>
+                backlogTasks.length > 0 ? (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/tasks?view=backlog">Open backlog</Link>
+                  </Button>
+                ) : undefined
               }
             />
           ) : (
