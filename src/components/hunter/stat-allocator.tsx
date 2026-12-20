@@ -73,30 +73,32 @@ export function StatAllocator({
           const canAllocate = localAvailable > 0 && pendingStat === null;
           return (
             <div key={stat} className="status-stat">
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <span className="status-stat-code">{stat}</span>
-                  <span className="status-stat-name">{meta[stat].label}</span>
-                </div>
-                <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <div className="status-stat-head">
+                <span className="status-stat-code">{stat}</span>
+                <span className="status-stat-name">{meta[stat].label}</span>
+              </div>
+              <div className="status-stat-body">
+                <div className="status-stat-figures">
                   <span className="status-stat-value">{totalValue}</span>
-                  <span className="hunter-mono text-[9px] tracking-[0.04em] text-[#8FA9CC]">
+                  <span className="status-stat-base">
                     {derived[stat]} base
                     {localAllocated[stat] > 0 ? ` + ${localAllocated[stat]} pts` : ""}
                   </span>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => handleAllocate(stat)}
+                  disabled={!canAllocate}
+                  aria-label={`Add one stat point to ${stat}`}
+                  title={
+                    canAllocate ? `Allocate 1 point to ${stat}` : "No ability points available"
+                  }
+                  data-active={canAllocate}
+                  className="status-allocate-btn"
+                >
+                  <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => handleAllocate(stat)}
-                disabled={!canAllocate}
-                aria-label={`Add one stat point to ${stat}`}
-                title={canAllocate ? `Allocate 1 point to ${stat}` : "No ability points available"}
-                data-active={canAllocate}
-                className="status-allocate-btn"
-              >
-                <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
-              </button>
             </div>
           );
         })}

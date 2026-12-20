@@ -16,6 +16,7 @@ import {
 } from "recharts";
 import { useReducedMotion } from "framer-motion";
 import { formatNumber } from "./format";
+import { mergeDailyXpPoints } from "./xp-daily";
 
 const TOOLTIP_CONTENT_STYLE: React.CSSProperties = {
   backgroundColor: "rgba(10, 18, 36, 0.96)",
@@ -116,12 +117,8 @@ function XPChartTooltip({
 export function XPLevelChart({ data }: { data: XpPoint[] }) {
   const reduceMotion = useReducedMotion();
   const points = React.useMemo<XpChartPoint[]>(() => {
-    const byDate = new Map<string, XpPoint>();
-    for (const point of data) {
-      const existing = byDate.get(point.date);
-      byDate.set(point.date, existing ? { ...point, xp: existing.xp + point.xp } : point);
-    }
-    return [...byDate.values()].map((point, index, list) => {
+    const daily = mergeDailyXpPoints(data);
+    return daily.map((point, index, list) => {
       const previousLevel = index > 0 ? list[index - 1]!.level : point.level;
       const levelsGained = Math.max(0, point.level - previousLevel);
       return { ...point, levelUp: index > 0 && levelsGained > 0, levelsGained };
@@ -134,8 +131,8 @@ export function XPLevelChart({ data }: { data: XpPoint[] }) {
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart
           data={points}
-          barCategoryGap="34%"
-          margin={{ top: 14, right: 4, left: -8, bottom: 0 }}
+          barCategoryGap="14%"
+          margin={{ top: 14, right: 4, left: -8, bottom: 2 }}
         >
           <defs>
             <linearGradient id="hunter-xp-bar-grad" x1="0" y1="0" x2="0" y2="1">
@@ -144,7 +141,7 @@ export function XPLevelChart({ data }: { data: XpPoint[] }) {
               <stop offset="100%" stopColor="#1C6BD1" stopOpacity={0.55} />
             </linearGradient>
             <filter id="hunter-xp-bar-glow" x="-80%" y="-80%" width="260%" height="260%">
-              <feGaussianBlur stdDeviation="1.8" result="blur" />
+              <feGaussianBlur stdDeviation="1.4" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
@@ -179,7 +176,7 @@ export function XPLevelChart({ data }: { data: XpPoint[] }) {
             dataKey="xp"
             name="XP gained"
             shape={XpBarShape}
-            maxBarSize={12}
+            maxBarSize={16}
             isAnimationActive={!reduceMotion}
             animationDuration={500}
           />

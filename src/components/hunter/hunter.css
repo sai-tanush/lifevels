@@ -1170,7 +1170,7 @@ select.hp-input option {
   .status-fields .hunter-name-prompt {
     font-size: 12px;
   }
-  .status-fields h1 {
+  .status-fields .hunter-name-value {
     font-size: 13px;
     letter-spacing: 0.06em;
   }
@@ -1285,16 +1285,18 @@ select.hp-input option {
 .status-stat-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
+  align-items: stretch;
+  gap: 0.65rem;
 }
 
 .status-stat {
   position: relative;
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.55rem;
   min-width: 0;
-  padding: 0.8rem 0.85rem;
+  padding: 0.65rem 0.7rem;
   border: 1px solid rgba(63, 169, 255, 0.2);
   background: rgba(4, 8, 19, 0.5);
   transition:
@@ -1302,14 +1304,45 @@ select.hp-input option {
     box-shadow 160ms ease-out;
 }
 
+@media (min-width: 768px) {
+  .status-stat-grid {
+    gap: 0.75rem;
+  }
+  .status-stat {
+    padding: 0.8rem 0.85rem;
+  }
+}
+
 .status-stat:hover {
   border-color: rgba(63, 169, 255, 0.42);
   box-shadow: inset 0 0 18px rgba(63, 169, 255, 0.06);
 }
 
+.status-stat-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.status-stat-body {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.status-stat-figures {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .status-stat-code {
+  flex-shrink: 0;
   font-family: var(--h-display);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.1em;
   line-height: 1;
@@ -1317,11 +1350,15 @@ select.hp-input option {
 }
 
 .status-stat-name {
-  margin-top: 0.25rem;
+  min-width: 0;
+  overflow: hidden;
   font-family: var(--h-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
+  font-size: 9px;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-overflow: ellipsis;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--h-muted);
 }
 
@@ -1329,9 +1366,21 @@ select.hp-input option {
   font-family: var(--h-mono);
   font-size: 28px;
   font-weight: 700;
-  line-height: 1;
+  line-height: 0.92;
   color: var(--h-text);
   text-shadow: 0 0 10px rgba(63, 169, 255, 0.35);
+}
+
+.status-stat-base {
+  margin-top: 0.25rem;
+  overflow: hidden;
+  font-family: var(--h-mono);
+  font-size: 9px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #8fa9cc;
 }
 
 .status-allocate-btn {
@@ -1931,18 +1980,18 @@ select.hp-input option {
 }
 
 .hunter-root:has(.sys-toast) main {
-  padding-top: 96px;
+  padding-top: 80px;
 }
 
 .hunter-root:has(.sys-welcome) main {
-  padding-top: 236px;
+  padding-top: 128px;
 }
 
 .sys-toast.sys-welcome {
   display: block;
   min-height: 0;
   max-height: none;
-  padding: 0.85rem 0.95rem 0.9rem;
+  padding: 0.7rem 0.85rem 0.75rem;
   overflow: hidden;
 }
 
@@ -1977,13 +2026,13 @@ select.hp-input option {
 .sys-welcome-lines {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  margin-top: 0.8rem;
-  padding-top: 0.75rem;
+  gap: 0.3rem;
+  margin-top: 0.55rem;
+  padding-top: 0.55rem;
   border-top: 1px solid rgba(63, 169, 255, 0.16);
   font-family: var(--h-mono);
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 12px;
+  line-height: 1.45;
   color: var(--h-text);
 }
 

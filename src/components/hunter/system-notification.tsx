@@ -213,12 +213,6 @@ export function SystemNotification({
       onDragEnd={(_, info) => {
         if (!isIntro && info.offset.y < -14) dismiss();
       }}
-      aria-live="polite"
-      aria-label={
-        isIntro
-          ? `${heading}: ${intro.join(" ")} Tap to skip.`
-          : `${heading}: ${message}. Tap or swipe to dismiss.`
-      }
       className={`hp-panel sys-toast pointer-events-auto relative block w-full cursor-pointer${isIntro ? " sys-welcome" : ""}`}
       style={{ ["--hp-accent" as string]: style.accent }}
       initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -18, scale: 0.97 }}
@@ -252,8 +246,12 @@ export function SystemNotification({
           </span>
           <span className="sys-welcome-lines">
             {intro.map((line, index) => {
-              if (!reduceMotion && index > introLine) return null;
-              const text = reduceMotion || index < introLine ? line : line.slice(0, introChars);
+              const text =
+                reduceMotion || index < introLine
+                  ? line
+                  : index === introLine
+                    ? line.slice(0, introChars)
+                    : "";
               const typing = !reduceMotion && index === introLine && introChars < line.length;
               return (
                 <span
@@ -329,8 +327,16 @@ export function SystemNotificationHost({
   onDismiss: () => void;
 }) {
   const current = notifications[0];
+  const announcement = current
+    ? current.lines && current.lines.length > 0
+      ? `${current.title ?? "System"}. ${current.lines.join(" ")} Tap to skip.`
+      : `${current.title ?? "System"}: ${current.message}`
+    : "";
   return (
     <div className="pointer-events-none fixed top-[calc(4rem+8px)] right-0 left-0 z-[80] flex justify-center px-2">
+      <div className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </div>
       <div className="w-full max-w-[460px] md:max-w-[480px]">
         <AnimatePresence mode="wait" initial={false}>
           {current ? (

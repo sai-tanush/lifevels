@@ -101,12 +101,12 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <SystemContext.Provider value={value}>
-      {children}
       <SystemNotificationHost
         notifications={queue}
         soundEnabled={soundEnabled}
         onDismiss={dismissCurrent}
       />
+      {children}
     </SystemContext.Provider>
   );
 }
