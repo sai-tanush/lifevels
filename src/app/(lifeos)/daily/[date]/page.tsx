@@ -22,6 +22,7 @@ import { QuickAddTask, TaskRow } from "@/components/planning/task-controls";
 import { DailyQuickAdd, DateNav } from "@/components/planning/daily-nav";
 import { HabitCheckins, Top3Editor, WinsPanel } from "@/components/planning/daily-plan";
 import { JournalEditor, ReflectionPanel } from "@/components/planning/daily-reflection";
+import { CalendarSection } from "@/components/platform/calendar-section";
 
 type DailyPageParams = { date: string };
 
@@ -87,6 +88,8 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
       >
         <Top3Editor key={`top3-${date}`} date={date} initialItems={data.top3} />
       </Section>
+
+      <CalendarSection date={date} />
 
       <Section
         title="Tasks"

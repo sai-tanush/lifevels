@@ -24,6 +24,7 @@ import { quests, transactions, xpEvents } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
 import { DashboardGoals } from "@/components/planning/dashboard-goals";
 import { DashboardToday } from "@/components/planning/dashboard-today";
+import { CalendarSection } from "@/components/platform/calendar-section";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -113,6 +114,7 @@ export default async function DashboardPage() {
       </div>
 
       <DashboardToday />
+      <CalendarSection date={todayISO()} title="Today's calendar" />
       <DashboardGoals />
 
       <Section
