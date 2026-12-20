@@ -6,6 +6,7 @@ import {
   type NotificationTone,
 } from "./system-notification";
 import { readSoundPreference, writeSoundPreference } from "./sound";
+import { claimOnceKey } from "./notices";
 
 export type NotifyInput = {
   title?: string;
@@ -79,7 +80,8 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
 
 /**
  * Triggers notifications once on mount (e.g. "Daily Quest has arrived").
- * With `onceKey`, the trigger fires only once per browser session for that key.
+ * With `onceKey`, the trigger fires only once per day/state: the dismissed key is
+ * persisted in localStorage, so page navigation does not replay the notice.
  */
 export function NotificationTrigger({
   items,
@@ -89,23 +91,26 @@ export function NotificationTrigger({
   onceKey?: string;
 }) {
   const { notify } = useHunterSystem();
-  const firedRef = React.useRef(false);
   const itemsRef = React.useRef(items);
   itemsRef.current = items;
+  const firedOnceRef = React.useRef(false);
+  const firedForKeyRef = React.useRef<string | null>(null);
+  const hasItems = items.length > 0;
 
   React.useEffect(() => {
-    if (firedRef.current) return;
-    firedRef.current = true;
+    if (!hasItems) return;
     if (onceKey) {
-      try {
-        if (window.sessionStorage.getItem(`hunter-seen:${onceKey}`) === "1") return;
-        window.sessionStorage.setItem(`hunter-seen:${onceKey}`, "1");
-      } catch {
-        // sessionStorage may be unavailable; still notify.
-      }
+      if (firedForKeyRef.current === onceKey) return;
+      firedForKeyRef.current = onceKey;
+      if (!claimOnceKey(onceKey)) return;
+    } else {
+      if (firedOnceRef.current) return;
+      firedOnceRef.current = true;
     }
-    for (const item of itemsRef.current) notify(item);
-  }, [notify, onceKey]);
+    const queued = itemsRef.current;
+    if (queued.length === 0) return;
+    for (const item of queued) notify(item);
+  }, [hasItems, notify, onceKey]);
 
   return null;
 }
