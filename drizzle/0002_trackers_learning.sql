@@ -22,7 +22,7 @@ CREATE TABLE `__new_learning_sessions` (
 	FOREIGN KEY (`field_id`) REFERENCES `learning_fields`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
-INSERT INTO `__new_learning_sessions`("id", "item_id", "field_id", "date", "minutes", "notes", "created_at") SELECT "id", "item_id", "field_id", "date", "minutes", "notes", "created_at" FROM `learning_sessions`;--> statement-breakpoint
+INSERT INTO `__new_learning_sessions`("id", "item_id", "field_id", "date", "minutes", "notes", "created_at") SELECT s."id", s."item_id", (SELECT i."field_id" FROM `learning_items` i WHERE i."id" = s."item_id"), s."date", s."minutes", s."notes", s."created_at" FROM `learning_sessions` s;--> statement-breakpoint
 DROP TABLE `learning_sessions`;--> statement-breakpoint
 ALTER TABLE `__new_learning_sessions` RENAME TO `learning_sessions`;--> statement-breakpoint
 PRAGMA foreign_keys=ON;--> statement-breakpoint
