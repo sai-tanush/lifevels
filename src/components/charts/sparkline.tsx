@@ -8,10 +8,13 @@ import { cn } from "@/lib/utils";
 export function Sparkline({
   values,
   color = "var(--accent)",
+  area = false,
   className,
 }: {
   values: number[];
   color?: string;
+  /** Add a faint area fill beneath the line. */
+  area?: boolean;
   className?: string;
 }) {
   const clean = values.filter((value) => Number.isFinite(value));
@@ -20,7 +23,7 @@ export function Sparkline({
   const padX = 1.5;
   const padY = 4;
 
-  if (clean.length === 0) {
+  if (clean.length === 0 || clean.every((value) => value === 0)) {
     return (
       <div
         className={cn("h-full w-full", className)}
@@ -45,6 +48,10 @@ export function Sparkline({
     .map(([x, y], index) => `${index === 0 ? "M" : "L"}${x.toFixed(2)},${y.toFixed(2)}`)
     .join(" ");
 
+  const baselineY = height - padY - ((0 - min) / span) * (height - padY * 2);
+  const lastX = coords[coords.length - 1][0];
+  const areaPath = `${d} L${lastX.toFixed(2)},${baselineY.toFixed(2)} L${coords[0][0].toFixed(2)},${baselineY.toFixed(2)} Z`;
+
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
@@ -52,6 +59,14 @@ export function Sparkline({
       className={cn("h-full w-full overflow-visible", className)}
       aria-hidden="true"
     >
+      {area && !flat ? (
+        <path
+          d={areaPath}
+          fill={color}
+          fillOpacity={0.1}
+          stroke="none"
+        />
+      ) : null}
       {min < 0 ? (
         <line
           x1={0}

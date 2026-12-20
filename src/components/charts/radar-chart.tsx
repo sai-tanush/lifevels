@@ -42,23 +42,25 @@ function RadarTooltip({
 
 export function LifeBalanceRadar({
   data,
+  height = 280,
 }: {
   data: RadarDatum[];
   height?: number;
 }) {
   const motion = useChartMotion();
   return (
-    <div className="h-[220px] w-full min-w-0">
+    <div className="w-full min-w-0" style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
         <RadarChart
           data={data}
-          outerRadius="62%"
-          margin={{ top: 22, right: 46, bottom: 22, left: 46 }}
+          outerRadius="66%"
+          margin={{ top: 28, right: 52, bottom: 28, left: 52 }}
         >
           <PolarGrid stroke="var(--border)" />
           <PolarAngleAxis
             dataKey="name"
-            tick={{ fill: "var(--text-muted)", fontSize: 11 }}
+            tickLine={false}
+            tick={{ fill: "var(--text-muted)", fontSize: 12 }}
           />
           <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
           <Tooltip content={<RadarTooltip />} />

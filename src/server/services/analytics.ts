@@ -2175,7 +2175,7 @@ async function getGymAnalytics(range: AnalyticsRange): Promise<GymAnalytics> {
   const buckets = buildBuckets_for(range, range.bucket);
   const lookup = buildBucketLookup(buckets, range);
   const indexMap = bucketIndex(buckets);
-  const trainingBucketKind: BucketKind = range.days <= 10 ? "day" : "week";
+  const trainingBucketKind: BucketKind = "week";
   const trainingBuckets = buildBuckets_for(range, trainingBucketKind);
   const trainingLookup = buildBucketLookup(trainingBuckets, range);
   const trainingIndex = bucketIndex(trainingBuckets);

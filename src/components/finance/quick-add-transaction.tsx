@@ -185,39 +185,6 @@ export function QuickAddTransaction({
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <span className="block text-[12px] font-medium text-text-muted">
-          Category {categoryId ? "" : "· optional"}
-        </span>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Category">
-          {typeCategories.map((category) => {
-            const Icon = resolveIcon(category.icon);
-            const selected = categoryId === category.id;
-            return (
-              <button
-                key={category.id}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => setCategoryId(selected ? null : category.id)}
-                className={
-                  selected
-                    ? "inline-flex min-h-11 items-center gap-1.5 rounded-md border border-accent bg-accent/5 px-3 text-[13px] font-medium text-text transition-colors duration-150 ease-out md:min-h-8 md:py-1"
-                    : "inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border px-3 text-[13px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:min-h-8 md:py-1"
-                }
-              >
-                <Icon
-                  className="h-3.5 w-3.5 shrink-0"
-                  strokeWidth={1.75}
-                  style={{ color: areaColorVar(category.color) }}
-                  aria-hidden="true"
-                />
-                {category.name}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
       {/* Mobile numeric keypad */}
       <div className="grid grid-cols-3 gap-2 md:hidden" aria-label="Numeric keypad">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((key) => (
@@ -253,6 +220,39 @@ export function QuickAddTransaction({
         >
           <Delete className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
         </button>
+      </div>
+
+      <div className="space-y-1.5">
+        <span className="block text-[12px] font-medium text-text-muted">
+          Category {categoryId ? "" : "· optional"}
+        </span>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Category">
+          {typeCategories.map((category) => {
+            const Icon = resolveIcon(category.icon);
+            const selected = categoryId === category.id;
+            return (
+              <button
+                key={category.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setCategoryId(selected ? null : category.id)}
+                className={
+                  selected
+                    ? "inline-flex min-h-11 items-center gap-1.5 rounded-md border border-accent bg-accent/5 px-3 text-[13px] font-medium text-text transition-colors duration-150 ease-out md:min-h-8 md:py-1"
+                    : "inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border px-3 text-[13px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:min-h-8 md:py-1"
+                }
+              >
+                <Icon
+                  className="h-3.5 w-3.5 shrink-0"
+                  strokeWidth={1.75}
+                  style={{ color: areaColorVar(category.color) }}
+                  aria-hidden="true"
+                />
+                {category.name}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">

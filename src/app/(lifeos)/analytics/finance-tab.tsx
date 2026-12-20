@@ -1,12 +1,15 @@
 import Link from "next/link";
+import { Wallet } from "lucide-react";
 import { ChartEmpty, ChartFrame } from "@/components/charts/chart-frame";
 import { BudgetBulletList } from "@/components/charts/budget-bullet";
 import { entityColors } from "@/components/charts/entity-colors";
 import { LineTrendChart } from "@/components/charts/line-trend-chart";
 import { CashflowBarChart, NetWorthChart } from "@/components/charts/managed-charts";
 import { DataTable } from "@/components/lifeos/data-table";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
+import { ResponsiveMoney } from "@/components/finance/money-value";
 import { CategoryDonutChart } from "@/components/finance/charts";
 import { formatDate, formatMonth } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
@@ -21,6 +24,30 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
   const { tiles, cashflow, netWorth, categories, budgets, savingsRate } = finance;
   const prev = range.previousShort;
   const compare = range.compare;
+
+  const hasAnyFinance =
+    tiles.incomePaise !== 0 ||
+    tiles.expensePaise !== 0 ||
+    categories.rows.length > 0 ||
+    budgets.rows.length > 0 ||
+    netWorth.points.some((point) => point.netWorthPaise !== 0 || point.savingsPaise !== 0) ||
+    cashflow.points.some((point) => point.incomePaise > 0 || point.expensePaise > 0);
+  if (!hasAnyFinance) {
+    return (
+      <EmptyState
+        icon={Wallet}
+        title={`No transactions logged in ${range.label} yet.`}
+        action={
+          <Link
+            href="/finance/transactions?new=1"
+            className="text-[13px] font-medium text-accent hover:underline"
+          >
+            Add a transaction
+          </Link>
+        }
+      />
+    );
+  }
 
   const incomeDelta = deltaText(tiles.incomePaise, tiles.previousIncomePaise, {
     kind: "inr",
@@ -99,21 +126,21 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
       <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 @min-[640px]:grid-cols-4 md:mb-12">
         <StatTile
           label="Income"
-          value={formatINR(tiles.incomePaise)}
+          value={<ResponsiveMoney paise={tiles.incomePaise} />}
           delta={incomeDelta.text}
           deltaTone={incomeDelta.tone}
           hint={compare ? `${formatINR(tiles.previousIncomePaise)} in ${prev}` : range.label}
         />
         <StatTile
           label="Expense"
-          value={formatINR(tiles.expensePaise)}
+          value={<ResponsiveMoney paise={tiles.expensePaise} />}
           delta={expenseDelta.text}
           deltaTone={expenseDelta.tone}
           hint={compare ? `${formatINR(tiles.previousExpensePaise)} in ${prev}` : range.label}
         />
         <StatTile
           label="Net saved"
-          value={formatINR(tiles.netPaise)}
+          value={<ResponsiveMoney paise={tiles.netPaise} />}
           delta={netDelta.text}
           deltaTone={netDelta.tone}
           hint={compare ? `${formatINR(tiles.previousNetPaise)} in ${prev}` : range.label}

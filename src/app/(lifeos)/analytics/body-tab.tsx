@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { HeartPulse } from "lucide-react";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { ChartEmpty, ChartFrame, ChartLegend } from "@/components/charts/chart-frame";
 import { entityColors } from "@/components/charts/entity-colors";
 import { LineTrendChart } from "@/components/charts/line-trend-chart";
@@ -20,6 +22,23 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
   const { range, body } = data;
   if (!body) return null;
   const { weight, measurements, sleepMood } = body;
+  if (
+    weight.points.length === 0 &&
+    sleepMood.points.length === 0 &&
+    measurements.every((item) => item.points.length === 0)
+  ) {
+    return (
+      <EmptyState
+        icon={HeartPulse}
+        title={`No body metrics logged in ${range.label} yet.`}
+        action={
+          <Link href="/body" className="text-[13px] font-medium text-accent hover:underline">
+            Log body metrics
+          </Link>
+        }
+      />
+    );
+  }
   const measurementsWithData = measurements.filter((item) => item.points.length > 0);
   const weightValues = weight.points.flatMap((point) => [point.weight, point.movingAvg]);
   if (weight.target != null) weightValues.push(weight.target);

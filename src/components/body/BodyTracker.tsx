@@ -1,14 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Section } from "@/components/lifeos/section";
-import { EmptyState } from "@/components/lifeos/empty-state";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/dates";
 import { BodyLogForm } from "./BodyLogForm";
 import { deleteBodyMetricAction } from "./actions";
 import { formatMetric } from "./format";
+import { Sheet } from "@/components/finance/sheet";
 
 export type BodyHistoryRow = {
   id: string;
@@ -82,6 +82,7 @@ function DeleteRowButton({ id }: { id: string }) {
 export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryRow[] }) {
   const [editing, setEditing] = React.useState<BodyHistoryRow | null>(null);
   const [formKey, setFormKey] = React.useState(0);
+  const [sheetOpen, setSheetOpen] = React.useState(false);
 
   const clearEditing = React.useCallback(() => {
     setEditing(null);
@@ -93,13 +94,48 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
     setFormKey((value) => value + 1);
   }, []);
 
+  const isMobile = () =>
+    typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+
+  const openNewLog = React.useCallback(() => {
+    setEditing(null);
+    setFormKey((value) => value + 1);
+    if (isMobile()) {
+      setSheetOpen(true);
+      return;
+    }
+    document.getElementById("body-log")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
+  React.useEffect(() => {
+    const onOpen = () => openNewLog();
+    window.addEventListener("body:log-open", onOpen);
+    return () => window.removeEventListener("body:log-open", onOpen);
+  }, [openNewLog]);
+
   function startEditing(row: BodyHistoryRow) {
     setEditing(row);
     setFormKey((value) => value + 1);
-    if (typeof document !== "undefined") {
-      document.getElementById("body-log")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (isMobile()) {
+      setSheetOpen(true);
+      return;
     }
+    document.getElementById("body-log")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+
+  const sheetInitial = editing
+    ? {
+        date: editing.date,
+        weight: editing.weight,
+        bodyFat: editing.bodyFat,
+        waist: editing.waist,
+        chest: editing.chest,
+        arm: editing.arm,
+        sleepHours: editing.sleepHours,
+        steps: editing.steps,
+        note: editing.note,
+      }
+    : null;
 
   return (
     <>
@@ -107,6 +143,7 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
         id="body-log"
         title="Log metrics"
         description="One entry per day."
+        className="hidden md:block"
       >
         <BodyLogForm
           key={formKey}
@@ -134,19 +171,25 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
       <Section
         title="History"
         description={`${rows.length} ${rows.length === 1 ? "day" : "days"} logged, newest first.`}
+        action={
+          rows.length > 0 ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="md:hidden"
+              onClick={openNewLog}
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              Log metrics
+            </Button>
+          ) : undefined
+        }
       >
         {rows.length === 0 ? (
-          <EmptyState
-            title="No entries yet. Log today's metrics above."
-            action={
-              <a
-                href="#body-log"
-                className="text-[13px] font-medium text-accent hover:underline"
-              >
-                Log metrics
-              </a>
-            }
-          />
+          <p className="text-[13px] text-text-muted">
+            No entries yet. Log today&apos;s metrics to start your trend.
+          </p>
         ) : (
           <>
             <ul className="divide-y divide-border md:hidden">
@@ -255,6 +298,34 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
           </>
         )}
       </Section>
+
+      <Sheet
+        open={sheetOpen}
+        onOpenChange={(open) => {
+          setSheetOpen(open);
+          if (!open) {
+            setEditing(null);
+            setFormKey((value) => value + 1);
+          }
+        }}
+        title={editing ? "Edit metrics" : "Log metrics"}
+        description="One entry per day. Leave a field blank to skip it."
+      >
+        <BodyLogForm
+          key={formKey}
+          today={today}
+          initial={sheetInitial}
+          onSaved={() => {
+            setSheetOpen(false);
+            setEditing(null);
+            setFormKey((value) => value + 1);
+          }}
+          onClearEdit={() => {
+            setEditing(null);
+            setFormKey((value) => value + 1);
+          }}
+        />
+      </Sheet>
     </>
   );
 }

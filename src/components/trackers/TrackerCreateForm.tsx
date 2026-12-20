@@ -20,9 +20,11 @@ const KIND_OPTIONS = [
 export function TrackerCreateForm({
   areas,
   hasBadminton,
+  onDone,
 }: {
   areas: AreaOption[];
   hasBadminton: boolean;
+  onDone?: () => void;
 }) {
   const [state, formAction, pending] = React.useActionState(createTrackerAction, undefined);
   const [kind, setKind] = React.useState("duration");
@@ -32,14 +34,15 @@ export function TrackerCreateForm({
     if (state?.success) {
       formRef.current?.reset();
       setKind("duration");
+      onDone?.();
     }
-  }, [state]);
+  }, [state, onDone]);
 
   return (
     <div className="space-y-5">
       <form ref={formRef} action={formAction} className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-1.5 sm:col-span-2">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="col-span-2 space-y-1.5">
             <Label htmlFor="tracker-name">Name</Label>
             <Input
               id="tracker-name"
@@ -88,7 +91,7 @@ export function TrackerCreateForm({
             </NativeSelect>
           </div>
           {kind === "bool" ? (
-            <div className="flex items-end sm:col-span-2 lg:col-span-1">
+            <div className="col-span-2 flex items-end">
               <p className="text-[12px] leading-snug text-text-muted">
                 One tap marks the day done. Weekly progress counts days out of seven.
               </p>

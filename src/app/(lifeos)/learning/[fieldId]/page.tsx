@@ -11,6 +11,7 @@ import { LearningBoard } from "@/components/learning/LearningBoard";
 import { LearningFieldSettings } from "@/components/learning/LearningFieldSettings";
 import { LearningHoursChart } from "@/components/learning/LearningHoursChart";
 import { LearningSessionLogger } from "@/components/learning/LearningSessionLogger";
+import { LearningSessionSheetButton } from "@/components/learning/LearningSessionSheetButton";
 import { StartSessionButton } from "@/components/learning/StartSessionButton";
 import { formatHours, formatMinutesHours } from "@/components/learning/format";
 import { areaColorVar } from "@/lib/area-colors";
@@ -65,7 +66,18 @@ export default async function LearningFieldPage({ params }: { params: Params }) 
 
       <PageHeader icon={Icon} title={field.name} description={description} />
 
-      <Section title="Study at a glance">
+      <Section
+        title="Study at a glance"
+        action={
+          <div className="md:hidden">
+            <LearningSessionSheetButton
+              fieldId={field.id}
+              items={items.map((item) => ({ id: item.id, title: item.title }))}
+              today={today}
+            />
+          </div>
+        }
+      >
         <div className="flex flex-wrap items-start gap-x-10 gap-y-6">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <StatTile
@@ -117,6 +129,7 @@ export default async function LearningFieldPage({ params }: { params: Params }) 
         id="study-session"
         title="Study session"
         description="Start the timer or log minutes."
+        className="hidden md:block"
       >
         <LearningSessionLogger
           fieldId={field.id}

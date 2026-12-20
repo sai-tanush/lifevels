@@ -9,6 +9,7 @@ import { formatINR } from "@/lib/money";
 import { getMonthSummary } from "@/server/services/finance";
 import { getAppSettings } from "@/server/settings";
 import { deltaCopy } from "./utils";
+import { ResponsiveMoney } from "./money-value";
 
 export async function FinanceThisMonthSection() {
   const { timezone } = await getAppSettings();
@@ -49,19 +50,19 @@ export async function FinanceThisMonthSection() {
         <div className="grid gap-6 sm:grid-cols-3">
           <StatTile
             label="Income"
-            value={formatINR(currentTotals.income)}
+            value={<ResponsiveMoney paise={currentTotals.income} />}
             delta={deltaCopy(currentTotals.income, previousTotals.income, formatINR)}
             deltaTone={incomeDelta >= 0 ? "positive" : "negative"}
           />
           <StatTile
             label="Spent"
-            value={formatINR(currentTotals.expense)}
+            value={<ResponsiveMoney paise={currentTotals.expense} />}
             delta={deltaCopy(currentTotals.expense, previousTotals.expense, formatINR)}
             deltaTone={expenseDelta <= 0 ? "positive" : "negative"}
           />
           <StatTile
             label="Net saved"
-            value={formatINR(currentTotals.net)}
+            value={<ResponsiveMoney paise={currentTotals.net} />}
             hint={
               currentTotals.savingsRate === null
                 ? "No income logged this month"

@@ -88,38 +88,25 @@ export function GoalsView({
 
         <ChartFrame title="Life balance" takeaway={radarTakeaway}>
           {hasRadar ? (
-            <>
-              <div className="sm:hidden">
-                <GoalBars
-                  items={scored.map((area) => ({
-                    key: area.areaId,
-                    label: area.name,
-                    color: area.color,
-                    pct: area.score,
-                    valueLabel: `${area.score} / 100`,
-                  }))}
-                />
-              </div>
-              <div className="hidden gap-x-6 gap-y-3 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,170px)] sm:items-center">
-                <LifeBalanceRadar data={goals.radar} />
-                <ul className="min-w-0 space-y-1.5">
-                  {goals.radar.map((area) => (
-                    <li
-                      key={area.areaId}
-                      className="flex items-center gap-2 text-[12px] tabular-nums"
-                    >
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: area.color }}
-                        aria-hidden="true"
-                      />
-                      <span className="min-w-0 flex-1 truncate text-text">{area.name}</span>
-                      <span className="shrink-0 text-text-muted">{area.score}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </>
+            <div>
+              <LifeBalanceRadar data={goals.radar} height={280} />
+              <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
+                {goals.radar.map((area) => (
+                  <li
+                    key={area.areaId}
+                    className="flex items-center gap-1.5 text-[12px] tabular-nums"
+                  >
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: area.color }}
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 flex-1 truncate text-text">{area.name}</span>
+                    <span className="shrink-0 text-text-muted">{area.score}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : (
             <ChartEmpty
               message="Log goals and activity to build your life-balance radar."

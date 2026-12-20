@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { BookOpen } from "lucide-react";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { ChartEmpty, ChartFrame, ChartLegend } from "@/components/charts/chart-frame";
 import { entityColors } from "@/components/charts/entity-colors";
 import { StackedAreaChart } from "@/components/charts/learning-charts";
@@ -13,6 +15,27 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
   const { range, learning } = data;
   if (!learning) return null;
   const { weekly, heatmap, finished } = learning;
+  const hasAnyLearning =
+    learning.totalMinutes > 0 ||
+    learning.finishedCount > 0 ||
+    finished.length > 0 ||
+    weekly.points.some((point) =>
+      weekly.fields.some((field) => Number(point[field.key] ?? 0) > 0),
+    ) ||
+    heatmap.data.length > 0;
+  if (!hasAnyLearning) {
+    return (
+      <EmptyState
+        icon={BookOpen}
+        title={`No study sessions logged in ${range.label} yet.`}
+        action={
+          <Link href="/learning" className="text-[13px] font-medium text-accent hover:underline">
+            Open learning
+          </Link>
+        }
+      />
+    );
+  }
   const fieldTotals = new Map<string, number>();
   for (const point of weekly.points) {
     for (const field of weekly.fields) {
