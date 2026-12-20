@@ -1,0 +1,175 @@
+import Link from "next/link";
+import { ChartEmpty, ChartFrame, ChartLegend } from "@/components/charts/chart-frame";
+import { entityColors } from "@/components/charts/entity-colors";
+import { LineTrendChart } from "@/components/charts/line-trend-chart";
+import { SleepMoodScatter } from "@/components/charts/scatter-chart";
+import { Section } from "@/components/lifeos/section";
+import type { AnalyticsPageData } from "@/server/services/analytics";
+import { fmtNum } from "./shared";
+
+function paddedDomain(values: number[]): [number, number] {
+  if (values.length === 0) return [0, 1];
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || Math.max(Math.abs(max) * 0.1, 1);
+  const pad = span * 0.16;
+  return [Math.floor((min - pad) * 10) / 10, Math.ceil((max + pad) * 10) / 10];
+}
+
+export function BodyTab({ data }: { data: AnalyticsPageData }) {
+  const { range, body } = data;
+  if (!body) return null;
+  const { weight, measurements, sleepMood } = body;
+  const measurementsWithData = measurements.filter((item) => item.points.length > 0);
+  const weightValues = weight.points.flatMap((point) => [point.weight, point.movingAvg]);
+  if (weight.target != null) weightValues.push(weight.target);
+  const weightTakeaway =
+    weight.latest != null
+      ? `Latest ${fmtNum(weight.latest, 1)} kg${
+          weight.change != null
+            ? ` · ${weight.change > 0 ? "+" : ""}${fmtNum(weight.change, 1)} kg over ${range.label}`
+            : ""
+        }${weight.target != null ? ` · target ${fmtNum(weight.target, 1)} kg` : ""}.`
+      : `No weight entries in ${range.label}.`;
+
+  return (
+    <div className="space-y-8">
+      <Section
+        title="Weight"
+        description="Daily readings with a 7-day moving average and your target line."
+      >
+        <ChartFrame title="Weight trend" takeaway={weightTakeaway}>
+          {weight.points.length > 0 ? (
+            <>
+              <ChartLegend
+                items={[
+                  { label: "Weight", color: entityColors.weight },
+                  { label: "7-day average", color: entityColors.movingAvg },
+                ]}
+              />
+              <LineTrendChart
+                data={weight.points.map((point) => ({
+                  label: point.label,
+                  full: point.full,
+                  weight: point.weight,
+                  movingAvg: point.movingAvg,
+                }))}
+                series={[
+                  { key: "weight", name: "Weight", color: entityColors.weight },
+                  {
+                    key: "movingAvg",
+                    name: "7-day avg",
+                    color: entityColors.movingAvg,
+                    dashed: true,
+                  },
+                ]}
+                format="decimal"
+                unit="kg"
+                yDomain={paddedDomain(weightValues)}
+                referenceLine={
+                  weight.target != null
+                    ? { y: weight.target, label: `Target ${fmtNum(weight.target, 1)} kg` }
+                    : undefined
+                }
+                height={250}
+              />
+            </>
+          ) : (
+            <ChartEmpty
+              message={`No weight entries in ${range.label}.`}
+              action={
+                <Link href="/body" className="text-[13px] font-medium text-accent hover:underline">
+                  Log weight
+                </Link>
+              }
+            />
+          )}
+        </ChartFrame>
+      </Section>
+
+      <Section
+        title="Measurements"
+        description="Body fat, waist, chest and arm trends against targets."
+      >
+        {measurementsWithData.length > 0 ? (
+          <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+            {measurementsWithData.map((item) => {
+              const values = item.points.map((point) => point.value);
+              if (item.target != null) values.push(item.target);
+              const color =
+                item.metric === "bodyFat"
+                  ? entityColors.bodyFat
+                  : item.metric === "waist"
+                    ? entityColors.waist
+                    : item.metric === "chest"
+                      ? entityColors.chest
+                      : entityColors.arm;
+              const unitSuffix = item.unit === "%" ? "%" : ` ${item.unit}`;
+              const takeaway = `Latest ${fmtNum(item.latest ?? 0, 1)}${unitSuffix}${
+                item.change != null
+                  ? ` · ${item.change > 0 ? "+" : ""}${fmtNum(item.change, 1)}${unitSuffix}`
+                  : ""
+              }${item.target != null ? ` · target ${fmtNum(item.target, 1)}${unitSuffix}` : ""}.`;
+              return (
+                <ChartFrame key={item.metric} title={item.label} takeaway={takeaway}>
+                  <LineTrendChart
+                    data={item.points.map((point) => ({
+                      label: point.label,
+                      full: point.full,
+                      value: point.value,
+                    }))}
+                    series={[{ key: "value", name: item.label, color }]}
+                    format="decimal"
+                    unit={item.unit === "%" ? "%" : item.unit}
+                    yDomain={paddedDomain(values)}
+                    referenceLine={
+                      item.target != null
+                        ? { y: item.target, label: `Target ${fmtNum(item.target, 1)}${unitSuffix}` }
+                        : undefined
+                    }
+                    height={205}
+                  />
+                </ChartFrame>
+              );
+            })}
+          </div>
+        ) : (
+          <ChartEmpty message={`No measurements logged in ${range.label}.`} />
+        )}
+      </Section>
+
+      <Section
+        title="Sleep and mood"
+        description="Each dot is a day with both sleep hours and a mood rating."
+      >
+        <ChartFrame
+          title="Sleep vs mood"
+          takeaway={
+            sleepMood.hint ??
+            `Log sleep and mood on the same day to see how they line up.`
+          }
+        >
+          {sleepMood.points.length > 0 ? (
+            <SleepMoodScatter
+              points={sleepMood.points.map((point) => ({
+                date: point.date,
+                sleepHours: point.sleepHours,
+                mood: point.mood,
+              }))}
+              height={240}
+            />
+          ) : (
+            <ChartEmpty
+              message={`No overlapping sleep and mood entries in ${range.label}.`}
+              action={
+                <Link href="/body" className="text-[13px] font-medium text-accent hover:underline">
+                  Log body metrics
+                </Link>
+              }
+            />
+          )}
+        </ChartFrame>
+      </Section>
+    </div>
+  );
+}

@@ -1,0 +1,72 @@
+"use client";
+
+import * as React from "react";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { AXIS_TICK, SeriesTooltip, type TooltipFormat } from "./chart-primitives";
+import { axisFormatter } from "./line-trend-chart";
+import type { StackedPoint } from "./bar-chart";
+
+export function StackedAreaChart({
+  data,
+  series,
+  format = "hours",
+  height = 240,
+}: {
+  data: StackedPoint[];
+  series: { key: string; name: string; color: string }[];
+  format?: TooltipFormat;
+  height?: number;
+}) {
+  return (
+    <div className="w-full min-w-0" style={{ height }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+          <XAxis
+            dataKey="label"
+            tick={AXIS_TICK}
+            tickLine={false}
+            axisLine={false}
+            tickMargin={8}
+            interval="preserveStartEnd"
+            minTickGap={16}
+          />
+          <YAxis
+            tick={AXIS_TICK}
+            tickLine={false}
+            axisLine={false}
+            width={44}
+            tickCount={4}
+            tickFormatter={(value: number) => axisFormatter(format)(Number(value))}
+          />
+          <Tooltip
+            cursor={{ stroke: "var(--border)" }}
+            content={<SeriesTooltip format={format} />}
+          />
+          {series.map((entry) => (
+            <Area
+              key={entry.key}
+              type="monotone"
+              dataKey={entry.key}
+              name={entry.name}
+              stackId="fields"
+              stroke={entry.color}
+              strokeWidth={1.5}
+              fill={entry.color}
+              fillOpacity={0.16}
+              isAnimationActive={false}
+            />
+          ))}
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

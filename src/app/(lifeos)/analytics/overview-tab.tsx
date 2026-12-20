@@ -1,0 +1,352 @@
+import Link from "next/link";
+import { ArrowRight, Lightbulb } from "lucide-react";
+import { ChartEmpty, ChartFrame, ChartLegend } from "@/components/charts/chart-frame";
+import { entityColors } from "@/components/charts/entity-colors";
+import { LineTrendChart } from "@/components/charts/line-trend-chart";
+import { SimpleBarChart } from "@/components/charts/bar-chart";
+import { Sparkline } from "@/components/charts/sparkline";
+import { YearHeatmap } from "@/components/charts/YearHeatmap";
+import { ProgressBar } from "@/components/lifeos/progress-bar";
+import { Section } from "@/components/lifeos/section";
+import { StatTile } from "@/components/lifeos/stat-tile";
+import { formatINR } from "@/lib/money";
+import type { AnalyticsPageData } from "@/server/services/analytics";
+import { GoalsView } from "./goals-view";
+import type { QueryState } from "./controls";
+import { deltaText, fmtHours, fmtNum } from "./shared";
+
+export function OverviewTab({
+  data,
+  query,
+}: {
+  data: AnalyticsPageData;
+  query: QueryState;
+}) {
+  const { range, overview, goals, activityHeatmap, mood } = data;
+  if (!overview || !goals || !activityHeatmap || !mood) return null;
+  const { year, tiles, insights, tasksSeries } = overview;
+  const prev = range.previousShort;
+  const compare = range.compare;
+  const yearColor =
+    year.status === "ahead"
+      ? "var(--success)"
+      : year.status === "behind"
+        ? "var(--warning)"
+        : "var(--accent)";
+
+  const tasksDelta = deltaText(tiles.tasks.current, tiles.tasks.previous, {
+    kind: "count",
+    compare,
+    previousShort: prev,
+  });
+  const winsDelta = deltaText(tiles.wins.current, tiles.wins.previous, {
+    kind: "count",
+    compare,
+    previousShort: prev,
+  });
+  const gymDelta = deltaText(tiles.gym.current, tiles.gym.previous, {
+    kind: "count",
+    compare,
+    previousShort: prev,
+  });
+  const studyDelta = deltaText(tiles.study.current, tiles.study.previous, {
+    kind: "hours",
+    compare,
+    previousShort: prev,
+  });
+  const levelDelta = deltaText(tiles.level.xpCurrent, tiles.level.xpPrevious, {
+    kind: "xp",
+    compare,
+    previousShort: prev,
+  });
+  const netDelta = deltaText(
+    tiles.finance.netPaise,
+    tiles.finance.previousNetPaise,
+    { kind: "inr", compare, previousShort: prev },
+  );
+
+  const bestTaskBucket = tasksSeries.reduce(
+    (best, point) => (point.count > best.count ? point : best),
+    tasksSeries[0] ?? { label: "", full: "", count: 0 },
+  );
+  const hasTasks = tasksSeries.some((point) => point.count > 0);
+  const tasksTakeaway = hasTasks
+    ? `${fmtNum(tiles.tasks.current)} tasks completed in ${range.label} — peak in ${bestTaskBucket.label}.`
+    : `No tasks completed in ${range.label} yet.`;
+
+  const moodPoints = mood.trend.points;
+  const hasMood = moodPoints.length > 0;
+  const moodTakeaway =
+    mood.trend.avgMood != null
+      ? `${mood.trend.bucket === "day" ? "Daily" : "Weekly"} averages: mood ${mood.trend.avgMood}/5, energy ${
+          mood.trend.avgEnergy != null ? `${mood.trend.avgEnergy}/5` : "—"
+        } across ${mood.trend.entries} ${mood.trend.entries === 1 ? "entry" : "entries"}.`
+      : `No mood or energy entries in ${range.label}.`;
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 className="text-[13px] font-medium text-text">{year.year} in progress</h2>
+          <p className="text-[12px] tabular-nums text-text-muted">
+            Day {year.day} of {year.days} · {year.goalCount} yearly {year.goalCount === 1 ? "goal" : "goals"}
+            {year.goalCount > 0 ? ` · ${year.completedCount} completed` : ""}
+          </p>
+        </div>
+        <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+          <div>
+            <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[12px] text-text-muted">
+              <span>Year elapsed</span>
+              <span className="tabular-nums text-text">{year.percent}%</span>
+            </div>
+            <ProgressBar
+              value={year.percent}
+              max={100}
+              hideLabel
+              label={`${year.year} elapsed`}
+              color="var(--text-muted)"
+            />
+          </div>
+          <div>
+            <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[12px] text-text-muted">
+              <span>Yearly goals achieved</span>
+              <span className="tabular-nums text-text">{year.goalsPct}%</span>
+            </div>
+            <ProgressBar
+              value={year.goalsPct}
+              max={100}
+              hideLabel
+              label={`${year.year} yearly goals achieved`}
+              color={yearColor}
+            />
+          </div>
+        </div>
+        <p className="mt-3 max-w-[760px] text-[13px] leading-relaxed text-text-muted">
+          {year.sentence}
+          {year.status === "noGoals" ? (
+            <>
+              {" "}
+              <Link href="/goals" className="text-accent hover:underline">
+                Set yearly goals
+              </Link>
+            </>
+          ) : null}
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 xl:grid-cols-4">
+        <StatTile
+          label="Player level"
+          value={`Lv ${tiles.level.level} · ${tiles.level.rank}`}
+          delta={levelDelta.text}
+          deltaTone={levelDelta.tone}
+          hint={`${fmtNum(tiles.level.totalXp)} XP total`}
+          sparkline={<Sparkline values={tiles.level.xpSpark} color={entityColors.xp} />}
+        />
+        <StatTile
+          label="Active streaks"
+          value={`${tiles.streaks.activeCount} active`}
+          delta={
+            tiles.streaks.bestCurrent > 0
+              ? `Longest ${tiles.streaks.bestCurrent}d${tiles.streaks.bestName ? ` · ${tiles.streaks.bestName}` : ""}`
+              : "No active streak"
+          }
+          deltaTone="muted"
+          hint={`${tiles.streaks.activeDays} active days · ${tiles.streaks.totalTrackers} trackers`}
+          sparkline={<Sparkline values={tiles.streaks.spark} color={entityColors.hobbies} />}
+        />
+        <StatTile
+          label="Tasks done"
+          value={fmtNum(tiles.tasks.current)}
+          delta={tasksDelta.text}
+          deltaTone={tasksDelta.tone}
+          hint={
+            compare && (tiles.tasks.current > 0 || tiles.tasks.previous > 0)
+              ? `${fmtNum(tiles.tasks.previous)} in ${prev}`
+              : `${range.label}`
+          }
+          sparkline={<Sparkline values={tiles.tasks.spark} color={entityColors.tasks} />}
+        />
+        <StatTile
+          label="Wins"
+          value={fmtNum(tiles.wins.current)}
+          delta={winsDelta.text}
+          deltaTone={winsDelta.tone}
+          hint={
+            compare && (tiles.wins.current > 0 || tiles.wins.previous > 0)
+              ? `${fmtNum(tiles.wins.previous)} in ${prev}`
+              : `${range.label}`
+          }
+          sparkline={<Sparkline values={tiles.wins.spark} color={entityColors.wins} />}
+        />
+        <StatTile
+          label="Gym sessions"
+          value={fmtNum(tiles.gym.current)}
+          delta={gymDelta.text}
+          deltaTone={gymDelta.tone}
+          hint={
+            compare && (tiles.gym.current > 0 || tiles.gym.previous > 0)
+              ? `${fmtNum(tiles.gym.previous)} in ${prev}`
+              : `${range.label}`
+          }
+          sparkline={<Sparkline values={tiles.gym.spark} color={entityColors.gym} />}
+        />
+        <StatTile
+          label="Study hours"
+          value={fmtHours(tiles.study.current)}
+          delta={studyDelta.text}
+          deltaTone={studyDelta.tone}
+          hint={
+            compare && (tiles.study.current > 0 || tiles.study.previous > 0)
+              ? `${fmtHours(tiles.study.previous)} in ${prev}`
+              : `${range.label}`
+          }
+          sparkline={<Sparkline values={tiles.study.spark} color={entityColors.study} />}
+        />
+        <StatTile
+          label="Net saved"
+          value={formatINR(tiles.finance.netPaise)}
+          delta={netDelta.text}
+          deltaTone={netDelta.tone}
+          hint={
+            tiles.finance.savingsRate != null
+              ? `${tiles.finance.savingsRate}% of income saved`
+              : "No income logged"
+          }
+          sparkline={<Sparkline values={tiles.finance.sparkNet} color={entityColors.netSaved} />}
+        />
+      </div>
+
+      <div className="rounded-lg bg-bg-subtle px-4 py-4">
+        <div className="mb-2 flex items-center gap-2 text-[12px] font-medium text-text-muted">
+          <Lightbulb className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          Insights
+        </div>
+        {insights.length > 0 ? (
+          <ul className="space-y-2">
+            {insights.map((insight) => (
+              <li key={insight} className="flex items-start gap-2.5 text-[13.5px] leading-snug text-text">
+                <span
+                  className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                  aria-hidden="true"
+                />
+                <span>{insight}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-[13px] text-text-muted">
+            Log a few tasks, workouts or expenses and plain-English insights will appear here.
+          </p>
+        )}
+      </div>
+
+      <GoalsView goals={goals} range={range} query={query} showTabLink />
+
+      <Section
+        title="Activity"
+        description="Every logged action across the year: habits, tasks, wins, workouts, study, money, body and mood."
+      >
+        <ChartFrame
+          title={`${activityHeatmap.year} activity heatmap`}
+          takeaway={
+            activityHeatmap.data.length > 0
+              ? `Active on ${activityHeatmap.activeDays} days · ${fmtNum(activityHeatmap.totalEvents)} events logged.`
+              : `No activity logged in ${activityHeatmap.year} yet.`
+          }
+        >
+          {activityHeatmap.data.length > 0 ? (
+            <YearHeatmap
+              data={activityHeatmap.data}
+              year={activityHeatmap.year}
+              color={entityColors.activity}
+              unit="events"
+            />
+          ) : (
+            <ChartEmpty
+              message={`Nothing logged in ${activityHeatmap.year} yet.`}
+              action={
+                <Link
+                  href="/daily"
+                  className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline"
+                >
+                  Open Today
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </Link>
+              }
+            />
+          )}
+        </ChartFrame>
+      </Section>
+
+      <Section
+        title="Momentum"
+        description="Task output and how the days felt, shown in the same time buckets."
+      >
+        <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
+          <ChartFrame title="Tasks completed" takeaway={tasksTakeaway}>
+            {hasTasks ? (
+              <SimpleBarChart
+                data={tasksSeries.map((point) => ({
+                  label: point.label,
+                  full: point.full,
+                  value: point.count,
+                }))}
+                color={entityColors.tasks}
+                format="number"
+                height={220}
+              />
+            ) : (
+              <ChartEmpty
+                message={`No tasks completed in ${range.label}.`}
+                action={
+                  <Link href="/tasks" className="text-[13px] font-medium text-accent hover:underline">
+                    Open tasks
+                  </Link>
+                }
+              />
+            )}
+          </ChartFrame>
+
+          <ChartFrame title="Mood and energy" takeaway={moodTakeaway}>
+            {hasMood ? (
+              <>
+                <ChartLegend
+                  items={[
+                    { label: "Mood", color: entityColors.mood },
+                    { label: "Energy", color: entityColors.energy },
+                  ]}
+                />
+                <LineTrendChart
+                data={moodPoints.map((point) => ({
+                  label: point.label,
+                  full: point.full,
+                  mood: point.mood,
+                  energy: point.energy,
+                }))}
+                series={[
+                  { key: "mood", name: "Mood", color: entityColors.mood },
+                  { key: "energy", name: "Energy", color: entityColors.energy },
+                ]}
+                format="decimal"
+                yDomain={[1, 5]}
+                yTicks={[1, 2, 3, 4, 5]}
+                height={220}
+              />
+              </>
+            ) : (
+              <ChartEmpty
+                message={`No mood or energy entries in ${range.label}.`}
+                action={
+                  <Link href="/daily" className="text-[13px] font-medium text-accent hover:underline">
+                    Log today
+                  </Link>
+                }
+              />
+            )}
+          </ChartFrame>
+        </div>
+      </Section>
+    </div>
+  );
+}
