@@ -15,20 +15,31 @@ import {
   Trash2,
 } from "lucide-react";
 import type { Rank } from "@/lib/xp";
-import { incrementQuestAction, updateTemplateAction } from "@/app/(hunter)/gym/actions";
+import {
+  decrementQuestAction,
+  incrementQuestAction,
+  updateTemplateAction,
+} from "@/app/(hunter)/gym/actions";
 import { SystemPanel } from "./system-panel";
 import { XPBar } from "./xp-bar";
 import { RankBadge } from "./rank-badge";
 import { useHunterSystem } from "./system-provider";
 import { claimOnceKey, questLabel, questNoticeForState, questNoticeKey } from "./notices";
 import { formatNumber } from "./format";
-import type {
-  DailyTemplateClient,
-  DungeonViewClient,
-  QuestViewClient,
-} from "./types";
+import type { DailyTemplateClient, DungeonViewClient, QuestViewClient } from "./types";
 
 const QUEST_UNITS = ["reps", "km", "min", "sec"] as const;
+
+function percentFromRows(rows: QuestViewClient["rows"]): number {
+  return Math.round(
+    (rows.reduce(
+      (sum, item) => sum + (item.target <= 0 ? 1 : Math.min(1, item.current / item.target)),
+      0,
+    ) /
+      Math.max(1, rows.length)) *
+      100,
+  );
+}
 
 function dungeonHeadline(dungeon: DungeonViewClient): string {
   const row = dungeon.rows[0];
@@ -51,11 +62,7 @@ function dungeonRequirementLabel(dungeon: DungeonViewClient): string {
   return row.requirement.exercise;
 }
 
-function StatusTag({
-  status,
-}: {
-  status: "active" | "cleared" | "failed";
-}) {
+function StatusTag({ status }: { status: "active" | "cleared" | "failed" }) {
   const style =
     status === "cleared"
       ? { color: "#F5C451", border: "rgba(245,196,81,0.6)", bg: "rgba(245,196,81,0.1)" }
@@ -119,10 +126,9 @@ function QuestClearOverlay({
         className="hp-panel hp-panel-gold sys-window w-full max-w-[420px] text-center"
         initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
         animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scale: [0.94, 1.02, 1] }}
-        transition={
-          reduceMotion ? { duration: 0.12 } : { duration: 0.5, ease: [0.22, 1, 0.36, 1] }
-        }
+        transition={reduceMotion ? { duration: 0.12 } : { duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       >
+        <span className="hp-shimmer" aria-hidden="true" />
         <p className="hunter-mono text-[10px] tracking-[0.26em] text-[#F5C451] uppercase">
           System Notification
         </p>
@@ -186,12 +192,12 @@ export function QuestBoard({
   const [quest, setQuest] = React.useState<QuestViewClient | null>(initialQuest);
   const [pendingIndex, setPendingIndex] = React.useState<number | null>(null);
   const [customAmounts, setCustomAmounts] = React.useState<Record<number, string>>({});
+  const [customOpenIndex, setCustomOpenIndex] = React.useState<number | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [clearedEvent, setClearedEvent] = React.useState<{ xp: number; title: string } | null>(
     null,
   );
-  const [currentTemplate, setCurrentTemplate] =
-    React.useState<DailyTemplateClient>(template);
+  const [currentTemplate, setCurrentTemplate] = React.useState<DailyTemplateClient>(template);
   const [editorOpen, setEditorOpen] = React.useState(false);
   const [editorTitle, setEditorTitle] = React.useState(template.title);
   const [editorRows, setEditorRows] = React.useState<TemplateRow[]>([]);
@@ -211,9 +217,7 @@ export function QuestBoard({
   const initialLabel = questLabel(initialQuest?.quest.title ?? "Daily Quest");
   const initialStatus = initialQuest?.quest.status ?? null;
   const initialRewardXp = initialQuest?.quest.rewardXp ?? 0;
-  const initialRowsLeft = initialQuest
-    ? initialQuest.rows.filter((row) => !row.done).length
-    : 0;
+  const initialRowsLeft = initialQuest ? initialQuest.rows.filter((row) => !row.done).length : 0;
 
   React.useEffect(() => {
     if (announcedRef.current) return;
@@ -226,14 +230,7 @@ export function QuestBoard({
         rewardXp: initialRewardXp,
       }),
     );
-  }, [
-    initialLabel,
-    initialRewardXp,
-    initialRowsLeft,
-    initialStatus,
-    notify,
-    today,
-  ]);
+  }, [initialLabel, initialRewardXp, initialRowsLeft, initialStatus, notify, today]);
 
   const handleIncrement = (index: number, rawAmount: number) => {
     if (!quest || quest.quest.status !== "active" || pendingIndex !== null) return;
@@ -258,14 +255,7 @@ export function QuestBoard({
           }
         : item,
     );
-    const optimisticPercent = Math.round(
-      (optimisticRows.reduce(
-        (sum, item) => sum + (item.target <= 0 ? 1 : Math.min(1, item.current / item.target)),
-        0,
-      ) /
-        Math.max(1, optimisticRows.length)) *
-        100,
-    );
+    const optimisticPercent = percentFromRows(optimisticRows);
     setQuest({ ...quest, rows: optimisticRows, percent: optimisticPercent });
 
     void incrementQuestAction({ questId: quest.quest.id, index, amount })
@@ -277,6 +267,7 @@ export function QuestBoard({
         }
         setQuest(result.view);
         setCustomAmounts((current) => ({ ...current, [index]: "" }));
+        setCustomOpenIndex((current) => (current === index ? null : current));
         if (result.cleared) {
           claimOnceKey(questNoticeKey(result.view.quest.date, "cleared"));
           setClearedEvent({ xp: result.xpGained, title: result.view.quest.title });
@@ -294,6 +285,54 @@ export function QuestBoard({
         setError("Could not update the quest.");
       })
       .finally(() => setPendingIndex(null));
+  };
+
+  const handleDecrement = (index: number) => {
+    if (!quest || quest.quest.status !== "active" || pendingIndex !== null) return;
+    const row = quest.rows[index];
+    if (!row || row.manual <= 0) return;
+    const amount = Math.min(10, row.manual);
+    setError(null);
+    setPendingIndex(index);
+
+    const previous = quest;
+    const optimisticRows = quest.rows.map((item) => {
+      if (item.index !== index) return item;
+      const manual = Math.max(0, Math.round((item.manual - amount) * 100) / 100);
+      const current = Math.min(item.target, Math.round((item.auto + manual) * 100) / 100);
+      return {
+        ...item,
+        manual,
+        current,
+        done: item.target > 0 ? current >= item.target : true,
+      };
+    });
+    setQuest({ ...quest, rows: optimisticRows, percent: percentFromRows(optimisticRows) });
+
+    void decrementQuestAction({ questId: quest.quest.id, index, amount })
+      .then((result) => {
+        if (!result.ok || !result.view) {
+          setQuest(previous);
+          setError(result.error ?? "Could not update the quest.");
+          return;
+        }
+        setQuest(result.view);
+      })
+      .catch(() => {
+        setQuest(previous);
+        setError("Could not update the quest.");
+      })
+      .finally(() => setPendingIndex(null));
+  };
+
+  const submitCustom = (index: number) => {
+    const raw = customAmounts[index] ?? "";
+    const amount = Number(raw);
+    if (!raw.trim() || !Number.isFinite(amount) || amount <= 0) {
+      setError("Enter an amount above 0.");
+      return;
+    }
+    handleIncrement(index, amount);
   };
 
   const openEditor = () => {
@@ -357,110 +396,157 @@ export function QuestBoard({
   const status = activeQuest?.quest.status ?? "active";
 
   return (
-    <div className="mx-auto max-w-[960px] space-y-6">
-      {activeQuest ? (
-        <SystemPanel
-          eyebrow={status === "failed" ? "Penalty Zone" : "Daily Quest"}
-          title={`Daily Quest: ${label}`}
-          tone={status === "cleared" ? "gold" : status === "failed" ? "danger" : "cyan"}
-          pulse={status === "failed"}
-          headerRight={<StatusTag status={status} />}
-          className="mx-auto w-full max-w-[860px]"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <p
-              className="sys-msg"
-              data-tone={
-                status === "cleared" ? "gold" : status === "failed" ? "danger" : "cyan"
-              }
+    <div className="w-full">
+      <div className="grid gap-6 min-[1100px]:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] min-[1100px]:items-start">
+        <div className="min-w-0 min-[1100px]:col-start-1 min-[1100px]:row-start-1">
+          {activeQuest ? (
+            <SystemPanel
+              eyebrow={status === "failed" ? "Penalty Zone" : "Daily Quest"}
+              title={`Daily Quest: ${label}`}
+              tone={status === "cleared" ? "gold" : status === "failed" ? "danger" : "cyan"}
+              pulse={status === "failed"}
+              shimmer={status === "cleared"}
+              headerRight={<StatusTag status={status} />}
+              className="min-w-0"
             >
-              {status === "cleared"
-                ? "[You have completed the Daily Quest.]"
-                : status === "failed"
-                  ? "[WARNING: Daily Quest failed. Penalty Zone active.]"
-                  : `[Daily Quest: ${label} has arrived.]`}
-            </p>
-          </div>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <p
+                  className="sys-msg"
+                  data-tone={
+                    status === "cleared" ? "gold" : status === "failed" ? "danger" : "cyan"
+                  }
+                >
+                  {status === "cleared"
+                    ? "[You have completed the Daily Quest.]"
+                    : status === "failed"
+                      ? "[WARNING: Daily Quest failed. Penalty Zone active.]"
+                      : `[Daily Quest: ${label} has arrived.]`}
+                </p>
+              </div>
 
-          {status === "active" ? (
-            <p className="hunter-mono mt-1.5 text-[10.5px] leading-relaxed text-[#8FA9CC]">
-              Completions logged in the workout logger fill these automatically. Tap a quick
-              increment to log progress by hand.
-            </p>
-          ) : null}
+              {status === "active" ? (
+                <p className="hunter-mono mt-1.5 text-[10.5px] leading-relaxed text-[#8FA9CC]">
+                  Completions logged in the workout logger fill these automatically. Use −, +10, +25
+                  or ⋯ to log progress by hand.
+                </p>
+              ) : null}
 
-          <div className="mt-4 mb-2 flex flex-wrap items-center gap-2">
-            <span className="sys-section-label flex-1">Goals</span>
-            <span className="hunter-mono text-[11px] text-[#DCEBFF]">
-              {activeQuest.percent}%
-            </span>
-          </div>
-          <XPBar
-            value={activeQuest.percent}
-            max={100}
-            hideLabels
-            color={
-              status === "cleared" ? "#F5C451" : status === "failed" ? "#FF4D5E" : "#3FA9FF"
-            }
-            height={8}
-          />
+              <div className="mt-4 mb-2 flex flex-wrap items-center gap-2">
+                <span className="sys-section-label flex-1">Goals</span>
+                <span className="hunter-mono text-[11px] text-[#DCEBFF]">
+                  {activeQuest.percent}%
+                </span>
+              </div>
+              <XPBar
+                value={activeQuest.percent}
+                max={100}
+                hideLabels
+                color={
+                  status === "cleared" ? "#F5C451" : status === "failed" ? "#FF4D5E" : "#3FA9FF"
+                }
+                height={8}
+              />
 
-          <ul className="goal-list mt-3">
-            {activeQuest.rows.map((row) => {
-              const unit = row.requirement.unit;
-              const rowPending = pendingIndex === row.index;
-              const customValue = customAmounts[row.index] ?? "";
-              return (
-                <li key={row.index} data-done={row.done} className="goal-row">
-                  <div className="goal-head">
-                    <span className="goal-check" data-done={row.done} aria-hidden="true">
-                      <Check className="h-3 w-3" strokeWidth={2.6} />
-                    </span>
-                    <span className="goal-name" title={row.requirement.exercise}>
-                      {row.requirement.exercise}
-                    </span>
-                    <span className="goal-dots" aria-hidden="true" />
-                    <span className="goal-value" data-done={row.done}>
-                      [{formatNumber(row.current)}/{formatNumber(row.target)}]
-                    </span>
-                  </div>
-                  <p className="hunter-mono mt-1 pl-7 text-[9.5px] leading-relaxed text-[#8FA9CC]/80">
-                    {row.auto > 0
-                      ? `Auto from sets: ${formatNumber(row.auto)} ${unit}`
-                      : "No matching sets logged yet"}
-                    {row.manual > 0
-                      ? ` · Manual: ${formatNumber(row.manual)} ${unit}`
-                      : ""}
-                  </p>
-
-                  {status === "active" ? (
-                    row.done ? (
-                      <div className="goal-controls">
-                        <span className="hunter-mono flex items-center gap-1.5 text-[10px] tracking-[0.12em] text-[#4ADE80] uppercase">
-                          <Check className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
-                          Complete
+              <ul className="goal-list mt-3">
+                {activeQuest.rows.map((row) => {
+                  const unit = row.requirement.unit;
+                  const rowPending = pendingIndex === row.index;
+                  const customValue = customAmounts[row.index] ?? "";
+                  const customOpen = customOpenIndex === row.index;
+                  return (
+                    <li
+                      key={row.index}
+                      data-done={row.done}
+                      data-pending={rowPending}
+                      aria-busy={rowPending || undefined}
+                      className="goal-row"
+                    >
+                      <div className="goal-head">
+                        <span className="goal-check" data-done={row.done} aria-hidden="true">
+                          <Check className="h-3 w-3" strokeWidth={2.6} />
                         </span>
+                        <span className="goal-name" title={row.requirement.exercise}>
+                          {row.requirement.exercise}
+                        </span>
+                        <span className="goal-dots" aria-hidden="true" />
+                        <span
+                          className="goal-value"
+                          data-done={row.done}
+                          title={`Auto from sets: ${formatNumber(row.auto)} ${unit} · Manual: ${formatNumber(row.manual)} ${unit}`}
+                        >
+                          [{formatNumber(row.current)}/{formatNumber(row.target)}]
+                        </span>
+                        {status === "active" && !row.done ? (
+                          <div
+                            className="goal-controls-inline"
+                            role="group"
+                            aria-label={`Adjust progress for ${row.requirement.exercise}`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => handleDecrement(row.index)}
+                              disabled={pendingIndex !== null || row.manual <= 0}
+                              aria-label={`Decrease ${row.requirement.exercise} manual progress by 10`}
+                              title={
+                                row.manual > 0
+                                  ? "Remove 10 manual progress"
+                                  : "No manual progress to remove"
+                              }
+                              className="goal-step"
+                            >
+                              −
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleIncrement(row.index, 10)}
+                              disabled={pendingIndex !== null}
+                              aria-label={`Add 10 ${unit} to ${row.requirement.exercise}`}
+                              title="Add 10"
+                              className="goal-step goal-step-add"
+                            >
+                              +10
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleIncrement(row.index, 25)}
+                              disabled={pendingIndex !== null}
+                              aria-label={`Add 25 ${unit} to ${row.requirement.exercise}`}
+                              title="Add 25"
+                              className="goal-step goal-step-add"
+                            >
+                              +25
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCustomOpenIndex((current) =>
+                                  current === row.index ? null : row.index,
+                                )
+                              }
+                              disabled={pendingIndex !== null}
+                              aria-expanded={customOpen}
+                              aria-label={`Custom amount for ${row.requirement.exercise}`}
+                              title="Custom amount"
+                              className="goal-step goal-step-custom"
+                            >
+                              ⋯
+                            </button>
+                          </div>
+                        ) : null}
                       </div>
-                    ) : (
-                      <div className="goal-controls">
-                        <button
-                          type="button"
-                          onClick={() => handleIncrement(row.index, 10)}
-                          disabled={pendingIndex !== null}
-                          className="hp-btn hp-btn-ghost hp-btn-sm"
+                      {status === "active" && !row.done && customOpen ? (
+                        <form
+                          className="goal-custom-row"
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            submitCustom(row.index);
+                          }}
                         >
-                          +10
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleIncrement(row.index, 25)}
-                          disabled={pendingIndex !== null}
-                          className="hp-btn hp-btn-ghost hp-btn-sm"
-                        >
-                          +25
-                        </button>
-                        <div className="flex min-w-0 items-center gap-1.5">
+                          <label className="sr-only" htmlFor={`quest-custom-${row.index}`}>
+                            Custom amount for {row.requirement.exercise}
+                          </label>
                           <input
+                            id={`quest-custom-${row.index}`}
                             type="number"
                             inputMode="decimal"
                             min="0"
@@ -472,366 +558,366 @@ export function QuestBoard({
                                 [row.index]: event.target.value,
                               }))
                             }
+                            onKeyDown={(event) => {
+                              if (event.key === "Escape") setCustomOpenIndex(null);
+                            }}
                             disabled={pendingIndex !== null}
-                            placeholder="Custom"
+                            autoFocus
+                            placeholder={`Amount (${unit})`}
                             aria-label={`Custom amount for ${row.requirement.exercise}`}
-                            className="hp-input !min-h-[36px] h-9 w-[88px] min-w-0 px-2 text-center text-[12px]"
+                            className="hp-input goal-custom-input"
                           />
                           <button
-                            type="button"
-                            onClick={() => handleIncrement(row.index, Number(customValue))}
+                            type="submit"
                             disabled={pendingIndex !== null || customValue.trim() === ""}
-                            className="hp-btn hp-btn-sm"
+                            className="hp-btn hp-btn-gold hp-btn-sm"
                           >
                             Add
                           </button>
-                        </div>
-                        {rowPending ? (
-                          <span className="hunter-mono text-[10px] tracking-[0.12em] text-[#3FA9FF] uppercase">
-                            Syncing…
-                          </span>
-                        ) : null}
-                      </div>
-                    )
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
+                        </form>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
 
-          {status === "cleared" ? (
-            <div className="quest-rewards mt-4">
-              <span className="sys-section-label mb-2">Rewards</span>
-              <div className="quest-reward-row">
-                <span>XP</span>
-                <span>+{activeQuest.quest.rewardXp} XP</span>
+              {status === "cleared" ? (
+                <div className="quest-rewards mt-4">
+                  <span className="sys-section-label mb-2">Rewards</span>
+                  <div className="quest-reward-row">
+                    <span>XP</span>
+                    <span>+{activeQuest.quest.rewardXp} XP</span>
+                  </div>
+                  <div className="quest-reward-row">
+                    <span>Stat points</span>
+                    <span>+1 on level up</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="quest-warning mt-4">
+                  <span className="quest-warning-glyph" aria-hidden="true">
+                    [!]
+                  </span>
+                  <div className="min-w-0">
+                    <p>
+                      Failing to complete the Daily Quest will result in an appropriate penalty.
+                    </p>
+                    <p className="mt-1 text-[10px] text-[#FF8A95]/90">
+                      Penalty: −{activeQuest.quest.penaltyXp} XP · Penalty Zone · streak reset
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {error ? (
+                <p role="alert" className="hunter-mono mt-3 text-[11px] text-[#FF8A95]">
+                  {error}
+                </p>
+              ) : null}
+
+              <div className="hp-divider my-5" />
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="hunter-mono text-[10.5px] text-[#8FA9CC]">
+                  Rollover at midnight · Asia/Kolkata
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link href="/gym/log" className="hp-btn hp-btn-ghost hp-btn-sm">
+                    Log sets to auto-fill
+                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  </Link>
+                </div>
               </div>
-              <div className="quest-reward-row">
-                <span>Stat points</span>
-                <span>+1 on level up</span>
-              </div>
-            </div>
+            </SystemPanel>
           ) : (
-            <div className="quest-warning mt-4">
-              <span className="quest-warning-glyph" aria-hidden="true">
-                [!]
-              </span>
-              <div className="min-w-0">
-                <p>Failing to complete the Daily Quest will result in an appropriate penalty.</p>
-                <p className="mt-1 text-[10px] text-[#FF8A95]/90">
-                  Penalty: −{activeQuest.quest.penaltyXp} XP · Penalty Zone · streak reset
+            <SystemPanel eyebrow="Daily Quest" title="No quest generated" className="min-w-0">
+              <p className="hunter-mono text-[12px] text-[#8FA9CC]">
+                Reload once to generate today&apos;s quest from the template below.
+              </p>
+            </SystemPanel>
+          )}
+        </div>
+        <div className="min-w-0 space-y-6 min-[1100px]:col-start-2 min-[1100px]:row-start-1">
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+              <div>
+                <h2 className="hunter-display text-[20px] leading-tight font-bold text-[#DCEBFF]">
+                  Weekly Dungeons
+                </h2>
+                <p className="hunter-mono mt-1 text-[10.5px] text-[#8FA9CC]">
+                  Gates open when the weekly target is reached · +500 XP each
                 </p>
               </div>
-            </div>
-          )}
-
-          {error ? (
-            <p role="alert" className="hunter-mono mt-3 text-[11px] text-[#FF8A95]">
-              {error}
-            </p>
-          ) : null}
-
-          <div className="hp-divider my-5" />
-
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="hunter-mono text-[10.5px] text-[#8FA9CC]">
-              Rollover at midnight · Asia/Kolkata
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link href="/gym/log" className="hp-btn hp-btn-ghost hp-btn-sm">
-                Log sets to auto-fill
-                <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        </SystemPanel>
-      ) : (
-        <SystemPanel
-          eyebrow="Daily Quest"
-          title="No quest generated"
-          className="mx-auto w-full max-w-[860px]"
-        >
-          <p className="hunter-mono text-[12px] text-[#8FA9CC]">
-            Reload once to generate today&apos;s quest from the template below.
-          </p>
-        </SystemPanel>
-      )}
-
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-          <div>
-            <h2 className="hunter-display text-[20px] leading-tight font-bold text-[#DCEBFF]">
-              Weekly Dungeons
-            </h2>
-            <p className="hunter-mono mt-1 text-[10.5px] text-[#8FA9CC]">
-              Gates open when the weekly target is reached · +500 XP each
-            </p>
-          </div>
-          <span className="hunter-mono text-[10.5px] text-[#8FA9CC]">
-            {formatNumber(weekVolumeKg)} kg · {weekSessions} session
-            {weekSessions === 1 ? "" : "s"} this week
-          </span>
-        </div>
-
-        {dungeons.length === 0 ? (
-          <SystemPanel tone="quiet">
-            <p className="hunter-mono text-[12px] text-[#8FA9CC]">
-              No dungeons generated for this week yet.
-            </p>
-          </SystemPanel>
-        ) : (
-          <div className="grid gap-5 md:grid-cols-2">
-            {dungeons.map((dungeon) => {
-              const row = dungeon.rows[0];
-              const cleared = dungeon.quest.status === "cleared";
-              return (
-                <SystemPanel
-                  key={dungeon.quest.id}
-                  eyebrow={`${dungeon.weekStart.slice(5)} → ${dungeon.weekEnd.slice(5)}`}
-                  title={dungeonHeadline(dungeon)}
-                  tone={cleared ? "gold" : "cyan"}
-                  headerRight={<StatusTag status={dungeon.quest.status} />}
-                >
-                  <p className="hunter-mono text-[10.5px] text-[#8FA9CC]">
-                    {dungeonRequirementLabel(dungeon)}
-                  </p>
-                  {row ? (
-                    <>
-                      <div className="mt-3">
-                        <XPBar
-                          value={row.current}
-                          max={row.target}
-                          label="Gate progress"
-                          valueLabel={`${formatNumber(row.current)} / ${formatNumber(row.target)} ${row.requirement.unit}`}
-                          color={cleared ? "#F5C451" : "#3FA9FF"}
-                          height={9}
-                        />
-                      </div>
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                        <span className="hunter-mono text-[10.5px] font-bold text-[#F5C451]">
-                          +{dungeon.quest.rewardXp} XP
-                        </span>
-                        <span className="hunter-mono text-[10px] tracking-[0.12em] text-[#8FA9CC] uppercase">
-                          {cleared
-                            ? "Gate cleared"
-                            : row.done
-                              ? "Gate open"
-                              : `${formatNumber(Math.max(0, row.target - row.current))} ${row.requirement.unit} to open`}
-                        </span>
-                      </div>
-                    </>
-                  ) : null}
-                </SystemPanel>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      <SystemPanel
-        eyebrow="Configuration"
-        title="Daily Quest Template"
-        headerRight={
-          editorOpen ? (
-            <button
-              type="button"
-              onClick={() => setEditorOpen(false)}
-              className="hp-btn hp-btn-ghost hp-btn-sm"
-            >
-              <ChevronUp className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              Close editor
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={openEditor}
-              className="hp-btn hp-btn-ghost hp-btn-sm"
-            >
-              <ChevronDown className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              Edit template
-            </button>
-          )
-        }
-      >
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <span className="hunter-mono text-[11px] text-[#DCEBFF]">
-            {currentTemplate.title}
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="hp-label">Current rank</span>
-            <RankBadge rank={rank} size="sm" />
-            <span className="hunter-mono text-[10.5px] text-[#8FA9CC]">
-              {rankTitle} ×{rankScale} targets
-            </span>
-          </span>
-        </div>
-
-        {!editorOpen ? (
-          <>
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {currentTemplate.requirements.map((req, index) => (
-                <li
-                  key={`${req.exercise}-${index}`}
-                  className="hunter-mono border border-[#3FA9FF]/20 bg-[#05070F]/50 px-2.5 py-1.5 text-[11px] text-[#DCEBFF]"
-                >
-                  {req.exercise}{" "}
-                  <span className="text-[#8FA9CC]">
-                    {formatNumber(req.target)} {req.unit}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="hunter-mono mt-3 text-[10.5px] leading-relaxed text-[#8FA9CC]">
-              Base targets are scaled by rank when a quest is generated. Changes apply from the
-              next daily generation.
-            </p>
-          </>
-        ) : (
-          <form onSubmit={handleSaveTemplate} className="mt-4 space-y-4">
-            <div>
-              <label htmlFor="quest-template-title" className="hp-label mb-1.5 block">
-                Template title
-              </label>
-              <input
-                id="quest-template-title"
-                value={editorTitle}
-                onChange={(event) => setEditorTitle(event.target.value)}
-                maxLength={60}
-                disabled={editorPending}
-                className="hp-input max-w-[320px]"
-              />
+              <span className="hunter-mono text-[10.5px] text-[#8FA9CC]">
+                {formatNumber(weekVolumeKg)} kg · {weekSessions} session
+                {weekSessions === 1 ? "" : "s"} this week
+              </span>
             </div>
 
-            <datalist id="hunter-exercise-names">
-              {exerciseNames.map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
+            {dungeons.length === 0 ? (
+              <SystemPanel tone="quiet">
+                <p className="hunter-mono text-[12px] text-[#8FA9CC]">
+                  No dungeons generated for this week yet.
+                </p>
+              </SystemPanel>
+            ) : (
+              <div className="dungeon-grid">
+                {dungeons.map((dungeon) => {
+                  const row = dungeon.rows[0];
+                  const cleared = dungeon.quest.status === "cleared";
+                  return (
+                    <SystemPanel
+                      key={dungeon.quest.id}
+                      eyebrow={`${dungeon.weekStart.slice(5)} → ${dungeon.weekEnd.slice(5)}`}
+                      title={dungeonHeadline(dungeon)}
+                      tone={cleared ? "gold" : "cyan"}
+                      shimmer={cleared}
+                      headerRight={<StatusTag status={dungeon.quest.status} />}
+                    >
+                      <p className="hunter-mono text-[10.5px] text-[#8FA9CC]">
+                        {dungeonRequirementLabel(dungeon)}
+                      </p>
+                      {row ? (
+                        <>
+                          <div className="mt-3">
+                            <XPBar
+                              value={row.current}
+                              max={row.target}
+                              label="Gate progress"
+                              valueLabel={`${formatNumber(row.current)} / ${formatNumber(row.target)} ${row.requirement.unit}`}
+                              color={cleared ? "#F5C451" : "#3FA9FF"}
+                              height={9}
+                            />
+                          </div>
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                            <span className="hunter-mono text-[10.5px] font-bold text-[#F5C451]">
+                              +{dungeon.quest.rewardXp} XP
+                            </span>
+                            <span className="hunter-mono text-[10px] tracking-[0.12em] text-[#8FA9CC] uppercase">
+                              {cleared
+                                ? "Gate cleared"
+                                : row.done
+                                  ? "Gate open"
+                                  : `${formatNumber(Math.max(0, row.target - row.current))} ${row.requirement.unit} to open`}
+                            </span>
+                          </div>
+                        </>
+                      ) : null}
+                    </SystemPanel>
+                  );
+                })}
+              </div>
+            )}
+          </section>
 
-            <ul className="space-y-2">
-              {editorRows.map((row, index) => (
-                <li
-                  key={row.key}
-                  className="grid gap-2 border border-[#3FA9FF]/15 bg-[#05070F]/45 p-2.5 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,0.7fr)_minmax(0,0.7fr)_44px]"
+          <SystemPanel
+            eyebrow="Configuration"
+            title="Daily Quest Template"
+            headerRight={
+              editorOpen ? (
+                <button
+                  type="button"
+                  onClick={() => setEditorOpen(false)}
+                  className="hp-btn hp-btn-ghost hp-btn-sm"
                 >
-                  <label className="sr-only" htmlFor={`tpl-exercise-${row.key}`}>
-                    Exercise {index + 1}
+                  <ChevronUp className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                  Close editor
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={openEditor}
+                  className="hp-btn hp-btn-ghost hp-btn-sm"
+                >
+                  <ChevronDown className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                  Edit template
+                </button>
+              )
+            }
+          >
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="hunter-mono text-[11px] text-[#DCEBFF]">
+                {currentTemplate.title}
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="hp-label">Current rank</span>
+                <RankBadge rank={rank} size="sm" />
+                <span className="hunter-mono text-[10.5px] text-[#8FA9CC]">
+                  {rankTitle} ×{rankScale} targets
+                </span>
+              </span>
+            </div>
+
+            {!editorOpen ? (
+              <>
+                <ul className="mt-4 flex flex-wrap gap-2">
+                  {currentTemplate.requirements.map((req, index) => (
+                    <li
+                      key={`${req.exercise}-${index}`}
+                      className="hunter-mono border border-[#3FA9FF]/20 bg-[#05070F]/50 px-2.5 py-1.5 text-[11px] text-[#DCEBFF]"
+                    >
+                      {req.exercise}{" "}
+                      <span className="text-[#8FA9CC]">
+                        {formatNumber(req.target)} {req.unit}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="hunter-mono mt-3 text-[10.5px] leading-relaxed text-[#8FA9CC]">
+                  Base targets are scaled by rank when a quest is generated. Changes apply from the
+                  next daily generation.
+                </p>
+              </>
+            ) : (
+              <form onSubmit={handleSaveTemplate} className="mt-4 space-y-4">
+                <div>
+                  <label htmlFor="quest-template-title" className="hp-label mb-1.5 block">
+                    Template title
                   </label>
                   <input
-                    id={`tpl-exercise-${row.key}`}
-                    list="hunter-exercise-names"
-                    value={row.exercise}
-                    onChange={(event) =>
-                      setEditorRows((rows) =>
-                        rows.map((item) =>
-                          item.key === row.key ? { ...item, exercise: event.target.value } : item,
-                        ),
-                      )
-                    }
-                    placeholder="Exercise"
+                    id="quest-template-title"
+                    value={editorTitle}
+                    onChange={(event) => setEditorTitle(event.target.value)}
+                    maxLength={60}
                     disabled={editorPending}
-                    className="hp-input"
+                    className="hp-input max-w-[320px]"
                   />
-                  <label className="sr-only" htmlFor={`tpl-target-${row.key}`}>
-                    Target {index + 1}
-                  </label>
-                  <input
-                    id={`tpl-target-${row.key}`}
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    step="any"
-                    value={row.target}
-                    onChange={(event) =>
-                      setEditorRows((rows) =>
-                        rows.map((item) =>
-                          item.key === row.key ? { ...item, target: event.target.value } : item,
-                        ),
-                      )
-                    }
-                    placeholder="Target"
-                    disabled={editorPending}
-                    className="hp-input"
-                  />
-                  <label className="sr-only" htmlFor={`tpl-unit-${row.key}`}>
-                    Unit {index + 1}
-                  </label>
-                  <select
-                    id={`tpl-unit-${row.key}`}
-                    value={row.unit}
-                    onChange={(event) =>
-                      setEditorRows((rows) =>
-                        rows.map((item) =>
-                          item.key === row.key ? { ...item, unit: event.target.value } : item,
-                        ),
-                      )
-                    }
-                    disabled={editorPending}
-                    className="hp-input"
-                  >
-                    {[...new Set([row.unit, ...QUEST_UNITS])].map((unit) => (
-                      <option key={unit} value={unit}>
-                        {unit}
-                      </option>
-                    ))}
-                  </select>
+                </div>
+
+                <datalist id="hunter-exercise-names">
+                  {exerciseNames.map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
+
+                <ul className="space-y-2">
+                  {editorRows.map((row, index) => (
+                    <li
+                      key={row.key}
+                      className="grid gap-2 border border-[#3FA9FF]/15 bg-[#05070F]/45 p-2.5 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,0.7fr)_minmax(0,0.7fr)_44px]"
+                    >
+                      <label className="sr-only" htmlFor={`tpl-exercise-${row.key}`}>
+                        Exercise {index + 1}
+                      </label>
+                      <input
+                        id={`tpl-exercise-${row.key}`}
+                        list="hunter-exercise-names"
+                        value={row.exercise}
+                        onChange={(event) =>
+                          setEditorRows((rows) =>
+                            rows.map((item) =>
+                              item.key === row.key
+                                ? { ...item, exercise: event.target.value }
+                                : item,
+                            ),
+                          )
+                        }
+                        placeholder="Exercise"
+                        disabled={editorPending}
+                        className="hp-input"
+                      />
+                      <label className="sr-only" htmlFor={`tpl-target-${row.key}`}>
+                        Target {index + 1}
+                      </label>
+                      <input
+                        id={`tpl-target-${row.key}`}
+                        type="number"
+                        inputMode="decimal"
+                        min="0"
+                        step="any"
+                        value={row.target}
+                        onChange={(event) =>
+                          setEditorRows((rows) =>
+                            rows.map((item) =>
+                              item.key === row.key ? { ...item, target: event.target.value } : item,
+                            ),
+                          )
+                        }
+                        placeholder="Target"
+                        disabled={editorPending}
+                        className="hp-input"
+                      />
+                      <label className="sr-only" htmlFor={`tpl-unit-${row.key}`}>
+                        Unit {index + 1}
+                      </label>
+                      <select
+                        id={`tpl-unit-${row.key}`}
+                        value={row.unit}
+                        onChange={(event) =>
+                          setEditorRows((rows) =>
+                            rows.map((item) =>
+                              item.key === row.key ? { ...item, unit: event.target.value } : item,
+                            ),
+                          )
+                        }
+                        disabled={editorPending}
+                        className="hp-input"
+                      >
+                        {[...new Set([row.unit, ...QUEST_UNITS])].map((unit) => (
+                          <option key={unit} value={unit}>
+                            {unit}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditorRows((rows) => rows.filter((item) => item.key !== row.key))
+                        }
+                        disabled={editorPending || editorRows.length <= 1}
+                        aria-label={`Remove requirement ${index + 1}`}
+                        className="hp-btn hp-btn-danger h-11 w-11 px-0"
+                      >
+                        <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() =>
-                      setEditorRows((rows) => rows.filter((item) => item.key !== row.key))
+                      setEditorRows((rows) => [
+                        ...rows,
+                        {
+                          key: rowKeyRef.current++,
+                          exercise: "",
+                          target: "10",
+                          unit: "reps",
+                        },
+                      ])
                     }
-                    disabled={editorPending || editorRows.length <= 1}
-                    aria-label={`Remove requirement ${index + 1}`}
-                    className="hp-btn hp-btn-danger h-11 w-11 px-0"
+                    disabled={editorPending || editorRows.length >= 12}
+                    className="hp-btn hp-btn-ghost"
                   >
-                    <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                    Add requirement
                   </button>
-                </li>
-              ))}
-            </ul>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  setEditorRows((rows) => [
-                    ...rows,
-                    {
-                      key: rowKeyRef.current++,
-                      exercise: "",
-                      target: "10",
-                      unit: "reps",
-                    },
-                  ])
-                }
-                disabled={editorPending || editorRows.length >= 12}
-                className="hp-btn hp-btn-ghost"
-              >
-                <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                Add requirement
-              </button>
-              <button
-                type="button"
-                onClick={openEditor}
-                disabled={editorPending}
-                className="hp-btn hp-btn-ghost"
-              >
-                <RotateCcw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                Reset
-              </button>
-              <button type="submit" disabled={editorPending} className="hp-btn hp-btn-gold">
-                <Save className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                {editorPending ? "Saving…" : "Save template"}
-              </button>
-            </div>
-            {editorError ? (
-              <p role="alert" className="hunter-mono text-[11px] text-[#FF8A95]">
-                {editorError}
-              </p>
-            ) : null}
-          </form>
-        )}
-      </SystemPanel>
+                  <button
+                    type="button"
+                    onClick={openEditor}
+                    disabled={editorPending}
+                    className="hp-btn hp-btn-ghost"
+                  >
+                    <RotateCcw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    Reset
+                  </button>
+                  <button type="submit" disabled={editorPending} className="hp-btn hp-btn-gold">
+                    <Save className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    {editorPending ? "Saving…" : "Save template"}
+                  </button>
+                </div>
+                {editorError ? (
+                  <p role="alert" className="hunter-mono text-[11px] text-[#FF8A95]">
+                    {editorError}
+                  </p>
+                ) : null}
+              </form>
+            )}
+          </SystemPanel>
+        </div>
+      </div>
 
       <AnimatePresence>
         {clearedEvent ? (

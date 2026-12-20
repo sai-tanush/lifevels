@@ -22,6 +22,7 @@ export function SystemPanel({
   title,
   tone = "cyan",
   pulse = false,
+  shimmer = false,
   className,
   headerRight,
   children,
@@ -31,6 +32,7 @@ export function SystemPanel({
   title?: React.ReactNode;
   tone?: Tone;
   pulse?: boolean;
+  shimmer?: boolean;
   headerRight?: React.ReactNode;
 }) {
   const hasHeader = Boolean(eyebrow || title || headerRight);
@@ -48,6 +50,7 @@ export function SystemPanel({
       )}
       style={{ ["--hp-accent" as string]: TONE_COLOR[tone] }}
     >
+      {shimmer ? <span className="hp-shimmer" aria-hidden="true" /> : null}
       {hasHeader ? (
         <header className="sys-window-head">
           <div className="sys-head-row">
@@ -62,7 +65,9 @@ export function SystemPanel({
                 <span className="min-w-0">{title}</span>
               </h2>
             ) : null}
-            <div className="sys-head-right">{headerRight ? <div className="shrink-0">{headerRight}</div> : null}</div>
+            <div className="sys-head-right">
+              {headerRight ? <div className="shrink-0">{headerRight}</div> : null}
+            </div>
           </div>
         </header>
       ) : null}

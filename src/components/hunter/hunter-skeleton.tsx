@@ -20,37 +20,43 @@ export function HunterLoading({ variant }: { variant: "status" | "quest" | "log"
   return (
     <div className="space-y-5" aria-busy="true" aria-label="Loading Hunter System">
       {variant === "status" ? (
-        <>
-          <div className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="grid gap-6 min-[1100px]:grid-cols-[1.12fr_0.88fr] min-[1100px]:items-start">
+          <PanelSkeleton lines={9} />
+          <div className="space-y-6">
             <PanelSkeleton lines={5} />
             <PanelSkeleton lines={4} />
           </div>
-          <PanelSkeleton lines={3} />
-          <PanelSkeleton lines={4} />
-        </>
+        </div>
       ) : null}
       {variant === "quest" ? (
-        <>
-          <PanelSkeleton lines={6} />
-          <PanelSkeleton lines={3} />
-          <PanelSkeleton lines={3} />
-        </>
+        <div className="grid gap-6 min-[1100px]:grid-cols-[1.12fr_0.88fr] min-[1100px]:items-start">
+          <PanelSkeleton lines={8} />
+          <div className="space-y-6">
+            <PanelSkeleton lines={4} />
+            <PanelSkeleton lines={3} />
+          </div>
+        </div>
       ) : null}
       {variant === "log" ? (
-        <>
+        <div className="grid gap-6 min-[1100px]:grid-cols-[0.85fr_1.15fr] min-[1100px]:items-start">
           <PanelSkeleton lines={3} />
-          <PanelSkeleton lines={5} />
-        </>
+          <PanelSkeleton lines={6} />
+        </div>
       ) : null}
       {variant === "records" ? (
-        <>
-          <PanelSkeleton lines={2} />
-          <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid gap-5 min-[1100px]:grid-cols-[0.82fr_1.18fr] min-[1100px]:items-start">
+          <div className="space-y-5">
             <PanelSkeleton lines={4} />
-            <PanelSkeleton lines={4} />
+            <PanelSkeleton lines={3} />
           </div>
-          <PanelSkeleton lines={5} />
-        </>
+          <div className="space-y-5">
+            <PanelSkeleton lines={6} />
+            <PanelSkeleton lines={5} />
+          </div>
+          <div className="space-y-5 min-[1100px]:col-span-2">
+            <PanelSkeleton lines={5} />
+          </div>
+        </div>
       ) : null}
     </div>
   );

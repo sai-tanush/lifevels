@@ -12,6 +12,7 @@ import { HunterNameEditor } from "@/components/hunter/hunter-name-editor";
 import { NotificationTrigger } from "@/components/hunter/system-provider";
 import { formatNumber } from "@/components/hunter/format";
 import { questNoticeForState, questNoticeKey } from "@/components/hunter/notices";
+import { HUNTER_NAME_KEY, getSettingValue } from "@/server/gamification/hunterSettings";
 import type { StatKey } from "@/components/hunter/types";
 
 export const metadata: Metadata = { title: "Status" };
@@ -22,6 +23,8 @@ function questLabel(title: string): string {
 
 export default async function GymStatusPage() {
   const data = await getGymDashboard();
+  const rawName = await getSettingValue(HUNTER_NAME_KEY);
+  const nameIsSet = Boolean(rawName?.trim());
   const { player, streak, week, quest, dungeons, recent } = data;
 
   const volumeDungeon = dungeons.find((dungeon) =>
@@ -62,288 +65,293 @@ export default async function GymStatusPage() {
           : "No daily quest generated yet. Open the quest board to get started.";
 
   return (
-    <div className="mx-auto max-w-[920px] space-y-6">
+    <div className="w-full">
       <NotificationTrigger
         items={notifications}
         onceKey={quest ? questNoticeKey(data.today, quest.quest.status) : undefined}
       />
 
-      <SystemPanel eyebrow="Status Window" title="Status" className="status-window">
-        <div className="status-fields">
-          <div className="status-field">
-            <span className="status-field-label">Name</span>
-            <div className="status-field-value">
-              <HunterNameEditor name={data.name} />
+      <div className="grid gap-6 min-[1100px]:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] min-[1100px]:items-start">
+        <SystemPanel
+          eyebrow="Status Window"
+          title="Status"
+          className="status-window min-w-0 min-[1100px]:col-start-1 min-[1100px]:row-start-1 min-[1100px]:row-span-2"
+        >
+          <div className="status-fields">
+            <div className="status-field">
+              <span className="status-field-label">Name</span>
+              <div className="status-field-value">
+                <HunterNameEditor name={data.name} unset={!nameIsSet} />
+              </div>
+            </div>
+            <div className="status-field">
+              <span className="status-field-label">Job</span>
+              <span className="status-field-value">Player</span>
+            </div>
+            <div className="status-field">
+              <span className="status-field-label">Title</span>
+              <span className="status-field-value">{player.title}</span>
             </div>
           </div>
-          <div className="status-field">
-            <span className="status-field-label">Job</span>
-            <span className="status-field-value">Hunter</span>
-          </div>
-          <div className="status-field">
-            <span className="status-field-label">Title</span>
-            <span className="status-field-value">{player.title}</span>
-          </div>
-        </div>
 
-        <hr className="hp-divider my-4 md:my-5" />
+          <hr className="hp-divider my-4 md:my-5" />
 
-        <div className="status-main">
-          <div className="status-level">
-            <span className="status-level-label">Level</span>
-            <span className="status-level-num" aria-label={`Level ${player.level}`}>
-              {player.level}
-            </span>
-            <div className="status-level-rank">
-              <RankBadge rank={player.rank} size="md" showTitle />
-            </div>
-            <XPBar
-              value={player.xpInto}
-              max={player.xpNext}
-              label="XP"
-              valueLabel={`${formatNumber(player.xpInto)} / ${formatNumber(player.xpNext)}`}
-              color="#F5C451"
-              height={7}
-              className="mt-1 w-full max-w-[210px]"
-            />
-            <p className="hunter-mono text-[9.5px] tracking-[0.08em] text-[#8FA9CC]/85 uppercase">
-              {data.trainedToday ? "Trained today" : "Not trained today"} ·{" "}
-              {formatNumber(player.xpTotal)} total XP
-            </p>
-          </div>
-
-          <div className="status-vitals">
-            <div>
-              <XPBar
-                value={hpValue}
-                max={hpMax}
-                label="HP"
-                valueLabel={`${hpValue}/${hpMax} streak days`}
-                color="#FF4D5E"
-                height={11}
-              />
-              <p className="hunter-mono mt-1.5 text-[10px] text-[#8FA9CC]">
-                Best {streak.best}-day streak ·{" "}
-                {streak.activeToday ? "cleared today" : "clear today's quest to extend"}
-              </p>
-            </div>
-            <div>
-              <XPBar
-                value={week.volumeKg}
-                max={volumeTarget}
-                label="MP"
-                valueLabel={`${formatNumber(week.volumeKg)}/${formatNumber(volumeTarget)} kg weekly volume`}
-                color="#3FA9FF"
-                height={11}
-              />
-              <p className="hunter-mono mt-1.5 text-[10px] text-[#8FA9CC]">
-                {week.sessions} session{week.sessions === 1 ? "" : "s"} this week
-              </p>
-            </div>
-
-            <div className="status-fatigue">
-              <span className="hp-label">Fatigue</span>
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="status-fatigue-pips" aria-hidden="true">
-                  {[0, 1, 2, 3].map((index) => (
-                    <span
-                      key={index}
-                      className="status-fatigue-pip"
-                      style={{
-                        borderColor:
-                          index < fatigue.pips ? fatigue.color : "rgba(63,169,255,0.22)",
-                        backgroundColor:
-                          index < fatigue.pips ? fatigue.color : "rgba(63,169,255,0.06)",
-                        boxShadow:
-                          index < fatigue.pips ? `0 0 8px ${fatigue.color}88` : undefined,
-                      }}
-                    />
-                  ))}
-                </span>
-                <span
-                  className="hunter-mono text-[11px] font-bold tracking-[0.08em] uppercase"
-                  style={{
-                    color: fatigue.color,
-                    textShadow: `0 0 10px ${fatigue.color}55`,
-                  }}
-                >
-                  {fatigue.label}
-                </span>
+          <div className="status-main">
+            <div className="status-level">
+              <span className="status-level-label">Level</span>
+              <span className="status-level-num" aria-label={`Level ${player.level}`}>
+                {player.level}
               </span>
+              <div className="status-level-rank">
+                <RankBadge rank={player.rank} size="md" showTitle />
+              </div>
+              <XPBar
+                value={player.xpInto}
+                max={player.xpNext}
+                label="XP"
+                valueLabel={`${formatNumber(player.xpInto)} / ${formatNumber(player.xpNext)}`}
+                color="#F5C451"
+                height={7}
+                className="mt-1 w-full max-w-[210px]"
+              />
+              <p className="hunter-mono text-[9.5px] tracking-[0.08em] text-[#8FA9CC]/85 uppercase">
+                {data.trainedToday ? "Trained today" : "Not trained today"} ·{" "}
+                {formatNumber(player.xpTotal)} total XP
+              </p>
+            </div>
+
+            <div className="status-vitals">
+              <div>
+                <XPBar
+                  value={hpValue}
+                  max={hpMax}
+                  label="HP"
+                  valueLabel={`${hpValue}/${hpMax} streak days`}
+                  color="#FF4D5E"
+                  height={11}
+                />
+                <p className="hunter-mono mt-1.5 text-[10px] text-[#8FA9CC]">
+                  Best {streak.best}-day streak ·{" "}
+                  {streak.activeToday ? "cleared today" : "clear today's quest to extend"}
+                </p>
+              </div>
+              <div>
+                <XPBar
+                  value={week.volumeKg}
+                  max={volumeTarget}
+                  label="MP"
+                  valueLabel={`${formatNumber(week.volumeKg)}/${formatNumber(volumeTarget)} kg weekly volume`}
+                  color="#3FA9FF"
+                  height={11}
+                />
+                <p className="hunter-mono mt-1.5 text-[10px] text-[#8FA9CC]">
+                  {week.sessions} session{week.sessions === 1 ? "" : "s"} this week
+                </p>
+              </div>
+
+              <div className="status-fatigue">
+                <span className="hp-label">Fatigue</span>
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="status-fatigue-pips" aria-hidden="true">
+                    {[0, 1, 2, 3].map((index) => (
+                      <span
+                        key={index}
+                        className="status-fatigue-pip"
+                        style={{
+                          borderColor:
+                            index < fatigue.pips ? fatigue.color : "rgba(63,169,255,0.22)",
+                          backgroundColor:
+                            index < fatigue.pips ? fatigue.color : "rgba(63,169,255,0.06)",
+                          boxShadow:
+                            index < fatigue.pips ? `0 0 8px ${fatigue.color}88` : undefined,
+                        }}
+                      />
+                    ))}
+                  </span>
+                  <span
+                    className="hunter-mono text-[11px] font-bold tracking-[0.08em] uppercase"
+                    style={{
+                      color: fatigue.color,
+                      textShadow: `0 0 10px ${fatigue.color}55`,
+                    }}
+                  >
+                    {fatigue.label}
+                  </span>
+                </span>
+              </div>
             </div>
           </div>
-        </div>
 
-        <hr className="hp-divider my-4 md:my-5" />
+          <hr className="hp-divider my-4 md:my-5" />
 
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <span className="sys-section-label flex-1">Attributes</span>
-        </div>
-        <StatAllocator
-          derived={derived}
-          allocated={allocated}
-          available={data.statBudget.available}
-          meta={STAT_META}
-        />
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <span className="sys-section-label flex-1">Attributes</span>
+          </div>
+          <StatAllocator
+            derived={derived}
+            allocated={allocated}
+            available={data.statBudget.available}
+            meta={STAT_META}
+          />
 
-        <hr className="hp-divider my-4 md:my-5" />
+          <hr className="hp-divider my-4 md:my-5" />
 
-        <p className="hunter-mono text-[11px] leading-relaxed text-[#8FA9CC]">
-          <span className="text-[#5CB8FF]">[SYSTEM]</span> {statusMessage}
-        </p>
-      </SystemPanel>
+          <p className="hunter-mono text-[11px] leading-relaxed text-[#8FA9CC]">
+            <span className="text-[#5CB8FF]">[SYSTEM]</span> {statusMessage}
+          </p>
+        </SystemPanel>
 
-      <SystemPanel
-        eyebrow="Daily Quest"
-        title={quest ? `Daily Quest: ${questLabel(quest.quest.title)}` : "No quest today"}
-        tone={questStatus === "failed" ? "danger" : questStatus === "cleared" ? "gold" : "cyan"}
-        pulse={questStatus === "failed"}
-        headerRight={
-          <Link href="/gym/quest" className="hp-btn hp-btn-ghost hp-btn-sm">
-            <ScrollText className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            Open quest
-          </Link>
-        }
-      >
-        {quest ? (
-          <>
-            <p
-              className="sys-msg mb-3"
-              data-tone={
-                questStatus === "cleared"
-                  ? "gold"
-                  : questStatus === "failed"
-                    ? "danger"
-                    : "cyan"
-              }
-            >
-              {questStatus === "cleared"
-                ? "[You have completed the Daily Quest.]"
-                : questStatus === "failed"
-                  ? "[WARNING: failing the Daily Quest will result in a penalty.]"
-                  : `[Daily Quest: ${questLabel(quest.quest.title)} has arrived.]`}
-            </p>
-
-            <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-              <span
-                className="hunter-mono text-[10px] tracking-[0.16em] uppercase"
-                style={{
-                  color:
-                    questStatus === "cleared"
-                      ? "#F5C451"
-                      : questStatus === "failed"
-                        ? "#FF8A95"
-                        : "#7CC7FF",
-                }}
+        <SystemPanel
+          eyebrow="Daily Quest"
+          title={quest ? `Daily Quest: ${questLabel(quest.quest.title)}` : "No quest today"}
+          tone={questStatus === "failed" ? "danger" : questStatus === "cleared" ? "gold" : "cyan"}
+          pulse={questStatus === "failed"}
+          shimmer={questStatus === "cleared"}
+          className="min-w-0 min-[1100px]:col-start-2 min-[1100px]:row-start-1"
+          headerRight={
+            <Link href="/gym/quest" className="hp-btn hp-btn-ghost hp-btn-sm">
+              <ScrollText className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              Open quest
+            </Link>
+          }
+        >
+          {quest ? (
+            <>
+              <p
+                className="sys-msg mb-3"
+                data-tone={
+                  questStatus === "cleared" ? "gold" : questStatus === "failed" ? "danger" : "cyan"
+                }
               >
                 {questStatus === "cleared"
-                  ? "Cleared"
+                  ? "[You have completed the Daily Quest.]"
                   : questStatus === "failed"
-                    ? "Failed"
-                    : "In progress"}
-              </span>
-              <span className="hunter-mono text-[11px] text-[#DCEBFF]">{quest.percent}%</span>
-            </div>
-            <XPBar
-              value={quest.percent}
-              max={100}
-              hideLabels
-              color={
-                questStatus === "cleared"
-                  ? "#F5C451"
-                  : questStatus === "failed"
-                    ? "#FF4D5E"
-                    : "#3FA9FF"
-              }
-              height={9}
-            />
+                    ? "[WARNING: failing the Daily Quest will result in a penalty.]"
+                    : `[Daily Quest: ${questLabel(quest.quest.title)} has arrived.]`}
+              </p>
 
-            <ul className="goal-list mt-3">
-              {quest.rows.map((row) => (
-                <li key={row.index} data-done={row.done} className="goal-row !py-2">
-                  <div className="goal-head">
-                    <span className="goal-check" data-done={row.done} aria-hidden="true">
-                      <Check className="h-3 w-3" strokeWidth={2.5} />
-                    </span>
-                    <span className="goal-name">{row.requirement.exercise}</span>
-                    <span className="goal-dots" aria-hidden="true" />
-                    <span className="goal-value" data-done={row.done}>
-                      [{formatNumber(row.current)}/{formatNumber(row.target)}]
-                    </span>
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                <span
+                  className="hunter-mono text-[10px] tracking-[0.16em] uppercase"
+                  style={{
+                    color:
+                      questStatus === "cleared"
+                        ? "#F5C451"
+                        : questStatus === "failed"
+                          ? "#FF8A95"
+                          : "#7CC7FF",
+                  }}
+                >
+                  {questStatus === "cleared"
+                    ? "Cleared"
+                    : questStatus === "failed"
+                      ? "Failed"
+                      : "In progress"}
+                </span>
+                <span className="hunter-mono text-[11px] text-[#DCEBFF]">{quest.percent}%</span>
+              </div>
+              <XPBar
+                value={quest.percent}
+                max={100}
+                hideLabels
+                color={
+                  questStatus === "cleared"
+                    ? "#F5C451"
+                    : questStatus === "failed"
+                      ? "#FF4D5E"
+                      : "#3FA9FF"
+                }
+                height={9}
+              />
+
+              <ul className="goal-list mt-3">
+                {quest.rows.map((row) => (
+                  <li key={row.index} data-done={row.done} className="goal-row !py-2">
+                    <div className="goal-head">
+                      <span className="goal-check" data-done={row.done} aria-hidden="true">
+                        <Check className="h-3 w-3" strokeWidth={2.5} />
+                      </span>
+                      <span className="goal-name">{row.requirement.exercise}</span>
+                      <span className="goal-dots" aria-hidden="true" />
+                      <span className="goal-value" data-done={row.done}>
+                        [{formatNumber(row.current)}/{formatNumber(row.target)}]
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="hunter-mono text-[10.5px] text-[#8FA9CC]">
+                  Reward +{quest.quest.rewardXp} XP · Penalty −{quest.quest.penaltyXp} XP + Penalty
+                  Zone
+                </p>
+              </div>
+            </>
+          ) : (
+            <p className="hunter-mono text-[12px] text-[#8FA9CC]">
+              No daily quest generated yet.{" "}
+              <Link href="/gym/quest" className="text-[#3FA9FF] underline underline-offset-4">
+                Open the quest board
+              </Link>
+              .
+            </p>
+          )}
+        </SystemPanel>
+
+        <SystemPanel
+          eyebrow="Activity Log"
+          title="Last Workouts"
+          className="min-w-0 min-[1100px]:col-start-2 min-[1100px]:row-start-2"
+          headerRight={
+            <Link href="/gym/log" className="hp-btn hp-btn-gold hp-btn-sm">
+              <Plus className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
+              Log workout
+            </Link>
+          }
+        >
+          {recent.length === 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="hunter-mono text-[12px] text-[#8FA9CC]">
+                No workouts logged yet. Start your first session to earn XP.
+              </p>
+              <Link href="/gym/log" className="hp-btn hp-btn-ghost hp-btn-sm">
+                Start workout
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+              </Link>
+            </div>
+          ) : (
+            <ul className="divide-y divide-[#3FA9FF]/12">
+              {recent.map((workout) => (
+                <li
+                  key={workout.id}
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <Dumbbell
+                      className="h-4 w-4 shrink-0 text-[#3FA9FF]"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0">
+                      <p className="hunter-display truncate text-[14px] font-semibold text-[#DCEBFF]">
+                        {workout.type} · {formatDate(workout.date)}
+                      </p>
+                      <p className="hunter-mono text-[10.5px] text-[#8FA9CC]">
+                        {workout.durationMin ?? 0} min · {workout.setCount} set
+                        {workout.setCount === 1 ? "" : "s"} · {formatNumber(workout.volumeKg)} kg
+                      </p>
+                    </div>
                   </div>
+                  <span className="hunter-mono shrink-0 text-[11px] font-bold text-[#F5C451]">
+                    +{workout.xpAwarded} XP
+                  </span>
                 </li>
               ))}
             </ul>
-
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="hunter-mono text-[10.5px] text-[#8FA9CC]">
-                Reward +{quest.quest.rewardXp} XP · Penalty −{quest.quest.penaltyXp} XP +
-                Penalty Zone
-              </p>
-            </div>
-          </>
-        ) : (
-          <p className="hunter-mono text-[12px] text-[#8FA9CC]">
-            No daily quest generated yet.{" "}
-            <Link href="/gym/quest" className="text-[#3FA9FF] underline underline-offset-4">
-              Open the quest board
-            </Link>
-            .
-          </p>
-        )}
-      </SystemPanel>
-
-      <SystemPanel
-        eyebrow="Activity Log"
-        title="Last Workouts"
-        headerRight={
-          <Link href="/gym/log" className="hp-btn hp-btn-gold hp-btn-sm">
-            <Plus className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
-            Log workout
-          </Link>
-        }
-      >
-        {recent.length === 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="hunter-mono text-[12px] text-[#8FA9CC]">
-              No workouts logged yet. Start your first session to earn XP.
-            </p>
-            <Link href="/gym/log" className="hp-btn hp-btn-ghost hp-btn-sm">
-              Start workout
-              <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-            </Link>
-          </div>
-        ) : (
-          <ul className="divide-y divide-[#3FA9FF]/12">
-            {recent.map((workout) => (
-              <li
-                key={workout.id}
-                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-3 first:pt-0 last:pb-0"
-              >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <Dumbbell
-                    className="h-4 w-4 shrink-0 text-[#3FA9FF]"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <p className="hunter-display truncate text-[14px] font-semibold text-[#DCEBFF]">
-                      {workout.type} · {formatDate(workout.date)}
-                    </p>
-                    <p className="hunter-mono text-[10.5px] text-[#8FA9CC]">
-                      {workout.durationMin ?? 0} min · {workout.setCount} set
-                      {workout.setCount === 1 ? "" : "s"} · {formatNumber(workout.volumeKg)} kg
-                    </p>
-                  </div>
-                </div>
-                <span className="hunter-mono shrink-0 text-[11px] font-bold text-[#F5C451]">
-                  +{workout.xpAwarded} XP
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </SystemPanel>
+          )}
+        </SystemPanel>
+      </div>
     </div>
   );
 }
