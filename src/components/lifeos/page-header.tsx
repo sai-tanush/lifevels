@@ -19,24 +19,28 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <header className={cn("mb-8 md:mb-10", className)}>
+    <header className={cn("mb-6 md:mb-8", className)}>
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           {Icon ? (
-            <Icon className="mb-3 h-5 w-5 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
+            <Icon
+              className="mb-3 h-7 w-7 text-text-muted md:h-10 md:w-10"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
           ) : null}
-          <h1 className="text-[26px] font-semibold leading-[1.15] tracking-[-0.02em] text-text md:text-[30px]">
+          <h1 className="text-[24px] font-semibold leading-[1.15] tracking-[-0.02em] text-text md:text-[30px]">
             {title}
           </h1>
           {description ? (
-            <p className="mt-1.5 max-w-[600px] text-[14px] leading-relaxed text-text-muted">
+            <p className="mt-1.5 line-clamp-2 max-w-[600px] text-[14px] leading-relaxed text-text-muted md:line-clamp-none">
               {description}
             </p>
           ) : null}
         </div>
         {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
       </div>
-      {meta ? <div className="mt-5 space-y-1">{meta}</div> : null}
+      {meta ? <div className="mt-4 space-y-1 md:mt-5">{meta}</div> : null}
     </header>
   );
 }

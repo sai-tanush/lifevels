@@ -32,7 +32,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     items: [
       { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-      { label: "Today", href: "/today", icon: Sun },
+      { label: "Today", href: "/daily", icon: Sun },
       { label: "Calendar", href: "/calendar", icon: CalendarDays },
     ],
   },
@@ -69,7 +69,7 @@ export const NAV_GROUPS: NavGroup[] = [
 ];
 
 export const MOBILE_TABS: NavItem[] = [
-  { label: "Today", href: "/today", icon: Sun },
+  { label: "Today", href: "/daily", icon: Sun },
   { label: "Goals", href: "/goals", icon: Target },
   { label: "Analytics", href: "/analytics", icon: BarChart3 },
 ];

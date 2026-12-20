@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useTheme } from "next-themes";
-import { Check, ChevronDown, Monitor, Moon, Sun } from "lucide-react";
+import { Check, Monitor, Moon, Sun } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,7 +17,7 @@ const OPTIONS = [
   { value: "system", label: "System", icon: Monitor },
 ] as const;
 
-export function ThemeMenu({ collapsed = false }: { collapsed?: boolean }) {
+export function ThemeMenu() {
   const [mounted, setMounted] = React.useState(false);
   const { theme, setTheme } = useTheme();
 
@@ -31,11 +31,8 @@ export function ThemeMenu({ collapsed = false }: { collapsed?: boolean }) {
         <button
           type="button"
           aria-label="Change theme"
-          title={collapsed ? "Theme" : undefined}
-          className={cn(
-            "flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-[13px] font-medium text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text",
-            collapsed && "w-8 justify-center px-0",
-          )}
+          title="Theme"
+          className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text"
         >
           <span className="relative flex h-4 w-4 shrink-0 items-center justify-center">
             <Sun
@@ -47,12 +44,6 @@ export function ThemeMenu({ collapsed = false }: { collapsed?: boolean }) {
               strokeWidth={1.75}
             />
           </span>
-          {!collapsed ? (
-            <>
-              <span>Theme</span>
-              <ChevronDown className="ml-auto h-3.5 w-3.5" strokeWidth={1.75} />
-            </>
-          ) : null}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" className="w-40">

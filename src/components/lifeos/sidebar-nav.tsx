@@ -7,6 +7,7 @@ import { LogOut, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { openCommandPalette } from "@/components/platform/command-palette";
 import { logoutAction } from "@/server/actions/auth";
 import { cn } from "@/lib/utils";
+import { BrandMark } from "./brand";
 import { NAV_GROUPS } from "./nav-items";
 import { ThemeMenu } from "./theme-menu";
 
@@ -31,15 +32,13 @@ export function SidebarNav({
         <Link
           href="/dashboard"
           onClick={onNavigate}
-          aria-label="Year Planner dashboard"
+          aria-label="Planvel dashboard"
           className="flex min-w-0 items-center gap-2.5"
         >
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-text font-mono text-[10px] font-semibold leading-none text-bg">
-            27
-          </span>
+          <BrandMark />
           {!collapsed ? (
             <span className="truncate text-[13px] font-semibold tracking-[-0.01em] text-text">
-              Year Planner
+              Planvel
             </span>
           ) : null}
         </Link>
@@ -55,7 +54,7 @@ export function SidebarNav({
           title={collapsed ? "Search (⌘K)" : undefined}
           aria-label="Search and commands"
           className={cn(
-            "flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-[13px] font-medium text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:h-8",
+            "flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-[13px] font-normal text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:h-8",
             collapsed && "w-8 justify-center px-0",
           )}
         >
@@ -75,7 +74,7 @@ export function SidebarNav({
         {NAV_GROUPS.map((group, groupIndex) => (
           <div key={group.label ?? `group-${groupIndex}`} className={cn(groupIndex > 0 && "mt-4")}>
             {group.label && !collapsed ? (
-              <div className="mb-1 px-2 text-[11px] font-medium uppercase tracking-[0.06em] text-text-muted/90">
+              <div className="mb-1.5 px-2 text-[11px] font-medium uppercase tracking-[0.06em] text-text-muted">
                 {group.label}
               </div>
             ) : null}
@@ -94,21 +93,22 @@ export function SidebarNav({
                       title={collapsed ? item.label : undefined}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium transition-colors duration-150 ease-out",
+                        "flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] font-normal transition-colors duration-150 ease-out",
                         active
-                          ? "bg-bg-muted text-text"
+                          ? "bg-bg-muted font-medium text-text"
                           : "text-text-muted hover:bg-bg-muted hover:text-text",
                         item.special && "border border-border bg-bg text-text hover:bg-bg-muted",
-                        item.special && active && "border-border bg-bg text-text",
+                        item.special && active && "border-border bg-bg font-medium text-text",
                         collapsed && "justify-center px-0",
                       )}
                     >
                       <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                       {!collapsed ? <span className="truncate">{item.label}</span> : null}
                       {!collapsed && item.special ? (
-                        <span className="ml-auto font-mono text-[9px] uppercase tracking-[0.1em] text-text-muted">
-                          Hunter
-                        </span>
+                        <span
+                          className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-[#3FA9FF]"
+                          aria-hidden="true"
+                        />
                       ) : null}
                     </Link>
                   </li>
@@ -121,22 +121,19 @@ export function SidebarNav({
 
       <div
         className={cn(
-          "shrink-0 space-y-0.5 border-t border-border p-2",
-          collapsed && "flex flex-col items-center",
+          "flex shrink-0 items-center gap-1 border-t border-border p-2",
+          collapsed ? "flex-col" : "justify-between",
         )}
       >
-        <ThemeMenu collapsed={collapsed} />
-        <form action={logoutAction}>
+        <ThemeMenu />
+        <form action={logoutAction} className="flex">
           <button
             type="submit"
-            title={collapsed ? "Sign out" : undefined}
-            className={cn(
-              "flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-[13px] font-medium text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text",
-              collapsed && "w-8 justify-center px-0",
-            )}
+            title="Sign out"
+            aria-label="Sign out"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text"
           >
             <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span className={collapsed ? "sr-only" : undefined}>Sign out</span>
           </button>
         </form>
         {onToggleCollapse ? (
@@ -145,17 +142,13 @@ export function SidebarNav({
             onClick={onToggleCollapse}
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className={cn(
-              "flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-[13px] font-medium text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text",
-              collapsed && "w-8 justify-center px-0",
-            )}
+            className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text"
           >
             {collapsed ? (
               <PanelLeftOpen className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             ) : (
               <PanelLeftClose className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             )}
-            {!collapsed ? <span>Collapse</span> : null}
           </button>
         ) : null}
       </div>
