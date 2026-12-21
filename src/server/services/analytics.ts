@@ -7,7 +7,9 @@ import {
   addMonthsToMonth,
   diffDays,
   formatDate,
+  formatDayMonth,
   formatMonth,
+  formatMonthShort,
   isValidISODate,
   monthKeyPeriod,
   monthPeriod,
@@ -134,19 +136,9 @@ export function parseAnalyticsTab(value: string | undefined): AnalyticsTab {
   return ANALYTICS_TABS.includes(value as AnalyticsTab) ? (value as AnalyticsTab) : "overview";
 }
 
-function shortDayMonth(date: ISODate): string {
-  const [, m, d] = date.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", day: "numeric", month: "short" })
-    .format(new Date(Date.UTC(2020, m - 1, d)))
-    .replace(".", "");
-}
 
-function shortMonthKey(month: ISOMonth): string {
-  const [y, m] = month.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", month: "short" })
-    .format(new Date(Date.UTC(y, m - 1, 1)))
-    .replace(".", "");
-}
+
+
 
 function clampPct(value: number): number {
   return Math.max(0, Math.min(100, value));
@@ -285,7 +277,7 @@ function buildBuckets_for(range: Pick<AnalyticsRange, "start" | "end">, kind: Bu
     for (let date = range.start; date <= range.end; date = addDays(date, 1)) {
       buckets.push({
         key: date,
-        label: shortDayMonth(date),
+        label: formatDayMonth(date),
         full: formatDate(date),
         start: date,
         end: date,
@@ -299,7 +291,7 @@ function buildBuckets_for(range: Pick<AnalyticsRange, "start" | "end">, kind: Bu
       const weekEnd = addDays(cursor, 6);
       buckets.push({
         key: cursor,
-        label: shortDayMonth(cursor),
+        label: formatDayMonth(cursor),
         full: `Week of ${formatDate(cursor)}`,
         start: cursor,
         end: weekEnd,
@@ -314,7 +306,7 @@ function buildBuckets_for(range: Pick<AnalyticsRange, "start" | "end">, kind: Bu
     const period = monthKeyPeriod(month);
     buckets.push({
       key: month,
-      label: shortMonthKey(month),
+      label: formatMonthShort(month),
       full: formatMonth(month),
       start: period.start,
       end: period.end,
@@ -1775,7 +1767,7 @@ async function getBodyAnalytics(range: AnalyticsRange): Promise<BodyAnalytics> {
     .filter((point) => point.date >= range.start && point.date <= range.end)
     .map((point) => {
       return {
-        label: shortDayMonth(point.date),
+        label: formatDayMonth(point.date),
         full: formatDate(point.date, "short"),
         date: point.date,
         weight: point.weight,
@@ -1796,7 +1788,7 @@ async function getBodyAnalytics(range: AnalyticsRange): Promise<BodyAnalytics> {
       if (row.date < range.start || row.date > range.end) continue;
       const raw = row[config.column];
       if (typeof raw !== "number" || !Number.isFinite(raw)) continue;
-      points.push({ label: shortDayMonth(row.date), full: formatDate(row.date), value: raw });
+      points.push({ label: formatDayMonth(row.date), full: formatDate(row.date), value: raw });
     }
     const latest = points.length > 0 ? points[points.length - 1].value : null;
     const change =

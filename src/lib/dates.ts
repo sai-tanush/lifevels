@@ -199,6 +199,40 @@ export function yearProgress(date: ISODate = todayISO()): YearProgress {
   return { year, day, days, percent, remainingDays: days - day };
 }
 
+/** e.g. "21 Dec" or "21 Dec 2026" when `year` is true. */
+export function formatDayMonth(date: ISODate, options: { year?: boolean } = {}): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+    ...(options.year ? { year: "numeric" as const } : {}),
+  })
+    .format(parseISODate(date))
+    .replace(".", "");
+}
+
+/** e.g. "Mon, 21 Dec". */
+export function formatDayMonthWithWeekday(date: ISODate): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "UTC",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  })
+    .format(parseISODate(date))
+    .replace(".", "");
+}
+
+/** e.g. "Monday, 21 December". */
+export function formatLongDayMonth(date: ISODate): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(parseISODate(date));
+}
+
 /** e.g. "20 Dec 2026" */
 export function formatDate(date: ISODate, month: "short" | "long" = "short"): string {
   return new Intl.DateTimeFormat("en-IN", {
@@ -219,6 +253,17 @@ export function formatWeekday(date: ISODate, width: "short" | "long" = "long"): 
 /** e.g. "20 Dec 2026" plus weekday: "Sun, 20 Dec 2026" */
 export function formatDateWithWeekday(date: ISODate): string {
   return `${formatWeekday(date, "short")}, ${formatDate(date)}`;
+}
+
+/** e.g. "Dec" for a "YYYY-MM" key. */
+export function formatMonthShort(month: ISOMonth): string {
+  const [y, m] = month.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "UTC",
+    month: "short",
+  })
+    .format(new Date(Date.UTC(y, m - 1, 1)))
+    .replace(".", "");
 }
 
 /** e.g. "December 2026" for a "YYYY-MM" key. */

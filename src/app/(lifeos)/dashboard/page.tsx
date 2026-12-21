@@ -6,7 +6,7 @@ import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { GymLevelCard } from "@/components/hunter/gym-level-card";
-import { parseISODate, todayISO, yearPeriod, yearProgress } from "@/lib/dates";
+import { formatLongDayMonth, todayISO, yearPeriod, yearProgress } from "@/lib/dates";
 import { formatPercent } from "@/lib/format";
 import { db } from "@/server/db/client";
 import { budgets, goals, trackers } from "@/server/db/schema";
@@ -24,15 +24,6 @@ import { CalendarSection } from "@/components/platform/calendar-section";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-function longDateLabel(date: string): string {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "UTC",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  }).format(parseISODate(date));
-}
-
 function greetingForNow(timeZone: string): string {
   const hour = Number(
     new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" }).format(
@@ -48,7 +39,7 @@ export default async function DashboardPage() {
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
   const progress = yearProgress(today);
-  const description = `${greetingForNow(timezone)} · ${longDateLabel(today)}`;
+  const description = `${greetingForNow(timezone)} · ${formatLongDayMonth(today)}`;
   const planYear = plannerYear(today);
   const { start: yearStart, end: yearEnd } = yearPeriod(planYear);
   const [yearVision, goalRows, trackerRows, budgetRows, hunterName] = await Promise.all([

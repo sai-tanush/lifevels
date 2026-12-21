@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import {
   addDays,
   formatDate,
+  formatDayMonth,
   formatInTimeZone,
   isValidISODate,
   isoWeekNumber,
@@ -45,14 +46,6 @@ import { ScheduleTaskButton } from "@/components/planning/weekly-planner";
 export const metadata: Metadata = { title: "Weekly planning" };
 
 type WeekSearchParams = { date?: string };
-
-function shortDayMonth(date: string): string {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "UTC",
-    day: "numeric",
-    month: "short",
-  }).format(parseISODate(date));
-}
 
 export default async function WeeklyPlanningPage({
   searchParams,
@@ -192,7 +185,7 @@ export default async function WeeklyPlanningPage({
               <span className="inline-flex h-11 items-center border-x border-border px-2.5 text-[12px] font-medium tabular-nums text-text md:h-8 md:px-3">
                 Week {isoWeekNumber(week.start)}
                 <span className="ml-1.5 text-text-muted">
-                  {shortDayMonth(week.start)} – {shortDayMonth(week.end)}
+                  {formatDayMonth(week.start)} – {formatDayMonth(week.end)}
                 </span>
               </span>
               <Link

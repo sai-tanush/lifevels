@@ -1,4 +1,4 @@
-import { addDays } from "@/lib/dates";
+import { addDays, formatDayMonth } from "@/lib/dates";
 import { parseRupeesToPaise } from "@/lib/money";
 
 export const ACCOUNTS = ["Cash", "UPI", "Card", "Bank"] as const;
@@ -159,13 +159,6 @@ export function parseAmountToPaise(raw: string, allowMath = false): number | nul
 }
 
 /** Indian short month label, e.g. "2026-12" → "Dec". */
-export function shortMonthLabel(month: string): string {
-  const [y, m] = month.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", month: "short" }).format(
-    new Date(Date.UTC(y, m - 1, 1)),
-  );
-}
-
 export function pctChange(current: number, previous: number): number | null {
   if (previous === 0) return null;
   return Math.round(((current - previous) / Math.abs(previous)) * 100);
@@ -194,16 +187,7 @@ export function isISOMonth(value: string | undefined | null): value is string {
 export function dateGroupLabel(date: string, today: string): string {
   if (date === today) return "Today";
   if (date === addDays(today, -1)) return "Yesterday";
-  const [year, month, day] = date.split("-").map(Number);
-  const includeYear = date.slice(0, 4) !== today.slice(0, 4);
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "UTC",
-    day: "numeric",
-    month: "short",
-    year: includeYear ? "numeric" : undefined,
-  })
-    .format(new Date(Date.UTC(year, month - 1, day)))
-    .replace(".", "");
+  return formatDayMonth(date, { year: date.slice(0, 4) !== today.slice(0, 4) });
 }
 
 /** Group rows by date, newest day first, preserving the incoming order within a day. */

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { addDays, parseISODate, relativeDayLabel, todayISO } from "@/lib/dates";
+import { addDays, formatDayMonthWithWeekday, relativeDayLabel, todayISO } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { quickAddTaskAction } from "@/app/(lifeos)/tasks/actions";
 import { addWinAction } from "@/app/(lifeos)/daily/actions";
@@ -14,15 +14,6 @@ import { useViewTransitionNavigate } from "@/components/lifeos/view-transition";
 
 const navButtonClass =
   "inline-flex h-11 w-11 items-center justify-center rounded-md border border-border bg-bg text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-8 md:w-8";
-
-function compactDateLabel(date: string): string {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "UTC",
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  }).format(parseISODate(date));
-}
 
 export function DateNav({ date, className }: { date: string; className?: string }) {
   const navigate = useViewTransitionNavigate();
@@ -53,7 +44,7 @@ export function DateNav({ date, className }: { date: string; className?: string 
         className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-bg px-2.5 text-[13px] font-medium tabular-nums text-text transition-colors duration-150 ease-out hover:bg-bg-subtle md:h-8"
       >
         <CalendarDays className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
-        {compactDateLabel(date)}
+        {formatDayMonthWithWeekday(date)}
       </button>
       <input
         ref={inputRef}

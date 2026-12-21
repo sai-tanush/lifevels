@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BODY_METRIC_FIELDS, BODY_METRIC_KEYS, type BodyMetricKey } from "./metrics";
+import { formatDate } from "@/lib/dates";
 import { saveBodyMetricAction } from "./actions";
 
 export type BodyLogDraft = {
@@ -139,7 +140,7 @@ export function BodyLogForm({
     >
       {editing && initial ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-text-muted">
-          <span>Editing {initial.date}. Saving updates that day.</span>
+          <span>Editing {formatDate(initial.date)}. Saving updates that day.</span>
           {onClearEdit ? (
             <Button
               type="button"

@@ -8,7 +8,7 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { createNoteAction, deleteNoteAction } from "./actions";
-import { shortDateLabel } from "./format";
+import { formatDayMonth, formatMonth } from "@/lib/dates";
 
 export type FeedNote = {
   id: string;
@@ -23,15 +23,6 @@ function fieldDot(color: string | null): string {
   return areaColorVar(color);
 }
 
-function monthLabel(date: string): string {
-  const [year, month] = date.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "UTC",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(Date.UTC(year, month - 1, 1)));
-}
-
 function NoteRow({ note, showDate }: { note: FeedNote; showDate: boolean }) {
   const [confirming, setConfirming] = React.useState(false);
   return (
@@ -39,7 +30,7 @@ function NoteRow({ note, showDate }: { note: FeedNote; showDate: boolean }) {
       <div className="min-w-0 flex-1">
         <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-text">{note.text}</p>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-text-muted">
-          {showDate ? <span className="tabular-nums">{shortDateLabel(note.date)}</span> : null}
+          {showDate ? <span className="tabular-nums">{formatDayMonth(note.date)}</span> : null}
           {note.fieldName ? (
             <span className="inline-flex items-center gap-1.5">
               <span
@@ -91,7 +82,7 @@ function groupNotesByMonth(notes: FeedNote[]): { key: string; label: string; not
     const key = note.date.slice(0, 7);
     const last = groups[groups.length - 1];
     if (last && last.key === key) last.notes.push(note);
-    else groups.push({ key, label: monthLabel(note.date), notes: [note] });
+    else groups.push({ key, label: formatMonth(note.date.slice(0, 7)), notes: [note] });
   }
   return groups;
 }

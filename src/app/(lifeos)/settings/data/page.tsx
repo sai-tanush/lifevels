@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/lifeos/empty-state";
 import { Button } from "@/components/ui/button";
 import { db } from "@/server/db/client";
 import { jobRuns } from "@/server/db/schema";
+import { formatDate } from "@/lib/dates";
 import { formatBytes, listBackups } from "@/server/jobs/backups";
 import { BackupNowButton } from "./backup-now-button";
 import { SettingsFrame } from "../settings-frame";
@@ -86,7 +87,7 @@ export default async function DataSettingsPage() {
                 <div className="min-w-0">
                   <p className="truncate font-mono text-[12px] text-text">{backup.filename}</p>
                   <p className="text-[12px] tabular-nums text-text-muted">
-                    {backup.date} · {formatBytes(backup.size)}
+                    {formatDate(backup.date)} · {formatBytes(backup.size)}
                   </p>
                 </div>
                 <Button asChild variant="outline" size="sm">
