@@ -141,7 +141,7 @@ test("learning hours goal matches the learning page", async ({ page }) => {
 
   await page.goto("/goals");
   await page.getByRole("button", { name: "New goal" }).click();
-  let goalDialog = page.getByRole("dialog");
+  const goalDialog = page.getByRole("dialog");
   await goalDialog.getByLabel("Title").fill(goalTitle);
   await goalDialog.getByLabel("Level").selectOption("month");
   await goalDialog.getByLabel("Period start").fill(monthStart);
