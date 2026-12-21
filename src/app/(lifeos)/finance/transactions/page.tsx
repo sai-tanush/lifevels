@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Receipt } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
 import { FinanceNav } from "@/components/finance/finance-nav";
@@ -10,6 +12,8 @@ import { currentMonth, todayISO } from "@/lib/dates";
 import { listCategories, listTransactions, materializeRecurring } from "@/server/services/finance";
 import { listAccounts, listPockets } from "@/server/services/accounts";
 import { getAppSettings } from "@/server/settings";
+import { getGmailAccess } from "@/server/integrations/gmail";
+import { countPendingAlerts } from "@/server/services/alerts/inbox";
 
 export const metadata: Metadata = { title: "Transactions · Finance" };
 
@@ -40,7 +44,8 @@ export default async function TransactionsPage({
 
   await materializeRecurring(today);
 
-  const [categoryRows, transactionRows, anyTransactionRows, accountRows, pocketRows] =
+  const gmailAccess = await getGmailAccess();
+  const [categoryRows, transactionRows, anyTransactionRows, accountRows, pocketRows, pendingAlerts] =
     await Promise.all([
       listCategories(),
       listTransactions({
@@ -54,6 +59,7 @@ export default async function TransactionsPage({
       listTransactions({ limit: 1 }),
       listAccounts(),
       listPockets(),
+      gmailAccess.allowed ? countPendingAlerts() : Promise.resolve(0),
     ]);
 
   const categories: CategoryOption[] = categoryRows.map((row) => ({
@@ -102,7 +108,20 @@ export default async function TransactionsPage({
 
   return (
     <Page>
-      <PageHeader icon={Receipt} title="Transactions" description="Every rupee, in and out." />
+      <PageHeader
+        icon={Receipt}
+        title="Transactions"
+        description="Every rupee, in and out."
+        actions={
+          pendingAlerts > 0 ? (
+            <Button asChild variant="outline" size="sm" className="h-11 md:h-9">
+              <Link href="/finance/alerts">
+                Review {pendingAlerts} alert{pendingAlerts === 1 ? "" : "s"}
+              </Link>
+            </Button>
+          ) : undefined
+        }
+      />
       <FinanceNav />
       <TransactionsWorkspace
         categories={categories}

@@ -71,6 +71,7 @@ export const WORKOUT_TYPES = ["strength", "cardio", "sport", "mobility", "mixed"
 export const QUEST_KINDS = ["daily", "dungeon", "weekly"] as const;
 export const QUEST_STATUSES = ["active", "cleared", "failed"] as const;
 export const JOB_RUN_STATUSES = ["running", "success", "error", "skipped"] as const;
+export const ALERT_STATUSES = ["pending", "accepted", "ignored"] as const;
 
 export type GoalLevel = (typeof GOAL_LEVELS)[number];
 export type GoalStatus = (typeof GOAL_STATUSES)[number];
@@ -87,6 +88,7 @@ export type MuscleGroup = (typeof MUSCLE_GROUPS)[number];
 export type GymStat = (typeof GYM_STATS)[number];
 export type QuestKind = (typeof QUEST_KINDS)[number];
 export type QuestStatus = (typeof QUEST_STATUSES)[number];
+export type AlertStatus = (typeof ALERT_STATUSES)[number];
 
 /* -------------------------------------------------------------------------- */
 /* JSON payload shapes                                                        */
@@ -855,6 +857,38 @@ export const integrations = sqliteTable("integrations", {
   updatedAt: updatedAt(),
 });
 
+/**
+ * Bank alert emails pulled from Gmail and waiting for review. Only parsed
+ * fields are stored here; the email body itself is never persisted.
+ */
+export const alertInbox = sqliteTable(
+  "alert_inbox",
+  {
+    id: id(),
+    messageId: text("message_id").notNull(),
+    receivedAt: integer("received_at", { mode: "timestamp_ms" }).notNull(),
+    /** Parsed transaction date; null for an unreadable alert. */
+    txnDate: text("txn_date"),
+    bank: text("bank"),
+    sender: text("sender").notNull().default(""),
+    accountId: text("account_id").references(() => finAccounts.id, { onDelete: "set null" }),
+    amountPaise: integer("amount_paise"),
+    type: text("type", { enum: FIN_TYPES }),
+    narration: text("narration").notNull(),
+    reference: text("reference"),
+    categoryId: text("category_id").references(() => finCategories.id, { onDelete: "set null" }),
+    status: text("status", { enum: ALERT_STATUSES }).notNull().default("pending"),
+    transactionId: text("transaction_id"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("alert_inbox_message_id_unique").on(t.messageId),
+    index("alert_inbox_status_idx").on(t.status),
+    index("alert_inbox_sender_idx").on(t.sender),
+    index("alert_inbox_received_idx").on(t.receivedAt),
+  ],
+);
+
 export const calendarEventsCache = sqliteTable(
   "calendar_events_cache",
   {
@@ -1019,3 +1053,4 @@ export type JobRun = typeof jobRuns.$inferSelect;
 export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
 export type ReminderSetting = typeof reminderSettings.$inferSelect;
 export type ExternalActivity = typeof externalActivities.$inferSelect;
+export type AlertInboxRow = typeof alertInbox.$inferSelect;

@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/lifeos/empty-state";
 import { Section } from "@/components/lifeos/section";
 import { Button } from "@/components/ui/button";
 import { getGoogleConnectionStatus } from "@/server/integrations/google";
+import { getGmailAccess, getGmailConnectionStatus } from "@/server/integrations/gmail";
 import {
   getStravaConnectionStatus,
   resolveStravaRedirectUri,
@@ -15,6 +16,7 @@ import {
   saveCalendarsAction,
   syncGoogleAction,
 } from "./actions";
+import { GmailSection } from "./gmail-section";
 import { StravaSection } from "./strava-section";
 import { SettingsFrame } from "../settings-frame";
 
@@ -44,6 +46,16 @@ const ERROR_MESSAGES: Record<string, string> = {
   strava_exchange_failed: "Could not finish connecting Strava. Try again.",
   strava_sync: "Strava sync failed. Check the error below and try again.",
   strava_merge: "Could not merge that duplicate. It may already be gone.",
+  gmail_not_configured:
+    "Gmail alerts are not set up. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env and restart the app.",
+  gmail_denied: "Connection was cancelled in Google.",
+  gmail_state: "The Gmail connection session expired. Try connecting again.",
+  gmail_missing_code: "Google did not return a code. Try connecting again.",
+  gmail_oauth: "Google refused the Gmail connection. Try again.",
+  gmail_exchange_failed: "Could not finish connecting Gmail. Try again.",
+  gmail_sync: "Gmail check failed. Check the error below and try again.",
+  gmail_reconnect: "Gmail access was revoked. Reconnect Gmail to keep checking alerts.",
+  gmail_senders_empty: "Add at least one valid sender email address.",
 };
 
 function firstParam(value: string | string[] | undefined): string | undefined {
@@ -67,9 +79,11 @@ export default async function IntegrationsSettingsPage({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
-  const [status, stravaStatus] = await Promise.all([
+  const gmailAccess = await getGmailAccess();
+  const [status, stravaStatus, gmailStatus] = await Promise.all([
     getGoogleConnectionStatus(),
     getStravaConnectionStatus(),
+    gmailAccess.allowed ? getGmailConnectionStatus() : Promise.resolve(null),
   ]);
   const headerList = await headers();
   const host = headerList.get("x-forwarded-host") || headerList.get("host") || "localhost:3000";
@@ -88,6 +102,9 @@ export default async function IntegrationsSettingsPage({
   const stravaImported = firstParam(params.imported);
   const stravaUpdated = firstParam(params.updated);
   const stravaRemoved = firstParam(params.removed);
+  const gmailAdded = firstParam(params.added);
+  const gmailUnreadable = firstParam(params.unreadable);
+  const gmailAccepted = firstParam(params.accepted);
 
   const errorMessage = errorKey ? ERROR_MESSAGES[errorKey] ?? "Something went wrong." : null;
   const successMessage = connectedJustNow
@@ -110,13 +127,27 @@ export default async function IntegrationsSettingsPage({
                     : "Strava disconnected. Imported workouts were kept."
                   : success === "strava_merged"
                     ? "Duplicate merged. Kept your manual workout."
-                    : null;
+                    : success === "gmail_connected"
+                      ? "Gmail connected. Recent bank alerts are in Finance → Alerts to review."
+                      : success === "gmail_synced"
+                        ? `Gmail checked: ${gmailAdded ?? "0"} alert${gmailAdded === "1" ? "" : "s"} added${gmailUnreadable && gmailUnreadable !== "0" ? `, ${gmailUnreadable} couldn't be read` : ""}${gmailAccepted && gmailAccepted !== "0" ? `, ${gmailAccepted} auto-accepted` : ""}.`
+                        : success === "gmail_disconnected"
+                          ? "Gmail disconnected and tokens removed."
+                          : success === "gmail_senders_saved"
+                            ? "Alert senders saved."
+                            : success === "gmail_auto_saved"
+                              ? "Auto-accept settings saved."
+                              : null;
 
   return (
     <SettingsFrame
       active="integrations"
       title="Integrations"
-      description="Connect Google Calendar and Strava."
+      description={
+        gmailAccess.allowed
+          ? "Connect Google Calendar, Strava and Gmail bank alerts."
+          : "Connect Google Calendar and Strava."
+      }
     >
 
       {successMessage ? (
@@ -307,6 +338,15 @@ export default async function IntegrationsSettingsPage({
       <div className="mt-10">
         <StravaSection status={stravaStatus} redirectUri={stravaRedirectUri} />
       </div>
+
+      {gmailAccess.allowed && gmailStatus ? (
+        <div className="mt-10">
+          <GmailSection
+            status={gmailStatus}
+            redirectUri={gmailStatus.redirectUri ?? `${origin}/api/integrations/gmail/callback`}
+          />
+        </div>
+      ) : null}
     </SettingsFrame>
   );
 }
