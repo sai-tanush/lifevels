@@ -282,6 +282,53 @@ with). Your rules win over the built-in defaults. Imported rows store a stable k
 `transactions.import_key` / `fin_transfers.import_key` for deduplication; a manual transaction on
 the same account, date, amount and type is shown as a possible duplicate, unchecked by default.
 
+## Gmail bank alerts
+
+Reads bank transaction alert emails from your own Gmail account and turns them into transactions
+to review in **Finance → Alerts to review**. Only messages from the configured sender addresses
+with words like debited, credited, spent, withdrawn or UPI are checked; the Gmail query also uses
+`after:` the last check time. Parsers cover invented samples of HDFC (UPI and card), SBI, ICICI,
+Axis and Kotak alert formats plus a generic amount + debited/credited + a/c XX1234 fallback;
+sender addresses and alert formats can differ by bank and can be edited on **Settings →
+Integrations**. Only parsed fields are stored in `alert_inbox`; the email body is never saved or
+logged. Unrecognised alert-like emails show as “Couldn't read” with the subject only so you can
+ignore them.
+
+This feature is **off by default** and **owner only**: it runs only when
+`GMAIL_ALERTS_ENABLED=true` in `.env` and the signed-in user has the `owner` role. The OAuth
+connect route, sync job and UI all check both on the server. Without the flag no Gmail code path
+runs and the Gmail UI is hidden. `gmail.readonly` is a **restricted** Google scope: it is fine
+for your own account as a test user in a Google Cloud app in Testing mode, but offering it to
+other users needs Google's verification and a **paid third-party security assessment (CASA)**.
+
+### How to set up
+
+1. In the [Google Cloud Console](https://console.cloud.google.com/) create (or pick) a project,
+   enable the **Gmail API** (APIs & Services → Library) and configure the OAuth consent screen
+   as External with your own Google account as a test user.
+2. Create (or reuse) a **Web application** OAuth client and add the redirect URI
+   `<APP_URL>/api/integrations/gmail/callback` (or
+   `http://localhost:3000/api/integrations/gmail/callback` locally). The shared
+   `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` from sign-in are used.
+3. Add `GMAIL_ALERTS_ENABLED=true` to `.env` and restart the app. Tokens are stored encrypted
+   with AES-256-GCM using `SESSION_SECRET` in your own `integrations` table (provider
+   `gmail_alerts`), separate from Calendar and sign-in.
+4. Open **Settings → Integrations → Gmail bank alerts**, click **Connect Gmail**, then review
+   senders and auto-accept toggles (off by default). A per-user `gmail-alerts-sync` job checks
+   every 10 minutes; **Check now** is also available. If Google revokes access the card shows
+   **Reconnect Gmail**. **Disconnect** removes the stored tokens.
+5. Open **Finance → Alerts to review** (also linked from **Finance → Transactions** as
+   “Review N alerts”). Each alert is auto-mapped to an account by the last 4 digits and
+   auto-categorised with the shared rules. Accept, Edit (date, type, amount, narration, account,
+   category), Ignore, **Accept all**, **Always categorise like this** or toggle per-sender
+   auto-accept. Accepting creates a normal transaction via `createTransaction` with no import
+   key, so a later bank statement import flags the same entry as a *possible duplicate* instead
+   of double counting. Card-bill payments and own-account moves become transfers through the
+   shared transfer detection and are shown as transfers in the inbox.
+
+Optional test-only overrides: `GMAIL_API_BASE` (default `https://gmail.googleapis.com`) and
+`GMAIL_OAUTH_BASE` point the integration at a local fake Gmail/OAuth server in tests.
+
 ## Strava integration
 
 Imports your Strava activities into Gym and Hobbies: runs, walks, rides, swims and hikes become

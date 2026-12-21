@@ -12,6 +12,11 @@ const E2E_ENV = {
   NEXT_TELEMETRY_DISABLED: "1",
   E2E_TEST_LOGIN_SECRET: "e2e-test-login-secret-please-change-0123456789",
   E2E_ALLOW_TEST_LOGIN: "1",
+  GOOGLE_CLIENT_ID: "e2e-gmail.apps.googleusercontent.com",
+  GOOGLE_CLIENT_SECRET: "e2e-gmail-secret",
+  GMAIL_ALERTS_ENABLED: "true",
+  GMAIL_API_BASE: "http://127.0.0.1:4892",
+  GMAIL_OAUTH_BASE: "http://127.0.0.1:4892",
 };
 
 export default defineConfig({
