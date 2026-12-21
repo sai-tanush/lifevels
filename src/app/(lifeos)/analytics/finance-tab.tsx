@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/lifeos/empty-state";
 import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import { ResponsiveMoney } from "@/components/finance/money-value";
+import { FinanceInsightsSection } from "@/components/finance/networth/finance-insights-section";
 import { CategoryIcon } from "@/components/finance/category-icon";
 import { formatDate, formatMonth } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
@@ -39,18 +40,25 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
     cashflow.points.some((point) => point.incomePaise > 0 || point.expensePaise > 0);
   if (!hasAnyFinance) {
     return (
-      <EmptyState
-        icon={Wallet}
-        title={`No transactions logged in ${range.label} yet.`}
-        action={
-          <Link
-            href="/finance/transactions?new=1"
-            className="text-[13px] font-medium text-accent hover:underline"
-          >
-            Add a transaction
-          </Link>
-        }
-      />
+      <div>
+        <EmptyState
+          icon={Wallet}
+          title={`No transactions logged in ${range.label} yet.`}
+          action={
+            <Link
+              href="/finance/transactions?new=1"
+              className="text-[13px] font-medium text-accent hover:underline"
+            >
+              Add a transaction
+            </Link>
+          }
+        />
+        <FinanceInsightsSection
+          start={range.start}
+          end={range.end}
+          rangeLabel={range.label}
+        />
+      </div>
     );
   }
 
@@ -362,6 +370,12 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
           </ChartFrame>
         </div>
       </Section>
+
+      <FinanceInsightsSection
+        start={range.start}
+        end={range.end}
+        rangeLabel={range.label}
+      />
     </div>
   );
 }
