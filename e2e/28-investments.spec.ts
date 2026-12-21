@@ -22,7 +22,14 @@ async function readNetWorthPaise(page: Page): Promise<number> {
 
 async function addHolding(
   page: Page,
-  values: { name: string; typeLabel: string; customType?: string; platform?: string; invested?: string; value?: string },
+  values: {
+    name: string;
+    typeLabel: string;
+    customType?: string;
+    platform?: string;
+    invested?: string;
+    value?: string;
+  },
 ): Promise<void> {
   await page.getByRole("button", { name: "Add investment" }).click();
   const dialog = page.getByRole("dialog");
@@ -63,6 +70,12 @@ async function runInvestmentFlow(page: Page, tag: string): Promise<void> {
   // Add money from the account.
   await page.getByRole("link", { name: holdingName }).click();
   await expect(page.getByRole("heading", { name: holdingName, level: 1 })).toBeVisible();
+  await expect(page.locator('a[href="/finance/investments"]').first()).toContainText("Investments");
+  await page.getByRole("button", { name: "More actions" }).click();
+  await expect(page.getByRole("menuitem", { name: "Edit" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Archive" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Delete investment" })).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Add money" }).click();
   let dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
@@ -118,6 +131,35 @@ async function runInvestmentFlow(page: Page, tag: string): Promise<void> {
   await expect(afterWithdrawRow).toContainText("₹16,000");
   await expect(afterWithdrawRow).toContainText("Invested ₹13,000");
   await expect(afterWithdrawRow).toContainText("+23%");
+
+  // Many contributions are capped at 12 with a Show more button.
+  const holdingId = withE2eDb((sqlite) => {
+    const row = sqlite
+      .prepare("select id from inv_holdings where name = ? limit 1")
+      .get(holdingName) as { id: string };
+    const insert = sqlite.prepare(
+      "insert into fin_transfers (id, date, amount_paise, to_holding_id, note) values (?, ?, ?, ?, ?)",
+    );
+    for (let index = 1; index <= 12; index += 1) {
+      insert.run(
+        `xtr-${Date.now().toString(36)}-${index}`,
+        `2020-01-${String(index).padStart(2, "0")}`,
+        10_000,
+        row.id,
+        `Older top-up ${index}`,
+      );
+    }
+    return row.id;
+  });
+  await page.goto(`/finance/investments/${holdingId}`);
+  await expect(page.getByRole("button", { name: "Show more" })).toBeVisible();
+  await expect(page.getByText("Showing 12 of 15 · 3 more")).toBeVisible();
+  await expect(page.getByText(/Older top-up 1$/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Show more" }).click();
+  await expect(page.getByText(/Older top-up 1$/)).toBeVisible();
+  await expect(page.getByText("Showing 12 of 15 · 3 more")).toHaveCount(0);
+  await page.goto("/finance/investments");
+
   const customType = uniqueName(`${tag} P2P`);
   const customHoldingName = uniqueName(`${tag} Lending`);
   await addHolding(page, {
@@ -131,9 +173,7 @@ async function runInvestmentFlow(page: Page, tag: string): Promise<void> {
   await page.getByRole("button", { name: "Add investment" }).click();
   dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
-  await expect(
-    dialog.getByLabel("Type").locator("option", { hasText: customType }),
-  ).toHaveCount(1);
+  await expect(dialog.getByLabel("Type").locator("option", { hasText: customType })).toHaveCount(1);
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toBeHidden();
 

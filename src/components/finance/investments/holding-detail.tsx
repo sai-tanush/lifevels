@@ -5,21 +5,29 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Archive,
+  ArchiveRestore,
   ArrowUpRight,
   Check,
+  MoreHorizontal,
   Pencil,
   Plus,
   RefreshCw,
-  RotateCcw,
   Trash2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { Section } from "@/components/lifeos/section";
+import { ShowMore } from "@/components/lifeos/show-more";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import { useToast } from "@/components/lifeos/toast";
 import { formatDate } from "@/lib/dates";
@@ -39,7 +47,11 @@ import {
 } from "@/app/(lifeos)/finance/investments/actions";
 import { HoldingForm } from "./holding-form";
 import { HoldingValueChart } from "./holding-value-chart";
-import { isValuationStale, valuationUpdatedLabel, type HoldingTimelinePoint } from "./investment-utils";
+import {
+  isValuationStale,
+  valuationUpdatedLabel,
+  type HoldingTimelinePoint,
+} from "./investment-utils";
 import type {
   AccountOption,
   HoldingItem,
@@ -55,9 +67,7 @@ function transferCopy(transfer: HoldingTransferItem, holdingId: string): string 
   }
   if (!transfer.fromAccountId) return "From outside the app";
   const source = transfer.fromAccountName ?? "Account";
-  return transfer.fromPocketName
-    ? `From ${source} · ${transfer.fromPocketName}`
-    : `From ${source}`;
+  return transfer.fromPocketName ? `From ${source} · ${transfer.fromPocketName}` : `From ${source}`;
 }
 
 function TransferForm({
@@ -353,16 +363,13 @@ export function HoldingDetail({
   const [valueOpen, setValueOpen] = React.useState(false);
   const [editOpen, setEditOpen] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
+  const [transferLimit, setTransferLimit] = React.useState(12);
   const [deletingValuationId, setDeletingValuationId] = React.useState<string | null>(null);
   const [archivePending, setArchivePending] = React.useState(false);
   const [deletePending, setDeletePending] = React.useState(false);
 
   const gainTone =
-    holding.gainPaise > 0
-      ? "text-success"
-      : holding.gainPaise < 0
-        ? "text-danger"
-        : "text-text";
+    holding.gainPaise > 0 ? "text-success" : holding.gainPaise < 0 ? "text-danger" : "text-text";
   const gainPctText =
     holding.gainPct == null
       ? "—"
@@ -391,6 +398,7 @@ export function HoldingDetail({
       toast.error(result.error);
       return;
     }
+    setConfirmDelete(false);
     toast.success("Investment deleted");
     router.push("/finance/investments");
   }
@@ -432,9 +440,7 @@ export function HoldingDetail({
         />
         <StatTile
           label="Gain / loss"
-          value={
-            <span className={gainTone}>{formatINR(holding.gainPaise, { signed: true })}</span>
-          }
+          value={<span className={gainTone}>{formatINR(holding.gainPaise, { signed: true })}</span>}
           delta={gainPctText}
           deltaTone={
             holding.gainPaise > 0 ? "positive" : holding.gainPaise < 0 ? "negative" : "muted"
@@ -447,67 +453,86 @@ export function HoldingDetail({
           <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           Add money
         </Button>
-        <Button type="button" variant="outline" size="sm" className="h-11 md:h-8" onClick={() => setWithdrawOpen(true)}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-11 md:h-8"
+          onClick={() => setWithdrawOpen(true)}
+        >
           <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           Withdraw
         </Button>
-        <Button type="button" variant="outline" size="sm" className="h-11 md:h-8" onClick={() => setValueOpen(true)}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-11 md:h-8"
+          onClick={() => setValueOpen(true)}
+        >
           <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           Update value
         </Button>
-        <span className="mx-1 hidden h-4 w-px bg-border sm:inline-block" aria-hidden="true" />
-        <Button type="button" variant="ghost" size="sm" className="h-11 md:h-8" onClick={() => setEditOpen(true)}>
-          <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-          Edit
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-11 md:h-8"
-          onClick={() => void handleArchive()}
-          disabled={archivePending}
-        >
-          {holding.archived ? (
-            <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-          ) : (
-            <Archive className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-          )}
-          {holding.archived ? "Restore" : "Archive"}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-11 md:h-8 text-danger hover:bg-danger/10"
-          onClick={() => setConfirmDelete(true)}
-        >
-          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-          Delete
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label="More actions"
+              className="flex h-11 w-11 items-center justify-center rounded-md border border-border bg-bg text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-8 md:w-8"
+            >
+              <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => setEditOpen(true)}>
+              <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              Edit
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={archivePending} onSelect={() => void handleArchive()}>
+              {holding.archived ? (
+                <ArchiveRestore className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <Archive className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              )}
+              {holding.archived ? "Restore" : "Archive"}
+            </DropdownMenuItem>
+            <DropdownMenuItem className="text-danger" onSelect={() => setConfirmDelete(true)}>
+              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              Delete investment
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
-      {confirmDelete ? (
-        <div className="mb-8 flex flex-wrap items-center gap-2 rounded-md bg-bg-subtle px-3 py-2 text-[12px] text-text-muted">
-          <span>Delete {holding.name} with its values and transfers?</span>
-          <button
+      <ResponsiveSheet
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title={`Delete ${holding.name}?`}
+        description="Its values and contributions are removed."
+      >
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button
             type="button"
-            onClick={() => void handleDelete()}
-            disabled={deletePending}
-            className="inline-flex h-11 items-center px-1 font-medium text-danger hover:underline disabled:opacity-50 md:h-8"
-          >
-            {deletePending ? "Deleting…" : "Delete"}
-          </button>
-          <button
-            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-11 md:h-9"
             onClick={() => setConfirmDelete(false)}
             disabled={deletePending}
-            className="inline-flex h-11 items-center px-1 text-text-muted hover:text-text md:h-8"
           >
             Cancel
-          </button>
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            className="h-11 md:h-9"
+            onClick={() => void handleDelete()}
+            disabled={deletePending}
+          >
+            {deletePending ? "Deleting…" : "Delete investment"}
+          </Button>
         </div>
-      ) : null}
+      </ResponsiveSheet>
 
       <Section title="Value over time" description="Hand-entered values plus contributions.">
         <HoldingValueChart points={timeline} />
@@ -528,32 +553,40 @@ export function HoldingDetail({
         {transfers.length === 0 ? (
           <EmptyState title="No contributions yet." />
         ) : (
-          <ul className="divide-y divide-border/70 border-t border-border">
-            {transfers.map((transfer) => {
-              const isIn = transfer.toHoldingId === holding.id;
-              return (
-                <li key={transfer.id} className="flex items-start justify-between gap-3 py-2.5">
-                  <div className="min-w-0 flex-1">
-                    <p className="flex flex-wrap items-center gap-1.5 text-[13px] text-text">
-                      <span className="truncate">{transferCopy(transfer, holding.id)}</span>
-                      {transfer.recurringId ? <Badge>SIP</Badge> : null}
-                    </p>
-                    <p className="text-[12px] text-text-muted">
-                      {[formatDate(transfer.date), transfer.note].filter(Boolean).join(" · ")}
-                    </p>
-                  </div>
-                  <span
-                    className={`shrink-0 text-[13px] font-medium tabular-nums ${
-                      isIn ? "text-success" : "text-text"
-                    }`}
-                  >
-                    {isIn ? "+" : "−"}
-                    {formatINR(transfer.amountPaise)}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+          <>
+            <ul className="divide-y divide-border/70 border-t border-border">
+              {transfers.slice(0, transferLimit).map((transfer) => {
+                const isIn = transfer.toHoldingId === holding.id;
+                return (
+                  <li key={transfer.id} className="flex items-start justify-between gap-3 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="flex flex-wrap items-center gap-1.5 text-[13px] text-text">
+                        <span className="truncate">{transferCopy(transfer, holding.id)}</span>
+                        {transfer.recurringId ? <Badge>SIP</Badge> : null}
+                      </p>
+                      <p className="text-[12px] text-text-muted">
+                        {[formatDate(transfer.date), transfer.note].filter(Boolean).join(" · ")}
+                      </p>
+                    </div>
+                    <span
+                      className={`shrink-0 text-[13px] font-medium tabular-nums ${
+                        isIn ? "text-success" : "text-text"
+                      }`}
+                    >
+                      {isIn ? "+" : "−"}
+                      {formatINR(transfer.amountPaise)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <ShowMore
+              shown={Math.min(transferLimit, transfers.length)}
+              total={transfers.length}
+              step={12}
+              onShowMore={() => setTransferLimit((value) => value + 12)}
+            />
+          </>
         )}
       </Section>
 

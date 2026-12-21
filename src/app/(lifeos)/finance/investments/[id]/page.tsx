@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { TrendingUp } from "lucide-react";
+import { ArrowLeft, TrendingUp } from "lucide-react";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
 import { FinanceNav } from "@/components/finance/finance-nav";
 import { HoldingDetail } from "@/components/finance/investments/holding-detail";
-import { buildHoldingTimeline, customTypesFromHoldings } from "@/components/finance/investments/investment-utils";
+import {
+  buildHoldingTimeline,
+  customTypesFromHoldings,
+} from "@/components/finance/investments/investment-utils";
 import type {
   AccountOption,
   HoldingItem,
@@ -13,11 +17,7 @@ import type {
   PocketOption,
   ValuationItem,
 } from "@/components/finance/investments/types";
-import {
-  listAccounts,
-  listPockets,
-  listTransfers,
-} from "@/server/services/accounts";
+import { listAccounts, listPockets, listTransfers } from "@/server/services/accounts";
 import {
   getHolding,
   getPortfolio,
@@ -121,9 +121,7 @@ export default async function InvestmentDetailPage({
     valuationRows.map((row) => ({ date: row.date, valuePaise: row.valuePaise })),
     today,
   );
-  const customTypes = customTypesFromHoldings(
-    portfolio.holdings.map((row) => row.holding),
-  );
+  const customTypes = customTypesFromHoldings(portfolio.holdings.map((row) => row.holding));
 
   const description =
     [investmentTypeLabel(holdingRow.type), holdingRow.platform].filter(Boolean).join(" · ") ||
@@ -131,6 +129,13 @@ export default async function InvestmentDetailPage({
 
   return (
     <Page className="@container">
+      <Link
+        href="/finance/investments"
+        className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-[13px] text-text-muted transition-colors duration-150 ease-out hover:text-text md:min-h-8"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+        Investments
+      </Link>
       <PageHeader icon={TrendingUp} title={holdingRow.name} description={description} />
       <FinanceNav />
       <HoldingDetail
