@@ -1,0 +1,28 @@
+import fs from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+
+const command = process.argv[2] ?? "reset";
+const dbPath = path.resolve(process.cwd(), process.env.DATABASE_PATH?.trim() || "./data/e2e.db");
+
+function seed(env: NodeJS.ProcessEnv): void {
+  const result = spawnSync("npx", ["tsx", "scripts/seed.ts"], {
+    stdio: "inherit",
+    env,
+  });
+  if (result.status !== 0) process.exit(result.status ?? 1);
+}
+
+if (command === "reset") {
+  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  for (const suffix of ["", "-wal", "-shm"]) {
+    fs.rmSync(`${dbPath}${suffix}`, { force: true });
+  }
+  console.log(`E2E database reset: ${dbPath}`);
+} else if (command === "seed") {
+  seed(process.env);
+  console.log(`E2E database seeded: ${dbPath}`);
+} else {
+  console.error(`Unknown command: ${command}. Use "reset" or "seed".`);
+  process.exit(1);
+}
