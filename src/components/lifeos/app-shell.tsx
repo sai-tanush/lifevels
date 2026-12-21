@@ -20,7 +20,7 @@ function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, hunterEnabled = true }: { children: React.ReactNode; hunterEnabled?: boolean }) {
   const pathname = usePathname();
   const navigate = useViewTransitionNavigate();
   const [viewTransitionsEnabled, setViewTransitionsEnabled] = React.useState(false);
@@ -144,6 +144,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <SidebarNav
             collapsed={collapsed}
+            hunterEnabled={hunterEnabled}
             onToggleCollapse={() => setCollapsed((value) => !value)}
           />
         </aside>
@@ -195,13 +196,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </button>
               </Dialog.Close>
-              <SidebarNav onNavigate={() => setDrawerOpen(false)} />
+              <SidebarNav hunterEnabled={hunterEnabled} onNavigate={() => setDrawerOpen(false)} />
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>
 
-        <QuickAddSheet open={quickAddOpen} onClose={() => setQuickAddOpen(false)} />
-        <CommandPalette />
+        <QuickAddSheet open={quickAddOpen} hunterEnabled={hunterEnabled} onClose={() => setQuickAddOpen(false)} />
+        <CommandPalette hunterEnabled={hunterEnabled} />
         <KeyboardShortcuts />
       </div>
     </ToastProvider>
