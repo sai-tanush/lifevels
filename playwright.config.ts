@@ -65,8 +65,6 @@ export default defineConfig({
         /15-responsive\.spec\.ts/,
         /25-route-sweep\.spec\.ts/,
         /26-accounts\.spec\.ts/,
-        /27-spending\.spec\.ts/,
-        /28-investments\.spec\.ts/,
       ],
       dependencies: ["setup"],
       use: {

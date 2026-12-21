@@ -114,9 +114,10 @@ async function runInvestmentFlow(page: Page, tag: string): Promise<void> {
   // Add a holding with a custom type, then confirm the custom type is remembered.
   await page.goto("/finance/investments");
   const afterWithdrawRow = page.locator("li", { hasText: holdingName }).first();
-  await expect(afterWithdrawRow).toContainText("₹18,000");
+  // The withdrawal was recorded after today's ₹18,000 value, so it lowers the value.
+  await expect(afterWithdrawRow).toContainText("₹16,000");
   await expect(afterWithdrawRow).toContainText("Invested ₹13,000");
-  await expect(afterWithdrawRow).toContainText("+39%");
+  await expect(afterWithdrawRow).toContainText("+23%");
   const customType = uniqueName(`${tag} P2P`);
   const customHoldingName = uniqueName(`${tag} Lending`);
   await addHolding(page, {
