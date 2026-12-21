@@ -2,7 +2,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { expect, type Locator, type Page } from "@playwright/test";
 
-function withE2eDb<T>(fn: (sqlite: Database.Database) => T): T {
+export function withE2eDb<T>(fn: (sqlite: Database.Database) => T): T {
   const raw = process.env.DATABASE_PATH?.trim() || "./data/e2e.db";
   const dbPath = path.resolve(process.cwd(), raw);
   const sqlite = new Database(dbPath);
