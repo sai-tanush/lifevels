@@ -107,7 +107,7 @@ Missing a daily quest resets the streak and adds 50 XP debt until today's quest 
 </details>
 
 ## Every page (laptop + phone)
-Each image shows the page at 1280px on the left and 390px on the right, using a full year of demo data. Finance pages will be added with the accounts and investments update.
+Each image shows the page at 1280px on the left and 390px on the right, using a full year of demo data. Finance has its own section below.
 
 <details><summary><b>Plan</b> (10 pages)</summary>
 
@@ -222,5 +222,95 @@ Each image shows the page at 1280px on the left and 390px on the right, using a 
 
 #### Login
 <img src="screenshots/pages/login.jpg" width="900">
+
+</details>
+
+## Finance: accounts, spending and investments
+
+<details open><summary><b>Finance features</b> (7)</summary>
+
+#### Add an expense with its account
+Every expense or income is tagged with the account it came from. If that account has parts, you can pick the part too, e.g. the friends' fund.
+
+<img src="screenshots/finance/fin-quick-add.jpg" width="820">
+
+#### Add an expense on a phone
+The same form as a bottom sheet. Your last-used account is pre-selected.
+
+<img src="screenshots/finance/fin-quick-add-mobile.jpg" width="420">
+
+#### Split an account into parts
+Name a part of an account's balance and say whose money it is: yours, or held for others (like a friends group).
+
+<img src="screenshots/finance/fin-add-part.jpg" width="420">
+
+#### Move money
+Move money between accounts, between parts, or pay a card bill. It's never counted as spending.
+
+<img src="screenshots/finance/fin-move-money.jpg" width="820">
+
+#### Add any investment
+SIP/mutual fund, stocks, FD, RD, PPF, EPF, NPS, gold, crypto, bonds, real estate, or your own custom type. You can start from an amount you've already invested.
+
+<img src="screenshots/finance/fin-add-investment.jpg" width="820">
+
+#### Add money to an investment
+Comes out of an account (and part), or from outside the app. SIPs set up under Recurring add money every month automatically.
+
+<img src="screenshots/finance/fin-add-money.jpg" width="420">
+
+#### Update the current value
+Enter today's value by hand whenever you check. Gain or loss and net worth update straight away.
+
+<img src="screenshots/finance/fin-update-value.jpg" width="820">
+
+</details>
+
+<details><summary><b>Finance pages</b> (15)</summary>
+
+#### Finance overview: net worth, where your money is, the month at a glance
+<img src="screenshots/finance/finance.jpg" width="900">
+
+#### Accounts: balances, money held for others, card dues
+<img src="screenshots/finance/finance-accounts.jpg" width="900">
+
+#### Account detail: parts (pockets), unassigned money, activity including transfers
+<img src="screenshots/finance/finance-account-detail.jpg" width="900">
+
+#### Spending: day
+<img src="screenshots/finance/finance-spending-day.jpg" width="900">
+
+#### Spending: week (compared with the same days last week)
+<img src="screenshots/finance/finance-spending-week.jpg" width="900">
+
+#### Spending: month calendar, by week, by category, budget used
+<img src="screenshots/finance/finance-spending-month.jpg" width="900">
+
+#### Transactions with account filter
+<img src="screenshots/finance/finance-transactions.jpg" width="900">
+
+#### Investments: value, invested, gain, allocation by type
+<img src="screenshots/finance/finance-investments.jpg" width="900">
+
+#### Investment detail: value over time, contributions, SIP badges
+<img src="screenshots/finance/finance-investment-detail.jpg" width="900">
+
+#### Recurring entries and SIPs
+<img src="screenshots/finance/finance-recurring.jpg" width="900">
+
+#### Budgets
+<img src="screenshots/finance/finance-budgets.jpg" width="900">
+
+#### Savings goals
+<img src="screenshots/finance/finance-savings.jpg" width="900">
+
+#### Categories
+<img src="screenshots/finance/finance-categories.jpg" width="900">
+
+#### CSV import into an account
+<img src="screenshots/finance/finance-import.jpg" width="900">
+
+#### Analytics: finance (net worth trend, investments, spending by account)
+<img src="screenshots/finance/analytics-finance.jpg" width="900">
 
 </details>
