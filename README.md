@@ -157,7 +157,8 @@ To restore locally: stop the app, replace `data/planner.db` with a backup (remov
 
 Settings → **Notifications** registers this browser for push and lets you enable/disable
 reminders with times: morning daily quest (07:00), habits (20:00), evening journal (21:30),
-and budget alerts (fired by hooks). On iPhone, add the PWA to the Home Screen first (iOS 16.4+).
+screen time (21:30, off by default), and budget alerts (fired by hooks). On iPhone, add the
+PWA to the Home Screen first (iOS 16.4+).
 
 Generate VAPID keys once and add them to `.env`:
 
@@ -196,6 +197,26 @@ Helpers for other modules (`src/components/platform/calendar.ts`):
   or dashboard.
 - `createCalendarEvent({ title, start, end })` — push a planned gym/study block to the first
   selected calendar.
+
+## Screen-time tracker
+
+Phase 1 manual screen-time tracking for **YouTube**, **Instagram** and **Shorts & Reels**, built
+on the Hobbies trackers. No API keys or environment variables are needed.
+
+### How to set up
+
+1. Open **Hobbies** and click **Add screen-time trackers**. This adds YouTube (60 min/day),
+   Instagram (45 min/day) and Shorts & Reels (30/day) in the Health area as daily limits.
+   Rename, retarget or remove them like any other tracker.
+2. Log today's numbers with **Log today's screen time** on Hobbies, the ⌘K command palette
+   ("Log screen time"), or the push reminder. Copy the totals from Digital Wellbeing (Android)
+   or Screen Time (iPhone); the date can be changed to backfill another day.
+3. Optional nightly reminder: **Settings → Notifications → Screen time**, default 21:30 local
+   time and off until you enable it.
+4. At day end, staying within every logged screen-time limit earns 15 XP
+   (`focus.day_under_limit`); going over only skips the XP. See the **Screen time** card in
+   Analytics → Habits & hobbies for daily/weekly totals against limits, and the weekly review
+   line for days within limit.
 
 ## Deploy to VM
 

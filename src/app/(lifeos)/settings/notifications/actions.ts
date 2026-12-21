@@ -4,7 +4,13 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { BUDGET_ALERT_KEY, saveReminderSetting } from "@/server/jobs/reminders";
 
-const reminderKeys = ["daily_quest", "habits", "journal", BUDGET_ALERT_KEY] as const;
+const reminderKeys = [
+  "daily_quest",
+  "habits",
+  "journal",
+  "screen-time",
+  BUDGET_ALERT_KEY,
+] as const;
 
 const inputSchema = z.object({
   key: z.enum(reminderKeys),

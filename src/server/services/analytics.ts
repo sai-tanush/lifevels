@@ -61,7 +61,14 @@ import {
 } from "./finance";
 import { getPlanningSnapshot, type PlanningSnapshot } from "./goals";
 import { listLearningFields } from "./learning";
-import { computeTrackerStreaks, listTrackersWithArea, type StreakUnit } from "./trackers";
+import {
+  computeTrackerStreaks,
+  isScreenTimeTracker,
+  isTargetMet,
+  listTrackersWithArea,
+  normalizeTargetDirection,
+  type StreakUnit,
+} from "./trackers";
 
 /* -------------------------------------------------------------------------- */
 /* Range + buckets                                                            */
@@ -444,10 +451,30 @@ export type TrackerSmallMultiple = {
   color: string;
   unit: string;
   kind: string;
+  direction: "at_least" | "at_most";
   total: number;
   activeDays: number;
   completionPct: number | null;
   points: { label: string; full: string; value: number }[];
+};
+
+export type ScreenTimeTrackerAnalytics = {
+  id: string;
+  name: string;
+  color: string;
+  unit: string;
+  kind: string;
+  limit: number | null;
+  total: number;
+  daysLogged: number;
+  daysWithinLimit: number;
+  points: { label: string; full: string; value: number }[];
+};
+
+export type ScreenTimeAnalytics = {
+  trackers: ScreenTimeTrackerAnalytics[];
+  daysLogged: number;
+  daysWithinLimit: number;
 };
 
 export type StreakRow = {
@@ -474,6 +501,7 @@ export type HabitsAnalytics = {
   trackers: TrackerSmallMultiple[];
   streaks: StreakRow[];
   badminton: BadmintonAnalytics | null;
+  screenTime: ScreenTimeAnalytics;
 };
 
 export type BodyAnalytics = {
@@ -1659,12 +1687,36 @@ async function getHabitsAnalytics(range: AnalyticsRange, today: ISODate): Promis
       const idx = key ? indexMap.get(key) : undefined;
       if (idx != null) bucketValues[idx] += log.value;
     }
-    const completionPct = completionForTracker(
-      total,
-      tracker.targetValue,
-      tracker.targetPeriod,
-      range.days,
-    );
+    const direction = normalizeTargetDirection(tracker.targetDirection);
+    let completionPct: number | null;
+    if (direction === "at_most") {
+      const dateTotals = new Map<string, number>();
+      for (const log of logs) {
+        if (log.date < range.start || log.date > range.end) continue;
+        if (log.value < 0) continue;
+        dateTotals.set(log.date, (dateTotals.get(log.date) ?? 0) + log.value);
+      }
+      if (
+        dateTotals.size > 0 &&
+        tracker.targetValue != null &&
+        tracker.targetValue > 0
+      ) {
+        let within = 0;
+        for (const value of dateTotals.values()) {
+          if (isTargetMet(value, tracker.targetValue, "at_most")) within += 1;
+        }
+        completionPct = Math.round((within / dateTotals.size) * 100);
+      } else {
+        completionPct = null;
+      }
+    } else {
+      completionPct = completionForTracker(
+        total,
+        tracker.targetValue,
+        tracker.targetPeriod,
+        range.days,
+      );
+    }
     const streak = computeTrackerStreaks(logs, tracker, today);
     const totalLabel = `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(total)}${tracker.unit ? ` ${tracker.unit}` : ""}`;
     trackersResult.push({
@@ -1673,6 +1725,7 @@ async function getHabitsAnalytics(range: AnalyticsRange, today: ISODate): Promis
       color,
       unit: tracker.unit,
       kind: tracker.kind,
+      direction,
       total,
       activeDays: activeDates.size,
       completionPct,
@@ -1748,11 +1801,75 @@ async function getHabitsAnalytics(range: AnalyticsRange, today: ISODate): Promis
     };
   }
 
+  const fallbackColors = [
+    "var(--accent)",
+    "var(--area-green)",
+    "var(--area-orange)",
+    "var(--area-purple)",
+    "var(--area-blue)",
+    "var(--area-pink)",
+  ];
+  const screenTimeRows: ScreenTimeTrackerAnalytics[] = [];
+  const screenDayStatus = new Map<string, boolean>();
+  trackerRows.forEach((tracker, trackerIndex) => {
+    if (!tracker.active || !isScreenTimeTracker(tracker)) return;
+    const logs = logsByTracker.get(tracker.id) ?? [];
+    const color = tracker.areaColor
+      ? areaColorVar(tracker.areaColor)
+      : fallbackColors[trackerIndex % fallbackColors.length];
+    const bucketValues = new Array<number>(buckets.length).fill(0);
+    const dateTotals = new Map<string, number>();
+    let total = 0;
+    for (const log of logs) {
+      if (log.date < range.start || log.date > range.end) continue;
+      if (log.value < 0) continue;
+      dateTotals.set(log.date, (dateTotals.get(log.date) ?? 0) + log.value);
+      total += log.value;
+      const key = lookup.get(log.date);
+      const idx = key ? indexMap.get(key) : undefined;
+      if (idx != null) bucketValues[idx] += log.value;
+    }
+    const limit =
+      tracker.targetValue != null && tracker.targetValue > 0 ? tracker.targetValue : null;
+    let daysWithinLimit = 0;
+    for (const [date, value] of dateTotals) {
+      const within = limit == null || isTargetMet(value, limit, "at_most");
+      if (within) daysWithinLimit += 1;
+      const previous = screenDayStatus.get(date);
+      screenDayStatus.set(date, within ? (previous ?? true) : false);
+    }
+    screenTimeRows.push({
+      id: tracker.id,
+      name: tracker.name,
+      color,
+      unit: tracker.unit,
+      kind: tracker.kind,
+      limit,
+      total,
+      daysLogged: dateTotals.size,
+      daysWithinLimit,
+      points: buckets.map((bucket, index) => ({
+        label: bucket.label,
+        full: bucket.full,
+        value: round2(bucketValues[index]),
+      })),
+    });
+  });
+  let screenDaysWithinLimit = 0;
+  for (const within of screenDayStatus.values()) {
+    if (within) screenDaysWithinLimit += 1;
+  }
+
   return {
     activityHeatmap,
     trackers: trackersResult,
     streaks: streaksResult,
     badminton,
+    screenTime: {
+      trackers: screenTimeRows,
+      daysLogged: screenDayStatus.size,
+      daysWithinLimit: screenDaysWithinLimit,
+    },
   };
 }
 

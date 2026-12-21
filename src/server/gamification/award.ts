@@ -43,6 +43,7 @@ export const XP_RULES: Record<string, number> = {
   "learning.session": 0,
   "transaction.log": 2,
   "budget.month_kept": 200,
+  "focus.day_under_limit": 15,
 };
 
 export const DEFAULT_XP = 10;

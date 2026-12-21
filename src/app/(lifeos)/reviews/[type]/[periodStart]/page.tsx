@@ -78,7 +78,8 @@ export default async function ReviewDetailPage({
     stats.goalsAvgProgress > 0 ||
     stats.goalsCompleted > 0 ||
     stats.wins > 0 ||
-    stats.xpEarned > 0;
+    stats.xpEarned > 0 ||
+    (stats.screenTime?.daysLogged ?? 0) > 0;
 
   return (
     <Page width="reading">
@@ -120,41 +121,53 @@ export default async function ReviewDetailPage({
         description="The numbers for this period."
       >
         {hasStats ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            <StatTile
-              label="Tasks completed"
-              value={stats.tasksDone}
-              hint={`${stats.tasksCreated} task${stats.tasksCreated === 1 ? "" : "s"} created in period`}
-            />
-            <StatTile
-              label="Goals progress"
-              value={formatPercent(stats.goalsAvgProgress)}
-              delta={stats.goalsProgressDelta !== 0 ? `${signedDelta} vs start` : undefined}
-              deltaTone={
-                stats.goalsProgressDelta > 0
-                  ? "positive"
-                  : stats.goalsProgressDelta < 0
-                    ? "negative"
-                    : "muted"
-              }
-              hint={
-                stats.goalsTracked === 0
-                  ? "No goals in this period"
-                  : `${stats.goalsCompleted} of ${stats.goalsTracked} goal${
-                      stats.goalsTracked === 1 ? "" : "s"
-                    } completed`
-              }
-            />
-            <StatTile
-              label="Wins logged"
-              value={stats.wins}
-              hint="Recorded in the daily pages"
-            />
-            <StatTile
-              label="XP earned"
-              value={stats.xpEarned.toLocaleString("en-IN")}
-              hint="Across all modules"
-            />
+          <div className="space-y-4">
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              <StatTile
+                label="Tasks completed"
+                value={stats.tasksDone}
+                hint={`${stats.tasksCreated} task${stats.tasksCreated === 1 ? "" : "s"} created in period`}
+              />
+              <StatTile
+                label="Goals progress"
+                value={formatPercent(stats.goalsAvgProgress)}
+                delta={stats.goalsProgressDelta !== 0 ? `${signedDelta} vs start` : undefined}
+                deltaTone={
+                  stats.goalsProgressDelta > 0
+                    ? "positive"
+                    : stats.goalsProgressDelta < 0
+                      ? "negative"
+                      : "muted"
+                }
+                hint={
+                  stats.goalsTracked === 0
+                    ? "No goals in this period"
+                    : `${stats.goalsCompleted} of ${stats.goalsTracked} goal${
+                        stats.goalsTracked === 1 ? "" : "s"
+                      } completed`
+                }
+              />
+              <StatTile
+                label="Wins logged"
+                value={stats.wins}
+                hint="Recorded in the daily pages"
+              />
+              <StatTile
+                label="XP earned"
+                value={stats.xpEarned.toLocaleString("en-IN")}
+                hint="Across all modules"
+              />
+            </div>
+            {stats.screenTime ? (
+              <p className="text-[13px] leading-relaxed text-text-muted">
+                Screen time:{" "}
+                {stats.screenTime.daysLogged > 0
+                  ? `${stats.screenTime.daysWithinLimit} of ${stats.screenTime.daysLogged} logged ${
+                      stats.screenTime.daysLogged === 1 ? "day" : "days"
+                    } stayed within every limit.`
+                  : "No screen time logged in this period."}
+              </p>
+            ) : null}
           </div>
         ) : (
           <p className="text-[13px] leading-relaxed text-text-muted">

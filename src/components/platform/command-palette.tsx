@@ -97,6 +97,13 @@ const CREATE_ITEMS: Array<{
     href: "/hobbies?new=1",
   },
   {
+    value: "Log screen time",
+    label: "Log screen time",
+    hint: "Hobbies",
+    keywords: ["screen", "time", "youtube", "instagram", "shorts", "reels", "wellbeing"],
+    href: "/hobbies?screenTime=1",
+  },
+  {
     value: "Create study session",
     label: "Log study session",
     hint: "Learning",

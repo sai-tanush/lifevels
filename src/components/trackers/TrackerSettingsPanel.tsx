@@ -98,6 +98,7 @@ export function TrackerSettingsPanel({
               <input type="hidden" name="unit" value="" />
               <input type="hidden" name="targetValue" value="1" />
               <input type="hidden" name="targetPeriod" value="day" />
+              <input type="hidden" name="targetDirection" value="at_least" />
               <div className="flex items-end sm:col-span-2 lg:col-span-3">
                 <p className="pb-2 text-[12px] leading-snug text-text-muted">
                   Done trackers count one check-in per day, with a weekly target of seven days.
@@ -142,6 +143,18 @@ export function TrackerSettingsPanel({
                   <option value="day">Day</option>
                   <option value="week">Week</option>
                   <option value="month">Month</option>
+                </NativeSelect>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor={`${uid}-edit-tracker-direction`}>Direction</Label>
+                <NativeSelect
+                  id={`${uid}-edit-tracker-direction`}
+                  name="targetDirection"
+                  defaultValue={tracker.targetDirection ?? "at_least"}
+                  disabled={pending}
+                >
+                  <option value="at_least">At least (build up)</option>
+                  <option value="at_most">At most (limit)</option>
                 </NativeSelect>
               </div>
             </>

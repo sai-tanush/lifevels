@@ -38,23 +38,42 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: detail ? detail.tracker.name : "Tracker" };
 }
 
-function streakHint(unit: StreakUnit, current: boolean): string {
+function streakHint(unit: StreakUnit, current: boolean, atMost = false): string {
   if (unit === "week") {
+    if (atMost) {
+      return current
+        ? "Stay within the weekly limit to extend it."
+        : "Stay within the weekly limit to start one.";
+    }
     return current ? "Hit the weekly target to extend it." : "Hit the weekly target to start one.";
   }
   if (unit === "month") {
+    if (atMost) {
+      return current
+        ? "Stay within the monthly limit to extend it."
+        : "Stay within the monthly limit to start one.";
+    }
     return current
       ? "Hit the monthly target to extend it."
       : "Hit the monthly target to start one.";
   }
+  if (atMost) {
+    return current
+      ? "Stay within the daily limit to extend it."
+      : "Log within the daily limit to start one.";
+  }
   return current ? "Keep it going today." : "Log today to start one.";
 }
 
-function bestStreakHint(unit: StreakUnit, hasBest: boolean): string {
+function bestStreakHint(unit: StreakUnit, hasBest: boolean, atMost = false): string {
   if (!hasBest) return "No streaks hit yet.";
-  if (unit === "week") return "Longest run of weeks hitting target.";
-  if (unit === "month") return "Longest run of months hitting target.";
-  return "Longest run of consecutive days.";
+  if (unit === "week") {
+    return atMost ? "Longest run of weeks within limit." : "Longest run of weeks hitting target.";
+  }
+  if (unit === "month") {
+    return atMost ? "Longest run of months within limit." : "Longest run of months hitting target.";
+  }
+  return atMost ? "Longest run of days within limit." : "Longest run of consecutive days.";
 }
 
 export default async function TrackerPage({ params }: { params: Params }) {
@@ -80,12 +99,16 @@ export default async function TrackerPage({ params }: { params: Params }) {
   const Icon = resolveIcon(tracker.icon);
   const color = tracker.areaColor ? areaColorVar(tracker.areaColor) : "var(--accent)";
   const badmintonMode = isBadmintonTracker(tracker);
+  const atMost = tracker.targetDirection === "at_most";
+  const targetValue =
+    tracker.targetValue != null && tracker.targetValue > 0 ? tracker.targetValue : null;
+  const hasTarget = targetValue != null;
   const unitSuffix = tracker.unit ? ` ${tracker.unit}` : "";
   const targetText =
     tracker.kind === "bool"
       ? "one check-in per day"
-      : tracker.targetValue != null && tracker.targetValue > 0
-        ? `${formatValue(tracker.targetValue)}${unitSuffix} per ${tracker.targetPeriod}`
+      : targetValue != null
+        ? `${atMost ? "at most " : ""}${formatValue(targetValue)}${unitSuffix} per ${tracker.targetPeriod}`
         : "no target set";
   const description = [
     trackerKindLabel(tracker.kind),
@@ -110,15 +133,21 @@ export default async function TrackerPage({ params }: { params: Params }) {
 
   const progressMax =
     period.target != null && period.target > 0 ? period.target : Math.max(period.total, 1);
+  const overLimit =
+    atMost && targetValue != null && period.total > targetValue + 1e-9;
   const completionValue =
     tracker.kind === "bool"
       ? period.total > 0
         ? "Done"
         : "Not yet"
-      : formatPercent(period.completionPct ?? 0);
+      : atMost && hasTarget
+        ? overLimit
+          ? "Over limit"
+          : "Within limit"
+        : formatPercent(period.completionPct ?? 0);
   const completionHint =
     period.target != null && period.target > 0
-      ? `${formatValue(period.total)} / ${formatValue(period.target)}${unitSuffix} ${period.label}`
+      ? `${formatValue(period.total)} / ${formatValue(period.target)}${unitSuffix} ${period.label}${atMost ? " limit" : ""}`
       : `${formatValue(period.total)}${unitSuffix} ${period.label}`;
 
   return (
@@ -158,14 +187,18 @@ export default async function TrackerPage({ params }: { params: Params }) {
           <StatTile
             label="Current streak"
             value={streakUnitLabel(streaks.unit, streaks.current)}
-            hint={streakHint(streaks.unit, streaks.current > 0)}
+            hint={streakHint(streaks.unit, streaks.current > 0, atMost)}
           />
           <StatTile
             label="Best streak"
             value={streakUnitLabel(streaks.unit, streaks.best)}
-            hint={bestStreakHint(streaks.unit, streaks.best > 0)}
+            hint={bestStreakHint(streaks.unit, streaks.best > 0, atMost)}
           />
-          <StatTile label="Target completion" value={completionValue} hint={completionHint} />
+          <StatTile
+            label={atMost ? "Limit status" : "Target completion"}
+            value={completionValue}
+            hint={completionHint}
+          />
           <StatTile
             label={`Total in ${year}`}
             value={`${formatValue(yearTotal)}${unitSuffix ? ` ${tracker.unit}` : ""}`}
@@ -177,13 +210,13 @@ export default async function TrackerPage({ params }: { params: Params }) {
             <ProgressBar
               value={period.total}
               max={progressMax}
-              label={`${period.label} progress`}
+              label={atMost ? `${period.label} limit used` : `${period.label} progress`}
               valueLabel={
                 period.target != null && period.target > 0
                   ? `${formatValue(period.total)} / ${formatValue(period.target)}${unitSuffix}`
                   : `${formatValue(period.total)}${unitSuffix}`
               }
-              color={color}
+              color={overLimit ? "var(--danger)" : color}
             />
           </div>
         ) : null}
@@ -286,6 +319,7 @@ export default async function TrackerPage({ params }: { params: Params }) {
                 unit: tracker.unit,
                 targetValue: tracker.targetValue,
                 targetPeriod: tracker.targetPeriod,
+                targetDirection: tracker.targetDirection,
                 active: tracker.active,
                 sortOrder: tracker.sortOrder,
                 createdAt: tracker.createdAt,

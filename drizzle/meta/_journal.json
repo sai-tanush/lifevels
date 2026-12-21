@@ -36,6 +36,13 @@
       "when": 1797865989655,
       "tag": "0004_finance_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797879702582,
+      "tag": "0005_screen_time",
+      "breakpoints": true
     }
   ]
 }
