@@ -112,6 +112,8 @@ export type UndoTransactionPayload = {
   type: FinType;
   categoryId: string | null;
   account: string | null;
+  accountId: string | null;
+  pocketId: string | null;
   note: string | null;
   recurringId: string | null;
 };
@@ -134,6 +136,8 @@ export async function deleteTransactionAction(
           type: row.type,
           categoryId: row.categoryId,
           account: row.account,
+          accountId: row.accountId,
+          pocketId: row.pocketId,
           note: row.note,
           recurringId: row.recurringId,
         },
@@ -154,6 +158,8 @@ export async function restoreTransactionAction(payload: UndoTransactionPayload):
       type: payload.type,
       categoryId: payload.categoryId,
       account: payload.account,
+      accountId: payload.accountId ?? null,
+      pocketId: payload.pocketId ?? null,
       note: payload.note,
       recurringId: payload.recurringId,
       createdAt: new Date(),

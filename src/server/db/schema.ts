@@ -44,6 +44,15 @@ export const LEARNING_ITEM_TYPES = ["course", "book", "topic", "project"] as con
 export const LEARNING_STATUSES = ["planned", "in_progress", "completed", "dropped"] as const;
 export const FIN_TYPES = ["income", "expense"] as const;
 export const RECURRING_FREQUENCIES = ["daily", "weekly", "monthly", "yearly"] as const;
+export const FIN_ACCOUNT_TYPES = [
+  "savings",
+  "current",
+  "credit_card",
+  "cash",
+  "wallet",
+  "other",
+] as const;
+export const POCKET_OWNERSHIPS = ["mine", "others"] as const;
 export const MUSCLE_GROUPS = [
   "chest",
   "back",
@@ -68,6 +77,8 @@ export type TaskStatus = (typeof TASK_STATUSES)[number];
 export type TrackerKind = (typeof TRACKER_KINDS)[number];
 export type TrackerPeriod = (typeof TRACKER_PERIODS)[number];
 export type FinType = (typeof FIN_TYPES)[number];
+export type FinAccountType = (typeof FIN_ACCOUNT_TYPES)[number];
+export type PocketOwnership = (typeof POCKET_OWNERSHIPS)[number];
 export type MuscleGroup = (typeof MUSCLE_GROUPS)[number];
 export type GymStat = (typeof GYM_STATS)[number];
 export type QuestKind = (typeof QUEST_KINDS)[number];
@@ -402,6 +413,16 @@ export const recurringTransactions = sqliteTable(
     startDate: text("start_date").notNull(),
     endDate: text("end_date"),
     account: text("account"),
+    accountId: text("account_id").references((): AnySQLiteColumn => finAccounts.id, {
+      onDelete: "set null",
+    }),
+    pocketId: text("pocket_id").references((): AnySQLiteColumn => finPockets.id, {
+      onDelete: "set null",
+    }),
+    /** When set, each occurrence is a transfer into this holding instead of a transaction. */
+    holdingId: text("holding_id").references((): AnySQLiteColumn => invHoldings.id, {
+      onDelete: "set null",
+    }),
     note: text("note"),
     active: integer("active", { mode: "boolean" }).notNull().default(true),
     lastRunDate: text("last_run_date"),
@@ -423,7 +444,14 @@ export const transactions = sqliteTable(
     amountPaise: integer("amount_paise").notNull(),
     type: text("type", { enum: FIN_TYPES }).notNull(),
     categoryId: text("category_id").references(() => finCategories.id, { onDelete: "set null" }),
+    /** Legacy free-text label; kept in sync with the linked account's name. */
     account: text("account"),
+    accountId: text("account_id").references((): AnySQLiteColumn => finAccounts.id, {
+      onDelete: "set null",
+    }),
+    pocketId: text("pocket_id").references((): AnySQLiteColumn => finPockets.id, {
+      onDelete: "set null",
+    }),
     note: text("note"),
     recurringId: text("recurring_id").references(() => recurringTransactions.id, {
       onDelete: "set null",
@@ -436,6 +464,8 @@ export const transactions = sqliteTable(
     index("transactions_category_idx").on(t.categoryId),
     index("transactions_type_idx").on(t.type),
     index("transactions_recurring_idx").on(t.recurringId),
+    index("transactions_account_idx").on(t.accountId),
+    index("transactions_pocket_idx").on(t.pocketId),
   ],
 );
 
@@ -455,6 +485,139 @@ export const budgets = sqliteTable(
   (t) => [
     uniqueIndex("budgets_category_month_unique").on(t.categoryId, t.month),
     index("budgets_month_idx").on(t.month),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
+/* Accounts, pockets, transfers and investments                               */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A real place money sits: a bank account, credit card, cash or wallet.
+ * Balance = opening + income − expense + transfers in − transfers out.
+ * Credit cards go negative as you spend; the negative part is a liability.
+ */
+export const finAccounts = sqliteTable(
+  "fin_accounts",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    type: text("type", { enum: FIN_ACCOUNT_TYPES }).notNull().default("savings"),
+    institution: text("institution"),
+    openingBalancePaise: integer("opening_balance_paise").notNull().default(0),
+    /** Balance is counted from this date; earlier activity is in the opening balance. */
+    openingDate: text("opening_date").notNull(),
+    color: text("color", { enum: AREA_COLOR_NAMES }).notNull().default("gray"),
+    note: text("note"),
+    archived: integer("archived", { mode: "boolean" }).notNull().default(false),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("fin_accounts_name_unique").on(t.name)],
+);
+
+/**
+ * A named part of an account's balance, e.g. "Friends trip fund" held for
+ * others inside a savings account. Whatever no pocket claims is unassigned.
+ */
+export const finPockets = sqliteTable(
+  "fin_pockets",
+  {
+    id: id(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => finAccounts.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    ownership: text("ownership", { enum: POCKET_OWNERSHIPS }).notNull().default("mine"),
+    /** Amount set aside from the account when the pocket was created. */
+    openingPaise: integer("opening_paise").notNull().default(0),
+    note: text("note"),
+    archived: integer("archived", { mode: "boolean" }).notNull().default(false),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("fin_pockets_account_name_unique").on(t.accountId, t.name),
+    index("fin_pockets_account_idx").on(t.accountId),
+  ],
+);
+
+/** Something you invest in: a mutual fund/SIP, stock, FD, PPF, gold… */
+export const invHoldings = sqliteTable(
+  "inv_holdings",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    /** Free text so new kinds can be added; suggestions live in src/lib/investments.ts. */
+    type: text("type").notNull().default("mutual_fund"),
+    platform: text("platform"),
+    startDate: text("start_date"),
+    note: text("note"),
+    archived: integer("archived", { mode: "boolean" }).notNull().default(false),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("inv_holdings_type_idx").on(t.type)],
+);
+
+/** Current value of a holding as of a date, entered by hand. */
+export const invValuations = sqliteTable(
+  "inv_valuations",
+  {
+    id: id(),
+    holdingId: text("holding_id")
+      .notNull()
+      .references(() => invHoldings.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    valuePaise: integer("value_paise").notNull(),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("inv_valuations_holding_date_unique").on(t.holdingId, t.date)],
+);
+
+/**
+ * Money moving between your own places. Never income or expense.
+ * Each side is an account (optionally a pocket in it), a holding, or empty.
+ * An empty source means money that was already yours outside the app
+ * (e.g. investments made before you started tracking).
+ */
+export const finTransfers = sqliteTable(
+  "fin_transfers",
+  {
+    id: id(),
+    date: text("date").notNull(),
+    /** Always positive. */
+    amountPaise: integer("amount_paise").notNull(),
+    fromAccountId: text("from_account_id").references(() => finAccounts.id, {
+      onDelete: "cascade",
+    }),
+    fromPocketId: text("from_pocket_id").references(() => finPockets.id, {
+      onDelete: "set null",
+    }),
+    fromHoldingId: text("from_holding_id").references(() => invHoldings.id, {
+      onDelete: "cascade",
+    }),
+    toAccountId: text("to_account_id").references(() => finAccounts.id, { onDelete: "cascade" }),
+    toPocketId: text("to_pocket_id").references(() => finPockets.id, { onDelete: "set null" }),
+    toHoldingId: text("to_holding_id").references(() => invHoldings.id, { onDelete: "cascade" }),
+    note: text("note"),
+    recurringId: text("recurring_id").references(() => recurringTransactions.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("fin_transfers_date_idx").on(t.date),
+    index("fin_transfers_from_account_idx").on(t.fromAccountId),
+    index("fin_transfers_to_account_idx").on(t.toAccountId),
+    index("fin_transfers_from_holding_idx").on(t.fromHoldingId),
+    index("fin_transfers_to_holding_idx").on(t.toHoldingId),
+    index("fin_transfers_recurring_idx").on(t.recurringId),
   ],
 );
 
@@ -770,6 +933,11 @@ export type Transaction = typeof transactions.$inferSelect;
 export type Budget = typeof budgets.$inferSelect;
 export type SavingsGoal = typeof savingsGoals.$inferSelect;
 export type SavingsEntry = typeof savingsEntries.$inferSelect;
+export type FinAccount = typeof finAccounts.$inferSelect;
+export type FinPocket = typeof finPockets.$inferSelect;
+export type FinTransfer = typeof finTransfers.$inferSelect;
+export type InvHolding = typeof invHoldings.$inferSelect;
+export type InvValuation = typeof invValuations.$inferSelect;
 export type Exercise = typeof exercises.$inferSelect;
 export type Workout = typeof workouts.$inferSelect;
 export type WorkoutSet = typeof workoutSets.$inferSelect;
