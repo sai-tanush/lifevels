@@ -12,6 +12,11 @@ const createdAt = () =>
     .notNull()
     .default(sql`(unixepoch() * 1000)`);
 
+const updatedAt = () =>
+  integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`);
+
 export const users = sqliteTable(
   "users",
   {
@@ -49,3 +54,12 @@ export const externalIdentities = sqliteTable(
 );
 
 export type ExternalIdentity = typeof externalIdentities.$inferSelect;
+
+/** App-wide settings shared across users (e.g. the Strava webhook subscription id). */
+export const systemSettings = sqliteTable("system_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: updatedAt(),
+});
+
+export type SystemSetting = typeof systemSettings.$inferSelect;

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import {
+  checkStravaWebhookRateLimit,
   getStravaEnv,
+  getWebhookClientIp,
   handleStravaWebhookEvent,
   parseStravaWebhookEvent,
   verifyWebhookChallenge,
@@ -24,6 +26,15 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const ip = getWebhookClientIp(request.headers);
+  const limit = checkStravaWebhookRateLimit(ip);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } },
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();

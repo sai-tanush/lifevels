@@ -15,6 +15,13 @@
       "when": 1797879806296,
       "tag": "0001_aromatic_la_nuit",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797881536783,
+      "tag": "0002_faulty_wallow",
+      "breakpoints": true
     }
   ]
 }

@@ -15,10 +15,26 @@ export {
   fetchStravaActivitiesAfter,
   ensureStravaSubscription,
   normalizeStravaActivity,
+  checkStravaAccessToken,
   type FetchLike,
+  type StravaAccessTokenStatus,
   type StravaAthlete,
   type StravaSubscriptionResult,
 } from "./client";
+export {
+  STRAVA_SUBSCRIPTION_ID_KEY,
+  getStoredStravaSubscriptionId,
+  setStoredStravaSubscriptionId,
+  clearStoredStravaSubscriptionId,
+} from "./system-settings";
+export {
+  STRAVA_WEBHOOK_WINDOW_MS,
+  STRAVA_WEBHOOK_MAX_EVENTS,
+  checkStravaWebhookRateLimit,
+  getWebhookClientIp,
+  resetStravaWebhookRateLimit,
+  type RateLimitResult,
+} from "./rate-limit";
 export {
   getStravaIntegrationRow,
   loadStravaTokens,

@@ -117,6 +117,11 @@ async function startFakeStrava(activity: FakeActivity): Promise<{
       return;
     }
 
+    if (request.method === "GET" && url.pathname === "/api/v3/athlete") {
+      send(200, { id: 4242, firstname: "Test", lastname: "Athlete" });
+      return;
+    }
+
     if (request.method === "GET" && url.pathname === "/api/v3/athlete/activities") {
       const after = Number(url.searchParams.get("after") ?? "0");
       const startSeconds = Math.floor(Date.parse(activity.start_date) / 1000);
@@ -267,6 +272,22 @@ test("connects Strava against a fake API and shows the imported workout with a b
     );
     expect(challenge.status).toBe(200);
     expect(await challenge.json()).toEqual({ "hub.challenge": "abc123" });
+
+    // A forged deauthorization event is ignored with 200 when the subscription id is unknown.
+    const forged = await fetch(`${baseUrl}/api/integrations/strava/webhook`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        object_type: "athlete",
+        object_id: 4242,
+        aspect_type: "update",
+        owner_id: 4242,
+        subscription_id: 999999,
+        updates: { authorized: "false" },
+      }),
+    });
+    expect(forged.status).toBe(200);
+    expect(await forged.json()).toMatchObject({ ok: true, handled: false, action: "ignored" });
   } finally {
     if (context) await context.close().catch(() => undefined);
     if (child && child.exitCode == null) {

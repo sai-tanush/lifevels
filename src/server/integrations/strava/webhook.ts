@@ -1,10 +1,17 @@
 import crypto from "node:crypto";
 import { z } from "zod";
 import { openUserDb, runWithUserDb } from "@/server/db/context";
-import { fetchStravaActivity, getAuthorizedStrava, type FetchLike } from "./client";
+import {
+  checkStravaAccessToken,
+  fetchStravaActivity,
+  getAuthorizedStrava,
+  type FetchLike,
+} from "./client";
 import { STRAVA_PROVIDER } from "./config";
 import { findUserIdByExternalIdentity } from "./identities";
 import { deauthorizeStravaForUser, deleteStravaActivity, importStravaActivity } from "./service";
+import { loadStravaTokens } from "./store";
+import { getStoredStravaSubscriptionId } from "./system-settings";
 
 function safeEqual(a: string, b: string): boolean {
   const left = Buffer.from(a);
@@ -32,6 +39,7 @@ const webhookEventSchema = z
     object_id: z.coerce.number().int().nonnegative(),
     aspect_type: z.enum(["create", "update", "delete"]),
     owner_id: z.coerce.number().int().nonnegative(),
+    subscription_id: z.coerce.number().int().nonnegative(),
     updates: z.record(z.string(), z.unknown()).optional(),
   })
   .passthrough();
@@ -65,6 +73,11 @@ export async function handleStravaWebhookEvent(
   event: StravaWebhookEvent,
   options: { fetchImpl?: FetchLike } = {},
 ): Promise<StravaWebhookResult> {
+  const storedSubscriptionId = getStoredStravaSubscriptionId();
+  if (!storedSubscriptionId || !safeEqual(String(event.subscription_id), storedSubscriptionId)) {
+    return { ok: true, handled: false, action: "ignored", message: "Unknown Strava subscription." };
+  }
+
   const userId = findUserIdByExternalIdentity(STRAVA_PROVIDER, String(event.owner_id));
   if (!userId) {
     return { ok: true, handled: false, action: "ignored", message: "Unknown Strava athlete." };
@@ -78,6 +91,24 @@ export async function handleStravaWebhookEvent(
 
   return runWithUserDb(userDb, async () => {
     if (isDeauthorizationEvent(event)) {
+      const tokens = await loadStravaTokens();
+      if (!tokens?.access_token) {
+        return {
+          ok: true,
+          handled: false,
+          action: "ignored",
+          message: "Strava is not connected.",
+        };
+      }
+      const status = await checkStravaAccessToken(tokens.access_token, options.fetchImpl);
+      if (status !== "revoked") {
+        return {
+          ok: true,
+          handled: false,
+          action: "ignored",
+          message: "Strava token is still active.",
+        };
+      }
       await deauthorizeStravaForUser(userId);
       return {
         ok: true,

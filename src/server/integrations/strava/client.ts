@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { STRAVA_SCOPES, getStravaEnv, isStravaConfigured, isStravaWebhookConfigured } from "./config";
 import { loadStravaTokens, saveStravaTokens, type StravaTokens } from "./store";
+import { setStoredStravaSubscriptionId } from "./system-settings";
 import type { StravaActivity } from "./types";
 
 export type FetchLike = (input: string | URL, init?: RequestInit) => Promise<Response>;
@@ -236,6 +237,40 @@ export async function fetchStravaActivitiesAfter(
   return activities;
 }
 
+export type StravaAccessTokenStatus = "active" | "revoked" | "unknown";
+
+/** Confirms with Strava whether a stored access token is still valid (401 means revoked). */
+export async function checkStravaAccessToken(
+  accessToken: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<StravaAccessTokenStatus> {
+  const env = getStravaEnv();
+  try {
+    const response = await fetchImpl(`${env.apiBase}/athlete`, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+      cache: "no-store",
+    });
+    if (response.status === 401) return "revoked";
+    if (response.ok) return "active";
+    return "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
+function subscriptionIdFromPayload(payload: unknown): string | null {
+  const item = Array.isArray(payload) ? payload[0] : payload;
+  if (!item || typeof item !== "object") return null;
+  const id = (item as { id?: unknown }).id;
+  if (typeof id === "number" && Number.isFinite(id)) return String(id);
+  if (typeof id === "string" && id.trim()) return id.trim();
+  return null;
+}
+
 export type StravaSubscriptionResult = {
   ok: boolean;
   skipped: boolean;
@@ -270,6 +305,8 @@ export async function ensureStravaSubscription(
       "",
       fetchImpl,
     );
+    const existingId = subscriptionIdFromPayload(existing);
+    if (existingId) setStoredStravaSubscriptionId(existingId);
     if (Array.isArray(existing) && existing.length > 0) {
       return { ok: true, skipped: false, action: "exists", message: "Webhook subscription exists." };
     }
@@ -288,6 +325,14 @@ export async function ensureStravaSubscription(
       const text = await response.text().catch(() => "");
       throw new Error(`Strava subscription failed (${response.status}): ${text.slice(0, 200)}`);
     }
+    let payload: unknown = null;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+    const createdId = subscriptionIdFromPayload(payload);
+    if (createdId) setStoredStravaSubscriptionId(createdId);
     return { ok: true, skipped: false, action: "created", message: "Webhook subscription created." };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

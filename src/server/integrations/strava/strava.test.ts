@@ -81,6 +81,7 @@ async function cleanupTables(): Promise<void> {
     .prepare("insert or replace into settings (key, value) values ('timezone', 'Asia/Kolkata')")
     .run();
   systemClient.systemDb.delete(systemSchema.externalIdentities).run();
+  systemClient.systemDb.delete(systemSchema.systemSettings).run();
 }
 
 beforeAll(async () => {
@@ -115,6 +116,8 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await cleanupTables();
+  strava.setStoredStravaSubscriptionId(501);
+  strava.resetStravaWebhookRateLimit();
 });
 
 afterAll(() => {
@@ -404,15 +407,25 @@ describe("webhook verification and handling", () => {
         object_id: 1,
         aspect_type: "create",
         owner_id: 2,
+        subscription_id: 501,
       }),
     ).not.toBeNull();
     expect(strava.parseStravaWebhookEvent({ object_type: "activity" })).toBeNull();
     expect(
       strava.parseStravaWebhookEvent({
         object_type: "activity",
+        object_id: 1,
+        aspect_type: "create",
+        owner_id: 2,
+      }),
+    ).toBeNull();
+    expect(
+      strava.parseStravaWebhookEvent({
+        object_type: "activity",
         object_id: "nope",
         aspect_type: "create",
         owner_id: 2,
+        subscription_id: 501,
       }),
     ).toBeNull();
     expect(
@@ -453,6 +466,7 @@ describe("webhook verification and handling", () => {
         object_id: 777,
         aspect_type: "create",
         owner_id: 555,
+        subscription_id: 501,
       },
       { fetchImpl },
     );
@@ -466,6 +480,7 @@ describe("webhook verification and handling", () => {
         object_id: 777,
         aspect_type: "update",
         owner_id: 555,
+        subscription_id: 501,
       },
       { fetchImpl },
     );
@@ -479,6 +494,7 @@ describe("webhook verification and handling", () => {
       object_id: 777,
       aspect_type: "delete",
       owner_id: 555,
+      subscription_id: 501,
     });
     expect(deleted).toMatchObject({ ok: true, handled: true, action: "deleted" });
     expect(legacyClient.db.select().from(schema.workouts).all()).toHaveLength(0);
@@ -491,25 +507,161 @@ describe("webhook verification and handling", () => {
       object_id: 777,
       aspect_type: "create",
       owner_id: 999999,
+      subscription_id: 501,
     });
     expect(result).toMatchObject({ ok: true, handled: false, action: "ignored" });
   });
 
-  it("removes tokens and identity mapping when the athlete deauthorizes", async () => {
+  it("ignores events whose subscription id does not match the stored one", async () => {
+    await connectForWebhook();
+    let calls = 0;
+    const fetchImpl = makeFetch(() => {
+      calls += 1;
+      return jsonResponse({});
+    });
+    const result = await strava.handleStravaWebhookEvent(
+      {
+        object_type: "athlete",
+        object_id: 555,
+        aspect_type: "update",
+        owner_id: 555,
+        subscription_id: 999,
+        updates: { authorized: "false" },
+      },
+      { fetchImpl },
+    );
+    expect(result).toMatchObject({ ok: true, handled: false, action: "ignored" });
+    expect(calls).toBe(0);
+    expect(await strava.getStravaIntegrationRow()).not.toBeNull();
+    expect(strava.findUserIdByExternalIdentity("strava", "555")).toBe(USER_ID);
+
+    strava.clearStoredStravaSubscriptionId();
+    const noStored = await strava.handleStravaWebhookEvent(
+      {
+        object_type: "activity",
+        object_id: 777,
+        aspect_type: "create",
+        owner_id: 555,
+        subscription_id: 501,
+      },
+      { fetchImpl },
+    );
+    expect(noStored).toMatchObject({ ok: true, handled: false, action: "ignored" });
+    expect(calls).toBe(0);
+  });
+
+  it("removes tokens and identity mapping only when Strava confirms the token was revoked", async () => {
     await connectForWebhook();
     expect(await strava.getStravaIntegrationRow()).not.toBeNull();
     expect(strava.findUserIdByExternalIdentity("strava", "555")).toBe(USER_ID);
 
-    const result = await strava.handleStravaWebhookEvent({
-      object_type: "athlete",
-      object_id: 555,
-      aspect_type: "update",
-      owner_id: 555,
-      updates: { authorized: "false" },
+    const fetchImpl = makeFetch((url) => {
+      expect(url.pathname).toBe("/api/v3/athlete");
+      return jsonResponse({ message: "Authorization Error" }, 401);
     });
+    const result = await strava.handleStravaWebhookEvent(
+      {
+        object_type: "athlete",
+        object_id: 555,
+        aspect_type: "update",
+        owner_id: 555,
+        subscription_id: 501,
+        updates: { authorized: "false" },
+      },
+      { fetchImpl },
+    );
     expect(result).toMatchObject({ ok: true, handled: true, action: "deauthorized" });
     expect(await strava.getStravaIntegrationRow()).toBeNull();
     expect(strava.findUserIdByExternalIdentity("strava", "555")).toBeNull();
+  });
+
+  it("ignores a deauthorization event when Strava still accepts the token", async () => {
+    await connectForWebhook();
+    for (const response of [
+      () => jsonResponse({ id: 555 }),
+      () => jsonResponse({ error: "unavailable" }, 500),
+      () => Promise.reject(new Error("network down")),
+    ]) {
+      const fetchImpl = makeFetch(response);
+      const result = await strava.handleStravaWebhookEvent(
+        {
+          object_type: "athlete",
+          object_id: 555,
+          aspect_type: "update",
+          owner_id: 555,
+          subscription_id: 501,
+          updates: { authorized: "false" },
+        },
+        { fetchImpl },
+      );
+      expect(result).toMatchObject({ ok: true, handled: false, action: "ignored" });
+      expect(await strava.getStravaIntegrationRow()).not.toBeNull();
+      expect(strava.findUserIdByExternalIdentity("strava", "555")).toBe(USER_ID);
+    }
+  });
+});
+
+describe("webhook route", () => {
+  it("returns 200 ignored for an event with a mismatched subscription id", async () => {
+    await strava.saveStravaTokens({
+      access_token: "valid-access",
+      refresh_token: "valid-refresh",
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+    });
+    await strava.updateStravaSettings({ athleteId: "555", athleteName: "Test Athlete" });
+    strava.saveExternalIdentity({
+      provider: "strava",
+      externalId: "555",
+      userId: USER_ID,
+    });
+    const route = await import("@/app/api/integrations/strava/webhook/route");
+    const response = await route.POST(
+      new Request("http://localhost/api/integrations/strava/webhook", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.9" },
+        body: JSON.stringify({
+          object_type: "athlete",
+          object_id: 555,
+          aspect_type: "update",
+          owner_id: 555,
+          subscription_id: 999,
+          updates: { authorized: "false" },
+        }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ ok: true, handled: false, action: "ignored" });
+    expect(await strava.getStravaIntegrationRow()).not.toBeNull();
+  });
+
+  it("rate limits webhook POSTs per IP with 429", async () => {
+    const route = await import("@/app/api/integrations/strava/webhook/route");
+    const body = JSON.stringify({
+      object_type: "activity",
+      object_id: 1,
+      aspect_type: "create",
+      owner_id: 2,
+      subscription_id: 501,
+    });
+    for (let i = 0; i < 120; i += 1) {
+      const response = await route.POST(
+        new Request("http://localhost/api/integrations/strava/webhook", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.10" },
+          body,
+        }),
+      );
+      expect(response.status).toBe(200);
+    }
+    const blocked = await route.POST(
+      new Request("http://localhost/api/integrations/strava/webhook", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.10" },
+        body,
+      }),
+    );
+    expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0);
   });
 });
 
@@ -570,10 +722,12 @@ describe("sync, subscription and disconnect", () => {
         "https://planvell.example.com/api/integrations/strava/webhook",
       );
       expect(post?.body).toContain("test-verify-token");
+      expect(strava.getStoredStravaSubscriptionId()).toBe("42");
 
-      existing = [{ id: 42 }];
+      existing = [{ id: 43 }];
       const exists = await strava.ensureStravaSubscription(fetchImpl);
       expect(exists).toMatchObject({ ok: true, action: "exists" });
+      expect(strava.getStoredStravaSubscriptionId()).toBe("43");
     } finally {
       if (previousAppUrl === undefined) delete process.env.APP_URL;
       else process.env.APP_URL = previousAppUrl;
@@ -642,5 +796,32 @@ describe("imported workout lookup", () => {
       .where(eq(schema.externalActivities.externalId, "83001"))
       .get();
     expect(row?.provider).toBe("strava");
+  });
+});
+
+describe("webhook rate limit", () => {
+  it("allows 120 events per minute per IP then blocks with a retry delay", () => {
+    const start = 1_000_000;
+    for (let i = 0; i < 120; i += 1) {
+      expect(strava.checkStravaWebhookRateLimit("203.0.113.5", start).allowed).toBe(true);
+    }
+    const blocked = strava.checkStravaWebhookRateLimit("203.0.113.5", start + 1);
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.remaining).toBe(0);
+    expect(blocked.retryAfterSeconds).toBeGreaterThan(0);
+    expect(strava.checkStravaWebhookRateLimit("198.51.100.7", start + 1).allowed).toBe(true);
+    expect(strava.checkStravaWebhookRateLimit("203.0.113.5", start + 60_001).allowed).toBe(true);
+  });
+
+  it("reads the first forwarded client IP", () => {
+    expect(
+      strava.getWebhookClientIp(
+        new Headers({ "x-forwarded-for": "203.0.113.5, 10.0.0.1" }),
+      ),
+    ).toBe("203.0.113.5");
+    expect(strava.getWebhookClientIp(new Headers({ "x-real-ip": "198.51.100.7" }))).toBe(
+      "198.51.100.7",
+    );
+    expect(strava.getWebhookClientIp(new Headers())).toBe("unknown");
   });
 });
