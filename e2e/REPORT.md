@@ -163,3 +163,35 @@ npx tsc --noEmit
 ```
 
 Notes: `playwright.config.ts` resets `data/e2e.db`, builds with isolated build-time SQLite paths (`e2e/build-db-isolation.cjs`) to avoid Next build-worker DB lock races, and seeds via `e2e/global-setup.ts` + `scripts/e2e-db.ts`.
+
+---
+
+## Iteration 3 — finance + XP consistency
+
+### Tests added
+
+- `e2e/18-consistency.spec.ts` (desktop):
+  - **Finance consistency** — logs ₹50,000 income and three Food expenses (₹1,200 + ₹800 + ₹500) on
+    `/finance/transactions`, sets a ₹2,000 Food budget, then asserts the same income/expense/net
+    (₹50,000 / ₹2,500 / ₹47,500) across `/finance` overview, the dashboard Finance section, the
+    Analytics Finance tab (`range=month`), and the summed transaction rows. Budget spent equals the
+    ₹2,500 category sum and limit ₹2,000 on `/finance/budgets` and `/finance` Budget health.
+  - **Gym XP consistency** — finishes a Push workout with one 10 × 40 kg set, asserts the summary
+    "XP gained" equals the increase in Gym XP on `/gym/records` and the dashboard Gym card, and that
+    the Analytics Gym tab (`range=month`) shows the same `Lv N · Rank` as `/gym/records`.
+- `e2e/helpers.ts`: added `resetCurrentMonthFinance()` (clears current-month transactions, budgets
+  and recurring rules for exact finance totals).
+
+### Results
+
+Run: `E2E_PORT=4740 npx playwright test e2e/18-consistency.spec.ts --project=desktop --reporter=line`
+
+| Project | Passed | Failed |
+| --- | --- | --- |
+| setup | 1 | 0 |
+| desktop (1280×900) | 2 | 0 |
+
+### App bugs
+
+None found in the finance or gym XP consistency flows covered above — all values matched across
+views.

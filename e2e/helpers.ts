@@ -67,6 +67,16 @@ export function resetCurrentMonthBudgets(): void {
   });
 }
 
+/** Clears current-month transactions, budgets and recurring rules for exact finance totals. */
+export function resetCurrentMonthFinance(): void {
+  const month = todayISO().slice(0, 7);
+  withE2eDb((sqlite) => {
+    sqlite.prepare("delete from transactions where date like ?").run(`${month}-%`);
+    sqlite.prepare("delete from budgets where month = ?").run(month);
+    sqlite.prepare("delete from recurring_transactions").run();
+  });
+}
+
 /** True when the current Playwright project uses the mobile (Pixel 7) viewport. */
 export function isMobilePage(page: Page): boolean {
   return (page.viewportSize()?.width ?? 1280) < 768;
