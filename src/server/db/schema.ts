@@ -40,6 +40,7 @@ export const TASK_STATUSES = ["todo", "in_progress", "done", "cancelled"] as con
 export const REVIEW_TYPES = ["week", "month", "quarter", "year"] as const;
 export const TRACKER_KINDS = ["bool", "count", "duration", "number"] as const;
 export const TRACKER_PERIODS = ["day", "week", "month"] as const;
+export const TRACKER_DIRECTIONS = ["at_least", "at_most"] as const;
 export const LEARNING_ITEM_TYPES = ["course", "book", "topic", "project"] as const;
 export const LEARNING_STATUSES = ["planned", "in_progress", "completed", "dropped"] as const;
 export const FIN_TYPES = ["income", "expense"] as const;
@@ -76,6 +77,7 @@ export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 export type TrackerKind = (typeof TRACKER_KINDS)[number];
 export type TrackerPeriod = (typeof TRACKER_PERIODS)[number];
+export type TrackerDirection = (typeof TRACKER_DIRECTIONS)[number];
 export type FinType = (typeof FIN_TYPES)[number];
 export type FinAccountType = (typeof FIN_ACCOUNT_TYPES)[number];
 export type PocketOwnership = (typeof POCKET_OWNERSHIPS)[number];
@@ -243,6 +245,8 @@ export const trackers = sqliteTable(
     unit: text("unit").notNull().default(""),
     targetValue: real("target_value"),
     targetPeriod: text("target_period", { enum: TRACKER_PERIODS }).notNull().default("day"),
+    /* Screen-time phase 1: at_most turns a tracker into a daily (or period) limit. Null = at_least. */
+    targetDirection: text("target_direction", { enum: TRACKER_DIRECTIONS }).default("at_least"),
     active: integer("active", { mode: "boolean" }).notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: createdAt(),

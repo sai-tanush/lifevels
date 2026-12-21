@@ -1,5 +1,6 @@
 import { addMonthsToMonth } from "@/lib/dates";
 import { checkMonthBudgetXP, materializeRecurring } from "@/server/services/finance";
+import { awardScreenTimeDayXP } from "@/server/services/trackers";
 import { generateDailyQuest, resolveQuests } from "@/server/gamification/quests";
 import { addHook } from "./hooks";
 
@@ -28,5 +29,10 @@ export function registerModuleHooks(): void {
   // 23:59: unfinished daily quests fail and trigger the Penalty Zone.
   addHook("dayEnd", async ({ date }) => {
     await resolveQuests(date);
+  });
+
+  // 23:59: staying within every logged screen-time limit earns focus XP.
+  addHook("dayEnd", async ({ date }) => {
+    await awardScreenTimeDayXP(date);
   });
 }

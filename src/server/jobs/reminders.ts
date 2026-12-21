@@ -15,6 +15,7 @@ export const REMINDER_DEFS = [
     label: "Morning daily quest",
     description: "A nudge before you start the day.",
     defaultTime: "07:00",
+    defaultEnabled: true,
     title: "Daily quest",
     body: "Your daily quest is ready. Clear it before 23:59.",
     url: "/gym/quests",
@@ -24,6 +25,7 @@ export const REMINDER_DEFS = [
     label: "Habits check-in",
     description: "Evening reminder to log habits and trackers.",
     defaultTime: "20:00",
+    defaultEnabled: true,
     title: "Habits check-in",
     body: "Log today's habits and keep the streak alive.",
     url: "/hobbies",
@@ -33,9 +35,20 @@ export const REMINDER_DEFS = [
     label: "Evening journal",
     description: "A quiet prompt to close the day.",
     defaultTime: "21:30",
+    defaultEnabled: true,
     title: "Evening journal",
     body: "Take a minute to reflect on today.",
     url: "/daily",
+  },
+  {
+    key: "screen-time",
+    label: "Screen time",
+    description: "Nightly reminder to log today's screen time.",
+    defaultTime: "21:30",
+    defaultEnabled: false,
+    title: "Screen time",
+    body: "Log today's screen time.",
+    url: "/hobbies?screenTime=1",
   },
 ] as const;
 
@@ -58,7 +71,7 @@ export async function getReminderSettingsView(): Promise<ReminderSettingView[]> 
       key: def.key,
       label: def.label,
       description: def.description,
-      enabled: row?.enabled ?? true,
+      enabled: row?.enabled ?? def.defaultEnabled,
       time: row?.time || def.defaultTime,
       scheduled: true,
     };
@@ -102,7 +115,7 @@ export async function runReminders(now: Date = new Date()): Promise<string> {
 
   for (const def of REMINDER_DEFS) {
     const row = map.get(def.key);
-    const enabled = row?.enabled ?? true;
+    const enabled = row?.enabled ?? def.defaultEnabled;
     const time = row?.time || def.defaultTime;
     if (!enabled || time !== currentTime || row?.lastSentDate === today) continue;
 
