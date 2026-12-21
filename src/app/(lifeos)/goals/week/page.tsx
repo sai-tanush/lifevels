@@ -277,6 +277,7 @@ export default async function WeeklyPlanningPage({
           ) : (
             <GoalTree
               nodes={buildGoalTree(weekGoals, weekGoalRoots, snapshot.progress, areaById)}
+              formContext={{ areas: formAreas, parents: formParents, metricSources }}
               defaultOpenDepth={1}
             />
           )}

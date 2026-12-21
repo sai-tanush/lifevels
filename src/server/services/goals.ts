@@ -24,6 +24,7 @@ import {
   savingsEntries,
   tasks,
   trackerLogs,
+  trackers,
   transactions,
   vision,
   workouts,
@@ -43,6 +44,12 @@ export type MetricContext = {
 };
 
 export type MetricResolver = (context: MetricContext) => Promise<number | null>;
+
+export type MetricResolution = {
+  value: number | null;
+  /** True when a bound tracker or other source no longer exists. */
+  missing: boolean;
+};
 
 function effectiveEnd(context: MetricContext): ISODate {
   const end = context.asOf && context.asOf < context.period.end ? context.asOf : context.period.end;
@@ -159,13 +166,30 @@ export function resolveMetricResolver(source: string): MetricResolver | null {
   return metricResolvers[source] ?? trackerResolver(source);
 }
 
+export async function resolveMetric(
+  source: string,
+  context: MetricContext,
+): Promise<MetricResolution> {
+  const resolver = resolveMetricResolver(source);
+  if (!resolver) return { value: null, missing: true };
+  const trackerMatch = TRACKER_SOURCE_RE.exec(source);
+  if (trackerMatch) {
+    const [tracker] = await db
+      .select({ id: trackers.id })
+      .from(trackers)
+      .where(eq(trackers.id, trackerMatch[1]))
+      .limit(1);
+    if (!tracker) return { value: null, missing: true };
+  }
+  return { value: await resolver(context), missing: false };
+}
+
 export async function resolveMetricValue(
   source: string,
   context: MetricContext,
 ): Promise<number | null> {
-  const resolver = resolveMetricResolver(source);
-  if (!resolver) return null;
-  return resolver(context);
+  const result = await resolveMetric(source, context);
+  return result.value;
 }
 
 export type MetricSourceOption = {
@@ -248,6 +272,8 @@ export type GoalProgress = {
   childCount: number;
   taskCount: number;
   doneTaskCount: number;
+  /** True when the bound metric source was deleted or is unknown. */
+  sourceMissing: boolean;
 };
 
 export type PlanningSnapshot = {
@@ -310,18 +336,20 @@ export async function computeProgressMap(
         childCount: children.length,
         taskCount: linked.length,
         doneTaskCount,
+        sourceMissing: false,
       };
     }
     visiting.add(goal.id);
 
     let result: GoalProgress;
     if (goal.metricSource) {
-      const value = await resolveMetricValue(goal.metricSource, {
+      const resolved = await resolveMetric(goal.metricSource, {
         goal,
         period: { start: goal.periodStart, end: goal.periodEnd },
         asOf: options.asOf,
       });
       const target = goal.targetValue;
+      const value = resolved.missing ? null : resolved.value;
       const pct =
         target && target > 0 ? clampPct((Math.max(0, value ?? 0) / target) * 100) : 0;
       result = {
@@ -332,6 +360,7 @@ export async function computeProgressMap(
         childCount: children.length,
         taskCount: linked.length,
         doneTaskCount,
+        sourceMissing: resolved.missing,
       };
     } else {
       const units: number[] = [];
@@ -354,6 +383,7 @@ export async function computeProgressMap(
         childCount: children.length,
         taskCount: linked.length,
         doneTaskCount,
+        sourceMissing: false,
       };
     }
 

@@ -1,5 +1,6 @@
 import type { Area, Goal, GoalStatus } from "@/server/db/schema";
 import type { GoalProgress, GoalProgressSource } from "@/server/services/goals";
+import type { GoalFormGoal } from "./goal-form";
 import { goalPeriodLabel } from "./goal-periods";
 import { progressValueLabel } from "./goal-progress";
 
@@ -11,6 +12,8 @@ export type GoalTreeNode = {
   pct: number;
   valueLabel: string;
   source: GoalProgressSource;
+  sourceMissing: boolean;
+  editGoal: GoalFormGoal;
   areaName: string | null;
   areaColor: string | null;
   children: GoalTreeNode[];
@@ -25,6 +28,7 @@ function fallbackProgress(goal: Goal): GoalProgress {
     childCount: 0,
     taskCount: 0,
     doneTaskCount: 0,
+    sourceMissing: false,
   };
 }
 
@@ -63,6 +67,22 @@ export function buildGoalTree(
       pct: p.pct,
       valueLabel: progressValueLabel(goal, p),
       source: p.source,
+      sourceMissing: p.sourceMissing,
+      editGoal: {
+        id: goal.id,
+        title: goal.title,
+        description: goal.description,
+        areaId: goal.areaId,
+        level: goal.level,
+        parentId: goal.parentId,
+        periodStart: goal.periodStart,
+        periodEnd: goal.periodEnd,
+        status: goal.status,
+        targetValue: goal.targetValue,
+        unit: goal.unit,
+        metricSource: goal.metricSource,
+        manualProgress: goal.manualProgress,
+      },
       areaName: area?.name ?? null,
       areaColor: area?.color ?? null,
       children: childGoals.map((child) => build(child, nextAncestors)),

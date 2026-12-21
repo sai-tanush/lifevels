@@ -111,6 +111,7 @@ export async function DashboardGoals() {
                   childCount: 0,
                   taskCount: 0,
                   doneTaskCount: 0,
+                  sourceMissing: false,
                 };
                 const color = area ? areaColorVar(area.color) : "var(--accent)";
                 return (

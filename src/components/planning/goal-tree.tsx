@@ -6,7 +6,19 @@ import { ChevronRight } from "lucide-react";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { areaColorVar } from "@/lib/area-colors";
 import { cn } from "@/lib/utils";
+import {
+  GoalSourceWarning,
+  type GoalAreaOption,
+  type GoalParentOption,
+  type MetricOption,
+} from "./goal-form";
 import type { GoalTreeNode } from "./goal-tree-data";
+
+export type GoalTreeFormContext = {
+  areas: GoalAreaOption[];
+  parents: GoalParentOption[];
+  metricSources: MetricOption[];
+};
 
 function statusHint(status: GoalTreeNode["status"]): string | null {
   if (status === "completed") return "Completed";
@@ -25,10 +37,12 @@ function GoalTreeRows({
   nodes,
   depth,
   defaultOpenDepth,
+  formContext,
 }: {
   nodes: GoalTreeNode[];
   depth: number;
   defaultOpenDepth: number;
+  formContext?: GoalTreeFormContext;
 }) {
   return (
     <div className={cn(depth > 0 && "ml-4 border-l border-border pl-3 md:ml-5 md:pl-4")}>
@@ -39,6 +53,7 @@ function GoalTreeRows({
             node={node}
             depth={depth}
             defaultOpenDepth={defaultOpenDepth}
+            formContext={formContext}
           />
         ))}
       </ul>
@@ -50,10 +65,12 @@ function GoalTreeRow({
   node,
   depth,
   defaultOpenDepth,
+  formContext,
 }: {
   node: GoalTreeNode;
   depth: number;
   defaultOpenDepth: number;
+  formContext?: GoalTreeFormContext;
 }) {
   const hasChildren = node.children.length > 0;
   const [open, setOpen] = React.useState(depth < defaultOpenDepth);
@@ -134,8 +151,23 @@ function GoalTreeRow({
           />
         </Link>
       </div>
+      {node.sourceMissing && formContext ? (
+        <div className="mb-2 ml-8 md:ml-7">
+          <GoalSourceWarning
+            goal={node.editGoal}
+            areas={formContext.areas}
+            parents={formContext.parents}
+            metricSources={formContext.metricSources}
+          />
+        </div>
+      ) : null}
       {hasChildren && open ? (
-        <GoalTreeRows nodes={node.children} depth={depth + 1} defaultOpenDepth={defaultOpenDepth} />
+        <GoalTreeRows
+          nodes={node.children}
+          depth={depth + 1}
+          defaultOpenDepth={defaultOpenDepth}
+          formContext={formContext}
+        />
       ) : null}
       </div>
     </li>
@@ -145,10 +177,19 @@ function GoalTreeRow({
 export function GoalTree({
   nodes,
   defaultOpenDepth = 1,
+  formContext,
 }: {
   nodes: GoalTreeNode[];
   defaultOpenDepth?: number;
+  formContext?: GoalTreeFormContext;
 }) {
   if (nodes.length === 0) return null;
-  return <GoalTreeRows nodes={nodes} depth={0} defaultOpenDepth={defaultOpenDepth} />;
+  return (
+    <GoalTreeRows
+      nodes={nodes}
+      depth={0}
+      defaultOpenDepth={defaultOpenDepth}
+      formContext={formContext}
+    />
+  );
 }
