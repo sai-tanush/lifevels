@@ -68,7 +68,7 @@ export default async function FinanceSpendingPage({
 
   const [day, week, month] = await Promise.all([
     view === "day" ? getSpendingDay(date, filters) : Promise.resolve(null),
-    view === "week" ? getSpendingWeek(date, filters) : Promise.resolve(null),
+    view === "week" ? getSpendingWeek(date, filters, today) : Promise.resolve(null),
     view === "month" ? getSpendingMonth(toISOMonth(date), filters, today) : Promise.resolve(null),
   ]);
 
