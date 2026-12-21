@@ -162,9 +162,7 @@ export function computeStreaks(dates: string[], today: string): { current: numbe
   return { current, best };
 }
 
-export function streakUnitFor(
-  tracker: Pick<Tracker, "targetValue" | "targetPeriod">,
-): StreakUnit {
+export function streakUnitFor(tracker: Pick<Tracker, "targetValue" | "targetPeriod">): StreakUnit {
   if (tracker.targetValue != null && tracker.targetValue > 0 && tracker.targetPeriod !== "day") {
     return tracker.targetPeriod;
   }

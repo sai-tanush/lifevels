@@ -50,12 +50,7 @@ import {
   type GoalLevel,
 } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
-import {
-  BODY_METRIC_FIELDS,
-  buildWeightSeries,
-  getBodyTargets,
-  listBodyMetrics,
-} from "./body";
+import { BODY_METRIC_FIELDS, buildWeightSeries, getBodyTargets, listBodyMetrics } from "./body";
 import {
   getBudgetVsActual,
   getCategoryBreakdown,
@@ -66,11 +61,7 @@ import {
 } from "./finance";
 import { getPlanningSnapshot, type PlanningSnapshot } from "./goals";
 import { listLearningFields } from "./learning";
-import {
-  computeTrackerStreaks,
-  listTrackersWithArea,
-  type StreakUnit,
-} from "./trackers";
+import { computeTrackerStreaks, listTrackersWithArea, type StreakUnit } from "./trackers";
 
 /* -------------------------------------------------------------------------- */
 /* Range + buckets                                                            */
@@ -136,10 +127,6 @@ export function parseAnalyticsTab(value: string | undefined): AnalyticsTab {
   return ANALYTICS_TABS.includes(value as AnalyticsTab) ? (value as AnalyticsTab) : "overview";
 }
 
-
-
-
-
 function clampPct(value: number): number {
   return Math.max(0, Math.min(100, value));
 }
@@ -152,10 +139,7 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-function previousCalendarPeriod(
-  key: Exclude<AnalyticsRangeKey, "custom">,
-  start: ISODate,
-): Period {
+function previousCalendarPeriod(key: Exclude<AnalyticsRangeKey, "custom">, start: ISODate): Period {
   if (key === "week") return { start: addDays(start, -7), end: addDays(start, -1) };
   if (key === "month") {
     const prev = addMonthsToMonth(start.slice(0, 7), -1);
@@ -193,10 +177,7 @@ export function resolveAnalyticsRange(
       end = toValid;
       const span = diffDays(end, start);
       if (span > 730) start = addDays(end, -730);
-      label =
-        start === end
-          ? formatDate(start)
-          : `${formatDate(start)} – ${formatDate(end)}`;
+      label = start === end ? formatDate(start) : `${formatDate(start)} – ${formatDate(end)}`;
       const days = diffDays(end, start) + 1;
       previous = { start: addDays(start, -days), end: addDays(start, -1) };
       previousLabel = "previous period";
@@ -247,11 +228,7 @@ export function resolveAnalyticsRange(
 
   const days = diffDays(end, start) + 1;
   const elapsedPct =
-    today >= end
-      ? 100
-      : today < start
-        ? 0
-        : round1(((diffDays(today, start) + 1) / days) * 100);
+    today >= end ? 100 : today < start ? 0 : round1(((diffDays(today, start) + 1) / days) * 100);
   const bucket: BucketKind = days <= 10 ? "day" : days <= 120 ? "week" : "month";
 
   return {
@@ -271,7 +248,10 @@ export function resolveAnalyticsRange(
   };
 }
 
-function buildBuckets_for(range: Pick<AnalyticsRange, "start" | "end">, kind: BucketKind): Bucket[] {
+function buildBuckets_for(
+  range: Pick<AnalyticsRange, "start" | "end">,
+  kind: BucketKind,
+): Bucket[] {
   const buckets: Bucket[] = [];
   if (kind === "day") {
     for (let date = range.start; date <= range.end; date = addDays(date, 1)) {
@@ -341,15 +321,7 @@ function weekdayIndexMondayFirst(date: ISODate): number {
 }
 
 const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const WEEKDAY_LONG = [
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-  "Sunday",
-];
+const WEEKDAY_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 function startTimestamp(date: ISODate): Date {
   return new Date(startOfDayTimestamp(date));
@@ -725,7 +697,9 @@ function percentChange(current: number, previous: number): number | null {
 /* Overview                                                                   */
 /* -------------------------------------------------------------------------- */
 
-async function getTrackerLogsGrouped(): Promise<{ trackerId: string; date: string; value: number }[]> {
+async function getTrackerLogsGrouped(): Promise<
+  { trackerId: string; date: string; value: number }[]
+> {
   const rows = await db
     .select({
       trackerId: trackerLogs.trackerId,
@@ -742,7 +716,10 @@ async function getTrackerLogsGrouped(): Promise<{ trackerId: string; date: strin
 }
 
 async function buildTrackerStreaks(today: ISODate) {
-  const [trackerRows, logRows] = await Promise.all([listTrackersWithArea(), getTrackerLogsGrouped()]);
+  const [trackerRows, logRows] = await Promise.all([
+    listTrackersWithArea(),
+    getTrackerLogsGrouped(),
+  ]);
   const logsByTracker = new Map<string, { date: string; value: number }[]>();
   for (const row of logRows) {
     if (!(row.value > 0)) continue;
@@ -778,7 +755,13 @@ async function getActivityHeatmap(
       db
         .select({ date: trackerLogs.date, value: sql<number>`count(*)` })
         .from(trackerLogs)
-        .where(and(gte(trackerLogs.date, start), lte(trackerLogs.date, end), sql`${trackerLogs.value} > 0`))
+        .where(
+          and(
+            gte(trackerLogs.date, start),
+            lte(trackerLogs.date, end),
+            sql`${trackerLogs.value} > 0`,
+          ),
+        )
         .groupBy(trackerLogs.date),
       db
         .select({ date: istDate(tasks.doneAt), value: sql<number>`count(*)` })
@@ -917,13 +900,7 @@ async function getOverview(
     db
       .select({ date: istDate(xpEvents.ts), xp: sql<number>`coalesce(sum(${xpEvents.xp}), 0)` })
       .from(xpEvents)
-      .where(
-        and(
-          eq(xpEvents.module, "gym"),
-          gte(xpEvents.ts, earlierTs),
-          lt(xpEvents.ts, endTs),
-        ),
-      )
+      .where(and(eq(xpEvents.module, "gym"), gte(xpEvents.ts, earlierTs), lt(xpEvents.ts, endTs)))
       .groupBy(istDate(xpEvents.ts)),
     db
       .select({ total: sql<number>`coalesce(sum(${xpEvents.xp}), 0)` })
@@ -951,11 +928,17 @@ async function getOverview(
 
   const noPrevious = !range.compare;
   const tasksCurrent = sumDated(taskRows, range.start, range.end);
-  const tasksPrevious = noPrevious ? 0 : sumDated(taskRows, range.previous.start, range.previous.end);
+  const tasksPrevious = noPrevious
+    ? 0
+    : sumDated(taskRows, range.previous.start, range.previous.end);
   const winsCurrent = sumDated(winRowsDated, range.start, range.end);
-  const winsPrevious = noPrevious ? 0 : sumDated(winRowsDated, range.previous.start, range.previous.end);
+  const winsPrevious = noPrevious
+    ? 0
+    : sumDated(winRowsDated, range.previous.start, range.previous.end);
   const gymCurrent = sumDated(workoutRowsDated, range.start, range.end);
-  const gymPrevious = noPrevious ? 0 : sumDated(workoutRowsDated, range.previous.start, range.previous.end);
+  const gymPrevious = noPrevious
+    ? 0
+    : sumDated(workoutRowsDated, range.previous.start, range.previous.end);
   const studyMinutesCurrent = sumDated(studyRowsDated, range.start, range.end);
   const studyMinutesPrevious = noPrevious
     ? 0
@@ -969,7 +952,14 @@ async function getOverview(
   }));
   const winsSpark = bucketDated(winRowsDated, buckets, lookup, indexMap, range.start, range.end);
   const gymSpark = bucketDated(workoutRowsDated, buckets, lookup, indexMap, range.start, range.end);
-  const studySparkMinutes = bucketDated(studyRowsDated, buckets, lookup, indexMap, range.start, range.end);
+  const studySparkMinutes = bucketDated(
+    studyRowsDated,
+    buckets,
+    lookup,
+    indexMap,
+    range.start,
+    range.end,
+  );
 
   const txSparkIncome = new Array<number>(buckets.length).fill(0);
   const txSparkExpense = new Array<number>(buckets.length).fill(0);
@@ -1047,11 +1037,7 @@ async function getOverview(
     if (log.date >= range.start && log.date <= range.end) {
       activeDates.add(log.date);
       activeDateValues.set(log.date, (activeDateValues.get(log.date) ?? 0) + log.value);
-    } else if (
-      !noPrevious &&
-      log.date >= range.previous.start &&
-      log.date <= range.previous.end
-    ) {
+    } else if (!noPrevious && log.date >= range.previous.start && log.date <= range.previous.end) {
       previousActiveDates.add(log.date);
     }
   }
@@ -1076,10 +1062,13 @@ async function getOverview(
   const bestName =
     bestCurrent.current > 0
       ? bestCurrent.name
-      : trackerData.streaks.reduce(
-          (best, item) => (item.best > best.best ? item : best),
-          { trackerId: "", name: null as string | null, current: 0, best: 0, unit: "day" as StreakUnit },
-        ).name;
+      : trackerData.streaks.reduce((best, item) => (item.best > best.best ? item : best), {
+          trackerId: "",
+          name: null as string | null,
+          current: 0,
+          best: 0,
+          unit: "day" as StreakUnit,
+        }).name;
 
   const yearInfo = yearProgress(today);
   const yearStart = yearPeriod(yearInfo.year);
@@ -1108,13 +1097,7 @@ async function getOverview(
   }
   const diff = goalsPct - yearInfo.percent;
   const status: Overview["year"]["status"] =
-    yearGoals.length === 0
-      ? "noGoals"
-      : diff >= 2
-        ? "ahead"
-        : diff <= -2
-          ? "behind"
-          : "onTrack";
+    yearGoals.length === 0 ? "noGoals" : diff >= 2 ? "ahead" : diff <= -2 ? "behind" : "onTrack";
   const sentence =
     status === "noGoals"
       ? `No ${yearInfo.year} yearly goals yet — add goals to track progress against the calendar.`
@@ -1275,9 +1258,19 @@ async function buildInsights(input: InsightInput): Promise<string[]> {
     new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(value);
 
   const comparatives = [
-    { name: "Tasks completed", current: input.tasksCurrent, previous: input.tasksPrevious, unit: "" },
+    {
+      name: "Tasks completed",
+      current: input.tasksCurrent,
+      previous: input.tasksPrevious,
+      unit: "",
+    },
     { name: "Gym sessions", current: input.gymCurrent, previous: input.gymPrevious, unit: "" },
-    { name: "Study hours", current: input.studyMinutesCurrent, previous: input.studyMinutesPrevious, unit: "minutes" },
+    {
+      name: "Study hours",
+      current: input.studyMinutesCurrent,
+      previous: input.studyMinutesPrevious,
+      unit: "minutes",
+    },
     { name: "Wins logged", current: input.winsCurrent, previous: input.winsPrevious, unit: "" },
   ];
   if (range.compare) {
@@ -1288,10 +1281,8 @@ async function buildInsights(input: InsightInput): Promise<string[]> {
       const pct = Math.round(((metric.current - metric.previous) / metric.previous) * 100);
       if (pct <= 0) continue;
       if (!bestImprovement || pct > bestImprovement.pct) {
-        const cur =
-          metric.unit === "minutes" ? hours(metric.current) : number(metric.current);
-        const prev =
-          metric.unit === "minutes" ? hours(metric.previous) : number(metric.previous);
+        const cur = metric.unit === "minutes" ? hours(metric.current) : number(metric.current);
+        const prev = metric.unit === "minutes" ? hours(metric.previous) : number(metric.previous);
         bestImprovement = {
           pct,
           text: `${metric.name} are up ${pct}% vs ${range.previousShort} — ${cur} vs ${prev}.`,
@@ -1428,7 +1419,14 @@ async function getGoalsAnalytics(
 
   const areaProgressMap = new Map<
     string,
-    { name: string; color: string; areaId: string | null; total: number; count: number; completed: number }
+    {
+      name: string;
+      color: string;
+      areaId: string | null;
+      total: number;
+      count: number;
+      completed: number;
+    }
   >();
   for (const goal of relevantGoals) {
     const key = goal.areaId ?? "__none__";
@@ -1470,7 +1468,13 @@ async function getGoalsAnalytics(
       db
         .select({ areaId: tasks.areaId, count: sql<number>`count(*)` })
         .from(tasks)
-        .where(and(eq(tasks.status, "done"), gte(tasks.doneAt, rangeStartTs), lt(tasks.doneAt, rangeEndTs)))
+        .where(
+          and(
+            eq(tasks.status, "done"),
+            gte(tasks.doneAt, rangeStartTs),
+            lt(tasks.doneAt, rangeEndTs),
+          ),
+        )
         .groupBy(tasks.areaId),
       db
         .select({ areaId: trackers.areaId, count: sql<number>`count(*)` })
@@ -1510,8 +1514,12 @@ async function getGoalsAnalytics(
   for (const row of trackerByArea) addAreaActivity(row.areaId, Number(row.count ?? 0));
   for (const row of winByArea) addAreaActivity(row.areaId, Number(row.count ?? 0));
 
-  const findArea = (pattern: RegExp) => snapshot.areas.find((area) => pattern.test(area.name))?.id ?? null;
-  addAreaActivity(findArea(/health|body|fit/i), Number(workoutRows[0]?.count ?? 0) + Number(bodyRows[0]?.count ?? 0));
+  const findArea = (pattern: RegExp) =>
+    snapshot.areas.find((area) => pattern.test(area.name))?.id ?? null;
+  addAreaActivity(
+    findArea(/health|body|fit/i),
+    Number(workoutRows[0]?.count ?? 0) + Number(bodyRows[0]?.count ?? 0),
+  );
   addAreaActivity(findArea(/learn|study|read/i), Number(studyRows[0]?.count ?? 0));
   addAreaActivity(findArea(/financ|money|wallet/i), Number(txRows[0]?.count ?? 0));
 
@@ -1530,10 +1538,7 @@ async function getGoalsAnalytics(
     const activityCount = activityByArea.get(area.id) ?? 0;
     const activityPct = Math.min(100, Math.round((activityCount / expectedEvents) * 100));
     const goalPct = goalPctByArea.get(area.id) ?? null;
-    const score =
-      goalPct != null
-        ? Math.round(goalPct * 0.6 + activityPct * 0.4)
-        : activityPct;
+    const score = goalPct != null ? Math.round(goalPct * 0.6 + activityPct * 0.4) : activityPct;
     return {
       areaId: area.id,
       name: area.name,
@@ -1606,10 +1611,7 @@ function completionForTracker(
   return Math.round((total / (targetValue * periods)) * 100);
 }
 
-async function getHabitsAnalytics(
-  range: AnalyticsRange,
-  today: ISODate,
-): Promise<HabitsAnalytics> {
+async function getHabitsAnalytics(range: AnalyticsRange, today: ISODate): Promise<HabitsAnalytics> {
   const buckets = buildBuckets_for(range, range.bucket);
   const lookup = buildBucketLookup(buckets, range);
   const indexMap = bucketIndex(buckets);
@@ -1632,7 +1634,14 @@ async function getHabitsAnalytics(
     const logs = logsByTracker.get(tracker.id) ?? [];
     const color = tracker.areaColor
       ? areaColorVar(tracker.areaColor)
-      : ["var(--accent)", "var(--area-green)", "var(--area-orange)", "var(--area-purple)", "var(--area-blue)", "var(--area-pink)"][trackerIndex % 6];
+      : [
+          "var(--accent)",
+          "var(--area-green)",
+          "var(--area-orange)",
+          "var(--area-purple)",
+          "var(--area-blue)",
+          "var(--area-pink)",
+        ][trackerIndex % 6];
     const bucketValues = new Array<number>(buckets.length).fill(0);
     const activeDates = new Set<string>();
     let total = 0;
@@ -1774,7 +1783,8 @@ async function getBodyAnalytics(range: AnalyticsRange): Promise<BodyAnalytics> {
         movingAvg: point.movingAvg,
       };
     });
-  const latestWeight = weightPoints.length > 0 ? weightPoints[weightPoints.length - 1].weight : null;
+  const latestWeight =
+    weightPoints.length > 0 ? weightPoints[weightPoints.length - 1].weight : null;
   const weightChange =
     weightPoints.length >= 2
       ? round2(weightPoints[weightPoints.length - 1].weight - weightPoints[0].weight)
@@ -1866,7 +1876,10 @@ async function getBodyAnalytics(range: AnalyticsRange): Promise<BodyAnalytics> {
 /* Learning                                                                   */
 /* -------------------------------------------------------------------------- */
 
-async function getLearningAnalytics(range: AnalyticsRange, today: ISODate): Promise<LearningAnalytics> {
+async function getLearningAnalytics(
+  range: AnalyticsRange,
+  today: ISODate,
+): Promise<LearningAnalytics> {
   const year = yearOf(today);
   const [fields, sessions, items, heatRows] = await Promise.all([
     listLearningFields(),
@@ -1896,7 +1909,10 @@ async function getLearningAnalytics(range: AnalyticsRange, today: ISODate): Prom
       })
       .from(learningSessions)
       .where(
-        and(gte(learningSessions.date, `${year}-01-01`), lte(learningSessions.date, `${year}-12-31`)),
+        and(
+          gte(learningSessions.date, `${year}-01-01`),
+          lte(learningSessions.date, `${year}-12-31`),
+        ),
       )
       .groupBy(learningSessions.date),
   ]);
@@ -2333,7 +2349,11 @@ async function getGymAnalytics(range: AnalyticsRange): Promise<GymAnalytics> {
         bucketSessions[idx] += 1;
         bucketMinutes[idx] += minutes;
       }
-    } else if (range.compare && row.date >= range.previous.start && row.date <= range.previous.end) {
+    } else if (
+      range.compare &&
+      row.date >= range.previous.start &&
+      row.date <= range.previous.end
+    ) {
       previousSessions += 1;
     }
   }
@@ -2609,7 +2629,8 @@ async function getMoodAnalytics(range: AnalyticsRange): Promise<MoodAnalytics> {
     ? weeklyBuckets.map((bucket, index) => ({
         label: bucket.label,
         full: bucket.full,
-        mood: weeklyMoodCount[index] > 0 ? round2(weeklyMoodSum[index] / weeklyMoodCount[index]) : null,
+        mood:
+          weeklyMoodCount[index] > 0 ? round2(weeklyMoodSum[index] / weeklyMoodCount[index]) : null,
         energy:
           weeklyEnergyCount[index] > 0
             ? round2(weeklyEnergySum[index] / weeklyEnergyCount[index])
@@ -2620,9 +2641,7 @@ async function getMoodAnalytics(range: AnalyticsRange): Promise<MoodAnalytics> {
   const weekdays = WEEKDAY_LABELS.map((day, index) => ({
     day,
     avgMood:
-      weekdayMoodCount[index] > 0
-        ? round2(weekdayMoodSum[index] / weekdayMoodCount[index])
-        : null,
+      weekdayMoodCount[index] > 0 ? round2(weekdayMoodSum[index] / weekdayMoodCount[index]) : null,
     avgEnergy:
       weekdayEnergyCount[index] > 0
         ? round2(weekdayEnergySum[index] / weekdayEnergyCount[index])
@@ -2711,9 +2730,7 @@ async function getMoodAnalytics(range: AnalyticsRange): Promise<MoodAnalytics> {
 /* Entry point                                                                */
 /* -------------------------------------------------------------------------- */
 
-export async function getAnalyticsData(
-  params: AnalyticsSearchParams,
-): Promise<AnalyticsPageData> {
+export async function getAnalyticsData(params: AnalyticsSearchParams): Promise<AnalyticsPageData> {
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
   const range = resolveAnalyticsRange(params, today);

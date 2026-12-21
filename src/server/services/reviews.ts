@@ -165,9 +165,7 @@ export async function getReviewStats(period: Period): Promise<ReviewStats> {
   const relevantGoals = snapshot.goals.filter(
     (goal) => goal.periodStart <= period.end && goal.periodEnd >= period.start,
   );
-  const currentPcts = relevantGoals.map(
-    (goal) => snapshot.progress.get(goal.id)?.pct ?? 0,
-  );
+  const currentPcts = relevantGoals.map((goal) => snapshot.progress.get(goal.id)?.pct ?? 0);
   const atStart = await computeProgressMap(snapshot.goals, snapshot.tasks, {
     asOf: period.start,
   });
@@ -192,10 +190,7 @@ export async function getReviewStats(period: Period): Promise<ReviewStats> {
   };
 }
 
-export async function getReview(
-  type: ReviewType,
-  periodStart: ISODate,
-): Promise<Review | null> {
+export async function getReview(type: ReviewType, periodStart: ISODate): Promise<Review | null> {
   const [row] = await db
     .select()
     .from(reviews)

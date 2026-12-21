@@ -199,7 +199,8 @@ test("CSV import of a fixture file", async ({ page }) => {
   await expect(page.getByText("3 of 3 rows ready")).toBeVisible();
   await page.getByRole("button", { name: "Import 3 transactions" }).click();
   await expect(
-    page.getByText("Imported 3 transactions into Bank account."),
+    // Other specs may have created accounts; the import goes to whichever is selected.
+    page.getByText(/^Imported 3 transactions into .+ account\.$/),
   ).toBeVisible();
   await page.getByRole("link", { name: "View transactions" }).click();
   await expect(page).toHaveURL(/\/finance\/transactions\?month=all/);

@@ -203,12 +203,36 @@ export type MetricSourceOption = {
 };
 
 export const STATIC_METRIC_SOURCES: MetricSourceOption[] = [
-  { value: "gym.sessions.count", label: "Gym sessions", preview: "gym sessions", group: "auto", targetUnit: "sessions" },
-  { value: "gym.level", label: "Gym level", preview: "your gym level", group: "auto", targetUnit: "level" },
+  {
+    value: "gym.sessions.count",
+    label: "Gym sessions",
+    preview: "gym sessions",
+    group: "auto",
+    targetUnit: "sessions",
+  },
+  {
+    value: "gym.level",
+    label: "Gym level",
+    preview: "your gym level",
+    group: "auto",
+    targetUnit: "level",
+  },
   { value: "finance.savings.total", label: "Savings", preview: "total savings", group: "auto" },
   { value: "finance.expense.month", label: "Expenses", preview: "expenses", group: "auto" },
-  { value: "learning.hours.sum", label: "Study hours", preview: "study hours", group: "auto", targetUnit: "hours" },
-  { value: "body.weight.latest", label: "Latest weight", preview: "latest weight", group: "auto", targetUnit: "kg" },
+  {
+    value: "learning.hours.sum",
+    label: "Study hours",
+    preview: "study hours",
+    group: "auto",
+    targetUnit: "hours",
+  },
+  {
+    value: "body.weight.latest",
+    label: "Latest weight",
+    preview: "latest weight",
+    group: "auto",
+    targetUnit: "kg",
+  },
 ];
 
 function lowerFirst(value: string): string {
@@ -350,8 +374,7 @@ export async function computeProgressMap(
       });
       const target = goal.targetValue;
       const value = resolved.missing ? null : resolved.value;
-      const pct =
-        target && target > 0 ? clampPct((Math.max(0, value ?? 0) / target) * 100) : 0;
+      const pct = target && target > 0 ? clampPct((Math.max(0, value ?? 0) / target) * 100) : 0;
       result = {
         pct,
         value,
@@ -593,7 +616,12 @@ async function upsertVisionRow(
   const [existing] = await db
     .select()
     .from(vision)
-    .where(and(eq(vision.year, year), areaId ? eq(vision.areaId, areaId) : sql`${vision.areaId} is null`))
+    .where(
+      and(
+        eq(vision.year, year),
+        areaId ? eq(vision.areaId, areaId) : sql`${vision.areaId} is null`,
+      ),
+    )
     .limit(1);
   if (existing) {
     await db

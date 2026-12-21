@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { ArrowRight, Plus, Receipt, Wallet } from "lucide-react";
 import { Page } from "@/components/lifeos/page";
@@ -19,7 +20,9 @@ import { currentMonth, formatMonth, todayISO } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
 import { formatPercent } from "@/lib/format";
 import { getFinanceOverview, materializeRecurring } from "@/server/services/finance";
+import { getNetWorthSeries } from "@/server/services/networth";
 import { getAppSettings } from "@/server/settings";
+import { NetWorthSummary } from "@/components/finance/networth/networth-summary";
 import { cn } from "@/lib/utils";
 import {
   deltaCopy as deltaText,
@@ -28,6 +31,8 @@ import {
 } from "@/components/finance/utils";
 
 export const metadata: Metadata = { title: "Finance" };
+
+const getOverviewNetWorthSeries = cache((today: string) => getNetWorthSeries(12, today));
 
 function sectionLink(href: string, label: string) {
   return (
@@ -53,7 +58,11 @@ export default async function FinancePage({
   const month = isISOMonth(params.month) ? params.month : current;
 
   await materializeRecurring(today);
-  const overview = await getFinanceOverview(month);
+  const [overview, netWorthSeries] = await Promise.all([
+    getFinanceOverview(month),
+    getOverviewNetWorthSeries(today),
+  ]);
+  const netWorth = netWorthSeries[netWorthSeries.length - 1];
   const { summary, previous, monthlyTotals, categoryBreakdown, budgetHealth, recentTransactions } =
     overview;
 
@@ -125,6 +134,8 @@ export default async function FinancePage({
           </p>
         ) : null}
       </div>
+
+      <NetWorthSummary netWorth={netWorth} series={netWorthSeries} />
 
       {isEmpty ? (
         <EmptyState

@@ -3,18 +3,23 @@
 import * as React from "react";
 import { ArrowLeft, Delete, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input, NativeSelect } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatINR } from "@/lib/money";
 import { createTransactionAction } from "@/app/(lifeos)/finance/actions";
 import { useToast } from "@/components/lifeos/toast";
-import type { CategoryOption, FinType } from "./types";
+import type { AccountOption, CategoryOption, FinType } from "./types";
 import {
-  ACCOUNTS,
   hasMathExpression,
   parseAmountToPaise,
   sanitizeMoneyInput,
 } from "./utils";
+import { AccountPicker } from "./accounts/account-picker";
+import {
+  pickInitialAccountId,
+  readLastAccountId,
+  writeLastAccountId,
+} from "./accounts/last-account";
 import { categoryVisual } from "./category-visuals";
 import { MoneyInput } from "./money-input";
 
@@ -24,11 +29,14 @@ export type QuickAddDraft = {
   type: FinType;
   categoryId: string | null;
   account: string | null;
+  accountId: string | null;
+  pocketId: string | null;
   note: string | null;
 };
 
 export function QuickAddTransaction({
   categories,
+  accounts,
   today,
   focusTick = 0,
   autoFocus = false,
@@ -37,6 +45,7 @@ export function QuickAddTransaction({
   onCreate,
 }: {
   categories: CategoryOption[];
+  accounts: AccountOption[];
   today: string;
   /** Increment to move focus to the amount field (e.g. pressing `n`). */
   focusTick?: number;
@@ -52,7 +61,6 @@ export function QuickAddTransaction({
     amount: `${idPrefix}-amount`,
     date: `${idPrefix}-date`,
     note: `${idPrefix}-note`,
-    account: `${idPrefix}-account`,
     error: `${idPrefix}-amount-error`,
   };
   const [type, setType] = React.useState<FinType>("expense");
@@ -60,7 +68,10 @@ export function QuickAddTransaction({
   const [categoryId, setCategoryId] = React.useState<string | null>(null);
   const [date, setDate] = React.useState(today);
   const [note, setNote] = React.useState("");
-  const [account, setAccount] = React.useState<string>("UPI");
+  const [accountId, setAccountId] = React.useState<string | null>(
+    () => accounts.find((account) => !account.archived)?.id ?? null,
+  );
+  const [pocketId, setPocketId] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
   const amountRef = React.useRef<HTMLInputElement>(null);
@@ -89,6 +100,24 @@ export function QuickAddTransaction({
   React.useEffect(() => {
     if (focusTick > 0) focusAmount();
   }, [focusTick, focusAmount]);
+
+  const accountSignature = accounts.map((account) => account.id).join(",");
+  React.useEffect(() => {
+    const storage = typeof window !== "undefined" ? window.localStorage : null;
+    const active = accounts.filter((account) => !account.archived);
+    const stored = readLastAccountId(storage);
+    setAccountId(pickInitialAccountId(active, stored));
+    setPocketId(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountSignature]);
+
+  function handleAccountChange(next: { accountId: string | null; pocketId: string | null }) {
+    setAccountId(next.accountId);
+    setPocketId(next.pocketId);
+    if (next.accountId && typeof window !== "undefined") {
+      writeLastAccountId(window.localStorage, next.accountId);
+    }
+  }
 
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -136,12 +165,15 @@ export function QuickAddTransaction({
       amountRef.current?.focus();
       return;
     }
+    const selectedAccount = accounts.find((account) => account.id === accountId);
     const draft: QuickAddDraft = {
       date,
       amountPaise,
       type,
       categoryId,
-      account: account || null,
+      account: selectedAccount?.name ?? null,
+      accountId: selectedAccount ? accountId : null,
+      pocketId: selectedAccount ? pocketId : null,
       note: note.trim() || null,
     };
     setError(null);
@@ -156,6 +188,9 @@ export function QuickAddTransaction({
     if (!result.ok) {
       toast.error(result.error);
       return;
+    }
+    if (draft.accountId && typeof window !== "undefined") {
+      writeLastAccountId(window.localStorage, draft.accountId);
     }
     setAmount("");
     setNote("");
@@ -329,20 +364,14 @@ export function QuickAddTransaction({
       </div>
 
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor={ids.account}>Account</Label>
-          <NativeSelect
-            id={ids.account}
-            value={account}
-            onChange={(event) => setAccount(event.target.value)}
-            className="w-[120px]"
-          >
-            {ACCOUNTS.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </NativeSelect>
+        <div className="min-w-0 flex-1 basis-[200px] sm:max-w-[380px]">
+          <AccountPicker
+            accounts={accounts}
+            accountId={accountId}
+            pocketId={pocketId}
+            onChange={handleAccountChange}
+            disabled={pending}
+          />
         </div>
         <div className="flex flex-1 flex-wrap items-center justify-end gap-3">
           {amount ? (

@@ -73,9 +73,9 @@ describe("gym XP and level-up boundaries", () => {
     expect(first.workoutXp).toBe(51);
     expect(await gymXpTotal()).toBe(before + 51);
 
-    await expect(
-      gymMod.finishWorkout({ workoutId: workout.id, durationMin: 1 }),
-    ).rejects.toThrow(/already finished/i);
+    await expect(gymMod.finishWorkout({ workoutId: workout.id, durationMin: 1 })).rejects.toThrow(
+      /already finished/i,
+    );
 
     expect(await gymXpTotal()).toBe(before + 51);
     const events = await dbMod.db
@@ -131,12 +131,7 @@ describe("quest generation idempotency", () => {
     const dungeonRows = await dbMod.db
       .select()
       .from(schemaMod.quests)
-      .where(
-        and(
-          eq(schemaMod.quests.date, "2029-12-31"),
-          eq(schemaMod.quests.kind, "dungeon"),
-        ),
-      );
+      .where(and(eq(schemaMod.quests.date, "2029-12-31"), eq(schemaMod.quests.kind, "dungeon")));
     expect(dungeonRows).toHaveLength(2);
 
     const xpBefore = await gymXpTotal();
@@ -154,12 +149,7 @@ describe("quest generation idempotency", () => {
     const dungeonRowsAfter = await dbMod.db
       .select()
       .from(schemaMod.quests)
-      .where(
-        and(
-          eq(schemaMod.quests.date, "2029-12-31"),
-          eq(schemaMod.quests.kind, "dungeon"),
-        ),
-      );
+      .where(and(eq(schemaMod.quests.date, "2029-12-31"), eq(schemaMod.quests.kind, "dungeon")));
     expect(dungeonRowsAfter).toHaveLength(2);
     expect(await gymXpTotal()).toBe(xpBefore);
 
