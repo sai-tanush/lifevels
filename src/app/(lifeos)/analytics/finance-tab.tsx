@@ -17,6 +17,7 @@ import { ResponsiveMoney } from "@/components/finance/money-value";
 import { CategoryIcon } from "@/components/finance/category-icon";
 import { formatDate, formatMonth } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
+import { formatPercent } from "@/lib/format";
 import type { AnalyticsPageData, FinanceAnalytics } from "@/server/services/analytics";
 import { NOT_ENOUGH_DATA, deltaText, savingsRateDelta } from "./shared";
 
@@ -93,7 +94,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
   const topCategory = categories.rows[0];
   const donutTakeaway =
     topCategory && categories.totalPaise > 0
-      ? `${topCategory.name} is the biggest expense at ${Math.round((topCategory.total / categories.totalPaise) * 100)}% of spending.`
+      ? `${topCategory.name} is the biggest expense at ${formatPercent((topCategory.total / categories.totalPaise) * 100)} of spending.`
       : `No expenses logged in ${range.label}.`;
   const donutData = categories.rows.map((row) => ({
     categoryId: row.categoryId,
@@ -125,7 +126,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
       : null;
   const rateTakeaway =
     latestRate != null && avgRate != null
-      ? `Latest ${latestRate}% · average ${avgRate}% across ${nonNullRates.length} ${nonNullRates.length === 1 ? "period" : "periods"} with income.`
+      ? `Latest ${formatPercent(latestRate)} · average ${formatPercent(avgRate)} across ${nonNullRates.length} ${nonNullRates.length === 1 ? "period" : "periods"} with income.`
       : `Log income in ${range.label} to chart the savings rate.`;
 
   return (
@@ -166,7 +167,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
         />
         <StatTile
           label="Savings rate"
-          value={tiles.savingsRate == null ? "—" : `${tiles.savingsRate}%`}
+          value={tiles.savingsRate == null ? "—" : formatPercent(tiles.savingsRate)}
           delta={rateDelta.text}
           deltaTone={rateDelta.tone}
           hint={
@@ -311,7 +312,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
                     align: "right",
                     render: (row) =>
                       categories.totalPaise > 0
-                        ? `${Math.round((row.total / categories.totalPaise) * 100)}%`
+                        ? formatPercent((row.total / categories.totalPaise) * 100)
                         : "—",
                   },
                 ]}

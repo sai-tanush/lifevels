@@ -1,4 +1,5 @@
 import { formatINR } from "@/lib/money";
+import { formatPercent } from "@/lib/format";
 
 export type DeltaTone = "positive" | "negative" | "muted";
 
@@ -63,7 +64,7 @@ export function deltaText(
   const pct = Math.round((diff / Math.abs(previous)) * 100);
   if (pct === 0) return { text: `No change vs ${previousShort}`, tone: "muted" };
   return {
-    text: `${pct > 0 ? "+" : ""}${pct}% vs ${previousShort}`,
+    text: `${pct > 0 ? "+" : ""}${formatPercent(pct)} vs ${previousShort}`,
     tone,
   };
 }
@@ -77,15 +78,15 @@ export function savingsRateDelta(
   if (!compare) return { text: undefined, tone: "muted" };
   if (current == null) {
     return {
-      text: previous == null ? "No income logged" : `Was ${previous}% ${previousShort}`,
+      text: previous == null ? "No income logged" : `Was ${formatPercent(previous)} ${previousShort}`,
       tone: "muted",
     };
   }
   if (previous == null) return { text: `No income ${previousShort}`, tone: "muted" };
-  const diff = Math.round((current - previous) * 10) / 10;
+  const diff = Math.round(current - previous);
   if (diff === 0) return { text: `Same as ${previousShort}`, tone: "muted" };
   return {
-    text: `${diff > 0 ? "+" : ""}${diff} pp vs ${previousShort}`,
+    text: `${diff > 0 ? "+" : ""}${formatPercent(diff)} vs ${previousShort}`,
     tone: diff > 0 ? "positive" : "negative",
   };
 }

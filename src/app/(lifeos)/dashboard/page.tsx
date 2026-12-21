@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/lifeos/page-header";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { GymLevelCard } from "@/components/hunter/gym-level-card";
 import { parseISODate, todayISO, yearPeriod, yearProgress } from "@/lib/dates";
+import { formatPercent } from "@/lib/format";
 import { db } from "@/server/db/client";
 import { budgets, goals, trackers } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
@@ -105,7 +106,7 @@ export default async function DashboardPage() {
           <h2 className="text-[13px] font-medium text-text">{progress.year} in progress</h2>
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <p className="text-[12px] tabular-nums text-text-muted">
-              Day {progress.day} of {progress.days} · {progress.percent}% elapsed
+              Day {progress.day} of {progress.days} · {formatPercent(progress.percent)} elapsed
             </p>
             <Link
               href="/analytics"

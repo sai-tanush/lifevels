@@ -9,6 +9,7 @@ import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import type { AnalyticsPageData, StreakRow } from "@/server/services/analytics";
 import type { StreakUnit } from "@/server/services/trackers";
+import { formatPercent } from "@/lib/format";
 import { NOT_ENOUGH_DATA, fmtNum } from "./shared";
 
 const STREAK_SHORT: Record<StreakUnit, string> = { day: "d", week: "w", month: "mo" };
@@ -66,7 +67,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
                 tracker.total > 0
                   ? `${tracker.activeDays} active ${
                       tracker.activeDays === 1 ? "day" : "days"
-                    }${tracker.completionPct != null ? ` · ${tracker.completionPct}% of target` : ""}`
+                    }${tracker.completionPct != null ? ` · ${formatPercent(tracker.completionPct)} of target` : ""}`
                   : `No entries in ${range.label}.`;
               return (
                 <ChartFrame key={tracker.id} title={tracker.name} takeaway={takeaway}>
@@ -187,7 +188,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
                       className="w-10 shrink-0 sm:w-14"
                     />
                     <span className="w-[34px] text-right tabular-nums text-text">
-                      {row.completionPct}%
+                      {formatPercent(row.completionPct)}
                     </span>
                   </span>
                 ) : (
@@ -203,8 +204,8 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
           title="Win rate trend"
           takeaway={
             badminton
-              ? badminton.totalMatches > 0
-                ? `${badminton.winRate}% win rate across ${badminton.totalWon} of ${badminton.totalMatches} matches in ${range.label}.`
+              ? badminton.totalMatches > 0 && badminton.winRate != null
+                ? `${formatPercent(badminton.winRate)} win rate across ${badminton.totalWon} of ${badminton.totalMatches} matches in ${range.label}.`
                 : `No badminton matches logged in ${range.label}.`
               : "No Badminton tracker found yet."
           }

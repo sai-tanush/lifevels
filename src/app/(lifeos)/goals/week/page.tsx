@@ -25,6 +25,7 @@ import {
   todayISO,
   weekPeriod,
 } from "@/lib/dates";
+import { formatPercent } from "@/lib/format";
 import { db } from "@/server/db/client";
 import { trackers } from "@/server/db/schema";
 import {
@@ -223,7 +224,7 @@ export default async function WeeklyPlanningPage({
               compact
               className="rounded-md bg-bg-subtle px-3 py-2.5"
               label="Goal progress"
-              value={`${lastWeekAvg}%`}
+              value={formatPercent(lastWeekAvg)}
               hint={
                 lastWeekGoals.length === 0
                   ? "No goals last week"

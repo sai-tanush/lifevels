@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/lifeos/empty-state";
 import { Button } from "@/components/ui/button";
 import { addMonthsToMonth, formatMonth, todayISO } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
+import { formatPercent } from "@/lib/format";
 import { getMonthSummary } from "@/server/services/finance";
 import { getAppSettings } from "@/server/settings";
 import { deltaCopy } from "./utils";
@@ -66,7 +67,7 @@ export async function FinanceThisMonthSection() {
             hint={
               currentTotals.savingsRate === null
                 ? "No income logged this month"
-                : `${currentTotals.savingsRate}% of income saved`
+                : `${formatPercent(currentTotals.savingsRate)} of income saved`
             }
           />
         </div>

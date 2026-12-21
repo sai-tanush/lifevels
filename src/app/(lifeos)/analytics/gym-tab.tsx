@@ -13,6 +13,7 @@ import { TimelineList } from "@/components/charts/timeline";
 import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import type { AnalyticsPageData } from "@/server/services/analytics";
+import { formatPercent } from "@/lib/format";
 import { NOT_ENOUGH_DATA, capitalize, deltaText, fmtHours, fmtNum, rollingAverage } from "./shared";
 
 export function GymTab({ data }: { data: AnalyticsPageData }) {
@@ -95,7 +96,7 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
 
   const questTakeaway =
     quests.rate != null
-      ? `${quests.rate}% cleared — ${quests.cleared} cleared, ${quests.failed} failed${quests.active > 0 ? `, ${quests.active} still active` : ""}.`
+      ? `${formatPercent(quests.rate)} cleared — ${quests.cleared} cleared, ${quests.failed} failed${quests.active > 0 ? `, ${quests.active} still active` : ""}.`
       : `No quests resolved in ${range.label}.`;
 
   return (
@@ -122,7 +123,7 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
         />
         <StatTile
           label="Quest clear rate"
-          value={quests.rate == null ? "—" : `${quests.rate}%`}
+          value={quests.rate == null ? "—" : formatPercent(quests.rate)}
           hint={`${tiles.questCleared} of ${tiles.questResolved} resolved quests`}
         />
       </div>

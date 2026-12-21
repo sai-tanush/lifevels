@@ -1,6 +1,7 @@
 import { and, eq, gte, isNotNull, lt, lte, or, sql } from "drizzle-orm";
 import { areaColorVar, type AreaColor } from "@/lib/area-colors";
 import { formatINR } from "@/lib/money";
+import { formatPercent } from "@/lib/format";
 import {
   addDays,
   addMonthsToMonth,
@@ -1126,10 +1127,10 @@ async function getOverview(
     status === "noGoals"
       ? `No ${yearInfo.year} yearly goals yet — add goals to track progress against the calendar.`
       : status === "ahead"
-        ? `${yearInfo.percent}% of ${yearInfo.year} has elapsed and your yearly goals are ${goalsPct}% done — ${Math.abs(diff).toFixed(0)} points ahead of schedule.`
+        ? `${formatPercent(yearInfo.percent)} of ${yearInfo.year} has elapsed and your yearly goals are ${formatPercent(goalsPct)} done — ${Math.abs(Math.round(diff))} points ahead of schedule.`
         : status === "behind"
-          ? `${yearInfo.percent}% of ${yearInfo.year} has elapsed but your yearly goals are ${goalsPct}% done — ${Math.abs(diff).toFixed(0)} points behind schedule.`
-          : `${yearInfo.percent}% of ${yearInfo.year} has elapsed and your yearly goals are ${goalsPct}% done — right on schedule.`;
+          ? `${formatPercent(yearInfo.percent)} of ${yearInfo.year} has elapsed but your yearly goals are ${formatPercent(goalsPct)} done — ${Math.abs(Math.round(diff))} points behind schedule.`
+          : `${formatPercent(yearInfo.percent)} of ${yearInfo.year} has elapsed and your yearly goals are ${formatPercent(goalsPct)} done — right on schedule.`;
 
   const insights = await buildInsights({
     range,
@@ -1386,10 +1387,10 @@ async function buildInsights(input: InsightInput): Promise<string[]> {
     if (input.previousSavingsRate != null && input.previousSavingsRate !== input.savingsRate) {
       const direction = input.savingsRate > input.previousSavingsRate ? "up from" : "down from";
       insights.push(
-        `You saved ${input.savingsRate}% of income in ${range.label}, ${direction} ${input.previousSavingsRate}% ${range.previousShort}.`,
+        `You saved ${formatPercent(input.savingsRate)} of income in ${range.label}, ${direction} ${formatPercent(input.previousSavingsRate)} ${range.previousShort}.`,
       );
     } else {
-      insights.push(`You saved ${input.savingsRate}% of income in ${range.label}.`);
+      insights.push(`You saved ${formatPercent(input.savingsRate)} of income in ${range.label}.`);
     }
   } else if (input.totalXp > 0) {
     insights.push(

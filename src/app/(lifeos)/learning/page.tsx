@@ -11,6 +11,7 @@ import { LearningNotesFeed } from "@/components/learning/LearningNotesFeed";
 import { TYPE_LABELS, formatHours } from "@/components/learning/format";
 import { areaColorVar } from "@/lib/area-colors";
 import { todayISO } from "@/lib/dates";
+import { formatPercent } from "@/lib/format";
 import { resolveIcon } from "@/lib/icons";
 import { getLearningOverview } from "@/server/services/learning";
 import { getAppSettings } from "@/server/settings";
@@ -169,7 +170,7 @@ export default async function LearningPage() {
                         />
                       </div>
                       <span className="shrink-0 text-[12px] tabular-nums text-text-muted">
-                        {item.progressPct}%
+                        {formatPercent(item.progressPct)}
                       </span>
                     </div>
                   </Link>

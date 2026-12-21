@@ -19,6 +19,7 @@ import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { formatDate } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
+import { formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   addSavingsEntryAction,
@@ -506,7 +507,7 @@ function SavingsGoalCard({
                 <span className="text-text-muted">of {formatINR(goal.targetPaise)}</span>
               </span>
               <span className={complete ? "text-success" : "text-text-muted"}>
-                {Math.round(item.pct)}%{complete ? " · reached" : ""}
+                {formatPercent(item.pct)}{complete ? " · reached" : ""}
               </span>
             </div>
             <ProgressBar
@@ -524,7 +525,7 @@ function SavingsGoalCard({
                     {complete
                       ? "Done"
                       : item.requiredMonthlyPaise === 0
-                        ? "₹0 / month"
+                        ? `${formatINR(0)} / month`
                         : `${formatINR(item.requiredMonthlyPaise)}/mo`}
                   </dd>
                 </div>
