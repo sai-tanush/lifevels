@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -23,6 +24,7 @@ import type { TaskPriority, TaskStatus } from "@/server/db/schema";
 import {
   deleteTaskAction,
   quickAddTaskAction,
+  restoreTaskAction,
   saveTaskAction,
   scheduleTaskAction,
   setTaskStatusAction,
@@ -516,6 +518,7 @@ export function TaskRow({
   const [editing, setEditing] = React.useState(false);
   const [confirming, setConfirming] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
+  const router = useRouter();
   const [removed, setRemoved] = React.useState(false);
   const [removing, setRemoving] = React.useState(false);
   const serverDone = task.status === "done";
@@ -585,7 +588,21 @@ export function TaskRow({
         toast.error(result.error);
         return;
       }
+      const snapshot = result.data?.task;
       window.setTimeout(() => setRemoved(true), 200);
+      if (snapshot) {
+        toast.undo("Task deleted.", () => {
+          startTransition(async () => {
+            const restored = await restoreTaskAction(snapshot);
+            if (restored?.error) {
+              toast.error(restored.error);
+              return;
+            }
+            setRemoved(false);
+            router.refresh();
+          });
+        });
+      }
     });
   };
 

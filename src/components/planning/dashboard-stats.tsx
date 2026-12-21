@@ -46,7 +46,7 @@ export async function DashboardStats() {
         }
       />
       <StatTile
-        label="Gym"
+        label="Gym level"
         value={`Lv ${gym.player.level}`}
         delta={`Rank ${gym.player.rank}`}
         hint={gym.player.title}

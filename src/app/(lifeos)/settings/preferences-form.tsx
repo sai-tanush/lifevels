@@ -12,7 +12,7 @@ export function PreferencesForm({ timezone }: { timezone: string }) {
 
   return (
     <form action={formAction} className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 @min-[560px]:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="timezone">Timezone</Label>
           <NativeSelect id="timezone" name="timezone" defaultValue={timezone} disabled={pending}>

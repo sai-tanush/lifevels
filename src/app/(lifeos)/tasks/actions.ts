@@ -6,6 +6,7 @@ import type { FormState } from "@/lib/form-state";
 import {
   createTask,
   deleteTask,
+  restoreTask,
   setTaskDueDate,
   setTaskStatus,
   toggleTaskDone,
@@ -93,7 +94,10 @@ export async function saveTaskAction(_prev: FormState, formData: FormData): Prom
 
 const quickAddSchema = z.object({
   title: z.string().trim().min(1, "Add a title.").max(200, "Keep it under 200 characters."),
-  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullish(),
+  dueDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullish(),
   goalId: z.string().nullish(),
   areaId: z.string().nullish(),
   priority: prioritySchema.optional(),
@@ -155,14 +159,74 @@ export async function setTaskStatusAction(
   }
 }
 
-export async function deleteTaskAction(id: string): Promise<{ ok?: true; error?: string }> {
+export type UndoTaskPayload = {
+  id: string;
+  title: string;
+  description: string | null;
+  goalId: string | null;
+  areaId: string | null;
+  priority: "low" | "medium" | "high" | "urgent";
+  dueDate: string | null;
+  status: "todo" | "in_progress" | "done" | "cancelled";
+  recurrenceRule: string | null;
+  sortOrder: number;
+  doneAt: number | null;
+};
+
+export async function deleteTaskAction(
+  id: string,
+): Promise<{ ok?: true; error?: string; data?: { task: UndoTaskPayload } }> {
   if (!id) return { error: "Missing task." };
   try {
-    await deleteTask(id);
+    const row = await deleteTask(id);
+    revalidatePlanning();
+    return {
+      ok: true,
+      data: row
+        ? {
+            task: {
+              id: row.id,
+              title: row.title,
+              description: row.description,
+              goalId: row.goalId,
+              areaId: row.areaId,
+              priority: row.priority,
+              dueDate: row.dueDate,
+              status: row.status,
+              recurrenceRule: row.recurrenceRule,
+              sortOrder: row.sortOrder,
+              doneAt: row.doneAt ? row.doneAt.getTime() : null,
+            },
+          }
+        : undefined,
+    };
+  } catch {
+    return { error: "Could not delete the task." };
+  }
+}
+
+export async function restoreTaskAction(
+  payload: UndoTaskPayload,
+): Promise<{ ok?: true; error?: string }> {
+  if (!payload?.id) return { error: "Missing task." };
+  try {
+    await restoreTask({
+      id: payload.id,
+      title: payload.title,
+      description: payload.description,
+      goalId: payload.goalId,
+      areaId: payload.areaId,
+      priority: payload.priority,
+      dueDate: payload.dueDate,
+      status: payload.status,
+      recurrenceRule: payload.recurrenceRule,
+      sortOrder: payload.sortOrder,
+      doneAt: payload.doneAt ? new Date(payload.doneAt) : null,
+    });
     revalidatePlanning();
     return { ok: true };
   } catch {
-    return { error: "Could not delete the task." };
+    return { error: "Could not restore the task." };
   }
 }
 

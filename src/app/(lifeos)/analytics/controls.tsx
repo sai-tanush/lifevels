@@ -6,6 +6,7 @@ import { ArrowRight, CalendarRange } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
+import { useScrollableTabs } from "@/components/lifeos/use-scrollable-tabs";
 import { cn } from "@/lib/utils";
 import type { AnalyticsTab } from "@/server/services/analytics";
 import { analyticsHref, type QueryState } from "./query";
@@ -43,50 +44,11 @@ export function AnalyticsControls({
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const tabsRef = React.useRef<HTMLElement>(null);
   const activeTabRef = React.useRef<HTMLAnchorElement>(null);
-  const [edges, setEdges] = React.useState({ left: false, right: false });
-
-  const updateEdges = React.useCallback(() => {
-    const el = tabsRef.current;
-    if (!el) return;
-    const max = el.scrollWidth - el.clientWidth;
-    const left = el.scrollLeft > 1;
-    const right = max > 1 && el.scrollLeft < max - 1;
-    setEdges((current) =>
-      current.left === left && current.right === right ? current : { left, right },
-    );
-  }, []);
-
-  React.useEffect(() => {
-    const nav = tabsRef.current;
-    const el = activeTabRef.current;
-    if (!nav || !el) return;
-    const target = el.offsetLeft - (nav.clientWidth - el.clientWidth) / 2;
-    nav.scrollTo({ left: Math.max(0, target), behavior: "smooth" });
-  }, [tab]);
-
-  React.useEffect(() => {
-    const nav = tabsRef.current;
-    if (!nav) return;
-    updateEdges();
-    const frame = window.requestAnimationFrame(updateEdges);
-    nav.addEventListener("scroll", updateEdges, { passive: true });
-    const observer = new ResizeObserver(updateEdges);
-    observer.observe(nav);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      nav.removeEventListener("scroll", updateEdges);
-      observer.disconnect();
-    };
-  }, [updateEdges]);
-
-  const maskImage =
-    edges.left && edges.right
-      ? "linear-gradient(to right, transparent 0, black 16px, black calc(100% - 16px), transparent 100%)"
-      : edges.right
-        ? "linear-gradient(to right, black calc(100% - 24px), transparent 100%)"
-        : edges.left
-          ? "linear-gradient(to right, transparent 0, black 24px)"
-          : undefined;
+  const { tailSpacer, maskImage } = useScrollableTabs({
+    activeKey: tab,
+    navRef: tabsRef,
+    activeRef: activeTabRef,
+  });
 
   const customActive = range.key === "custom";
   const compareTarget =
@@ -199,12 +161,7 @@ export function AnalyticsControls({
                 <div className="grid grid-cols-2 gap-3">
                   <label className="flex flex-col gap-1 text-[12px] font-medium text-text-muted">
                     From
-                    <Input
-                      type="date"
-                      name="from"
-                      defaultValue={range.start}
-                      max={range.today}
-                    />
+                    <Input type="date" name="from" defaultValue={range.start} max={range.today} />
                   </label>
                   <label className="flex flex-col gap-1 text-[12px] font-medium text-text-muted">
                     To
@@ -224,7 +181,7 @@ export function AnalyticsControls({
           aria-label="Analytics sections"
           style={{ maskImage, WebkitMaskImage: maskImage }}
           className={cn(
-            "-mx-4 flex flex-nowrap items-center gap-x-4 px-4 md:mx-0 md:px-0",
+            "-mx-4 flex flex-nowrap items-center gap-x-4 px-4 [scroll-padding-left:16px] [scroll-snap-type:x_proximity] md:mx-0 md:px-0",
             SCROLL_ROW,
           )}
         >
@@ -255,7 +212,7 @@ export function AnalyticsControls({
                 onFocus={() => onTabPrefetch?.(link.key)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "-mb-px inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-0.5 text-[13px] font-medium transition-colors duration-150 ease-out md:min-h-9",
+                  "-mb-px inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-0.5 text-[13px] font-medium transition-colors duration-150 ease-out [scroll-snap-align:start] md:min-h-9",
                   active
                     ? "border-text text-text"
                     : "border-transparent text-text-muted hover:text-text",
@@ -265,6 +222,9 @@ export function AnalyticsControls({
               </Link>
             );
           })}
+          {tailSpacer > 0 ? (
+            <span aria-hidden="true" className="shrink-0" style={{ width: tailSpacer }} />
+          ) : null}
         </nav>
       </div>
 

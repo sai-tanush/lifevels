@@ -76,7 +76,7 @@ export function OnboardingChecklist({ items }: { items: OnboardingItem[] }) {
         className="mt-3"
       />
 
-      <ul className="mt-3 grid gap-0.5 sm:grid-cols-2 sm:gap-x-4">
+      <ul className="mt-3 grid gap-0.5 @min-[700px]:grid-cols-2 @min-[700px]:gap-x-4">
         {items.map((item) => (
           <li key={item.key}>
             <Link

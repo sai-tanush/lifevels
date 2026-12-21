@@ -110,7 +110,10 @@ function AreaRow({ area }: { area: AreaItem }) {
 
   return (
     <li className="py-4 first:pt-3">
-      <form action={formAction} className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <form
+        action={formAction}
+        className="flex flex-col gap-3 @min-[640px]:flex-row @min-[640px]:items-center"
+      >
         <input type="hidden" name="id" value={area.id} />
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <span
@@ -129,7 +132,7 @@ function AreaRow({ area }: { area: AreaItem }) {
             className="max-w-[240px]"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2 pl-[42px] sm:pl-0">
+        <div className="flex flex-wrap items-center gap-2 pl-[42px] @min-[640px]:pl-0">
           <NativeSelect
             aria-label={`${area.name} icon`}
             name="icon"
@@ -162,7 +165,7 @@ function AreaRow({ area }: { area: AreaItem }) {
         </div>
       </form>
 
-      <div className="mt-1.5 flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1 pl-[42px] text-[12px] sm:pl-[42px]">
+      <div className="mt-1.5 flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1 pl-[42px] text-[12px]">
         {state?.error ? (
           <span role="alert" className="text-danger">
             {state.error}

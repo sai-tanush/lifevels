@@ -480,7 +480,11 @@ function RecurringItem({
       {confirming ? (
         <div className="mt-2 flex flex-wrap items-center gap-2 pl-12 text-[12px] text-text-muted">
           Delete {rule.name}? Already generated transactions are kept.
-          <button type="button" onClick={handleDelete} className="font-medium text-danger hover:underline">
+          <button
+            type="button"
+            onClick={handleDelete}
+            className="font-medium text-danger hover:underline"
+          >
             Delete
           </button>
           <button
@@ -540,8 +544,9 @@ export function RecurringManager({
           <EmptyState
             icon={Repeat}
             title="No recurring items yet."
+            description="Rent, SIPs and subscriptions log themselves each month."
             action={
-              <Button type="button" variant="outline" size="sm" onClick={() => setNewOpen(true)}>
+              <Button type="button" size="sm" onClick={() => setNewOpen(true)}>
                 <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 Add recurring
               </Button>
