@@ -127,6 +127,18 @@ function evictIfNeeded(): void {
   }
 }
 
+/** Closes and evicts the cached database handle for one user (account deletion). */
+export function closeUserDb(userId: string): void {
+  const cached = userDbCache.get(userId);
+  if (!cached) return;
+  userDbCache.delete(userId);
+  try {
+    cached.sqlite.close();
+  } catch {
+    // already closed
+  }
+}
+
 /** Closes every cached user database handle (tests and shutdown). */
 export function closeAllUserDbs(): void {
   for (const userDb of userDbCache.values()) {
