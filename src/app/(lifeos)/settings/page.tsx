@@ -6,6 +6,7 @@ import { Section } from "@/components/lifeos/section";
 import { getDb } from "@/server/db/context";
 import { areas } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
+import { isHunterEnabled } from "@/server/services/onboarding";
 import { InstallPlanvellRow } from "@/components/platform/install-planvell";
 import { PreferencesForm } from "./preferences-form";
 import { SETTINGS_NAV, SettingsFrame, type SettingsSectionKey } from "./settings-frame";
@@ -20,9 +21,10 @@ const GROUPS: Array<{ label?: string; keys: SettingsSectionKey[] }> = [
 
 export default async function SettingsPage() {
   const db = await getDb();
-  const [{ timezone }, areaRows] = await Promise.all([
+  const [{ timezone }, areaRows, hunterEnabled] = await Promise.all([
     getAppSettings(),
     db.select({ id: areas.id }).from(areas).orderBy(asc(areas.name)),
+    isHunterEnabled(),
   ]);
 
   const values: Record<SettingsSectionKey, string> = {
@@ -87,7 +89,7 @@ export default async function SettingsPage() {
     >
       <Section title="Preferences" description="Dates, weeks and money.">
         <div className="max-w-[640px]">
-          <PreferencesForm timezone={timezone} />
+          <PreferencesForm timezone={timezone} hunterEnabled={hunterEnabled} />
         </div>
       </Section>
       <InstallPlanvellRow variant="desktop" />

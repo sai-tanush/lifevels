@@ -50,12 +50,18 @@ const FORM_TITLES: Record<FormKey, string> = {
 
 export function QuickAddSheet({
   open,
+  hunterEnabled = true,
   onClose,
 }: {
   open: boolean;
+  hunterEnabled?: boolean;
   onClose: () => void;
 }) {
   const [active, setActive] = React.useState<FormKey | null>(null);
+  const linkTiles = React.useMemo(
+    () => LINK_TILES.filter((tile) => hunterEnabled || !tile.href.startsWith("/gym")),
+    [hunterEnabled],
+  );
 
   React.useEffect(() => {
     if (!open) setActive(null);
@@ -109,9 +115,9 @@ export function QuickAddSheet({
               </button>
             );
           })}
-          {LINK_TILES.map((tile, index) => {
+          {linkTiles.map((tile, index) => {
             const Icon = tile.icon;
-            const wide = index === LINK_TILES.length - 1 && LINK_TILES.length % 2 === 1;
+            const wide = index === linkTiles.length - 1 && linkTiles.length % 2 === 1;
             return (
               <Link
                 key={tile.href}
