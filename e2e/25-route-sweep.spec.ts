@@ -6,6 +6,8 @@ type RouteIds = {
   goalId: string;
   trackerId: string;
   learningFieldId: string;
+  accountId: string;
+  holdingId: string;
 };
 
 function resolveRouteIds(): RouteIds {
@@ -47,7 +49,35 @@ function resolveRouteIds(): RouteIds {
       field = { id };
     }
 
-    return { goalId: goal.id, trackerId: tracker.id, learningFieldId: field.id };
+    let account = sqlite.prepare("select id from fin_accounts limit 1").get() as
+      | { id: string }
+      | undefined;
+    if (!account) {
+      const id = randomUUID();
+      sqlite
+        .prepare("insert into fin_accounts (id, name, opening_date) values (?, ?, ?)")
+        .run(id, uniqueName("Route sweep account"), todayISO());
+      account = { id };
+    }
+
+    let holding = sqlite.prepare("select id from inv_holdings limit 1").get() as
+      | { id: string }
+      | undefined;
+    if (!holding) {
+      const id = randomUUID();
+      sqlite
+        .prepare("insert into inv_holdings (id, name) values (?, ?)")
+        .run(id, uniqueName("Route sweep holding"));
+      holding = { id };
+    }
+
+    return {
+      goalId: goal.id,
+      trackerId: tracker.id,
+      learningFieldId: field.id,
+      accountId: account.id,
+      holdingId: holding.id,
+    };
   });
 }
 
@@ -69,13 +99,18 @@ function allRoutes(): { lifeos: string[]; hunter: string[] } {
       `/daily/${today}`,
       "/daily",
       "/dashboard",
+      `/finance/accounts/${ids.accountId}`,
+      "/finance/accounts",
       "/finance/budgets",
       "/finance/categories",
       "/finance/import",
       "/finance",
       "/finance/recurring",
       "/finance/savings",
+      "/finance/spending",
       "/finance/transactions",
+      `/finance/investments/${ids.holdingId}`,
+      "/finance/investments",
       `/goals/${ids.goalId}`,
       "/goals",
       "/goals/week",
@@ -116,11 +151,11 @@ function trackConsoleErrors(page: Page): { errors: string[]; clear: () => void }
 
 for (const theme of ["light", "dark"] as const) {
   test.describe(`${theme} theme`, () => {
-    test(`${theme}: all 31 Life OS + 4 Hunter routes return 200 without console errors`, async ({
+    test(`${theme}: all 36 Life OS + 4 Hunter routes return 200 without console errors`, async ({
       page,
     }) => {
       const { lifeos, hunter } = allRoutes();
-      expect(lifeos).toHaveLength(31);
+      expect(lifeos).toHaveLength(36);
       expect(hunter).toHaveLength(4);
       const routes = [...lifeos, ...hunter];
       const tracker = trackConsoleErrors(page);
@@ -162,10 +197,10 @@ for (const theme of ["light", "dark"] as const) {
 test.describe("unauthenticated", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("all 31 Life OS + 4 Hunter routes redirect to /login", async ({ page }) => {
+  test("all 36 Life OS + 4 Hunter routes redirect to /login", async ({ page }) => {
     const { lifeos, hunter } = allRoutes();
     const routes = [...lifeos, ...hunter];
-    expect(routes).toHaveLength(35);
+    expect(routes).toHaveLength(40);
 
     for (const route of routes) {
       await page.goto(route);
