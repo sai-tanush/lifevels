@@ -31,21 +31,9 @@ Method for every iteration: screenshot every route at 390px and 1280px in light 
 | Console errors (route sweep, desktop + mobile, light + dark) | 0 |
 | Heaviest page response time with 3 years of data | ~118 ms (`/gym/records`) |
 
-## Before / after
+## Screenshots
 
-Contact sheets: each tile is one route; labels show theme, width and path. "Before" is the iteration 1 baseline; "after" is the final build.
-
-| Area | Before | After |
-|---|---|---|
-| Planning, mobile | ![](screenshots/before/core-mob_0.jpg) | ![](screenshots/after/core-mob_0.jpg) |
-| Planning, desktop | ![](screenshots/before/core-desk_0.jpg) | ![](screenshots/after/core-desk_0.jpg) |
-| Finance, mobile | ![](screenshots/before/money-mob_0.jpg) | ![](screenshots/after/money-mob_0.jpg) |
-| Analytics, desktop | ![](screenshots/before/analytics-desk_0.jpg) | ![](screenshots/after/analytics-desk_0.jpg) |
-| Hobbies / body / learning, mobile | ![](screenshots/before/life-mob_0.jpg) | ![](screenshots/after/life-mob_0.jpg) |
-| Hunter System, desktop | ![](screenshots/before/gym-desk_0.jpg) | ![](screenshots/after/gym-desk_0.jpg) |
-| Hunter System, mobile | ![](screenshots/before/gym-mob_0.jpg) | ![](screenshots/after/gym-mob_0.jpg) |
-
-More sheets are in `docs/reports/screenshots/{before,after}/`.
+Final screenshots of every page and key feature are in [SCREENSHOTS.md](SCREENSHOTS.md).
 
 ## Known follow-ups
 
