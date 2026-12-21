@@ -1,9 +1,12 @@
 import { randomUUID } from "node:crypto";
 import cron, { type ScheduledTask } from "node-cron";
-import { eq } from "drizzle-orm";
-import { getDb } from "@/server/db/context";
+import { desc, eq } from "drizzle-orm";
+import { formatInTimeZone } from "@/lib/dates";
+import { forEachUserDb, getUserDb, type UserDb } from "@/server/db/context";
 import { jobRuns } from "@/server/db/schema";
-import { getJob, getJobs } from "./registry";
+import { getAppSettings } from "@/server/settings";
+import { getJob, getJobs, type JobContext, type JobDef, type JobResult } from "./registry";
+import { localTargetDue, parseLocalTime, safeTimeZone } from "./schedule";
 import { registerReminderHooks } from "./reminders";
 import { registerModuleHooks } from "./module-hooks";
 
@@ -18,49 +21,157 @@ type SchedulerGlobal = typeof globalThis & {
 
 const globalForScheduler = globalThis as SchedulerGlobal;
 
-export async function executeJob(name: string): Promise<void> {
-  const db = await getDb();
+/** Extracts the local date recorded by a local-date job run. */
+export function jobRunLocalDate(message: string | null | undefined): string | null {
+  if (!message) return null;
+  const marked = /\bdate=(\d{4}-\d{2}-\d{2})\b/.exec(message);
+  if (marked) return marked[1];
+  // Runs written before multi-user used "rollover YYYY-MM-DD" / "dayEnd YYYY-MM-DD".
+  const legacy = /^(?:rollover|dayEnd)\s+(\d{4}-\d{2}-\d{2})\b/.exec(message.trim());
+  return legacy ? legacy[1] : null;
+}
+
+async function hasRunForLocalDate(
+  db: UserDb["db"],
+  jobName: string,
+  date: string,
+): Promise<boolean> {
+  const rows = await db
+    .select({ message: jobRuns.message })
+    .from(jobRuns)
+    .where(eq(jobRuns.jobName, jobName))
+    .orderBy(desc(jobRuns.startedAt))
+    .limit(200);
+  return rows.some((row) => jobRunLocalDate(row.message) === date);
+}
+
+function runMessage(date: string, result: JobResult | null): string | null {
+  const text = result ? String(result) : "";
+  if (!date) return text ? text.slice(0, 1000) : null;
+  const prefix = `date=${date}`;
+  return text ? `${prefix} ${text}`.slice(0, 1000) : prefix;
+}
+
+async function runRecordedJob(
+  job: JobDef,
+  userDb: UserDb,
+  now: Date,
+  date: string,
+  timezone: string,
+): Promise<void> {
+  const db = userDb.db;
+  const runId = randomUUID();
+  const startedAt = now;
+  const wallStart = Date.now();
+  const context: JobContext = {
+    now,
+    date,
+    timezone,
+    userId: userDb.userId,
+    userDb,
+  };
+
+  await db
+    .insert(jobRuns)
+    .values({
+      id: runId,
+      jobName: job.name,
+      startedAt,
+      status: "running",
+      message: runMessage(date, null),
+    })
+    .run();
+
+  try {
+    const result = await job.fn(context);
+    const durationMs = Date.now() - wallStart;
+    const finishedAt = new Date(now.getTime() + durationMs);
+    await db
+      .update(jobRuns)
+      .set({
+        finishedAt,
+        status: "success",
+        message: runMessage(date, result),
+        durationMs,
+      })
+      .where(eq(jobRuns.id, runId))
+      .run();
+  } catch (error) {
+    const durationMs = Date.now() - wallStart;
+    const finishedAt = new Date(now.getTime() + durationMs);
+    const message = error instanceof Error ? error.message : String(error);
+    await db
+      .update(jobRuns)
+      .set({
+        finishedAt,
+        status: "error",
+        message: runMessage(date, `failed: ${message}`),
+        durationMs,
+      })
+      .where(eq(jobRuns.id, runId))
+      .run();
+    throw error;
+  }
+}
+
+async function executeGlobalJob(job: JobDef, now: Date): Promise<void> {
+  const userDb = await getUserDb();
+  let timezone = "Asia/Kolkata";
+  try {
+    timezone = safeTimeZone((await getAppSettings()).timezone);
+  } catch {
+    // fall back to the global timezone
+  }
+  const date = formatInTimeZone(now, timezone);
+  try {
+    await runRecordedJob(job, userDb, now, date, timezone);
+  } catch (error) {
+    console.error(`[jobs] ${job.name} failed:`, error);
+  }
+}
+
+async function executePerUserJob(job: JobDef, now: Date): Promise<void> {
+  const target = job.localTime ? parseLocalTime(job.localTime) : null;
+  if (job.localTime && !target) {
+    console.error(`[jobs] Invalid localTime "${job.localTime}" for job "${job.name}".`);
+    return;
+  }
+
+  await forEachUserDb(async (userDb) => {
+    const { timezone: rawTimezone } = await getAppSettings();
+    const timezone = safeTimeZone(rawTimezone);
+
+    let date: string;
+    if (target) {
+      const due = localTargetDue(now, timezone, target);
+      if (!due) return;
+      date = due.date;
+      if (await hasRunForLocalDate(userDb.db, job.name, date)) return;
+    } else {
+      date = formatInTimeZone(now, timezone);
+    }
+
+    // Errors are recorded in this user's job_runs, then rethrown so
+    // forEachUserDb logs them and moves on to the next user.
+    await runRecordedJob(job, userDb, now, date, timezone);
+  });
+}
+
+export async function executeJob(name: string, now: Date = new Date()): Promise<void> {
   const job = getJob(name);
   if (!job) {
     console.error(`[jobs] Unknown job "${name}".`);
     return;
   }
-  const runId = randomUUID();
-  const startedAt = new Date();
-  db.insert(jobRuns)
-    .values({ id: runId, jobName: job.name, startedAt, status: "running" })
-    .run();
-
-  try {
-    const result = await job.fn();
-    const finishedAt = new Date();
-    db.update(jobRuns)
-      .set({
-        finishedAt,
-        status: "success",
-        message: result ? String(result).slice(0, 1000) : null,
-        durationMs: finishedAt.getTime() - startedAt.getTime(),
-      })
-      .where(eq(jobRuns.id, runId))
-      .run();
-  } catch (error) {
-    const finishedAt = new Date();
-    const message = error instanceof Error ? error.message : String(error);
-    db.update(jobRuns)
-      .set({
-        finishedAt,
-        status: "error",
-        message: message.slice(0, 1000),
-        durationMs: finishedAt.getTime() - startedAt.getTime(),
-      })
-      .where(eq(jobRuns.id, runId))
-      .run();
-    console.error(`[jobs] ${name} failed:`, error);
+  if (job.perUser) {
+    await executePerUserJob(job, now);
+  } else {
+    await executeGlobalJob(job, now);
   }
 }
 
-export async function runJobNow(name: string): Promise<void> {
-  await executeJob(name);
+export async function runJobNow(name: string, now: Date = new Date()): Promise<void> {
+  await executeJob(name, now);
 }
 
 export function startScheduler(): void {
@@ -82,7 +193,7 @@ export function startScheduler(): void {
     tasks.push(task);
   }
   globalForScheduler.__plannerScheduler = { started: true, tasks };
-  console.log(`[jobs] Scheduler started with ${tasks.length} job(s) in Asia/Kolkata.`);
+  console.log(`[jobs] Scheduler started with ${tasks.length} job(s).`);
 }
 
 export function stopScheduler(): void {

@@ -1,19 +1,40 @@
 import { todayISO } from "@/lib/dates";
+import type { UserDb } from "@/server/db/context";
 import { syncGoogleCalendar } from "@/server/integrations/google/sync";
-import { runBackup } from "./backups";
+import { formatBytes, runBackup } from "./backups";
 import { runHooks } from "./hooks";
 import { runReminders } from "./reminders";
 
+/** Global cron timezone; per-user jobs still use each user's own timezone for "today". */
 export const SCHEDULER_TIMEZONE = "Asia/Kolkata";
 
 export type JobResult = string | void;
-export type JobFn = () => JobResult | Promise<JobResult>;
+
+export type JobContext = {
+  now: Date;
+  /** Local date (YYYY-MM-DD) for this user/run. */
+  date: string;
+  timezone: string;
+  userId: string | null;
+  userDb: UserDb;
+};
+
+export type JobFn = (context?: JobContext) => JobResult | Promise<JobResult>;
+
+export type JobOptions = {
+  /** Run once per active user inside that user's database scope. */
+  perUser?: boolean;
+  /** "HH:mm" local target for hourly triggers; users run within the hour after it. */
+  localTime?: string;
+};
 
 export type JobDef = {
   name: string;
   cron: string;
   timezone: string;
   fn: JobFn;
+  perUser: boolean;
+  localTime: string | null;
 };
 
 const jobs = new Map<string, JobDef>();
@@ -23,11 +44,19 @@ export function registerJob(
   cron: string,
   fn: JobFn,
   timezone: string = SCHEDULER_TIMEZONE,
+  options: JobOptions = {},
 ): void {
   if (jobs.has(name)) {
     console.warn(`[jobs] Replacing already registered job "${name}".`);
   }
-  jobs.set(name, { name, cron, fn, timezone });
+  jobs.set(name, {
+    name,
+    cron,
+    fn,
+    timezone,
+    perUser: options.perUser ?? false,
+    localTime: options.localTime ?? null,
+  });
 }
 
 export function getJobs(): JobDef[] {
@@ -41,33 +70,59 @@ export function getJob(name: string): JobDef | undefined {
 registerJob("nightly-backup", "30 2 * * *", async () => {
   const result = await runBackup();
   const pruned = result.pruned.length > 0 ? `, pruned ${result.pruned.length}` : "";
-  return `backup ${result.filename} (${result.size} bytes${pruned})`;
+  return `backup ${result.date}/ (system ${formatBytes(result.systemSize)}, ${result.users.length} user db(s) ${formatBytes(result.usersSize)}, total ${formatBytes(result.totalSize)}${pruned})`;
 });
 
-registerJob("daily-rollover", "5 0 * * *", async () => {
-  const date = todayISO("Asia/Kolkata");
-  const result = await runHooks("dailyRollover", { date });
-  if (result.failed > 0) {
-    throw new Error(`${result.failed} hook(s) failed: ${result.errors.join("; ")}`);
-  }
-  return `rollover ${date}: ${result.ran} hook(s)`;
-});
+// Hourly triggers check each user's own timezone for the 00:05 local rollover.
+registerJob(
+  "daily-rollover",
+  "0 * * * *",
+  async (context) => {
+    const date = context?.date ?? todayISO();
+    const result = await runHooks("dailyRollover", { date });
+    if (result.failed > 0) {
+      throw new Error(`${result.failed} hook(s) failed: ${result.errors.join("; ")}`);
+    }
+    return `rollover ${date}: ${result.ran} hook(s)`;
+  },
+  SCHEDULER_TIMEZONE,
+  { perUser: true, localTime: "00:05" },
+);
 
-registerJob("quest-resolve", "59 23 * * *", async () => {
-  const date = todayISO("Asia/Kolkata");
-  const result = await runHooks("dayEnd", { date });
-  if (result.failed > 0) {
-    throw new Error(`${result.failed} hook(s) failed: ${result.errors.join("; ")}`);
-  }
-  return `dayEnd ${date}: ${result.ran} hook(s)`;
-});
+// Hourly triggers check each user's own timezone for the 23:59 local day end.
+registerJob(
+  "quest-resolve",
+  "0 * * * *",
+  async (context) => {
+    const date = context?.date ?? todayISO();
+    const result = await runHooks("dayEnd", { date });
+    if (result.failed > 0) {
+      throw new Error(`${result.failed} hook(s) failed: ${result.errors.join("; ")}`);
+    }
+    return `dayEnd ${date}: ${result.ran} hook(s)`;
+  },
+  SCHEDULER_TIMEZONE,
+  { perUser: true, localTime: "23:59" },
+);
 
-registerJob("calendar-sync", "*/15 * * * *", async () => {
-  const result = await syncGoogleCalendar();
-  if (!result.ok && !result.skipped) {
-    throw new Error(result.message);
-  }
-  return result.message;
-});
+registerJob(
+  "calendar-sync",
+  "*/15 * * * *",
+  async () => {
+    const result = await syncGoogleCalendar();
+    if (!result.ok && !result.skipped) {
+      throw new Error(result.message);
+    }
+    return result.message;
+  },
+  SCHEDULER_TIMEZONE,
+  { perUser: true },
+);
 
-registerJob("reminders", "* * * * *", async () => runReminders());
+registerJob(
+  "reminders",
+  "* * * * *",
+  async (context) => runReminders(context?.now),
+  SCHEDULER_TIMEZONE,
+  { perUser: true },
+);
