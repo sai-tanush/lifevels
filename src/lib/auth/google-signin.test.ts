@@ -47,6 +47,16 @@ describe("configuration", () => {
     expect(isGoogleSignInConfigured()).toBe(false);
   });
 
+  it("allows Google sign-in in open mode even when ALLOWED_EMAILS is empty", () => {
+    process.env.GOOGLE_CLIENT_ID = "id.apps.googleusercontent.com";
+    process.env.GOOGLE_CLIENT_SECRET = "secret";
+    process.env.ALLOWED_EMAILS = "";
+    delete process.env.SIGNUP_MODE;
+    expect(isGoogleSignInConfigured()).toBe(false);
+    process.env.SIGNUP_MODE = "open";
+    expect(isGoogleSignInConfigured()).toBe(true);
+  });
+
   it("prefers APP_URL over the request origin for redirects", () => {
     delete process.env.APP_URL;
     expect(signInRedirectUri("http://localhost:3000")).toBe(
@@ -75,6 +85,7 @@ describe("safeNextPath", () => {
 describe("signInErrorMessage", () => {
   it("maps known codes and falls back for unknown ones", () => {
     expect(signInErrorMessage("not_allowed")).toMatch(/doesn't have access/);
+    expect(signInErrorMessage("session_expired")).toBe("Your session ended. Sign in again.");
     expect(signInErrorMessage("whatever")).toMatch(/didn't work/);
     expect(signInErrorMessage(null)).toBeNull();
   });

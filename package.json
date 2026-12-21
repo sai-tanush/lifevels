@@ -11,6 +11,7 @@
     "test": "vitest run",
     "format": "prettier --write .",
     "db:generate": "drizzle-kit generate",
+    "db:generate:system": "drizzle-kit generate --config drizzle.system.config.ts",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "db:seed-demo": "DATABASE_PATH=./data/demo.db tsx scripts/seed-demo.ts",

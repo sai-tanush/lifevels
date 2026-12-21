@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, isNull, lte, sql, type SQL } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { finAccounts, finCategories, transactions } from "@/server/db/schema";
 import {
   addDays,
@@ -202,6 +202,7 @@ async function dailyTotals(
   end: ISODate,
   filters: SpendingFilters,
 ): Promise<Map<ISODate, DailyRow>> {
+  const db = await getDb();
   const rows = await db
     .select({
       date: transactions.date,
@@ -228,6 +229,7 @@ async function sumForRange(
   end: ISODate,
   filters: SpendingFilters,
 ): Promise<{ totalPaise: number; count: number }> {
+  const db = await getDb();
   const [row] = await db
     .select({
       total: sql<number>`coalesce(sum(${transactions.amountPaise}), 0)`,
@@ -242,6 +244,7 @@ async function categoryBreakdown(
   range: Period,
   filters: SpendingFilters,
 ): Promise<CategoryBreakdownRow[]> {
+  const db = await getDb();
   const rows = await db
     .select({
       categoryId: transactions.categoryId,
@@ -272,6 +275,7 @@ async function topExpenses(
   filters: SpendingFilters,
   limit: number,
 ): Promise<SpendingTransaction[]> {
+  const db = await getDb();
   const rows = await db
     .select(transactionSelection)
     .from(transactions)
@@ -295,6 +299,7 @@ export async function getSpendingDay(
   date: ISODate,
   filters: SpendingFilters = {},
 ): Promise<SpendingDay> {
+  const db = await getDb();
   const seriesStart = addDays(date, -29);
   const previousDate = addDays(date, -1);
   const [rows, previous, dayMap, seriesMap] = await Promise.all([
@@ -434,6 +439,7 @@ export async function getSpendingMonth(
 
 /** True when at least one expense is not linked to an account. */
 export async function hasExpenseWithoutAccount(): Promise<boolean> {
+  const db = await getDb();
   const rows = await db
     .select({ id: transactions.id })
     .from(transactions)

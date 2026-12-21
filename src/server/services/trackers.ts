@@ -9,7 +9,7 @@ import {
   startOfISOWeek,
   yearOf,
 } from "@/lib/dates";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   areas,
   trackerLogs,
@@ -254,6 +254,7 @@ function groupLogsByTracker(logs: TrackerLog[]): Map<string, TrackerLog[]> {
 }
 
 async function selectTrackersWithArea(whereId?: string): Promise<TrackerWithArea[]> {
+  const db = await getDb();
   const base = db
     .select({
       tracker: trackers,
@@ -282,6 +283,7 @@ export async function getTrackerWithArea(id: string): Promise<TrackerWithArea | 
 }
 
 export async function listTrackerLogs(trackerId: string): Promise<TrackerLog[]> {
+  const db = await getDb();
   return db
     .select()
     .from(trackerLogs)
@@ -290,6 +292,7 @@ export async function listTrackerLogs(trackerId: string): Promise<TrackerLog[]> 
 }
 
 export async function getTrackersOverview(today: string): Promise<TrackerSummary[]> {
+  const db = await getDb();
   const trackerRows = await listTrackersWithArea();
   if (trackerRows.length === 0) return [];
   const allLogs = await db.select().from(trackerLogs).orderBy(asc(trackerLogs.date));
@@ -417,6 +420,7 @@ export async function getTrackerDetail(
 }
 
 export async function listTrackerLogDates(trackerId: string): Promise<string[]> {
+  const db = await getDb();
   const rows = await db
     .select({ date: trackerLogs.date })
     .from(trackerLogs)
@@ -429,6 +433,7 @@ export async function listTrackerLogsInRange(
   start: string,
   end: string,
 ): Promise<TrackerLog[]> {
+  const db = await getDb();
   return db
     .select()
     .from(trackerLogs)

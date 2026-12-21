@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { GYM_STATS, WORKOUT_TYPES, quests } from "@/server/db/schema";
 import {
   allocateStat,
@@ -146,6 +146,7 @@ export async function decrementQuestAction(input: {
   error?: string;
   view: ReturnType<typeof serializeQuestView> | null;
 }> {
+  const db = await getDb();
   const parsed = z
     .object({
       questId: z.string().min(1),

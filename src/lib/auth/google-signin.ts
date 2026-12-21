@@ -9,7 +9,13 @@ export const GOOGLE_SIGNIN_CALLBACK_PATH = "/api/auth/google/callback";
 export const GOOGLE_SIGNIN_STATE_COOKIE = "g_signin";
 
 export type GoogleSignInError =
-  "not_configured" | "state_mismatch" | "denied" | "not_allowed" | "unverified" | "failed";
+  | "not_configured"
+  | "state_mismatch"
+  | "denied"
+  | "not_allowed"
+  | "unverified"
+  | "session_expired"
+  | "failed";
 
 export const GOOGLE_SIGNIN_ERROR_MESSAGES: Record<GoogleSignInError, string> = {
   not_configured: "Google sign-in isn't set up on this server yet.",
@@ -17,6 +23,7 @@ export const GOOGLE_SIGNIN_ERROR_MESSAGES: Record<GoogleSignInError, string> = {
   denied: "Google sign-in was cancelled.",
   not_allowed: "That Google account doesn't have access to this Planvell.",
   unverified: "That Google account's email isn't verified.",
+  session_expired: "Your session ended. Sign in again.",
   failed: "Google sign-in didn't work. Try again.",
 };
 
@@ -34,11 +41,18 @@ export function isEmailAllowed(email: string | null | undefined, raw = process.e
   return parseAllowedEmails(raw).has(email.trim().toLowerCase());
 }
 
+export type SignupMode = "allowlist" | "open";
+
+export function resolveSignupMode(raw = process.env.SIGNUP_MODE): SignupMode {
+  return raw?.trim().toLowerCase() === "open" ? "open" : "allowlist";
+}
+
 export function isGoogleSignInConfigured(): boolean {
+  const allowed = parseAllowedEmails(process.env.ALLOWED_EMAILS).size > 0;
   return Boolean(
     process.env.GOOGLE_CLIENT_ID?.trim() &&
     process.env.GOOGLE_CLIENT_SECRET?.trim() &&
-    parseAllowedEmails(process.env.ALLOWED_EMAILS).size > 0,
+    (allowed || resolveSignupMode() === "open"),
   );
 }
 

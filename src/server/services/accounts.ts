@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   finAccounts,
   finPockets,
@@ -74,6 +74,7 @@ async function todayInAppTz(): Promise<ISODate> {
 export async function listAccounts(
   options: { includeArchived?: boolean } = {},
 ): Promise<FinAccount[]> {
+  const db = await getDb();
   return db
     .select()
     .from(finAccounts)
@@ -82,6 +83,7 @@ export async function listAccounts(
 }
 
 export async function getAccount(id: string): Promise<FinAccount | null> {
+  const db = await getDb();
   const [row] = await db.select().from(finAccounts).where(eq(finAccounts.id, id)).limit(1);
   return row ?? null;
 }
@@ -89,6 +91,7 @@ export async function getAccount(id: string): Promise<FinAccount | null> {
 export async function listPockets(
   options: { accountId?: string; includeArchived?: boolean } = {},
 ): Promise<FinPocket[]> {
+  const db = await getDb();
   const conditions = [];
   if (options.accountId) conditions.push(eq(finPockets.accountId, options.accountId));
   if (!options.includeArchived) conditions.push(eq(finPockets.archived, false));
@@ -104,6 +107,7 @@ export async function listPockets(
  * account's opening date is already part of its opening balance.
  */
 async function loadAccountFlows(asOf: ISODate): Promise<AccountFlow[]> {
+  const db = await getDb();
   const txRows = await db
     .select({
       accountId: transactions.accountId,
@@ -193,6 +197,7 @@ export async function getAccountBalance(
 }
 
 export async function listTransfers(filters: TransferFilters = {}): Promise<FinTransfer[]> {
+  const db = await getDb();
   const conditions = [];
   if (filters.accountId) {
     conditions.push(
@@ -225,6 +230,7 @@ export async function listTransfers(filters: TransferFilters = {}): Promise<FinT
 /* -------------------------------------------------------------------------- */
 
 export async function createAccount(input: AccountInput): Promise<FinAccount> {
+  const db = await getDb();
   const [last] = await db
     .select({ sortOrder: finAccounts.sortOrder })
     .from(finAccounts)
@@ -238,6 +244,7 @@ export async function createAccount(input: AccountInput): Promise<FinAccount> {
 }
 
 export async function updateAccount(id: string, input: AccountInput): Promise<FinAccount | null> {
+  const db = await getDb();
   const name = input.name.trim();
   const [row] = await db
     .update(finAccounts)
@@ -256,6 +263,7 @@ export async function updateAccount(id: string, input: AccountInput): Promise<Fi
 }
 
 export async function setAccountArchived(id: string, archived: boolean): Promise<void> {
+  const db = await getDb();
   await db
     .update(finAccounts)
     .set({ archived, updatedAt: new Date() })
@@ -267,6 +275,7 @@ export async function setAccountArchived(id: string, archived: boolean): Promise
  * which changes the other side's balance, so the UI should prefer archiving.
  */
 export async function deleteAccount(id: string): Promise<void> {
+  const db = await getDb();
   db.transaction((tx) => {
     const pocketIds = tx
       .select({ id: finPockets.id })
@@ -297,6 +306,7 @@ export async function deleteAccount(id: string): Promise<void> {
 /* -------------------------------------------------------------------------- */
 
 export async function createPocket(input: PocketInput): Promise<FinPocket> {
+  const db = await getDb();
   const [last] = await db
     .select({ sortOrder: finPockets.sortOrder })
     .from(finPockets)
@@ -314,6 +324,7 @@ export async function updatePocket(
   id: string,
   input: Omit<PocketInput, "accountId">,
 ): Promise<FinPocket | null> {
+  const db = await getDb();
   const [row] = await db
     .update(finPockets)
     .set({ ...input, name: input.name.trim(), updatedAt: new Date() })
@@ -323,11 +334,13 @@ export async function updatePocket(
 }
 
 export async function setPocketArchived(id: string, archived: boolean): Promise<void> {
+  const db = await getDb();
   await db.update(finPockets).set({ archived, updatedAt: new Date() }).where(eq(finPockets.id, id));
 }
 
 /** Deletes a pocket; its money falls back into the account's unassigned part. */
 export async function deletePocket(id: string): Promise<void> {
+  const db = await getDb();
   db.transaction((tx) => {
     tx.update(transactions).set({ pocketId: null }).where(eq(transactions.pocketId, id)).run();
     tx.update(recurringTransactions)
@@ -343,6 +356,7 @@ export async function deletePocket(id: string): Promise<void> {
 /* -------------------------------------------------------------------------- */
 
 async function assertTransferRefs(input: TransferInput): Promise<void> {
+  const db = await getDb();
   const pocketIds = [input.fromPocketId, input.toPocketId].filter((v): v is string => Boolean(v));
   const pocketRows = pocketIds.length
     ? await db
@@ -388,6 +402,7 @@ function normalizeTransfer(input: TransferInput): TransferInput {
 }
 
 export async function createTransfer(input: TransferInput): Promise<FinTransfer> {
+  const db = await getDb();
   const clean = normalizeTransfer(input);
   await assertTransferRefs(clean);
   const [row] = await db
@@ -401,6 +416,7 @@ export async function updateTransfer(
   id: string,
   input: TransferInput,
 ): Promise<FinTransfer | null> {
+  const db = await getDb();
   const clean = normalizeTransfer(input);
   await assertTransferRefs(clean);
   const [row] = await db
@@ -412,6 +428,7 @@ export async function updateTransfer(
 }
 
 export async function deleteTransfer(id: string): Promise<FinTransfer | null> {
+  const db = await getDb();
   const [row] = await db.delete(finTransfers).where(eq(finTransfers.id, id)).returning();
   return row ?? null;
 }

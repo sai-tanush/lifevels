@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   exercises,
   personalRecords,
@@ -137,10 +137,12 @@ function sanitizeDuration(value: number | null | undefined, fallback: number): n
 }
 
 export async function listExercises(): Promise<Exercise[]> {
+  const db = await getDb();
   return db.select().from(exercises).orderBy(asc(exercises.muscleGroup), asc(exercises.name));
 }
 
 export async function getWorkoutSets(workoutId: string): Promise<SetRow[]> {
+  const db = await getDb();
   const rows = await db
     .select({
       id: workoutSets.id,
@@ -165,6 +167,7 @@ export async function getWorkoutSets(workoutId: string): Promise<SetRow[]> {
 }
 
 export async function getActiveWorkout(date?: string): Promise<ActiveWorkout | null> {
+  const db = await getDb();
   const today = date ?? todayISO((await getAppSettings()).timezone);
   const workout = db
     .select()
@@ -181,6 +184,7 @@ export async function startWorkout(input: {
   type?: WorkoutType;
   notes?: string;
 }): Promise<Workout> {
+  const db = await getDb();
   const type: WorkoutType = WORKOUT_TYPES.includes(input.type as WorkoutType)
     ? (input.type as WorkoutType)
     : "strength";
@@ -202,6 +206,7 @@ async function upsertPr(
   value: number,
   date: string,
 ): Promise<PrHit | null> {
+  const db = await getDb();
   if (!Number.isFinite(value) || value <= 0) return null;
   const existing = db
     .select()
@@ -235,6 +240,7 @@ export async function addWorkoutSet(input: {
   questCleared: boolean;
   dungeonsCleared: string[];
 }> {
+  const db = await getDb();
   const workout = db.select().from(workouts).where(eq(workouts.id, input.workoutId)).get();
   if (!workout) throw new Error("Workout not found.");
   if (workout.durationMin != null) throw new Error("Workout is already finished.");
@@ -318,6 +324,7 @@ export async function addWorkoutSet(input: {
 }
 
 export async function removeWorkoutSet(setId: string): Promise<void> {
+  const db = await getDb();
   await db.delete(workoutSets).where(eq(workoutSets.id, setId));
 }
 
@@ -348,6 +355,7 @@ export async function finishWorkout(input: {
   workoutId: string;
   durationMin?: number | null;
 }): Promise<WorkoutSummary> {
+  const db = await getDb();
   const workout = db.select().from(workouts).where(eq(workouts.id, input.workoutId)).get();
   if (!workout) throw new Error("Workout not found.");
   if (workout.durationMin != null) throw new Error("Workout is already finished.");
@@ -509,6 +517,7 @@ export async function finishWorkout(input: {
 }
 
 export async function discardWorkout(workoutId: string): Promise<void> {
+  const db = await getDb();
   const workout = db.select().from(workouts).where(eq(workouts.id, workoutId)).get();
   if (!workout) return;
   if (workout.durationMin != null) throw new Error("Finished workouts cannot be discarded.");
@@ -516,6 +525,7 @@ export async function discardWorkout(workoutId: string): Promise<void> {
 }
 
 export async function getRecentWorkouts(limit = 5): Promise<RecentWorkout[]> {
+  const db = await getDb();
   const rows = await db
     .select({
       id: workouts.id,
@@ -565,6 +575,7 @@ export type GymDashboard = {
 };
 
 export async function getGymDashboard(): Promise<GymDashboard> {
+  const db = await getDb();
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
   const system = await ensureGymSystem(today);
@@ -690,6 +701,7 @@ export type RecordsData = {
 };
 
 export async function getGymRecords(): Promise<RecordsData> {
+  const db = await getDb();
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
   await checkAchievements();

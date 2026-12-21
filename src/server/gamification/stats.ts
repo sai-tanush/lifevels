@@ -1,5 +1,5 @@
 import { eq, sql } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   exercises,
   GYM_STATS,
@@ -59,6 +59,7 @@ export function combineStats(derived: StatMap, allocated: StatMap): StatMap {
 }
 
 export async function getStatBreakdown(): Promise<StatBreakdown> {
+  const db = await getDb();
   const rows = await db
     .select({
       stat: exercises.stat,
@@ -83,6 +84,7 @@ export async function getStatBreakdown(): Promise<StatBreakdown> {
 }
 
 export async function getGymLevelNumber(): Promise<number> {
+  const db = await getDb();
   const row = db
     .select({ total: sql<number>`coalesce(sum(${xpEvents.xp}), 0)` })
     .from(xpEvents)

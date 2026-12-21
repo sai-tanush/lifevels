@@ -9,7 +9,7 @@ import { ScrollTabs } from "@/components/lifeos/scroll-tabs";
 import { Section } from "@/components/lifeos/section";
 import { Button } from "@/components/ui/button";
 import { addDays, formatDateWithWeekday, formatWeekday, todayISO } from "@/lib/dates";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { areas, goals, tasks, type Task } from "@/server/db/schema";
 import { sortTasks } from "@/server/services/tasks";
 import { QuickAddTask, TaskCollection, TaskList } from "@/components/planning/task-controls";
@@ -38,6 +38,7 @@ export default async function TasksPage({
 }: {
   searchParams: Promise<TasksSearchParams>;
 }) {
+  const db = await getDb();
   const params = await searchParams;
   const view = parseView(params.view);
   const today = todayISO();

@@ -7,7 +7,7 @@ import {
   type BodyMetricKey,
   type BodyTargets,
 } from "@/components/body/metrics";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { bodyMetrics, settings, type BodyMetric } from "@/server/db/schema";
 
 export {
@@ -49,6 +49,7 @@ export type BodyMetricInput = Partial<Record<BodyMetricKey, number | null>> & {
 };
 
 export async function getBodyTargets(): Promise<BodyTargets> {
+  const db = await getDb();
   const keys = Object.values(BODY_TARGET_SETTING_KEYS);
   const rows = await db
     .select({ key: settings.key, value: settings.value })
@@ -66,16 +67,19 @@ export async function getBodyTargets(): Promise<BodyTargets> {
 }
 
 export async function listBodyMetrics(): Promise<BodyMetric[]> {
+  const db = await getDb();
   return db.select().from(bodyMetrics).orderBy(asc(bodyMetrics.date));
 }
 
 export async function getBodyMetricByDate(date: string): Promise<BodyMetric | null> {
+  const db = await getDb();
   const [row] = await db.select().from(bodyMetrics).where(eq(bodyMetrics.date, date)).limit(1);
   return row ?? null;
 }
 
 /** Upsert one day's metrics, preserving columns that were not supplied. */
 export async function saveBodyMetric(input: BodyMetricInput): Promise<{ id: string }> {
+  const db = await getDb();
   const existing = await getBodyMetricByDate(input.date);
   const patch: Partial<BodyMetric> = { updatedAt: new Date() };
   for (const metric of BODY_METRIC_KEYS) {

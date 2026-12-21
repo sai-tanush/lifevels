@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { asc } from "drizzle-orm";
 import { z } from "zod";
 import type { FormState } from "@/lib/form-state";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { areas } from "@/server/db/schema";
 import { saveAreaVision, saveYearVision } from "@/server/services/goals";
 
@@ -15,6 +15,7 @@ const visionFormSchema = z.object({
 });
 
 export async function saveVisionAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const db = await getDb();
   const parsed = visionFormSchema.safeParse({
     year: formData.get("year") ?? 2027,
     theme: String(formData.get("theme") ?? ""),

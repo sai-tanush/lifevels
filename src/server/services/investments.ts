@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, lte, sql } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   finTransfers,
   invHoldings,
@@ -65,6 +65,7 @@ async function todayInAppTz(): Promise<ISODate> {
 export async function listHoldings(
   options: { includeArchived?: boolean } = {},
 ): Promise<InvHolding[]> {
+  const db = await getDb();
   return db
     .select()
     .from(invHoldings)
@@ -73,11 +74,13 @@ export async function listHoldings(
 }
 
 export async function getHolding(id: string): Promise<InvHolding | null> {
+  const db = await getDb();
   const [row] = await db.select().from(invHoldings).where(eq(invHoldings.id, id)).limit(1);
   return row ?? null;
 }
 
 export async function listValuations(holdingId: string): Promise<InvValuation[]> {
+  const db = await getDb();
   return db
     .select()
     .from(invValuations)
@@ -86,6 +89,7 @@ export async function listValuations(holdingId: string): Promise<InvValuation[]>
 }
 
 async function loadHoldingFlows(asOf: ISODate): Promise<Map<string, HoldingFlow[]>> {
+  const db = await getDb();
   const rows = await db
     .select({
       date: finTransfers.date,
@@ -120,6 +124,7 @@ async function loadHoldingFlows(asOf: ISODate): Promise<Map<string, HoldingFlow[
 export async function getPortfolio(
   options: { asOf?: ISODate; includeArchived?: boolean } = {},
 ): Promise<PortfolioSummary> {
+  const db = await getDb();
   const asOf = options.asOf ?? (await todayInAppTz());
   const [holdings, flows, valuations] = await Promise.all([
     listHoldings({ includeArchived: options.includeArchived }),
@@ -180,6 +185,7 @@ export async function getPortfolio(
 /* -------------------------------------------------------------------------- */
 
 export async function createHolding(input: HoldingInput): Promise<InvHolding> {
+  const db = await getDb();
   const [last] = await db
     .select({ sortOrder: invHoldings.sortOrder })
     .from(invHoldings)
@@ -193,6 +199,7 @@ export async function createHolding(input: HoldingInput): Promise<InvHolding> {
 }
 
 export async function updateHolding(id: string, input: HoldingInput): Promise<InvHolding | null> {
+  const db = await getDb();
   const [row] = await db
     .update(invHoldings)
     .set({ ...input, name: input.name.trim(), updatedAt: new Date() })
@@ -202,6 +209,7 @@ export async function updateHolding(id: string, input: HoldingInput): Promise<In
 }
 
 export async function setHoldingArchived(id: string, archived: boolean): Promise<void> {
+  const db = await getDb();
   await db
     .update(invHoldings)
     .set({ archived, updatedAt: new Date() })
@@ -210,6 +218,7 @@ export async function setHoldingArchived(id: string, archived: boolean): Promise
 
 /** Deletes a holding with its valuations and transfers; SIP rules stop pointing at it. */
 export async function deleteHolding(id: string): Promise<void> {
+  const db = await getDb();
   db.transaction((tx) => {
     tx.update(recurringTransactions)
       .set({ holdingId: null })
@@ -226,6 +235,7 @@ export async function upsertValuation(
   valuePaise: number,
   note: string | null = null,
 ): Promise<void> {
+  const db = await getDb();
   await db
     .insert(invValuations)
     .values({ holdingId, date, valuePaise, note, createdAt: new Date() })
@@ -237,5 +247,6 @@ export async function upsertValuation(
 }
 
 export async function deleteValuation(id: string): Promise<void> {
+  const db = await getDb();
   await db.delete(invValuations).where(eq(invValuations.id, id));
 }

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { isAuthConfigured, verifyPassword } from "@/lib/auth/password";
 import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from "@/lib/auth/session";
 import { safeNextPath } from "@/lib/auth/google-signin";
+import { ensureOwner, touchLastLogin } from "@/server/system/users";
 
 type LoginState = { error?: string };
 
@@ -27,7 +28,12 @@ export async function loginAction(_prev: LoginState | undefined, formData: FormD
     return { error: "That password is not right. Try again." };
   }
 
-  const token = await createSessionToken();
+  const owner = ensureOwner();
+  if (owner.status === "disabled") {
+    return { error: "This account is disabled." };
+  }
+  touchLastLogin(owner.id);
+  const token = await createSessionToken({ userId: owner.id, email: owner.email });
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, token, {
     httpOnly: true,

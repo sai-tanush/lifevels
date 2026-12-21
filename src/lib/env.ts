@@ -28,14 +28,33 @@ export function checkEnv(env: EnvSource = process.env): EnvIssue[] {
   else if (secret.length < 32) error("SESSION_SECRET is too short; use at least 32 characters.");
   else if (secret.startsWith("replace-with")) error("SESSION_SECRET is still the example value.");
 
-  // Sign-in methods
+  // Sign-in methods and access rules
   const clientId = value(env, "GOOGLE_CLIENT_ID");
   const clientSecret = value(env, "GOOGLE_CLIENT_SECRET");
   const allowed = value(env, "ALLOWED_EMAILS")
     .split(/[,\s]+/)
     .filter(Boolean);
   const password = value(env, "APP_PASSWORD") || value(env, "APP_PASSWORD_HASH");
-  const googleSignIn = Boolean(clientId && clientSecret && allowed.length > 0);
+  const signupModeRaw = value(env, "SIGNUP_MODE");
+  const signupMode = signupModeRaw.toLowerCase() === "open" ? "open" : "allowlist";
+  if (
+    signupModeRaw &&
+    signupModeRaw.toLowerCase() !== "open" &&
+    signupModeRaw.toLowerCase() !== "allowlist"
+  ) {
+    error(`SIGNUP_MODE must be "allowlist" or "open" (got "${signupModeRaw}").`);
+  }
+  const ownerEmail = value(env, "OWNER_EMAIL");
+  if (ownerEmail && !isEmail(ownerEmail)) {
+    error(`OWNER_EMAIL is not a valid email address: "${ownerEmail}".`);
+  }
+  const maxUsers = value(env, "MAX_USERS");
+  if (maxUsers && !/^[1-9]\d*$/.test(maxUsers)) {
+    error("MAX_USERS must be a positive whole number.");
+  }
+  const googleSignIn = Boolean(
+    clientId && clientSecret && (allowed.length > 0 || signupMode === "open"),
+  );
 
   if (Boolean(clientId) !== Boolean(clientSecret)) {
     error("Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (only one is set).");
@@ -45,8 +64,10 @@ export function checkEnv(env: EnvSource = process.env): EnvIssue[] {
       "GOOGLE_CLIENT_ID doesn't look like a Google OAuth client ID (…apps.googleusercontent.com).",
     );
   }
-  if (clientId && clientSecret && allowed.length === 0) {
-    warn("ALLOWED_EMAILS is empty, so nobody can sign in with Google. Add your Gmail address.");
+  if (clientId && clientSecret && allowed.length === 0 && signupMode !== "open") {
+    warn(
+      "ALLOWED_EMAILS is empty, so nobody can sign in with Google. Add your Gmail address or set SIGNUP_MODE=open.",
+    );
   }
   for (const email of allowed) {
     if (!isEmail(email)) error(`ALLOWED_EMAILS has an invalid address: "${email}".`);
@@ -77,6 +98,13 @@ export function checkEnv(env: EnvSource = process.env): EnvIssue[] {
     );
   }
 
+  const testLoginSecret = value(env, "E2E_TEST_LOGIN_SECRET");
+  if (testLoginSecret && /^https:/i.test(appUrl)) {
+    error(
+      "E2E_TEST_LOGIN_SECRET is set while APP_URL is https. Remove the test-login secret from production.",
+    );
+  }
+
   // Push reminders
   const vapid = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"].map((name) =>
     value(env, name),
@@ -91,8 +119,17 @@ export function checkEnv(env: EnvSource = process.env): EnvIssue[] {
 /** Logs the env report once at boot. Never prints secret values. */
 export function reportEnv(env: EnvSource = process.env): void {
   const issues = checkEnv(env);
+  const allowed = value(env, "ALLOWED_EMAILS")
+    .split(/[,\s]+/)
+    .filter(Boolean);
+  const openSignup = value(env, "SIGNUP_MODE").toLowerCase() === "open";
+  const googleSignIn = Boolean(
+    value(env, "GOOGLE_CLIENT_ID") &&
+    value(env, "GOOGLE_CLIENT_SECRET") &&
+    (allowed.length > 0 || openSignup),
+  );
   const features = [
-    value(env, "GOOGLE_CLIENT_ID") && value(env, "ALLOWED_EMAILS") ? "Google sign-in" : null,
+    googleSignIn ? "Google sign-in" : null,
     value(env, "APP_PASSWORD") || value(env, "APP_PASSWORD_HASH") ? "password sign-in" : null,
     value(env, "GOOGLE_CLIENT_ID") ? "Google Calendar" : null,
     value(env, "VAPID_PRIVATE_KEY") ? "push reminders" : null,

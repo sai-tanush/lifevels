@@ -40,11 +40,16 @@ function GoogleLogo() {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[]; error?: string | string[] }>;
+  searchParams: Promise<{
+    next?: string | string[];
+    error?: string | string[];
+    deleted?: string | string[];
+  }>;
 }) {
   const params = await searchParams;
   const next = typeof params.next === "string" ? params.next : "";
   const error = signInErrorMessage(typeof params.error === "string" ? params.error : null);
+  const deleted = typeof params.deleted === "string" && params.deleted === "1";
   const google = isGoogleSignInConfigured();
   const password = isAuthConfigured();
   const googleHref = `/api/auth/google?next=${encodeURIComponent(safeNextPath(next))}`;
@@ -65,6 +70,11 @@ export default async function LoginPage({
         {error ? (
           <p role="alert" className="mt-6 text-center text-[13px] leading-snug text-danger">
             {error}
+          </p>
+        ) : null}
+        {deleted ? (
+          <p role="status" className="mt-6 text-center text-[13px] leading-snug text-success">
+            Your account was deleted.
           </p>
         ) : null}
 

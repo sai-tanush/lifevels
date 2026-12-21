@@ -6,7 +6,7 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { FormState } from "@/lib/form-state";
 import { isoDateSchema, requiredText } from "@/lib/schemas/common";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   areas,
   trackerLogs,
@@ -143,6 +143,7 @@ export async function createTrackerAction(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  const db = await getDb();
   const parsed = parseTrackerForm(formData);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Check the tracker details." };
@@ -174,6 +175,7 @@ export async function createTrackerAction(
 }
 
 export async function createBadmintonPresetAction(): Promise<void> {
+  const db = await getDb();
   const existing = await db
     .select({ id: trackers.id })
     .from(trackers)
@@ -208,6 +210,7 @@ export async function updateTrackerAction(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  const db = await getDb();
   const id = String(formData.get("id") ?? "").trim();
   if (!id) return { error: "Missing tracker." };
   const parsed = parseTrackerForm(formData);
@@ -243,6 +246,7 @@ export async function updateTrackerAction(
 }
 
 export async function toggleTrackerActiveAction(formData: FormData): Promise<void> {
+  const db = await getDb();
   const id = String(formData.get("id") ?? "").trim();
   if (!id) return;
   const [tracker] = await db
@@ -259,6 +263,7 @@ export async function toggleTrackerActiveAction(formData: FormData): Promise<voi
 }
 
 export async function deleteTrackerAction(formData: FormData): Promise<void> {
+  const db = await getDb();
   const id = String(formData.get("id") ?? "").trim();
   if (!id) return;
   await db.delete(trackers).where(eq(trackers.id, id));
@@ -270,6 +275,7 @@ export async function toggleBoolTrackerAction(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  const db = await getDb();
   const trackerId = String(formData.get("trackerId") ?? "").trim();
   const dateParsed = isoDateSchema.safeParse(String(formData.get("date") ?? ""));
   if (!trackerId) return { error: "Missing tracker." };
@@ -315,6 +321,7 @@ export async function quickLogTrackerAction(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  const db = await getDb();
   const trackerId = String(formData.get("trackerId") ?? "").trim();
   const dateParsed = isoDateSchema.safeParse(String(formData.get("date") ?? ""));
   if (!trackerId) return { error: "Missing tracker." };
@@ -362,6 +369,7 @@ async function loadTrackerAndLogValue(
 }
 
 export async function logTrackerAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const db = await getDb();
   const trackerId = String(formData.get("trackerId") ?? "").trim();
   const dateParsed = isoDateSchema.safeParse(String(formData.get("date") ?? ""));
   if (!trackerId) return { error: "Missing tracker." };
@@ -412,6 +420,7 @@ export async function updateTrackerLogAction(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  const db = await getDb();
   const id = String(formData.get("id") ?? "").trim();
   const dateParsed = isoDateSchema.safeParse(String(formData.get("date") ?? ""));
   if (!id) return { error: "Missing log entry." };
@@ -451,6 +460,7 @@ export async function updateTrackerLogAction(
 }
 
 export async function deleteTrackerLogAction(formData: FormData): Promise<void> {
+  const db = await getDb();
   const id = String(formData.get("id") ?? "").trim();
   if (!id) return;
   const [log] = await db

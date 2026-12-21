@@ -28,7 +28,7 @@ import {
   type Period,
 } from "@/lib/dates";
 import { levelFromXp } from "@/lib/xp";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   bodyMetrics,
   dailyEntries,
@@ -700,6 +700,7 @@ function percentChange(current: number, previous: number): number | null {
 async function getTrackerLogsGrouped(): Promise<
   { trackerId: string; date: string; value: number }[]
 > {
+  const db = await getDb();
   const rows = await db
     .select({
       trackerId: trackerLogs.trackerId,
@@ -745,6 +746,7 @@ async function buildTrackerStreaks(today: ISODate) {
 async function getActivityHeatmap(
   year: number,
 ): Promise<{ year: number; data: HeatDatum[]; activeDays: number; totalEvents: number }> {
+  const db = await getDb();
   const start = `${year}-01-01`;
   const end = `${year}-12-31`;
   const startTs = startTimestamp(start);
@@ -836,6 +838,7 @@ async function getOverview(
   today: ISODate,
   snapshot: PlanningSnapshot,
 ): Promise<Overview> {
+  const db = await getDb();
   const buckets = buildBuckets_for(range, range.bucket);
   const lookup = buildBucketLookup(buckets, range);
   const indexMap = bucketIndex(buckets);
@@ -1403,6 +1406,7 @@ async function getGoalsAnalytics(
   today: ISODate,
   snapshot: PlanningSnapshot,
 ): Promise<GoalsAnalytics> {
+  const db = await getDb();
   const areaById = new Map(snapshot.areas.map((area) => [area.id, area]));
   const relevantGoals = snapshot.goals.filter(
     (goal) =>
@@ -1612,6 +1616,7 @@ function completionForTracker(
 }
 
 async function getHabitsAnalytics(range: AnalyticsRange, today: ISODate): Promise<HabitsAnalytics> {
+  const db = await getDb();
   const buckets = buildBuckets_for(range, range.bucket);
   const lookup = buildBucketLookup(buckets, range);
   const indexMap = bucketIndex(buckets);
@@ -1756,6 +1761,7 @@ async function getHabitsAnalytics(range: AnalyticsRange, today: ISODate): Promis
 /* -------------------------------------------------------------------------- */
 
 async function getBodyAnalytics(range: AnalyticsRange): Promise<BodyAnalytics> {
+  const db = await getDb();
   const [rows, targets, entries] = await Promise.all([
     listBodyMetrics(),
     getBodyTargets(),
@@ -1880,6 +1886,7 @@ async function getLearningAnalytics(
   range: AnalyticsRange,
   today: ISODate,
 ): Promise<LearningAnalytics> {
+  const db = await getDb();
   const year = yearOf(today);
   const [fields, sessions, items, heatRows] = await Promise.all([
     listLearningFields(),
@@ -2039,6 +2046,7 @@ async function getFinanceAnalytics(
   range: AnalyticsRange,
   today: ISODate,
 ): Promise<FinanceAnalytics> {
+  const db = await getDb();
   const buckets = buildBuckets_for(range, range.bucket);
   const lookup = buildBucketLookup(buckets, range);
   const indexMap = bucketIndex(buckets);
@@ -2234,6 +2242,7 @@ function prUnit(metric: string): string {
 }
 
 async function getGymAnalytics(range: AnalyticsRange): Promise<GymAnalytics> {
+  const db = await getDb();
   const buckets = buildBuckets_for(range, range.bucket);
   const lookup = buildBucketLookup(buckets, range);
   const indexMap = bucketIndex(buckets);
@@ -2508,6 +2517,7 @@ function muscleColorValue(group: string): string {
 /* -------------------------------------------------------------------------- */
 
 async function getMoodAnalytics(range: AnalyticsRange): Promise<MoodAnalytics> {
+  const db = await getDb();
   const trendKind: BucketKind = range.days <= 10 ? "day" : "week";
   const buckets = buildBuckets_for(range, trendKind);
   const weeklyBuckets = buildBuckets_for(range, "week");

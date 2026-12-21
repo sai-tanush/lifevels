@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { and, eq, ne, sql } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   finCategories,
   recurringTransactions,
@@ -211,6 +211,7 @@ export async function restoreTransactionAction(payload: UndoTransactionPayload):
 }
 
 export async function createCategoryAction(values: CategoryInputValues): Promise<ActionResult> {
+  const db = await getDb();
   const parsed = categoryInputSchema.safeParse(values);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
   try {
@@ -245,6 +246,7 @@ export async function updateCategoryAction(
   id: string,
   values: CategoryInputValues,
 ): Promise<ActionResult> {
+  const db = await getDb();
   if (!id) return { ok: false, error: "Missing category." };
   const parsed = categoryInputSchema.safeParse(values);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
@@ -294,6 +296,7 @@ export async function updateCategoryAction(
 }
 
 export async function deleteCategoryAction(id: string): Promise<ActionResult> {
+  const db = await getDb();
   if (!id) return { ok: false, error: "Missing category." };
   try {
     await db.delete(finCategories).where(eq(finCategories.id, id));
@@ -368,6 +371,7 @@ export async function deleteRecurringAction(id: string): Promise<ActionResult> {
 }
 
 export async function toggleRecurringAction(id: string, active: boolean): Promise<ActionResult> {
+  const db = await getDb();
   if (!id) return { ok: false, error: "Missing recurring item." };
   try {
     await db
@@ -476,6 +480,7 @@ export async function deleteSavingsGoalAction(id: string): Promise<ActionResult>
 }
 
 export async function addSavingsEntryAction(values: SavingsEntryInputValues): Promise<ActionResult> {
+  const db = await getDb();
   const parsed = savingsEntryInputSchema.safeParse(values);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
   try {

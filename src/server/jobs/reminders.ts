@@ -1,9 +1,11 @@
 import { eq } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { reminderSettings } from "@/server/db/schema";
 import { formatInTimeZone } from "@/lib/dates";
+import { getAppSettings } from "@/server/settings";
 import { sendPush, type PushResult } from "@/server/integrations/push";
 import { addHook, type BudgetAlertPayload } from "./hooks";
+import { localTimeHM, safeTimeZone } from "./schedule";
 
 export const BUDGET_ALERT_KEY = "budget_alert";
 
@@ -47,6 +49,7 @@ export type ReminderSettingView = {
 };
 
 export async function getReminderSettingsView(): Promise<ReminderSettingView[]> {
+  const db = await getDb();
   const rows = await db.select().from(reminderSettings);
   const map = new Map(rows.map((row) => [row.key, row]));
   const views: ReminderSettingView[] = REMINDER_DEFS.map((def) => {
@@ -77,6 +80,7 @@ export async function saveReminderSetting(
   enabled: boolean,
   time: string,
 ): Promise<void> {
+  const db = await getDb();
   await db
     .insert(reminderSettings)
     .values({ key, enabled, time })
@@ -86,22 +90,12 @@ export async function saveReminderSetting(
     });
 }
 
-function timeInKolkata(now: Date): string {
-  try {
-    return new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Kolkata",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).format(now);
-  } catch {
-    return "00:00";
-  }
-}
-
 export async function runReminders(now: Date = new Date()): Promise<string> {
-  const today = formatInTimeZone(now, "Asia/Kolkata");
-  const currentTime = timeInKolkata(now);
+  const db = await getDb();
+  const { timezone } = await getAppSettings();
+  const zone = safeTimeZone(timezone);
+  const today = formatInTimeZone(now, zone);
+  const currentTime = localTimeHM(now, zone);
   const rows = await db.select().from(reminderSettings);
   const map = new Map(rows.map((row) => [row.key, row]));
   const actions: string[] = [];
@@ -127,6 +121,7 @@ export async function runReminders(now: Date = new Date()): Promise<string> {
 }
 
 export async function notifyBudgetAlert(payload: BudgetAlertPayload): Promise<PushResult | null> {
+  const db = await getDb();
   const rows = await db
     .select()
     .from(reminderSettings)
