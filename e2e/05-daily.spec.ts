@@ -1,9 +1,24 @@
-import { test, expect } from "@playwright/test";
-import { addDays, createTracker, formatDateWithWeekday, todayISO, uniqueName } from "./helpers";
+import { test, expect, type Page } from "@playwright/test";
+import {
+  addDays,
+  createTracker,
+  formatDateWithWeekday,
+  resetTodayDailyEntry,
+  todayISO,
+  uniqueName,
+} from "./helpers";
+
+async function settleAction(page: Page, action: () => Promise<void>): Promise<void> {
+  const responsePromise = page.waitForResponse((response) => response.request().method() === "POST");
+  await action();
+  const response = await responsePromise;
+  await response.finished().catch(() => undefined);
+}
 
 test("daily page navigation, top 3, habit check-in, wins, mood/energy and journal persist", async ({
   page,
 }) => {
+  resetTodayDailyEntry();
   const habitName = uniqueName("Habit");
   await createTracker(page, { name: habitName, kind: "Done / yes-no" });
 
@@ -36,34 +51,34 @@ test("daily page navigation, top 3, habit check-in, wins, mood/energy and journa
 
   // Habit check-in persists after reload.
   const habit = page.getByRole("checkbox", { name: `Mark ${habitName} done` });
-  await habit.click();
+  await settleAction(page, () => habit.click());
   await expect(page.getByRole("checkbox", { name: `Undo ${habitName} for this day` })).toBeVisible();
   await page.reload();
   await expect(
     page.getByRole("checkbox", { name: `Undo ${habitName} for this day` }),
   ).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByText("Done today")).toBeVisible();
+  await expect(page.getByText("Done today").first()).toBeVisible();
 
   // Win add and delete persist.
   const winInput = page.getByLabel("Add a win");
   await winInput.fill(winText);
   const winForm = winInput.locator("xpath=ancestor::form");
-  await winForm.getByRole("button", { name: "Add" }).click();
+  await settleAction(page, () => winForm.getByRole("button", { name: "Add" }).click());
   await expect(page.getByText(winText, { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByText(winText, { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: `Remove win: ${winText}` }).click();
+  await settleAction(page, () => page.getByRole("button", { name: `Remove win: ${winText}` }).click());
   await expect(page.getByText(winText, { exact: true })).toHaveCount(0);
   await page.reload();
   await expect(page.getByText(winText, { exact: true })).toHaveCount(0);
 
   // Mood and energy persist.
-  await page.getByRole("button", { name: "Mood 4 of 5" }).click();
+  await settleAction(page, () => page.getByRole("button", { name: "Mood 4 of 5" }).click());
   await expect(page.getByRole("button", { name: "Mood 4 of 5" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await page.getByRole("button", { name: "Energy 3 of 5" }).click();
+  await settleAction(page, () => page.getByRole("button", { name: "Energy 3 of 5" }).click());
   await expect(page.getByRole("button", { name: "Energy 3 of 5" })).toHaveAttribute(
     "aria-pressed",
     "true",

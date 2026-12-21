@@ -1,3 +1,121 @@
+# Planvel testing reports
+
+## Iteration 2 — mobile coverage, edge cases, unit tests
+
+### Results
+
+Run: `npm test` (Vitest pure/service logic) and `npm run test:e2e` (local Chrome, production
+server on **port 4710**, fresh `data/e2e.db`).
+
+| Project | Passed | Failed | Skipped | Total |
+| --- | --- | --- | --- | --- |
+| setup | 1 | 0 | 0 | 1 |
+| desktop (1280×900) | 41 | 3 | 0 | 44 |
+| mobile (Pixel 7, 412×915 touch) | 20 | 1 | 2 | 23 |
+| **E2E total** | **62** | **4** | **2** | **68** |
+
+**Unit tests (Vitest): 17 files, 122 tests — 121 passed, 1 failed** (the failure is the budget-XP app bug below).
+New coverage: money formatting/parsing, date helpers (IST midnight, year boundary, ISO week 53/leap day),
+task recurrence next-instance, tracker day/week/month streaks across week boundaries, metric resolvers
+against a seeded temp DB, finance recurring occurrence clamping + `materializeRecurring` idempotency,
+budget boundaries/XP, savings past deadline, analytics range/aggregation (`getAnalyticsData`),
+quest generation idempotency, workout finish XP idempotency, level-up at the exact threshold, and
+zod rejection across server actions.
+
+Mobile now runs the shared core specs (`04-tasks`, `05-daily`, `08-hobbies`, `09-body`, `10-learning`,
+`11-finance`, `13-gym`, `14-platform`, `15-responsive`) through the same DB-backed mobile project using
+mobile-aware helpers (quick-add sticky button + sheet, inline-form vs sheet selectors, task action menu).
+Desktop-only cases are tagged/skipped inside the shared specs: keyboard shortcuts and the first-run gym
+awakening state. Security and edge-case specs (`16-edge-cases`, `17-security`) run on desktop.
+
+### App bugs
+
+#### 1. NEW — Budget-kept XP awards 10 XP instead of the 200 XP rule value
+
+- Failing unit test: `src/server/services/finance.test.ts` — "budget XP > uses the ₹200 budget-kept XP rule value"
+- Repro: seed a category + budget for a finished month that stayed under limit, then call
+  `checkMonthBudgetXP(month)`.
+- Expected: `award({ reason: "budget.month_kept" })` rule value **200 XP** (see `XP_RULES["budget.month_kept"]`).
+- Actual: **10 XP** (falls back to `DEFAULT_XP`). `src/server/services/finance.ts:719` calls
+  `award({ module: "finance", sourceId: month, reason: "finance.month_within_budget" })`, a reason key that
+  does not exist in `src/server/gamification/award.ts:44-45` (`XP_RULES` has `"budget.month_kept": 200`).
+  The same key mismatch affects finance transaction logs (`"finance.transaction_logged"` / `"expense.logged"`
+  award default 10 instead of the `"transaction.log": 2` rule).
+
+#### 2. NEW — CSV import accepts non-CSV files
+
+- Failing spec: `e2e/16-edge-cases.spec.ts` — "CSV import rejects non-CSV files"
+- Repro:
+  1. Open `/finance/import`.
+  2. Choose a `.txt` file (`text/plain`) containing CSV-shaped text (`Date,Description,Amount\n...`).
+- Expected: file is rejected with a visible error alert (the UI asks for a CSV up to 5 MB).
+- Actual: the file is parsed and mapped as CSV — "1 of 1 rows ready" appears with no error. `handleFile()` in
+  `src/components/finance/import-wizard.tsx` checks only `file.size` (5 MB cap) and never validates the
+  MIME type or `.csv` extension. (The >5 MB check itself works and is covered by the sibling test.)
+
+#### 3. CARRIED FROM ITERATION 1 — Deleting a task offers no Undo toast
+
+- Failing spec: `e2e/04-tasks.spec.ts` — "deleting a task supports undo" (fails on both desktop and mobile)
+- Repro: quick-add a task in `/tasks?view=today`, delete it (desktop trash button or mobile task actions menu →
+  Delete → confirm), then look for an `Undo` toast.
+- Expected: deleting a task shows an Undo toast that restores the task.
+- Actual: the task is removed immediately with no undo affordance (`TaskRow.remove()` in
+  `src/components/planning/task-controls.tsx` calls `deleteTaskAction` without a toast/undo action).
+
+#### 4. CARRIED FROM ITERATION 1 — Vision area statements show stale values after saving "Edit vision"
+
+- Failing spec: `e2e/07-reviews-vision.spec.ts` — "vision theme and area statement persist" (desktop)
+- Repro: with a year theme present, open `/vision`, click `Edit vision`, enter a `Health` statement and new theme,
+  click `Save vision`.
+- Expected: the new area statement appears immediately in the Area visions list.
+- Actual: the row still shows `Write a vision for Health…` until a full page reload (value is persisted).
+  `AreaVisionList` initialises `values` from props with `useState` and never syncs refreshed props
+  (`src/components/planning/vision-area-list.tsx`).
+
+#### Additional observation (worked around in tests, no dedicated failing test)
+
+- **Mobile sheet form labels are mis-associated (duplicate field ids).** On `/body` and
+  `/learning/[fieldId]` the hidden desktop form (`hidden md:block`) stays mounted alongside the mobile
+  `ResponsiveSheet`, and both render the same ids (`body-date`, `body-weight`, `body-sleepHours`, …;
+  `session-item`, `session-minutes`, `session-notes`). In the open sheet, `<label for>` resolves to the
+  hidden desktop input, so tapping a label / `getByLabel` inside the sheet cannot find the visible field.
+  Hints: `src/components/body/BodyLogForm.tsx`, `src/components/learning/LearningSessionLogger.tsx`,
+  `src/components/lifeos/responsive-sheet.tsx`. Mobile tests currently select fields by name/id scoped to the
+  sheet; the flows themselves work.
+
+### Edge cases and security smoke covered
+
+- Validation: empty task title, negative/zero/unsafe/non-integer/non-numeric amounts, 2-decimal paise rounding
+  (`₹0.1+₹0.2` previews `= ₹0.30` and stores `amount_paise: 30`), budget 80%/100% boundaries,
+  savings past deadline, over-5 MB CSV rejection. Server actions (finance, tasks, daily, trackers, body,
+  learning, platform quick-add, gym) return `{ ok: false, error }` for invalid zod payloads without throwing.
+- Formatting/dates: ₹99,999 / ₹1,00,000 / ₹1,00,00,000 Indian grouping, Dec 31 → Jan 1, ISO week 53 and
+  Monday week starts, IST 23:59 vs 00:00 boundaries, leap day 2028-02-29, monthly recurring day 31 clamped to
+  Feb 28/29 and Apr 30, tracker weekly streaks across year boundary, `materializeRecurring` idempotency,
+  `/gym` opened twice same day keeps one quest and stable XP, double-submit workout finish keeps one XP event,
+  level-up at exactly 100 XP.
+- Security: all 10 `/api/*` method/path pairs redirect unauthenticated callers to `/login` (or 401);
+  `/api/export/json` and `/api/export/csv` require auth and leak no data; export downloads work authenticated;
+  push subscription routes reject malformed JSON/payloads with 400; XSS payloads in task title and journal
+  render as text with no script execution or injected `<img>`.
+
+### Commands
+
+```bash
+npm test                   # Vitest unit/service suite
+npm run test:e2e           # Playwright desktop + mobile suite on :4710
+npm run test:e2e:ui        # Playwright UI mode
+npm run lint
+npx tsc --noEmit
+```
+
+Notes: `playwright.config.ts` uses port `4710` (override with `E2E_PORT`), resets `data/e2e.db`, builds with
+isolated build-time SQLite paths (`e2e/build-db-isolation.cjs`), and seeds via `e2e/global-setup.ts` +
+`scripts/e2e-db.ts`. Shared-DB mobile specs reset only the rows they assert on (daily quest/PRs/body metrics/
+budgets/reflection) so desktop and mobile runs stay independent.
+
+---
+
 # Planvel E2E suite — testing iteration 1
 
 ## Results

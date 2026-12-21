@@ -1,5 +1,12 @@
-import { test, expect } from "@playwright/test";
-import { uniqueName } from "./helpers";
+import { test, expect, type Page } from "@playwright/test";
+import { isMobilePage, openLearningLogger, uniqueName } from "./helpers";
+
+async function closeMobileLogger(page: Page): Promise<void> {
+  if (!isMobilePage(page)) return;
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+}
 
 test("learning field, item, manual session, timer and completion", async ({ page }) => {
   const fieldName = uniqueName("Field");
@@ -26,24 +33,26 @@ test("learning field, item, manual session, timer and completion", async ({ page
   await expect(page.getByRole("heading", { name: itemTitle, level: 4 })).toBeVisible();
 
   // Manual session.
-  await page.getByText("Log manually", { exact: true }).click();
-  await page.getByLabel("Item (optional)").selectOption({ label: itemTitle });
-  const manualForm = page.locator("form", {
-    has: page.getByRole("button", { name: "Save session" }),
-  });
-  await manualForm.getByLabel("Minutes").fill("45");
-  await manualForm.getByLabel("Notes").fill(manualNote);
-  await manualForm.getByRole("button", { name: "Save session" }).click();
+  let logger = await openLearningLogger(page);
+  await logger.getByText("Log manually", { exact: true }).click();
+  // Scoped by id because the sheet and hidden desktop logger share field ids.
+  await logger.locator("#session-item").selectOption({ label: itemTitle });
+  await logger.locator("#session-minutes").fill("45");
+  await logger.locator("#session-notes").fill(manualNote);
+  await logger.getByRole("button", { name: "Save session" }).click();
+  await closeMobileLogger(page);
   await expect(page.getByRole("status").filter({ hasText: "Logged 45 min." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Recent sessions" })).toBeVisible();
   await expect(page.getByText("45 min", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(manualNote, { exact: true })).toBeVisible();
 
   // Timer start/stop with a short wait.
-  await page.getByRole("button", { name: "Start session" }).click();
-  await expect(page.getByRole("button", { name: "Stop & save" })).toBeVisible();
+  logger = await openLearningLogger(page);
+  await logger.getByRole("button", { name: "Start session" }).click();
+  await expect(logger.getByRole("button", { name: "Stop & save" })).toBeVisible();
   await page.waitForTimeout(1300);
-  await page.getByRole("button", { name: "Stop & save" }).click();
+  await logger.getByRole("button", { name: "Stop & save" }).click();
+  await closeMobileLogger(page);
   await expect(page.getByRole("status").filter({ hasText: /Logged \d+ min\./ })).toBeVisible();
   await expect(page.getByText("1 min", { exact: true }).first()).toBeVisible();
 

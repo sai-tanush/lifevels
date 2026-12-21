@@ -1,6 +1,12 @@
 import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
-import { uniqueName } from "./helpers";
+import {
+  isMobilePage,
+  openQuickAddForm,
+  resetCurrentMonthBudgets,
+  transactionRow,
+  uniqueName,
+} from "./helpers";
 
 async function addQuickTransaction(
   page: Page,
@@ -13,19 +19,20 @@ async function addQuickTransaction(
 ): Promise<void> {
   await page.goto("/finance/transactions");
   await expect(page.getByRole("heading", { name: "Transactions", level: 1 })).toBeVisible();
+  const form = await openQuickAddForm(page);
   if (options.type === "Income") {
-    await page.getByRole("group", { name: "Transaction type" }).getByRole("button", { name: "Income" }).click();
+    await form.getByRole("group", { name: "Transaction type" }).getByRole("button", { name: "Income" }).click();
   }
-  await page.getByLabel("Amount (₹)").first().fill(options.amount);
+  await form.getByLabel("Amount (₹)").fill(options.amount);
   if (options.category) {
-    await page
+    await form
       .getByRole("group", { name: "Category" })
       .getByRole("button", { name: options.category, exact: true })
       .click();
   }
-  await page.getByLabel("Note").first().fill(options.note);
-  await page.getByRole("button", { name: options.type === "Income" ? "Add income" : "Add expense" }).click();
-  await expect(page.getByText(options.note, { exact: true }).first()).toBeVisible();
+  await form.getByLabel("Note").fill(options.note);
+  await form.getByRole("button", { name: options.type === "Income" ? "Add income" : "Add expense" }).click();
+  await expect(transactionRow(page, options.note)).toBeVisible();
 }
 
 test("finance quick add with math, filters/search, edit and delete with undo", async ({ page }) => {
@@ -34,41 +41,48 @@ test("finance quick add with math, filters/search, edit and delete with undo", a
 
   // Quick math expression 120+80 = 200.
   await page.goto("/finance/transactions");
-  await page.getByLabel("Amount (₹)").first().fill("120+80");
-  await expect(page.getByText("= ₹200.00")).toBeVisible();
-  await page
+  await expect(page.getByRole("heading", { name: "Transactions", level: 1 })).toBeVisible();
+  if (isMobilePage(page)) {
+    // Sticky action bar opens the quick-add bottom sheet on mobile.
+    await expect(page.getByRole("button", { name: "Add transaction" }).last()).toBeVisible();
+  }
+  let form = await openQuickAddForm(page);
+  await form.getByLabel("Amount (₹)").fill("120+80");
+  await expect(form.getByText("= ₹200.00")).toBeVisible();
+  await form
     .getByRole("group", { name: "Category" })
     .getByRole("button", { name: "Food", exact: true })
     .click();
-  await page.getByLabel("Note").first().fill(expenseNote);
-  await page.getByRole("button", { name: "Add expense" }).click();
-  await expect(page.getByText(expenseNote, { exact: true }).first()).toBeVisible();
+  await form.getByLabel("Note").fill(expenseNote);
+  await form.getByRole("button", { name: "Add expense" }).click();
+  await expect(transactionRow(page, expenseNote)).toBeVisible();
   await page.reload();
-  await expect(page.getByText(expenseNote, { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("−₹200", { exact: true }).first()).toBeVisible();
+  await expect(transactionRow(page, expenseNote)).toBeVisible();
+  await expect(transactionRow(page, expenseNote)).toContainText("−₹200");
 
   // Add an income.
-  await page
+  form = await openQuickAddForm(page);
+  await form
     .getByRole("group", { name: "Transaction type" })
     .getByRole("button", { name: "Income" })
     .click();
-  await page.getByLabel("Amount (₹)").first().fill("5000");
-  await page
+  await form.getByLabel("Amount (₹)").fill("5000");
+  await form
     .getByRole("group", { name: "Category" })
     .getByRole("button", { name: "Salary", exact: true })
     .click();
-  await page.getByLabel("Note").first().fill(incomeNote);
-  await page.getByRole("button", { name: "Add income" }).click();
-  await expect(page.getByText(incomeNote, { exact: true }).first()).toBeVisible();
+  await form.getByLabel("Note").fill(incomeNote);
+  await form.getByRole("button", { name: "Add income" }).click();
+  await expect(transactionRow(page, incomeNote)).toBeVisible();
   await page.reload();
-  await expect(page.getByText(incomeNote, { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("+₹5,000", { exact: true }).first()).toBeVisible();
+  await expect(transactionRow(page, incomeNote)).toBeVisible();
+  await expect(transactionRow(page, incomeNote)).toContainText("+₹5,000");
 
   // Type filter.
   await page.getByRole("button", { name: /Filter by type, currently/ }).click();
   await page.getByRole("menuitem", { name: "Income", exact: true }).click();
   await expect(page).toHaveURL(/type=income/);
-  await expect(page.getByText(incomeNote, { exact: true }).first()).toBeVisible();
+  await expect(transactionRow(page, incomeNote)).toBeVisible();
   await expect(page.getByText(expenseNote, { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: /Remove Type filter/ }).click();
   await expect(page).not.toHaveURL(/type=income/);
@@ -77,36 +91,41 @@ test("finance quick add with math, filters/search, edit and delete with undo", a
   await page.getByRole("button", { name: "Search transactions" }).click();
   await page.getByLabel("Search notes and accounts").fill(expenseNote);
   await expect(page).toHaveURL(/q=/);
-  await expect(page.getByText(expenseNote, { exact: true }).first()).toBeVisible();
+  await expect(transactionRow(page, expenseNote)).toBeVisible();
   await expect(page.getByText(incomeNote, { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Close search" }).click();
-  await expect(page.getByText(incomeNote, { exact: true }).first()).toBeVisible();
+  await expect(transactionRow(page, incomeNote)).toBeVisible();
 
   // Edit the expense.
   const editedNote = `${expenseNote} edited`;
-  const expenseRow = page.locator("tr", { hasText: expenseNote }).first();
-  await expenseRow.click();
+  const expenseRow = transactionRow(page, expenseNote);
+  if (isMobilePage(page)) {
+    await expenseRow.getByRole("button").first().click();
+  } else {
+    await expenseRow.click();
+  }
   const editForm = page.locator("form", { has: page.getByLabel("Amount in rupees") });
   await editForm.getByLabel("Note").fill(editedNote);
   await editForm.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText(editedNote, { exact: true }).first()).toBeVisible();
+  await expect(transactionRow(page, editedNote)).toBeVisible();
   await page.reload();
-  await expect(page.getByText(editedNote, { exact: true }).first()).toBeVisible();
+  await expect(transactionRow(page, editedNote)).toBeVisible();
 
   // Delete with undo.
-  const row = page.locator("tr", { hasText: editedNote }).first();
+  const row = transactionRow(page, editedNote);
   await row.getByRole("button", { name: /^Delete .* transaction$/ }).click();
   await expect(page.getByText(editedNote, { exact: true })).toHaveCount(0);
   const toast = page.getByRole("status").filter({ hasText: "Transaction deleted" });
   await expect(toast).toBeVisible();
   await toast.getByRole("button", { name: "Undo" }).click();
-  await expect(page.getByText(editedNote, { exact: true }).first()).toBeVisible();
+  await expect(transactionRow(page, editedNote)).toBeVisible();
   await page.waitForTimeout(500);
   await page.reload();
-  await expect(page.getByText(editedNote, { exact: true }).first()).toBeVisible();
+  await expect(transactionRow(page, editedNote)).toBeVisible();
 });
 
 test("budgets set and show over-budget state", async ({ page }) => {
+  resetCurrentMonthBudgets();
   const note = uniqueName("Over budget food");
   await addQuickTransaction(page, { amount: "500", type: "Expense", category: "Food", note });
 
@@ -168,7 +187,7 @@ test("recurring item materializes a transaction", async ({ page }) => {
   await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
 
   await page.goto("/finance/transactions?month=all");
-  await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
+  await expect(transactionRow(page, name)).toBeVisible();
 });
 
 test("CSV import of a fixture file", async ({ page }) => {
@@ -186,5 +205,5 @@ test("CSV import of a fixture file", async ({ page }) => {
   await expect(page).toHaveURL(/\/finance\/transactions\?month=all/);
   await page.getByRole("button", { name: "Search transactions" }).click();
   await page.getByLabel("Search notes and accounts").fill("Fixture Swiggy Lunch");
-  await expect(page.getByText("Fixture Swiggy Lunch", { exact: true }).first()).toBeVisible();
+  await expect(transactionRow(page, "Fixture Swiggy Lunch")).toBeVisible();
 });
