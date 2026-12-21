@@ -11,6 +11,23 @@ import {
 } from "@/server/db/schema";
 import type { FinType } from "@/server/db/schema";
 import {
+  LedgerError,
+  createAccount,
+  createPocket,
+  createTransfer,
+  deleteAccount,
+  deletePocket,
+  listAccounts,
+  listPockets,
+  setAccountArchived,
+  setPocketArchived,
+  updateAccount,
+  updatePocket,
+} from "@/server/services/accounts";
+import { todayISO } from "@/lib/dates";
+import { getAppSettings } from "@/server/settings";
+import { assignLegacyTransactions } from "./accounts/legacy-assign";
+import {
   addSavingsEntry,
   copyBudgetsFromMonth,
   createManyTransactions,
@@ -31,22 +48,32 @@ import {
   type TransactionInput,
 } from "@/server/services/finance";
 import type {
+  AccountInputValues,
   BudgetInputValues,
   CategoryInputValues,
   ImportRowValues,
+  LegacyAssignmentEntryValues,
+  PocketInputValues,
+  PocketUpdateValues,
   RecurringInputValues,
   SavingsEntryInputValues,
   SavingsGoalInputValues,
   TransactionInputValues,
+  TransferInputValues,
 } from "./schema";
 import {
+  accountInputSchema,
   budgetInputSchema,
   categoryInputSchema,
   importRowsSchema,
+  legacyAssignmentSchema,
+  pocketInputSchema,
+  pocketUpdateSchema,
   recurringInputSchema,
   savingsEntryInputSchema,
   savingsGoalInputSchema,
   transactionInputSchema,
+  transferInputSchema,
 } from "./schema";
 
 export type ActionResult<T = undefined> =
@@ -54,9 +81,18 @@ export type ActionResult<T = undefined> =
   | { ok: false; error: string };
 
 function revalidateFinance() {
+  for (const path of [
+    "/finance",
+    "/finance/accounts",
+    "/finance/spending",
+    "/finance/investments",
+    "/finance/transactions",
+    "/dashboard",
+    "/analytics",
+  ]) {
+    revalidatePath(path);
+  }
   revalidatePath("/finance", "layout");
-  revalidatePath("/dashboard");
-  revalidatePath("/analytics");
 }
 
 function firstIssue(error: { issues: Array<{ message: string }> }): string {
@@ -70,6 +106,8 @@ function toTransactionInput(values: TransactionInputValues): TransactionInput {
     type: values.type,
     categoryId: values.categoryId,
     account: values.account,
+    accountId: values.accountId,
+    pocketId: values.pocketId,
     note: values.note,
   };
 }
@@ -281,6 +319,9 @@ function toRecurringInput(values: RecurringInputValues): RecurringInput {
     startDate: values.startDate,
     endDate: values.endDate ?? null,
     account: values.account,
+    accountId: values.accountId,
+    pocketId: values.pocketId,
+    holdingId: values.holdingId,
     note: values.note,
     active: values.active,
   };
@@ -476,7 +517,8 @@ export async function importTransactionsAction(rows: ImportRowValues[]): Promise
         amountPaise: row.amountPaise,
         type: row.type,
         categoryId: row.categoryId,
-        account: "Bank",
+        account: row.accountId ? null : "Bank",
+        accountId: row.accountId,
         note: row.note || null,
       })),
     );
@@ -484,5 +526,184 @@ export async function importTransactionsAction(rows: ImportRowValues[]): Promise
     return { ok: true, data: { imported }, message: `Imported ${imported} transaction${imported === 1 ? "" : "s"}.` };
   } catch {
     return { ok: false, error: "Could not import the transactions." };
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Accounts, pockets and transfers                                            */
+/* -------------------------------------------------------------------------- */
+
+function isDuplicateError(error: unknown): boolean {
+  return error instanceof Error && /unique/i.test(error.message);
+}
+
+export async function createAccountAction(values: AccountInputValues): Promise<ActionResult> {
+  const parsed = accountInputSchema.safeParse(values);
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
+  try {
+    const existing = await listAccounts({ includeArchived: true });
+    if (existing.some((account) => account.name === parsed.data.name)) {
+      return { ok: false, error: "An account with that name already exists." };
+    }
+    await createAccount(parsed.data);
+  } catch (error) {
+    if (isDuplicateError(error)) {
+      return { ok: false, error: "An account with that name already exists." };
+    }
+    return { ok: false, error: "Could not save the account." };
+  }
+  revalidateFinance();
+  return { ok: true, message: `Added ${parsed.data.name}.` };
+}
+
+export async function updateAccountAction(
+  id: string,
+  values: AccountInputValues,
+): Promise<ActionResult> {
+  if (!id) return { ok: false, error: "Missing account." };
+  const parsed = accountInputSchema.safeParse(values);
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
+  try {
+    const existing = await listAccounts({ includeArchived: true });
+    if (existing.some((account) => account.name === parsed.data.name && account.id !== id)) {
+      return { ok: false, error: "An account with that name already exists." };
+    }
+    const row = await updateAccount(id, parsed.data);
+    if (!row) return { ok: false, error: "That account no longer exists." };
+  } catch (error) {
+    if (isDuplicateError(error)) {
+      return { ok: false, error: "An account with that name already exists." };
+    }
+    return { ok: false, error: "Could not save the account." };
+  }
+  revalidateFinance();
+  return { ok: true, message: "Account saved." };
+}
+
+export async function setAccountArchivedAction(
+  id: string,
+  archived: boolean,
+): Promise<ActionResult> {
+  if (!id) return { ok: false, error: "Missing account." };
+  try {
+    await setAccountArchived(id, archived);
+  } catch {
+    return { ok: false, error: "Could not update the account." };
+  }
+  revalidateFinance();
+  return { ok: true, message: archived ? "Account archived." : "Account restored." };
+}
+
+export async function deleteAccountAction(id: string): Promise<ActionResult> {
+  if (!id) return { ok: false, error: "Missing account." };
+  try {
+    await deleteAccount(id);
+  } catch {
+    return { ok: false, error: "Could not delete the account." };
+  }
+  revalidateFinance();
+  return { ok: true, message: "Account deleted." };
+}
+
+export async function createPocketAction(values: PocketInputValues): Promise<ActionResult> {
+  const parsed = pocketInputSchema.safeParse(values);
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
+  try {
+    const existing = await listPockets({
+      accountId: parsed.data.accountId,
+      includeArchived: true,
+    });
+    if (existing.some((pocket) => pocket.name === parsed.data.name)) {
+      return { ok: false, error: "A part with that name already exists." };
+    }
+    await createPocket(parsed.data);
+  } catch (error) {
+    if (isDuplicateError(error)) {
+      return { ok: false, error: "A part with that name already exists." };
+    }
+    return { ok: false, error: "Could not save the part." };
+  }
+  revalidateFinance();
+  return { ok: true, message: `Added ${parsed.data.name}.` };
+}
+
+export async function updatePocketAction(
+  id: string,
+  values: PocketUpdateValues,
+): Promise<ActionResult> {
+  if (!id) return { ok: false, error: "Missing part." };
+  const parsed = pocketUpdateSchema.safeParse(values);
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
+  try {
+    const row = await updatePocket(id, parsed.data);
+    if (!row) return { ok: false, error: "That part no longer exists." };
+  } catch (error) {
+    if (isDuplicateError(error)) {
+      return { ok: false, error: "A part with that name already exists." };
+    }
+    return { ok: false, error: "Could not save the part." };
+  }
+  revalidateFinance();
+  return { ok: true, message: "Part saved." };
+}
+
+export async function setPocketArchivedAction(
+  id: string,
+  archived: boolean,
+): Promise<ActionResult> {
+  if (!id) return { ok: false, error: "Missing part." };
+  try {
+    await setPocketArchived(id, archived);
+  } catch {
+    return { ok: false, error: "Could not update the part." };
+  }
+  revalidateFinance();
+  return { ok: true, message: archived ? "Part archived." : "Part restored." };
+}
+
+export async function deletePocketAction(id: string): Promise<ActionResult> {
+  if (!id) return { ok: false, error: "Missing part." };
+  try {
+    await deletePocket(id);
+  } catch {
+    return { ok: false, error: "Could not delete the part." };
+  }
+  revalidateFinance();
+  return { ok: true, message: "Part deleted." };
+}
+
+export async function createTransferAction(values: TransferInputValues): Promise<ActionResult> {
+  const parsed = transferInputSchema.safeParse(values);
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
+  try {
+    await createTransfer(parsed.data);
+  } catch (error) {
+    if (error instanceof LedgerError) return { ok: false, error: error.message };
+    return { ok: false, error: "Could not move the money." };
+  }
+  revalidateFinance();
+  return { ok: true, message: "Money moved." };
+}
+
+export async function assignLegacyTransactionsAction(
+  entries: LegacyAssignmentEntryValues[],
+): Promise<ActionResult<{ assigned: number; createdAccounts: number }>> {
+  const parsed = legacyAssignmentSchema.safeParse(entries);
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
+  try {
+    const { timezone } = await getAppSettings();
+    const result = await assignLegacyTransactions(parsed.data, todayISO(timezone));
+    if (result.assigned === 0) return { ok: false, error: "No transactions were changed." };
+    revalidateFinance();
+    return {
+      ok: true,
+      data: result,
+      message: `Assigned ${result.assigned} transaction${result.assigned === 1 ? "" : "s"}.`,
+    };
+  } catch (error) {
+    if (isDuplicateError(error)) {
+      return { ok: false, error: "An account with that name already exists." };
+    }
+    return { ok: false, error: "Could not assign the transactions." };
   }
 }

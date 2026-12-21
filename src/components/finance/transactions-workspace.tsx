@@ -20,7 +20,7 @@ import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { TransactionFilters, type TransactionFilterValues } from "./transaction-filters";
 import { TransactionRowItem, type TransactionDraft } from "./transaction-row";
 import { useToast } from "@/components/lifeos/toast";
-import type { CategoryOption, TransactionRow } from "./types";
+import type { AccountOption, CategoryOption, TransactionRow } from "./types";
 import { groupTransactionsByDate } from "./utils";
 
 function sortRows(rows: TransactionRow[]): TransactionRow[] {
@@ -31,6 +31,7 @@ function matchesFilters(draft: TransactionDraft, filters: TransactionFilterValue
   if (filters.month !== "all" && draft.date.slice(0, 7) !== filters.month) return false;
   if (filters.categoryId && draft.categoryId !== filters.categoryId) return false;
   if (filters.type && draft.type !== filters.type) return false;
+  if (filters.accountId && draft.accountId !== filters.accountId) return false;
   const query = filters.q.trim().toLowerCase();
   if (query) {
     const haystack = `${draft.note ?? ""} ${draft.account ?? ""}`.toLowerCase();
@@ -41,6 +42,7 @@ function matchesFilters(draft: TransactionDraft, filters: TransactionFilterValue
 
 export function TransactionsWorkspace({
   categories,
+  accounts,
   transactions,
   today,
   currentMonth,
@@ -49,6 +51,7 @@ export function TransactionsWorkspace({
   autoFocus = false,
 }: {
   categories: CategoryOption[];
+  accounts: AccountOption[];
   transactions: TransactionRow[];
   today: string;
   currentMonth: string;
@@ -70,7 +73,7 @@ export function TransactionsWorkspace({
 
   React.useEffect(() => {
     setLimit(20);
-  }, [filters.month, filters.categoryId, filters.type, filters.q]);
+  }, [filters.month, filters.categoryId, filters.type, filters.accountId, filters.q]);
 
   React.useEffect(() => {
     if (!autoFocus) return;
@@ -82,7 +85,10 @@ export function TransactionsWorkspace({
   const sliced = visible.slice(0, limit);
   const groups = groupTransactionsByDate(sliced, today);
   const hasNonMonthFilters =
-    Boolean(filters.categoryId) || Boolean(filters.type) || Boolean(filters.q.trim());
+    Boolean(filters.categoryId) ||
+    Boolean(filters.type) ||
+    Boolean(filters.accountId) ||
+    Boolean(filters.q.trim());
   const totals = visible.reduce(
     (acc, tx) => {
       if (tx.type === "income") acc.income += tx.amountPaise;
@@ -112,30 +118,27 @@ export function TransactionsWorkspace({
     const category = draft.categoryId
       ? categories.find((item) => item.id === draft.categoryId)
       : undefined;
+    const account = draft.accountId
+      ? accounts.find((item) => item.id === draft.accountId)
+      : undefined;
+    const pocket = account?.pockets.find((item) => item.id === draft.pocketId);
     const optimisticRow: TransactionRow = {
       id: `temp-${tempIdRef.current++}`,
       date: draft.date,
       amountPaise: draft.amountPaise,
       type: draft.type,
       categoryId: draft.categoryId,
-      account: draft.account,
+      account: account?.name ?? draft.account,
+      accountId: draft.accountId,
+      pocketId: draft.pocketId,
+      pocketName: pocket?.name ?? null,
       note: draft.note,
       recurringId: null,
       categoryName: category?.name ?? null,
       categoryColor: category?.color ?? null,
       categoryIcon: category?.icon ?? null,
     };
-    const showOptimistic = matchesFilters(
-      {
-        date: draft.date,
-        amountPaise: draft.amountPaise,
-        type: draft.type,
-        categoryId: draft.categoryId,
-        account: draft.account,
-        note: draft.note,
-      },
-      filters,
-    );
+    const showOptimistic = matchesFilters(draft, filters);
     if (showOptimistic) {
       setRows((prev) => sortRows([optimisticRow, ...prev]));
     }
@@ -166,13 +169,20 @@ export function TransactionsWorkspace({
     const category = values.categoryId
       ? categories.find((item) => item.id === values.categoryId)
       : undefined;
+    const account = values.accountId
+      ? accounts.find((item) => item.id === values.accountId)
+      : undefined;
+    const pocket = account?.pockets.find((item) => item.id === values.pocketId);
     const optimisticRow: TransactionRow = {
       ...tx,
       date: values.date,
       amountPaise: values.amountPaise,
       type: values.type,
       categoryId: values.categoryId,
-      account: values.account,
+      account: account?.name ?? values.account,
+      accountId: values.accountId,
+      pocketId: values.pocketId,
+      pocketName: pocket?.name ?? null,
       note: values.note,
       categoryName: category?.name ?? null,
       categoryColor: category?.color ?? null,
@@ -255,6 +265,7 @@ export function TransactionsWorkspace({
         <h2 className="mb-3 text-[14px] font-semibold text-text">Quick add</h2>
         <QuickAddTransaction
           categories={categories}
+          accounts={accounts}
           today={today}
           focusTick={focusTick}
           autoFocus={autoFocus}
@@ -275,6 +286,7 @@ export function TransactionsWorkspace({
       >
         <QuickAddTransaction
           categories={categories}
+          accounts={accounts}
           today={today}
           focusTick={sheetOpen ? 1 : 0}
           idPrefix="sheet-add"
@@ -284,7 +296,12 @@ export function TransactionsWorkspace({
       </ResponsiveSheet>
 
       <div className="space-y-4">
-        <TransactionFilters categories={categories} currentMonth={currentMonth} initial={filters} />
+        <TransactionFilters
+          categories={categories}
+          accounts={accounts}
+          currentMonth={currentMonth}
+          initial={filters}
+        />
 
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[12px] text-text-muted">
           <p>
@@ -372,6 +389,7 @@ export function TransactionsWorkspace({
                         key={tx.id}
                         tx={tx}
                         categories={categories}
+                        accounts={accounts}
                         variant="table"
                         onRequestDelete={handleDelete}
                         onUpdate={handleUpdate}
@@ -394,6 +412,7 @@ export function TransactionsWorkspace({
                         key={tx.id}
                         tx={tx}
                         categories={categories}
+                        accounts={accounts}
                         variant="list"
                         onRequestDelete={handleDelete}
                         onUpdate={handleUpdate}

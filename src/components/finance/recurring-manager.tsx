@@ -16,8 +16,8 @@ import {
   toggleRecurringAction,
   updateRecurringAction,
 } from "@/app/(lifeos)/finance/actions";
-import type { CategoryOption, FinType, RecurringRow } from "./types";
-import { ACCOUNTS, paiseToInput, parseAmountToPaise } from "./utils";
+import type { AccountOption, CategoryOption, FinType, HoldingOption, RecurringRow } from "./types";
+import { paiseToInput, parseAmountToPaise } from "./utils";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { CategoryIcon } from "./category-icon";
 import { MoneyInput } from "./money-input";
@@ -40,12 +40,18 @@ type RecurringFormValues = {
   dayOfMonth: string;
   startDate: string;
   endDate: string;
-  account: string;
+  accountId: string;
+  pocketId: string;
+  holdingId: string;
   note: string;
   active: boolean;
 };
 
-function initialValues(item: RecurringRow | undefined, today: string): RecurringFormValues {
+function initialValues(
+  item: RecurringRow | undefined,
+  today: string,
+  accounts: AccountOption[],
+): RecurringFormValues {
   if (!item) {
     return {
       name: "",
@@ -56,7 +62,9 @@ function initialValues(item: RecurringRow | undefined, today: string): Recurring
       dayOfMonth: String(Number(today.slice(8, 10))),
       startDate: today,
       endDate: "",
-      account: "UPI",
+      accountId: accounts.find((account) => !account.archived)?.id ?? "",
+      pocketId: "",
+      holdingId: "",
       note: "",
       active: true,
     };
@@ -70,7 +78,9 @@ function initialValues(item: RecurringRow | undefined, today: string): Recurring
     dayOfMonth: String(item.dayOfMonth ?? Number(item.startDate.slice(8, 10))),
     startDate: item.startDate,
     endDate: item.endDate ?? "",
-    account: item.account ?? "UPI",
+    accountId: item.accountId ?? "",
+    pocketId: item.pocketId ?? "",
+    holdingId: item.holdingId ?? "",
     note: item.note ?? "",
     active: item.active,
   };
@@ -79,21 +89,30 @@ function initialValues(item: RecurringRow | undefined, today: string): Recurring
 function RecurringForm({
   item,
   categories,
+  accounts,
+  holdings,
   today,
   onDone,
   onCancel,
 }: {
   item?: RecurringRow;
   categories: CategoryOption[];
+  accounts: AccountOption[];
+  holdings: HoldingOption[];
   today: string;
   onDone: (message: string) => void;
   onCancel?: () => void;
 }) {
-  const [values, setValues] = React.useState<RecurringFormValues>(() => initialValues(item, today));
+  const [values, setValues] = React.useState<RecurringFormValues>(() =>
+    initialValues(item, today, accounts),
+  );
   const [error, setError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
 
   const typeCategories = categories.filter((category) => category.type === values.type);
+  const activeAccounts = accounts.filter((account) => !account.archived);
+  const selectedAccount = activeAccounts.find((account) => account.id === values.accountId);
+  const pockets = (selectedAccount?.pockets ?? []).filter((pocket) => !pocket.archived);
 
   function set<K extends keyof RecurringFormValues>(key: K, value: RecurringFormValues[K]) {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -118,12 +137,15 @@ function RecurringForm({
       name: values.name.trim(),
       type: values.type,
       amountPaise,
-      categoryId: values.categoryId || null,
+      categoryId: values.holdingId ? null : values.categoryId || null,
       frequency: values.frequency,
       dayOfMonth,
       startDate: values.startDate,
       endDate: values.endDate || null,
-      account: values.account || null,
+      account: values.accountId ? null : (item?.account ?? null),
+      accountId: values.accountId || null,
+      pocketId: values.pocketId || null,
+      holdingId: values.holdingId || null,
       note: values.note.trim() || null,
       active: values.active,
     };
@@ -138,7 +160,7 @@ function RecurringForm({
       return;
     }
     if (!item) {
-      setValues(initialValues(undefined, today));
+      setValues(initialValues(undefined, today, accounts));
     }
     onDone(result.message ?? (item ? "Saved." : "Added."));
   }
@@ -184,21 +206,47 @@ function RecurringForm({
             disabled={pending}
           />
         </div>
+        {!values.holdingId ? (
+          <div className="col-span-2 space-y-1.5">
+            <Label htmlFor={`rec-category-${item?.id ?? "new"}`}>Category</Label>
+            <NativeSelect
+              id={`rec-category-${item?.id ?? "new"}`}
+              value={values.categoryId}
+              onChange={(event) => set("categoryId", event.target.value)}
+              disabled={pending}
+            >
+              <option value="">Uncategorized</option>
+              {typeCategories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+        ) : null}
         <div className="col-span-2 space-y-1.5">
-          <Label htmlFor={`rec-category-${item?.id ?? "new"}`}>Category</Label>
+          <Label htmlFor={`rec-invest-${item?.id ?? "new"}`}>Invest into</Label>
           <NativeSelect
-            id={`rec-category-${item?.id ?? "new"}`}
-            value={values.categoryId}
-            onChange={(event) => set("categoryId", event.target.value)}
+            id={`rec-invest-${item?.id ?? "new"}`}
+            value={values.holdingId}
+            onChange={(event) => {
+              set("holdingId", event.target.value);
+              if (event.target.value) set("categoryId", "");
+            }}
             disabled={pending}
           >
-            <option value="">Uncategorized</option>
-            {typeCategories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
+            <option value="">None</option>
+            {holdings.map((holding) => (
+              <option key={holding.id} value={holding.id}>
+                {holding.name}
               </option>
             ))}
           </NativeSelect>
+          {values.holdingId ? (
+            <p className="text-[12px] text-text-muted">
+              Each run invests; never counted as spending.
+            </p>
+          ) : null}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`rec-frequency-${item?.id ?? "new"}`}>Frequency</Label>
@@ -234,18 +282,39 @@ function RecurringForm({
           <Label htmlFor={`rec-account-${item?.id ?? "new"}`}>Account</Label>
           <NativeSelect
             id={`rec-account-${item?.id ?? "new"}`}
-            value={values.account}
-            onChange={(event) => set("account", event.target.value)}
+            value={values.accountId}
+            onChange={(event) => {
+              set("accountId", event.target.value);
+              set("pocketId", "");
+            }}
             disabled={pending}
           >
             <option value="">None</option>
-            {ACCOUNTS.map((option) => (
-              <option key={option} value={option}>
-                {option}
+            {activeAccounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.name}
               </option>
             ))}
           </NativeSelect>
         </div>
+        {pockets.length > 0 ? (
+          <div className="space-y-1.5">
+            <Label htmlFor={`rec-part-${item?.id ?? "new"}`}>Part</Label>
+            <NativeSelect
+              id={`rec-part-${item?.id ?? "new"}`}
+              value={values.pocketId}
+              onChange={(event) => set("pocketId", event.target.value)}
+              disabled={pending}
+            >
+              <option value="">Unassigned</option>
+              {pockets.map((pocket) => (
+                <option key={pocket.id} value={pocket.id}>
+                  {pocket.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+        ) : null}
         <div className="space-y-1.5">
           <Label htmlFor={`rec-start-${item?.id ?? "new"}`}>Starts</Label>
           <Input
@@ -329,11 +398,15 @@ function scheduleLabel(rule: RecurringRow): string {
 function RecurringItem({
   rule,
   categories,
+  accounts,
+  holdings,
   today,
   onChanged,
 }: {
   rule: RecurringRow;
   categories: CategoryOption[];
+  accounts: AccountOption[];
+  holdings: HoldingOption[];
   today: string;
   onChanged: (message: string) => void;
 }) {
@@ -377,6 +450,8 @@ function RecurringItem({
         <RecurringForm
           item={rule}
           categories={categories}
+          accounts={accounts}
+          holdings={holdings}
           today={today}
           onCancel={() => setEditing(false)}
           onDone={(message) => {
@@ -436,7 +511,12 @@ function RecurringItem({
               From {formatDate(rule.startDate)}
               {rule.endDate ? ` to ${formatDate(rule.endDate)}` : ""}
             </span>
-            {rule.account ? <span>· {rule.account}</span> : null}
+            {[rule.account, rule.pocketName].filter(Boolean).length > 0 ? (
+              <span>· {[rule.account, rule.pocketName].filter(Boolean).join(" · ")}</span>
+            ) : null}
+            {rule.holdingId ? (
+              <span>· Invests into {rule.holdingName ?? "investment"}</span>
+            ) : null}
           </p>
           <p className="mt-0.5 text-[12px] text-text-muted">
             {rule.lastRunDate
@@ -508,10 +588,14 @@ function RecurringItem({
 export function RecurringManager({
   recurring,
   categories,
+  accounts,
+  holdings,
   today,
 }: {
   recurring: RecurringRow[];
   categories: CategoryOption[];
+  accounts: AccountOption[];
+  holdings: HoldingOption[];
   today: string;
 }) {
   const router = useRouter();
@@ -559,6 +643,8 @@ export function RecurringManager({
                 key={rule.id}
                 rule={rule}
                 categories={categories}
+                accounts={accounts}
+                holdings={holdings}
                 today={today}
                 onChanged={handleChanged}
               />
@@ -575,6 +661,8 @@ export function RecurringManager({
       >
         <RecurringForm
           categories={categories}
+          accounts={accounts}
+          holdings={holdings}
           today={today}
           onDone={(message) => {
             handleChanged(message);
