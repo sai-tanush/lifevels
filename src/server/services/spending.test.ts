@@ -190,7 +190,9 @@ describe("getSpendingDay", () => {
       accountName: "HDFC",
     });
     expect(day.transactions.some((tx) => tx.note === "Bonus")).toBe(false);
-    expect(day.transactions.some((tx) => tx.note === "Cab" && tx.accountName === "Cash")).toBe(true);
+    expect(day.transactions.some((tx) => tx.note === "Cab" && tx.accountName === "Cash")).toBe(
+      true,
+    );
 
     expect(day.series).toHaveLength(30);
     expect(day.series[0].date).toBe("2027-02-09");
@@ -208,8 +210,18 @@ describe("getSpendingDay", () => {
     const food = await makeCategory("Food");
     const travel = await makeCategory("Travel");
 
-    await addTx({ date: "2027-03-10", amountPaise: 40_000, categoryId: food.id, accountId: hdfc.id });
-    await addTx({ date: "2027-03-10", amountPaise: 30_000, categoryId: travel.id, accountId: card.id });
+    await addTx({
+      date: "2027-03-10",
+      amountPaise: 40_000,
+      categoryId: food.id,
+      accountId: hdfc.id,
+    });
+    await addTx({
+      date: "2027-03-10",
+      amountPaise: 30_000,
+      categoryId: travel.id,
+      accountId: card.id,
+    });
     await addTx({
       date: "2027-03-10",
       amountPaise: 12_000,
@@ -365,13 +377,38 @@ describe("getSpendingMonth", () => {
       .values({ categoryId: food.id, month: "2027-02", limitPaise: 1_00_000 });
 
     // February 2027: 28 days, starts Monday 1 Feb. Weeks: 1–7, 8–14, 15–21, 22–28.
-    await addTx({ date: "2027-02-01", amountPaise: 10_000, categoryId: food.id, accountId: hdfc.id });
-    await addTx({ date: "2027-02-14", amountPaise: 20_000, categoryId: travel.id, accountId: hdfc.id });
-    await addTx({ date: "2027-02-28", amountPaise: 30_000, categoryId: food.id, accountId: hdfc.id });
+    await addTx({
+      date: "2027-02-01",
+      amountPaise: 10_000,
+      categoryId: food.id,
+      accountId: hdfc.id,
+    });
+    await addTx({
+      date: "2027-02-14",
+      amountPaise: 20_000,
+      categoryId: travel.id,
+      accountId: hdfc.id,
+    });
+    await addTx({
+      date: "2027-02-28",
+      amountPaise: 30_000,
+      categoryId: food.id,
+      accountId: hdfc.id,
+    });
     // Previous month.
-    await addTx({ date: "2027-01-20", amountPaise: 20_000, categoryId: food.id, accountId: hdfc.id });
+    await addTx({
+      date: "2027-01-20",
+      amountPaise: 20_000,
+      categoryId: food.id,
+      accountId: hdfc.id,
+    });
     // Another month is excluded.
-    await addTx({ date: "2027-03-01", amountPaise: 90_000, categoryId: food.id, accountId: hdfc.id });
+    await addTx({
+      date: "2027-03-01",
+      amountPaise: 90_000,
+      categoryId: food.id,
+      accountId: hdfc.id,
+    });
 
     const month = await spendingMod.getSpendingMonth("2027-02", {}, "2027-03-05");
     expect(month.month).toBe("2027-02");
@@ -420,9 +457,24 @@ describe("getSpendingMonth", () => {
     const hdfc = await makeAccount("HDFC");
     const food = await makeCategory("Food");
     // April 2027 starts Thursday, so the first and last weeks are partial.
-    await addTx({ date: "2027-04-01", amountPaise: 8_000, categoryId: food.id, accountId: hdfc.id });
-    await addTx({ date: "2027-04-10", amountPaise: 12_000, categoryId: food.id, accountId: hdfc.id });
-    await addTx({ date: "2027-04-30", amountPaise: 20_000, categoryId: food.id, accountId: hdfc.id });
+    await addTx({
+      date: "2027-04-01",
+      amountPaise: 8_000,
+      categoryId: food.id,
+      accountId: hdfc.id,
+    });
+    await addTx({
+      date: "2027-04-10",
+      amountPaise: 12_000,
+      categoryId: food.id,
+      accountId: hdfc.id,
+    });
+    await addTx({
+      date: "2027-04-30",
+      amountPaise: 20_000,
+      categoryId: food.id,
+      accountId: hdfc.id,
+    });
 
     const month = await spendingMod.getSpendingMonth("2027-04", {}, "2027-04-10");
     expect(month.totalPaise).toBe(40_000);
@@ -449,15 +501,33 @@ describe("getSpendingMonth", () => {
     const cash = await makeAccount("Cash");
     const food = await makeCategory("Food");
     const travel = await makeCategory("Travel");
-    await addTx({ date: "2027-02-02", amountPaise: 10_000, categoryId: food.id, accountId: hdfc.id });
-    await addTx({ date: "2027-02-03", amountPaise: 20_000, categoryId: travel.id, accountId: cash.id });
+    await addTx({
+      date: "2027-02-02",
+      amountPaise: 10_000,
+      categoryId: food.id,
+      accountId: hdfc.id,
+    });
+    await addTx({
+      date: "2027-02-03",
+      amountPaise: 20_000,
+      categoryId: travel.id,
+      accountId: cash.id,
+    });
     await addTx({ date: "2027-02-04", amountPaise: 5_000, accountId: null });
 
-    const cashMonth = await spendingMod.getSpendingMonth("2027-02", { accountId: cash.id }, "2027-03-01");
+    const cashMonth = await spendingMod.getSpendingMonth(
+      "2027-02",
+      { accountId: cash.id },
+      "2027-03-01",
+    );
     expect(cashMonth.totalPaise).toBe(20_000);
     expect(cashMonth.categories.map((row) => row.name)).toEqual(["Travel"]);
 
-    const noneMonth = await spendingMod.getSpendingMonth("2027-02", { accountId: "none" }, "2027-03-01");
+    const noneMonth = await spendingMod.getSpendingMonth(
+      "2027-02",
+      { accountId: "none" },
+      "2027-03-01",
+    );
     expect(noneMonth.totalPaise).toBe(5_000);
 
     const travelMonth = await spendingMod.getSpendingMonth(

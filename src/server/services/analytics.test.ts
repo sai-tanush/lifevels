@@ -66,10 +66,7 @@ beforeAll(async () => {
     name: "Analytics Expense Cat",
     type: "expense",
   });
-  const [expenseCategory] = await dbMod.db
-    .select()
-    .from(schemaMod.finCategories)
-    .limit(1);
+  const [expenseCategory] = await dbMod.db.select().from(schemaMod.finCategories).limit(1);
   await dbMod.db.insert(schemaMod.transactions).values([
     {
       date: "2026-12-10",

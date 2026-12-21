@@ -111,9 +111,7 @@ export async function getFinanceInsights(options: {
   today?: ISODate;
 }): Promise<FinanceInsights> {
   const { start, end } = options;
-  const today =
-    options.today ??
-    todayISO((await getAppSettings()).timezone);
+  const today = options.today ?? todayISO((await getAppSettings()).timezone);
   const months = monthKeysInPeriod({ start, end });
 
   const [netWorthRows, spendingByAccount] = await Promise.all([

@@ -48,7 +48,14 @@ export type TransferInput = {
 };
 
 /** A dated, signed change to a holding's invested amount. */
-export type HoldingFlow = { date: ISODate; deltaPaise: number };
+export type HoldingFlow = {
+  date: ISODate;
+  deltaPaise: number;
+  /** When it was recorded; orders same-day money against a same-day valuation. */
+  recordedAt?: number;
+};
+
+type ValuationPoint = Pick<InvValuation, "date" | "valuePaise"> & { recordedAt?: number };
 
 export type NetWorth = {
   asOf: ISODate;
@@ -163,19 +170,23 @@ export function validateTransferShape(
  */
 export function holdingValue(
   flows: HoldingFlow[],
-  valuations: Pick<InvValuation, "date" | "valuePaise">[],
+  valuations: ValuationPoint[],
   asOf: ISODate,
 ): { investedPaise: number; valuePaise: number; lastValuationDate: ISODate | null } {
   const upTo = flows.filter((f) => f.date <= asOf);
   const investedPaise = upTo.reduce((sum, f) => sum + f.deltaPaise, 0);
   const latest = valuations
     .filter((v) => v.date <= asOf)
-    .reduce<Pick<InvValuation, "date" | "valuePaise"> | null>(
-      (best, v) => (!best || v.date > best.date ? v : best),
-      null,
-    );
+    .reduce<ValuationPoint | null>((best, v) => (!best || v.date > best.date ? v : best), null);
   if (!latest) return { investedPaise, valuePaise: investedPaise, lastValuationDate: null };
-  const after = upTo.filter((f) => f.date > latest.date).reduce((sum, f) => sum + f.deltaPaise, 0);
+  // Money on the valuation's own day counts only if it was recorded after the value was.
+  const isAfter = (f: HoldingFlow) =>
+    f.date > latest.date ||
+    (f.date === latest.date &&
+      f.recordedAt !== undefined &&
+      latest.recordedAt !== undefined &&
+      f.recordedAt > latest.recordedAt);
+  const after = upTo.filter(isAfter).reduce((sum, f) => sum + f.deltaPaise, 0);
   return { investedPaise, valuePaise: latest.valuePaise + after, lastValuationDate: latest.date };
 }
 

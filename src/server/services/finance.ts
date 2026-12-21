@@ -4,6 +4,7 @@ import {
   budgets,
   finAccounts,
   finCategories,
+  finPockets,
   finTransfers,
   recurringTransactions,
   savingsEntries,
@@ -276,7 +277,17 @@ async function resolveAccountFields(input: {
     .where(eq(finAccounts.id, accountId))
     .limit(1);
   if (!row) return { account: input.account, accountId: null, pocketId: null };
-  return { account: row.name, accountId, pocketId: input.pocketId ?? null };
+  let pocketId = input.pocketId ?? null;
+  if (pocketId) {
+    // A part only counts when it belongs to the chosen account.
+    const [pocket] = await db
+      .select({ accountId: finPockets.accountId })
+      .from(finPockets)
+      .where(eq(finPockets.id, pocketId))
+      .limit(1);
+    if (pocket?.accountId !== accountId) pocketId = null;
+  }
+  return { account: row.name, accountId, pocketId };
 }
 
 /* -------------------------------------------------------------------------- */

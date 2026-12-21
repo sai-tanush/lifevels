@@ -36,9 +36,9 @@ describe("monthKeysInPeriod", () => {
       "2027-03",
     ]);
     expect(insightsMod.monthKeysInPeriod({ start: "2027-03-10", end: "2027-01-01" })).toEqual([]);
-    expect(
-      insightsMod.monthKeysInPeriod({ start: "2020-01-01", end: "2040-12-31" }),
-    ).toHaveLength(121);
+    expect(insightsMod.monthKeysInPeriod({ start: "2020-01-01", end: "2040-12-31" })).toHaveLength(
+      121,
+    );
   });
 });
 

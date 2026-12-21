@@ -50,6 +50,12 @@ function diffDays(to: string, from: string): number {
   );
 }
 
+function addMonths(month: string, count: number): string {
+  const [y, m] = month.split("-").map(Number);
+  const total = y * 12 + (m - 1) + count;
+  return `${Math.floor(total / 12)}-${pad2((total % 12) + 1)}`;
+}
+
 function isoDate(date: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(date);
 }
@@ -834,6 +840,137 @@ export async function seedDemo(): Promise<void> {
   await insertChunks(workoutSetRows, (chunk) => db.insert(schema.workoutSets).values(chunk), 80);
   await insertChunks(questRows, (chunk) => db.insert(schema.quests).values(chunk), 80);
   await insertChunks(xpRows, (chunk) => db.insert(schema.xpEvents).values(chunk), 120);
+  // Accounts, a friends-group part, transfers and investments.
+  const ledgerStart = `${year - 1}-01-01`;
+  const [hdfc, sbi, card, cash] = await db
+    .insert(schema.finAccounts)
+    .values([
+      { name: "HDFC Savings", type: "savings", institution: "HDFC Bank", openingBalancePaise: 240000 * 100, openingDate: ledgerStart, color: "blue", sortOrder: 1 },
+      { name: "SBI Savings", type: "savings", institution: "State Bank of India", openingBalancePaise: 320000 * 100, openingDate: ledgerStart, color: "purple", sortOrder: 2 },
+      { name: "Amex Card", type: "credit_card", institution: "American Express", openingBalancePaise: 0, openingDate: ledgerStart, color: "green", sortOrder: 3 },
+      { name: "Cash", type: "cash", institution: null, openingBalancePaise: 6000 * 100, openingDate: ledgerStart, color: "yellow", sortOrder: 4 },
+    ])
+    .returning();
+  const [friendsPocket] = await db
+    .insert(schema.finPockets)
+    .values([
+      { accountId: hdfc.id, name: "Friends Goa trip", ownership: "others", openingPaise: 42000 * 100, note: "Group money for the March trip", sortOrder: 1 },
+      { accountId: hdfc.id, name: "Emergency fund", ownership: "mine", openingPaise: 100000 * 100, sortOrder: 2 },
+    ])
+    .returning();
+  const accountForLabel: Record<string, typeof hdfc> = { Bank: hdfc, UPI: hdfc, Card: card, Cash: cash };
+  const sipDates: string[] = [];
+  const cardSpend = new Map<string, number>();
+  const cashSpend = new Map<string, number>();
+  for (let i = txRows.length - 1; i >= 0; i -= 1) {
+    const row = txRows[i];
+    if (row.note === "Monthly index SIP") {
+      sipDates.push(row.date);
+      txRows.splice(i, 1);
+      continue;
+    }
+    const account = accountForLabel[row.account ?? ""] ?? hdfc;
+    row.accountId = account.id;
+    row.account = account.name;
+    const month = row.date.slice(0, 7);
+    if (row.type === "expense" && account === card) cardSpend.set(month, (cardSpend.get(month) ?? 0) + row.amountPaise);
+    if (row.type === "expense" && account === cash) cashSpend.set(month, (cashSpend.get(month) ?? 0) + row.amountPaise);
+  }
+  const groupSpends = [
+    { daysAgo: 24, amount: 12000, note: "Goa villa advance" },
+    { daysAgo: 9, amount: 3600, note: "Group dinner" },
+  ];
+  for (const spend of groupSpends) {
+    txRows.push({
+      date: addDays(today, -spend.daysAgo),
+      amountPaise: spend.amount * 100,
+      type: "expense",
+      categoryId: categoryByName.get("expense:Travel")?.id ?? null,
+      account: hdfc.name,
+      accountId: hdfc.id,
+      pocketId: friendsPocket.id,
+      note: spend.note,
+      recurringId: null,
+    });
+  }
+
+  const transferRows: Array<typeof schema.finTransfers.$inferInsert> = [];
+  // Pay last month's card bill and refill cash from HDFC on the 10th.
+  for (const [month, total] of cardSpend) {
+    const payDate = `${addMonths(month, 1)}-10`;
+    if (payDate <= today) transferRows.push({ date: payDate, amountPaise: total, fromAccountId: hdfc.id, toAccountId: card.id, note: "Card bill" });
+  }
+  for (const [month, total] of cashSpend) {
+    const date = `${addMonths(month, 1)}-02`;
+    if (date <= today) transferRows.push({ date, amountPaise: roundTo(total, 50000), fromAccountId: hdfc.id, toAccountId: cash.id, note: "ATM withdrawal" });
+  }
+  for (let m = 0; m < 24; m += 1) {
+    const date = `${addMonths(`${year - 1}-01`, m)}-15`;
+    if (date <= today) transferRows.push({ date, amountPaise: 25000 * 100, fromAccountId: hdfc.id, toAccountId: sbi.id, note: "Monthly move to SBI" });
+  }
+
+  const holdings = await db
+    .insert(schema.invHoldings)
+    .values([
+      { name: "Nifty 50 index fund", type: "mutual_fund", platform: "Groww", startDate: ledgerStart, sortOrder: 1 },
+      { name: "Parag Parikh Flexi Cap", type: "mutual_fund", platform: "Groww", startDate: `${year - 1}-04-01`, sortOrder: 2 },
+      { name: "Zerodha stocks", type: "stock", platform: "Zerodha", startDate: `${year - 1}-02-15`, sortOrder: 3 },
+      { name: "HDFC fixed deposit", type: "fd", platform: "HDFC Bank", startDate: `${year - 1}-06-01`, sortOrder: 4 },
+      { name: "PPF", type: "ppf", platform: "SBI", startDate: `${year - 2}-04-01`, sortOrder: 5 },
+      { name: "Sovereign gold bond", type: "gold", platform: "RBI", startDate: `${year - 1}-09-12`, sortOrder: 6 },
+    ])
+    .returning();
+  const [nifty, flexi, stocks, fd, ppf, gold] = holdings;
+  const [sipRule] = await db
+    .insert(schema.recurringTransactions)
+    .values({
+      name: "Nifty 50 SIP",
+      type: "expense",
+      amountPaise: 25000 * 100,
+      frequency: "monthly",
+      dayOfMonth: 5,
+      startDate: ledgerStart,
+      account: hdfc.name,
+      accountId: hdfc.id,
+      holdingId: nifty.id,
+      note: "Monthly index SIP",
+      active: true,
+      lastRunDate: sipDates.sort().at(-1) ?? null,
+    })
+    .returning();
+  for (const date of sipDates) {
+    transferRows.push({ date, amountPaise: 25000 * 100, fromAccountId: hdfc.id, toHoldingId: nifty.id, note: "Monthly index SIP", recurringId: sipRule.id });
+  }
+  for (let m = 3; m <= 24; m += 1) {
+    const date = `${addMonths(`${year - 1}-01`, m)}-08`;
+    if (date <= today) transferRows.push({ date, amountPaise: 10000 * 100, fromAccountId: hdfc.id, toHoldingId: flexi.id, note: "Flexi cap SIP" });
+  }
+  transferRows.push(
+    { date: `${year - 1}-02-15`, amountPaise: 60000 * 100, fromAccountId: hdfc.id, toHoldingId: stocks.id, note: "Bought stocks" },
+    { date: addDays(today, -70), amountPaise: 25000 * 100, fromAccountId: hdfc.id, toHoldingId: stocks.id, note: "Added to stocks" },
+    { date: `${year - 1}-06-01`, amountPaise: 100000 * 100, fromAccountId: sbi.id, toHoldingId: fd.id, note: "1-year FD" },
+    { date: `${year - 2}-04-01`, amountPaise: 150000 * 100, toHoldingId: ppf.id, note: "Already invested" },
+    { date: `${year - 1}-04-05`, amountPaise: 150000 * 100, fromAccountId: sbi.id, toHoldingId: ppf.id, note: "Yearly PPF" },
+    { date: `${year - 1}-09-12`, amountPaise: 50000 * 100, fromAccountId: hdfc.id, toHoldingId: gold.id, note: "SGB tranche" },
+  );
+  const valuationRows: Array<typeof schema.invValuations.$inferInsert> = [];
+  // Month-end values: invested so far plus a steady, slightly noisy return.
+  for (const [holding, monthlyReturn, noise] of [[nifty, 0.011, 0.03], [flexi, 0.013, 0.035], [stocks, 0.009, 0.045], [fd, 0.0058, 0], [ppf, 0.0059, 0], [gold, 0.009, 0.02]] as const) {
+    let value = 0;
+    let lastMonth = "";
+    const flows = transferRows.filter((t) => t.toHoldingId === holding.id).sort((a, b) => a.date.localeCompare(b.date));
+    for (let cursor = flows[0]?.date.slice(0, 7) ?? ledgerStart.slice(0, 7); `${cursor}-28` <= today; cursor = addMonths(cursor, 1)) {
+      value = Math.round(value * (1 + monthlyReturn + (rand() - 0.5) * noise));
+      for (const f of flows) if (f.date.slice(0, 7) === cursor) value += f.amountPaise;
+      lastMonth = cursor;
+      if (holding === stocks && cursor > addMonths(today.slice(0, 7), -3)) continue; // a stale value to show the hint
+      valuationRows.push({ holdingId: holding.id, date: `${cursor}-28`, valuePaise: value });
+    }
+    void lastMonth;
+  }
+  await insertChunks(transferRows, (chunk) => db.insert(schema.finTransfers).values(chunk), 100);
+  await insertChunks(valuationRows, (chunk) => db.insert(schema.invValuations).values(chunk), 100);
+
   await insertChunks(txRows, (chunk) => db.insert(schema.transactions).values(chunk), 100);
   await insertChunks(budgetRows, (chunk) => db.insert(schema.budgets).values(chunk), 100);
   await insertChunks(savingsEntryRows, (chunk) => db.insert(schema.savingsEntries).values(chunk), 60);
@@ -854,6 +991,8 @@ export async function seedDemo(): Promise<void> {
     quests: questRows.length,
     xpEvents: xpRows.length,
     transactions: txRows.length,
+    transfers: transferRows.length,
+    valuations: valuationRows.length,
     budgets: budgetRows.length,
     savingsEntries: savingsEntryRows.length,
     goals: yearGoals.length + nextYearGoals.length,

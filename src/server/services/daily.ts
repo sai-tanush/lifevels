@@ -38,13 +38,7 @@ export async function getDailyPageData(date: ISODate): Promise<DailyPageData> {
     db
       .select()
       .from(tasks)
-      .where(
-        and(
-          lt(tasks.dueDate, date),
-          ne(tasks.status, "done"),
-          ne(tasks.status, "cancelled"),
-        ),
-      ),
+      .where(and(lt(tasks.dueDate, date), ne(tasks.status, "done"), ne(tasks.status, "cancelled"))),
     db
       .select()
       .from(trackers)
@@ -92,10 +86,7 @@ export type DailyEntryPatch = {
   journal?: string | null;
 };
 
-export async function saveDailyEntry(
-  date: ISODate,
-  patch: DailyEntryPatch,
-): Promise<void> {
+export async function saveDailyEntry(date: ISODate, patch: DailyEntryPatch): Promise<void> {
   const values: Record<string, unknown> = { updatedAt: new Date() };
   if (patch.top3 !== undefined) {
     values.top3 = patch.top3
@@ -116,11 +107,7 @@ export async function saveDailyEntry(
     .onConflictDoUpdate({ target: dailyEntries.date, set: values });
 }
 
-export async function addWin(
-  date: ISODate,
-  text: string,
-  areaId?: string | null,
-): Promise<Win> {
+export async function addWin(date: ISODate, text: string, areaId?: string | null): Promise<Win> {
   const [row] = await db
     .insert(wins)
     .values({ date, text: text.trim(), areaId: areaId || null })
@@ -156,10 +143,7 @@ export async function setTrackerLogValue(
   }
 
   if (existing) {
-    await db
-      .update(trackerLogs)
-      .set({ value: safeValue })
-      .where(eq(trackerLogs.id, existing.id));
+    await db.update(trackerLogs).set({ value: safeValue }).where(eq(trackerLogs.id, existing.id));
     return;
   }
 
@@ -169,5 +153,3 @@ export async function setTrackerLogValue(
     .returning();
   await award({ module: "hobbies", sourceId: row.id, reason: "tracker.log" });
 }
-
-

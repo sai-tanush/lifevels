@@ -13,13 +13,7 @@ import {
   type MuscleGroup,
   type Workout,
 } from "@/server/db/schema";
-import {
-  addDays,
-  endOfISOWeek,
-  formatInTimeZone,
-  startOfISOWeek,
-  todayISO,
-} from "@/lib/dates";
+import { addDays, endOfISOWeek, formatInTimeZone, startOfISOWeek, todayISO } from "@/lib/dates";
 import { getAppSettings } from "@/server/settings";
 import {
   award,
@@ -247,7 +241,8 @@ export async function addWorkoutSet(input: {
   const exercise = db.select().from(exercises).where(eq(exercises.id, input.exerciseId)).get();
   if (!exercise) throw new Error("Exercise not found.");
 
-  const reps = input.reps != null && Number.isFinite(input.reps) ? Math.max(0, Math.round(input.reps)) : null;
+  const reps =
+    input.reps != null && Number.isFinite(input.reps) ? Math.max(0, Math.round(input.reps)) : null;
   const weightKg =
     input.weightKg != null && Number.isFinite(input.weightKg)
       ? Math.max(0, Math.round(input.weightKg * 100) / 100)
@@ -289,7 +284,8 @@ export async function addWorkoutSet(input: {
   if (reps && reps > 0) candidates.push({ metric: "reps", value: reps });
   if (weightKg && weightKg > 0) {
     candidates.push({ metric: "weight", value: weightKg });
-    if (reps && reps > 0) candidates.push({ metric: "one_rm", value: estimateOneRm(weightKg, reps) });
+    if (reps && reps > 0)
+      candidates.push({ metric: "one_rm", value: estimateOneRm(weightKg, reps) });
   }
   if (distanceKm && distanceKm > 0) candidates.push({ metric: "distance", value: distanceKm });
 
@@ -574,29 +570,43 @@ export async function getGymDashboard(): Promise<GymDashboard> {
   const system = await ensureGymSystem(today);
   await checkAchievements();
 
-  const [name, player, streak, clearedDates, week, quest, dungeons, recent, penalty, breakdown, statBudget, lastWorkout] =
-    await Promise.all([
-      getHunterName(),
-      getPlayer("gym"),
-      getGymStreak(today),
-      getClearedQuestDates(),
-      getWeekSummary(today),
-      getDailyQuest(today),
-      getDungeons(today),
-      getRecentWorkouts(4),
-      getPenaltyState(today),
-      getStatBreakdown(),
-      getStatPointBudget(),
-      db
-        .select({ date: workouts.date })
-        .from(workouts)
-        .where(sql`${workouts.durationMin} is not null`)
-        .orderBy(desc(workouts.date))
-        .limit(1)
-        .get(),
-    ]);
+  const [
+    name,
+    player,
+    streak,
+    clearedDates,
+    week,
+    quest,
+    dungeons,
+    recent,
+    penalty,
+    breakdown,
+    statBudget,
+    lastWorkout,
+  ] = await Promise.all([
+    getHunterName(),
+    getPlayer("gym"),
+    getGymStreak(today),
+    getClearedQuestDates(),
+    getWeekSummary(today),
+    getDailyQuest(today),
+    getDungeons(today),
+    getRecentWorkouts(4),
+    getPenaltyState(today),
+    getStatBreakdown(),
+    getStatPointBudget(),
+    db
+      .select({ date: workouts.date })
+      .from(workouts)
+      .where(sql`${workouts.durationMin} is not null`)
+      .orderBy(desc(workouts.date))
+      .limit(1)
+      .get(),
+  ]);
 
-  const weekStarts = [...new Set(clearedDates.filter((d) => d <= today).map((d) => startOfISOWeek(d)))];
+  const weekStarts = [
+    ...new Set(clearedDates.filter((d) => d <= today).map((d) => startOfISOWeek(d))),
+  ];
   const weeklyStreak = computeWeekStreak(weekStarts, startOfISOWeek(today));
   const lastWorkoutDate = lastWorkout?.date ?? null;
   let daysSinceLastWorkout: number | null = null;
@@ -623,7 +633,11 @@ export async function getGymDashboard(): Promise<GymDashboard> {
     lastWorkoutDate,
     trainedToday: lastWorkoutDate === today,
     daysSinceLastWorkout,
-    system: { dailyCreated: system.dailyCreated, dungeonsCreated: system.dungeonsCreated, failed: system.failed },
+    system: {
+      dailyCreated: system.dailyCreated,
+      dungeonsCreated: system.dungeonsCreated,
+      failed: system.failed,
+    },
   };
 }
 

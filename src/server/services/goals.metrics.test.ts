@@ -71,10 +71,7 @@ beforeAll(async () => {
     name: "Metrics Category",
     type: "expense",
   });
-  const [category] = await dbMod.db
-    .select()
-    .from(schemaMod.finCategories)
-    .limit(1);
+  const [category] = await dbMod.db.select().from(schemaMod.finCategories).limit(1);
   await dbMod.db.insert(schemaMod.transactions).values([
     { date: "2026-11-15", amountPaise: 10_000, type: "expense", categoryId: category.id },
     { date: "2026-12-02", amountPaise: 1_000_50, type: "expense", categoryId: category.id },
@@ -214,9 +211,9 @@ describe("metric resolvers with a seeded database", () => {
       .insert(schemaMod.trackers)
       .values({ name: "Doomed Metric Tracker", kind: "count", unit: "pages", targetValue: 10 })
       .returning();
-    await dbMod.db.insert(schemaMod.trackerLogs).values([
-      { trackerId: doomed.id, date: "2026-12-02", value: 4 },
-    ]);
+    await dbMod.db
+      .insert(schemaMod.trackerLogs)
+      .values([{ trackerId: doomed.id, date: "2026-12-02", value: 4 }]);
     const [goal] = await dbMod.db
       .insert(schemaMod.goals)
       .values({
@@ -260,18 +257,20 @@ describe("metric resolvers with a seeded database", () => {
 
   it("labels metric sources and builds tracker options", () => {
     expect(goalsMod.metricSourceLabel("gym.sessions.count")).toBe("Gym sessions");
-    expect(goalsMod.metricSourceLabel(`tracker.${trackerId}.sum`, [
-      { id: trackerId, name: "Reading", unit: "pages" },
-    ])).toBe("Reading (pages)");
-    expect(goalsMod.metricSourceLabel(`tracker.${trackerId}.count`, [
-      { id: trackerId, name: "Reading", unit: "pages" },
-    ])).toBe("Reading (days logged)");
+    expect(
+      goalsMod.metricSourceLabel(`tracker.${trackerId}.sum`, [
+        { id: trackerId, name: "Reading", unit: "pages" },
+      ]),
+    ).toBe("Reading (pages)");
+    expect(
+      goalsMod.metricSourceLabel(`tracker.${trackerId}.count`, [
+        { id: trackerId, name: "Reading", unit: "pages" },
+      ]),
+    ).toBe("Reading (days logged)");
     expect(goalsMod.metricSourceLabel("tracker.missing.sum", [])).toBe("Tracker total");
     expect(goalsMod.metricSourceLabel(null)).toBeNull();
 
-    const options = goalsMod.trackerMetricSources([
-      { id: "abc", name: "Reading", unit: "pages" },
-    ]);
+    const options = goalsMod.trackerMetricSources([{ id: "abc", name: "Reading", unit: "pages" }]);
     expect(options).toEqual([
       {
         value: "tracker.abc.sum",

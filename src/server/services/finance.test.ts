@@ -33,10 +33,7 @@ afterAll(() => {
 });
 
 async function makeCategory(name: string, type: "expense" | "income" = "expense") {
-  const [row] = await dbMod.db
-    .insert(schemaMod.finCategories)
-    .values({ name, type })
-    .returning();
+  const [row] = await dbMod.db.insert(schemaMod.finCategories).values({ name, type }).returning();
   return row;
 }
 
@@ -174,9 +171,24 @@ describe("budget status boundaries", () => {
     const row100 = rows.find((row) => row.categoryId === at100.id);
     const rowOver = rows.find((row) => row.categoryId === over.id);
 
-    expect(row80).toMatchObject({ spentPaise: 8_000, limitPaise: 10_000, pct: 80, status: "warning" });
-    expect(row100).toMatchObject({ spentPaise: 10_000, limitPaise: 10_000, pct: 100, status: "warning" });
-    expect(rowOver).toMatchObject({ spentPaise: 10_001, limitPaise: 10_000, pct: 100, status: "over" });
+    expect(row80).toMatchObject({
+      spentPaise: 8_000,
+      limitPaise: 10_000,
+      pct: 80,
+      status: "warning",
+    });
+    expect(row100).toMatchObject({
+      spentPaise: 10_000,
+      limitPaise: 10_000,
+      pct: 100,
+      status: "warning",
+    });
+    expect(rowOver).toMatchObject({
+      spentPaise: 10_001,
+      limitPaise: 10_000,
+      pct: 100,
+      status: "over",
+    });
   });
 });
 

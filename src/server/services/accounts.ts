@@ -390,7 +390,10 @@ function normalizeTransfer(input: TransferInput): TransferInput {
 export async function createTransfer(input: TransferInput): Promise<FinTransfer> {
   const clean = normalizeTransfer(input);
   await assertTransferRefs(clean);
-  const [row] = await db.insert(finTransfers).values(clean).returning();
+  const [row] = await db
+    .insert(finTransfers)
+    .values({ ...clean, createdAt: new Date() })
+    .returning();
   return row;
 }
 

@@ -168,6 +168,14 @@ describe("holdingValue", () => {
     expect(result.valuePaise).toBe(16_000_00);
   });
 
+  it("counts same-day money recorded after the valuation", () => {
+    const valuation = [{ date: "2027-03-05", valuePaise: 16_000_00, recordedAt: 100 }];
+    const before = [...flows.slice(0, 2), { ...flows[2], recordedAt: 50 }];
+    const after = [...flows.slice(0, 2), { ...flows[2], recordedAt: 150 }];
+    expect(holdingValue(before, valuation, "2027-03-31").valuePaise).toBe(16_000_00);
+    expect(holdingValue(after, valuation, "2027-03-31").valuePaise).toBe(21_000_00);
+  });
+
   it("respects the as-of date", () => {
     const result = holdingValue(
       flows,

@@ -90,6 +90,7 @@ async function loadHoldingFlows(asOf: ISODate): Promise<Map<string, HoldingFlow[
     .select({
       date: finTransfers.date,
       amountPaise: finTransfers.amountPaise,
+      createdAt: finTransfers.createdAt,
       toHoldingId: finTransfers.toHoldingId,
       fromHoldingId: finTransfers.fromHoldingId,
     })
@@ -107,9 +108,11 @@ async function loadHoldingFlows(asOf: ISODate): Promise<Map<string, HoldingFlow[
     byHolding.set(id, list);
   };
   for (const row of rows) {
-    if (row.toHoldingId) push(row.toHoldingId, { date: row.date, deltaPaise: row.amountPaise });
+    const recordedAt = row.createdAt.getTime();
+    if (row.toHoldingId)
+      push(row.toHoldingId, { date: row.date, deltaPaise: row.amountPaise, recordedAt });
     if (row.fromHoldingId)
-      push(row.fromHoldingId, { date: row.date, deltaPaise: -row.amountPaise });
+      push(row.fromHoldingId, { date: row.date, deltaPaise: -row.amountPaise, recordedAt });
   }
   return byHolding;
 }
@@ -132,7 +135,8 @@ export async function getPortfolio(
 
   const summaries: HoldingSummary[] = holdings.map((holding) => {
     const own = valuationsByHolding.get(holding.id) ?? [];
-    const result = holdingValue(flows.get(holding.id) ?? [], own, asOf);
+    const points = own.map((v) => ({ ...v, recordedAt: v.createdAt.getTime() }));
+    const result = holdingValue(flows.get(holding.id) ?? [], points, asOf);
     const lastValuation = own.find((v) => v.date === result.lastValuationDate) ?? null;
     return {
       holding,
@@ -224,10 +228,11 @@ export async function upsertValuation(
 ): Promise<void> {
   await db
     .insert(invValuations)
-    .values({ holdingId, date, valuePaise, note })
+    .values({ holdingId, date, valuePaise, note, createdAt: new Date() })
     .onConflictDoUpdate({
       target: [invValuations.holdingId, invValuations.date],
-      set: { valuePaise, note },
+      // Re-recording a value resets which same-day money it already includes.
+      set: { valuePaise, note, createdAt: new Date() },
     });
 }
 
