@@ -1,4 +1,76 @@
-import { expect, type Page } from "@playwright/test";
+import path from "node:path";
+import Database from "better-sqlite3";
+import { expect, type Locator, type Page } from "@playwright/test";
+
+function withE2eDb<T>(fn: (sqlite: Database.Database) => T): T {
+  const raw = process.env.DATABASE_PATH?.trim() || "./data/e2e.db";
+  const dbPath = path.resolve(process.cwd(), raw);
+  const sqlite = new Database(dbPath);
+  try {
+    sqlite.pragma("busy_timeout = 5000");
+    return fn(sqlite);
+  } finally {
+    sqlite.close();
+  }
+}
+
+/** Deletes today's daily quest row so a spec can exercise quest generation/clearing freshly. */
+export function resetTodayDailyQuest(): void {
+  withE2eDb((sqlite) => {
+    sqlite.prepare("delete from quests where date = ? and kind = 'daily'").run(todayISO());
+  });
+}
+
+/** Clears today's workouts and daily quest so quest auto-progress starts from zero. */
+export function resetTodayGymProgress(): void {
+  const today = todayISO();
+  withE2eDb((sqlite) => {
+    sqlite.prepare("delete from quests where date = ? and kind = 'daily'").run(today);
+    sqlite
+      .prepare(
+        "delete from workout_sets where workout_id in (select id from workouts where date = ?)",
+      )
+      .run(today);
+    sqlite.prepare("delete from workouts where date = ?").run(today);
+  });
+}
+
+/** Clears personal records and their XP so each project can record a fresh PR. */
+export function resetGymPrs(): void {
+  withE2eDb((sqlite) => {
+    sqlite.prepare("delete from personal_records").run();
+    sqlite.prepare("delete from xp_events where module = 'gym' and reason = 'pr.new'").run();
+  });
+}
+
+/** Clears body metric rows and targets so per-project entry counts start at zero. */
+export function resetBodyMetrics(): void {
+  withE2eDb((sqlite) => {
+    sqlite.prepare("delete from body_metrics").run();
+    sqlite.prepare("delete from settings where key like 'body.target.%'").run();
+  });
+}
+
+/** Clears today's daily reflection, journal and top 3 so checks start from a blank day. */
+export function resetTodayDailyEntry(): void {
+  withE2eDb((sqlite) => {
+    sqlite.prepare("delete from daily_entries where date = ?").run(todayISO());
+  });
+}
+
+/** Removes budgets for the current month so each project can add its own limits. */
+export function resetCurrentMonthBudgets(): void {
+  withE2eDb((sqlite) => {
+    sqlite
+      .prepare("delete from budgets where month = ?")
+      .run(todayISO().slice(0, 7));
+  });
+}
+
+/** True when the current Playwright project uses the mobile (Pixel 7) viewport. */
+export function isMobilePage(page: Page): boolean {
+  return (page.viewportSize()?.width ?? 1280) < 768;
+}
 
 export function uniqueName(prefix: string): string {
   return `${prefix} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -80,4 +152,50 @@ export async function createTracker(
 export async function expectNoPageErrors(page: Page): Promise<void> {
   await expect(page.locator("body")).not.toContainText("Application error");
   await expect(page.locator("body")).not.toContainText("This page could not be found");
+}
+
+/** Opens the finance quick-add form (inline on desktop, sticky button + sheet on mobile). */
+export async function openQuickAddForm(page: Page): Promise<Locator> {
+  if (isMobilePage(page)) {
+    const addButton = page.getByRole("button", { name: "Add transaction" }).last();
+    await expect(addButton).toBeVisible();
+    await addButton.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    return dialog;
+  }
+  return page
+    .locator("form", { has: page.getByRole("button", { name: /^Add (expense|income)$/ }) })
+    .first();
+}
+
+/** Locates a transaction row in whichever layout (table on desktop, list on mobile) is rendered. */
+export function transactionRow(page: Page, note: string): Locator {
+  const tag = isMobilePage(page) ? "li" : "tr";
+  return page.locator(tag, { hasText: note }).first();
+}
+
+/** Opens the body metrics form (inline section on desktop, bottom sheet on mobile). */
+export async function openBodyLogForm(page: Page): Promise<Locator> {
+  if (isMobilePage(page)) {
+    await page.getByRole("button", { name: "Log metrics" }).first().click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    return dialog;
+  }
+  return page
+    .locator("section", { has: page.getByRole("heading", { name: "Log metrics" }) })
+    .locator("form")
+    .first();
+}
+
+/** Opens the learning session logger (inline section on desktop, sheet on mobile). */
+export async function openLearningLogger(page: Page): Promise<Locator> {
+  if (isMobilePage(page)) {
+    await page.getByRole("button", { name: "Log session" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    return dialog;
+  }
+  return page.locator("#study-session");
 }

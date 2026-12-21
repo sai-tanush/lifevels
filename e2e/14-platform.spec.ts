@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { uniqueName } from "./helpers";
+import { isMobilePage, uniqueName } from "./helpers";
 
 test("command palette navigates and creates a task", async ({ page }) => {
   const title = uniqueName("Palette task");
@@ -24,6 +24,7 @@ test("command palette navigates and creates a task", async ({ page }) => {
 });
 
 test("keyboard shortcuts navigate and open help", async ({ page }) => {
+  test.skip(isMobilePage(page), "Desktop-only: physical keyboard shortcuts");
   await page.goto("/tasks");
   await expect(page.getByRole("heading", { name: "Tasks", level: 1 })).toBeVisible();
   await page.keyboard.press("g");
