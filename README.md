@@ -27,7 +27,8 @@ npm run dev                 # http://localhost:3000
 ```
 
 Open `http://localhost:3000` → redirected to `/login` → password from `.env` → `/dashboard`.
-Migrations also run automatically at server start (`src/instrumentation.ts`).
+Migrations and first-boot default seeding also run automatically at server start
+(`src/instrumentation.ts`).
 
 ### Scripts
 
@@ -76,9 +77,11 @@ docker compose up -d --build
   `/app/data`. Migrations run on startup.
 - `caddy` serves `:80` as a reverse proxy to `app:3000`. For HTTPS later, replace `:80` in
   `Caddyfile` with your domain; Caddy handles certificates automatically.
-- Seed defaults once the container is healthy. The host seed script targets the same
-  `./data` volume: `npm run db:seed` (it applies migrations first, then inserts the
-  default areas, categories, exercises, trackers, quest template and settings).
+- On first boot the app creates the SQLite database, runs migrations and seeds the default
+  areas, categories, exercises, trackers, quest template and settings once (guarded by the
+  `system.seeded_at` setting, so restarts and later edits are never overwritten). The host
+  seed script remains available for manual runs against the same `./data` volume:
+  `npm run db:seed`.
 
 Backups, exports, notifications, Google Calendar and VM deployment are covered in the sections
 below.
@@ -317,11 +320,10 @@ drizzle/                      # generated SQL migrations
 
 ## Modules
 
-The foundation ships the full database schema for every module (`src/server/db/schema.ts`),
+All modules are implemented against the full database schema (`src/server/db/schema.ts`) and
 shared libraries (`src/lib/money.ts`, `src/lib/dates.ts`, `src/lib/xp.ts`,
-`src/lib/schemas/`), seed data, auth, the Life OS shell, a live dashboard v1 and settings.
-Module pages other than the dashboard/settings are placeholders to be implemented by the
-parallel module work (goals & tasks, daily, trackers/body, finance, learning, gamification &
-gym, analytics, reviews). Platform features live in `src/server/jobs`, `src/server/integrations`
-and `src/components/platform`; other modules plug into the scheduler through
-`addHook("dailyRollover" | "dayEnd" | "budgetAlert", fn)` in `src/server/jobs/hooks.ts`.
+`src/lib/schemas/`): goals & tasks, daily, trackers/body, finance, learning, gamification &
+gym, analytics, reviews, settings and the Life OS shell. Platform features live in
+`src/server/jobs`, `src/server/integrations` and `src/components/platform`; modules plug into
+the scheduler through `addHook("dailyRollover" | "dayEnd" | "budgetAlert", fn)` in
+`src/server/jobs/hooks.ts`.
