@@ -168,8 +168,7 @@ function CategoryRow({ category }: { category: CategoryItem }) {
     setColor(category.color as AreaColor);
   }, [category.name, category.icon, category.color]);
 
-  const dirty =
-    name.trim() !== category.name || icon !== category.icon || color !== category.color;
+  const dirty = name.trim() !== category.name || icon !== category.icon || color !== category.color;
 
   async function handleSave(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -206,7 +205,10 @@ function CategoryRow({ category }: { category: CategoryItem }) {
 
   return (
     <li className="py-3">
-      <form onSubmit={handleSave} className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <form
+        onSubmit={handleSave}
+        className="flex flex-col gap-3 @min-[640px]:flex-row @min-[640px]:items-center"
+      >
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <CategoryIcon name={name || category.name} icon={icon} color={color} size="md" />
           <Input
@@ -219,7 +221,7 @@ function CategoryRow({ category }: { category: CategoryItem }) {
             className="max-w-[240px]"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2 pl-[46px] sm:pl-0">
+        <div className="flex flex-wrap items-center gap-2 pl-[46px] @min-[640px]:pl-0">
           <NativeSelect
             aria-label={`${category.name} icon`}
             value={icon}
@@ -281,7 +283,7 @@ function CategoryRow({ category }: { category: CategoryItem }) {
           )}
         </div>
       </form>
-      <div className="flex min-h-4 flex-wrap items-center gap-x-3 pl-[46px] pt-1 text-[12px] sm:pl-[46px]">
+      <div className="flex min-h-4 flex-wrap items-center gap-x-3 pl-[46px] pt-1 text-[12px]">
         {error ? (
           <span role="alert" className="text-danger">
             {error}

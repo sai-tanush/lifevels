@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   Bar,
+  BarChart,
   CartesianGrid,
   ComposedChart,
   Line,
@@ -42,6 +43,20 @@ export type CashflowPoint = {
 
 export function CashflowBarChart({ data, height }: { data: CashflowPoint[]; height?: number }) {
   const motion = useChartMotion();
+  const wrapRef = React.useRef<HTMLDivElement>(null);
+  const [width, setWidth] = React.useState(0);
+
+  React.useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const update = () => setWidth(el.clientWidth);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const narrow = width > 0 && width < 520;
   const summary = [
     `Income: ${summarizePoints(
       data.map((point) => ({ label: point.full, value: point.incomePaise })),
@@ -61,13 +76,19 @@ export function CashflowBarChart({ data, height }: { data: CashflowPoint[]; heig
         ]}
       />
       <div
+        ref={wrapRef}
         role="img"
         aria-label="Income vs expense bar chart"
         className={cn("w-full min-w-0", !height && CHART_HEIGHT_CLASS)}
         style={height ? { height } : undefined}
       >
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 4, right: 4, left: -8, bottom: 0 }} barGap={4}>
+          <BarChart
+            data={data}
+            margin={{ top: 4, right: 4, left: narrow ? 0 : -8, bottom: 0 }}
+            barGap={narrow ? 2 : 4}
+            barCategoryGap={narrow ? "18%" : "10%"}
+          >
             <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="label"
@@ -82,7 +103,7 @@ export function CashflowBarChart({ data, height }: { data: CashflowPoint[]; heig
               tick={AXIS_TICK}
               tickLine={false}
               axisLine={false}
-              width={56}
+              width={narrow ? 44 : 56}
               tickCount={4}
               tickFormatter={(value: number) => formatINR(Number(value), { compact: true })}
             />
@@ -95,7 +116,7 @@ export function CashflowBarChart({ data, height }: { data: CashflowPoint[]; heig
               name="Income"
               fill={entityColors.income}
               radius={[2, 2, 0, 0]}
-              maxBarSize={22}
+              maxBarSize={narrow ? 14 : 22}
               {...motion}
             />
             <Bar
@@ -103,10 +124,10 @@ export function CashflowBarChart({ data, height }: { data: CashflowPoint[]; heig
               name="Expense"
               fill={entityColors.expense}
               radius={[2, 2, 0, 0]}
-              maxBarSize={22}
+              maxBarSize={narrow ? 14 : 22}
               {...motion}
             />
-          </ComposedChart>
+          </BarChart>
         </ResponsiveContainer>
       </div>
       <p className="sr-only">{summary}</p>
@@ -225,7 +246,7 @@ function GymXpTooltip({
         label="XP earned"
         value={`${compactNumber(point.xp)} XP`}
       />
-      <TooltipRow color={entityColors.level} label="Level" value={`Lv ${point.level}`} />
+      <TooltipRow color={entityColors.level} label="Gym level" value={`Lv ${point.level}`} />
     </TooltipCard>
   );
 }
@@ -237,7 +258,7 @@ export function GymXpChart({ data, height }: { data: GymXpPoint[]; height?: numb
       data.map((point) => ({ label: point.full, value: point.xp })),
       "xp",
     )}`,
-    `Level: ${summarizePoints(
+    `Gym level: ${summarizePoints(
       data.map((point) => ({ label: point.full, value: point.level })),
       "number",
     )}`,
@@ -247,12 +268,12 @@ export function GymXpChart({ data, height }: { data: GymXpPoint[]; height?: numb
       <ChartLegend
         items={[
           { label: "XP earned", color: entityColors.xp },
-          { label: "Level (right axis)", color: entityColors.level },
+          { label: "Gym level (right axis)", color: entityColors.level },
         ]}
       />
       <div
         role="img"
-        aria-label="XP earned and player level over time"
+        aria-label="XP earned and Gym level over time"
         className={cn("w-full min-w-0", !height && CHART_HEIGHT_CLASS)}
         style={height ? { height } : undefined}
       >

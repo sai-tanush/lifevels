@@ -69,8 +69,8 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
 
   return (
     <li className="py-4 first:pt-2">
-      <div className="grid grid-cols-1 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-x-6 sm:gap-y-2">
-        <div className="flex min-w-0 items-start gap-3 sm:col-start-1 sm:row-start-1">
+      <div className="grid grid-cols-1 gap-y-3 @min-[640px]:grid-cols-[minmax(0,1fr)_auto_auto] @min-[640px]:items-center @min-[640px]:gap-x-6 @min-[640px]:gap-y-2">
+        <div className="flex min-w-0 items-start gap-3 @min-[640px]:col-start-1 @min-[640px]:row-start-1">
           <span
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-bg-muted text-text-muted"
             aria-hidden="true"
@@ -110,11 +110,14 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
           </div>
         </div>
 
-        <div className="w-full sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:w-auto" aria-hidden="true">
+        <div
+          className="w-full @min-[640px]:col-start-2 @min-[640px]:row-span-2 @min-[640px]:row-start-1 @min-[640px]:w-auto"
+          aria-hidden="true"
+        >
           <MiniHeatmap data={tracker.mini} today={today} color={color} />
         </div>
 
-        <div className="min-w-0 sm:col-start-1 sm:row-start-2">
+        <div className="min-w-0 @min-[640px]:col-start-1 @min-[640px]:row-start-2">
           <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[12px] text-text-muted">
             <span>This week</span>
             <span className="tabular-nums">{valueLabel}</span>
@@ -128,7 +131,7 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
           />
         </div>
 
-        <div className="w-full sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:w-auto">
+        <div className="w-full @min-[640px]:col-start-3 @min-[640px]:row-span-2 @min-[640px]:row-start-1 @min-[640px]:w-auto">
           {tracker.kind === "bool" ? (
             <form ref={formRef} action={formAction}>
               <input type="hidden" name="trackerId" value={tracker.id} />
@@ -140,18 +143,14 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
                 disabled={pending}
                 aria-pressed={optimistic.loggedToday}
                 className={cn(
-                  "h-11 w-full min-w-[104px] sm:w-auto md:h-9",
+                  "h-11 w-full min-w-[104px] @min-[640px]:h-9 @min-[640px]:w-auto",
                   optimistic.loggedToday &&
                     "border border-success/50 bg-success/10 text-text hover:bg-success/15",
                 )}
               >
                 {optimistic.loggedToday ? (
                   <>
-                    <Check
-                      className="h-4 w-4 text-success"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
+                    <Check className="h-4 w-4 text-success" strokeWidth={1.75} aria-hidden="true" />
                     Done today
                   </>
                 ) : (
@@ -160,8 +159,12 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
               </Button>
             </form>
           ) : (
-            <form ref={formRef} action={formAction} className="flex w-full flex-col gap-1 sm:w-auto">
-              <div className="flex w-full items-center gap-2 sm:w-auto">
+            <form
+              ref={formRef}
+              action={formAction}
+              className="flex w-full flex-col gap-1 @min-[640px]:w-auto"
+            >
+              <div className="flex w-full items-center gap-2 @min-[640px]:w-auto">
                 <input type="hidden" name="trackerId" value={tracker.id} />
                 <input type="hidden" name="date" value={today} />
                 <Input
@@ -173,7 +176,7 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
                   required
                   placeholder={placeholder}
                   aria-label={`${tracker.name} value for today`}
-                  className="h-11 min-w-0 flex-1 px-2 text-right tabular-nums placeholder:text-[12px] sm:h-9 sm:w-[88px] sm:flex-none"
+                  className="h-11 min-w-0 flex-1 px-2 text-right tabular-nums placeholder:text-[12px] @min-[640px]:h-9 @min-[640px]:w-[88px] @min-[640px]:flex-none"
                   disabled={pending}
                 />
                 <Button
@@ -181,7 +184,7 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
                   variant="outline"
                   size="sm"
                   disabled={pending}
-                  className="h-11 min-w-[64px] sm:h-9 sm:min-w-[52px]"
+                  className="h-11 min-w-[64px] @min-[640px]:h-9 @min-[640px]:min-w-[52px]"
                 >
                   {pending ? "…" : "Log"}
                 </Button>

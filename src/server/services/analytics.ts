@@ -399,6 +399,14 @@ export type Overview = {
       xpPrevious: number;
       xpSpark: number[];
     };
+    gymLevel: {
+      level: number;
+      rank: string;
+      totalXp: number;
+      xpCurrent: number;
+      xpPrevious: number;
+      xpSpark: number[];
+    };
     streaks: {
       activeCount: number;
       totalTrackers: number;
@@ -867,6 +875,8 @@ async function getOverview(
     txRows,
     xpRows,
     xpTotalRow,
+    gymXpRows,
+    gymXpTotalRow,
     trackerData,
   ] = await Promise.all([
     db
@@ -911,6 +921,21 @@ async function getOverview(
       .where(and(gte(xpEvents.ts, earlierTs), lt(xpEvents.ts, endTs)))
       .groupBy(istDate(xpEvents.ts)),
     db.select({ total: sql<number>`coalesce(sum(${xpEvents.xp}), 0)` }).from(xpEvents),
+    db
+      .select({ date: istDate(xpEvents.ts), xp: sql<number>`coalesce(sum(${xpEvents.xp}), 0)` })
+      .from(xpEvents)
+      .where(
+        and(
+          eq(xpEvents.module, "gym"),
+          gte(xpEvents.ts, earlierTs),
+          lt(xpEvents.ts, endTs),
+        ),
+      )
+      .groupBy(istDate(xpEvents.ts)),
+    db
+      .select({ total: sql<number>`coalesce(sum(${xpEvents.xp}), 0)` })
+      .from(xpEvents)
+      .where(eq(xpEvents.module, "gym")),
     buildTrackerStreaks(today),
   ]);
 
@@ -1002,6 +1027,24 @@ async function getOverview(
   }
   const totalXp = Number(xpTotalRow[0]?.total ?? 0);
   const levelInfo = levelFromXp(totalXp);
+
+  let gymXpCurrent = 0;
+  let gymXpPrevious = 0;
+  const gymXpSpark = new Array<number>(buckets.length).fill(0);
+  for (const row of gymXpRows) {
+    if (!row.date) continue;
+    const xp = Number(row.xp ?? 0);
+    if (row.date >= range.start && row.date <= range.end) {
+      gymXpCurrent += xp;
+      const key = lookup.get(row.date);
+      const idx = key ? indexMap.get(key) : undefined;
+      if (idx != null) gymXpSpark[idx] += xp;
+    } else if (!noPrevious && row.date >= range.previous.start && row.date <= range.previous.end) {
+      gymXpPrevious += xp;
+    }
+  }
+  const gymTotalXp = Number(gymXpTotalRow[0]?.total ?? 0);
+  const gymLevelInfo = levelFromXp(gymTotalXp);
 
   const activeDates = new Set<string>();
   const previousActiveDates = new Set<string>();
@@ -1137,6 +1180,14 @@ async function getOverview(
         xpCurrent,
         xpPrevious,
         xpSpark,
+      },
+      gymLevel: {
+        level: gymLevelInfo.level,
+        rank: gymLevelInfo.rank,
+        totalXp: gymTotalXp,
+        xpCurrent: gymXpCurrent,
+        xpPrevious: gymXpPrevious,
+        xpSpark: gymXpSpark,
       },
       streaks: {
         activeCount: activeStreaks.length,
@@ -1342,7 +1393,7 @@ async function buildInsights(input: InsightInput): Promise<string[]> {
     }
   } else if (input.totalXp > 0) {
     insights.push(
-      `You're Level ${input.level} (Rank ${input.rank}) with ${number(input.totalXp)} XP — ${number(input.xpCurrent)} earned in ${range.label}.`,
+      `Overall level ${input.level} (Rank ${input.rank}) with ${number(input.totalXp)} XP — ${number(input.xpCurrent)} earned in ${range.label}.`,
     );
   }
 
@@ -2188,7 +2239,7 @@ async function getGymAnalytics(range: AnalyticsRange): Promise<GymAnalytics> {
     db
       .select({ date: istDate(xpEvents.ts), xp: sql<number>`coalesce(sum(${xpEvents.xp}), 0)` })
       .from(xpEvents)
-      .where(lt(xpEvents.ts, rangeEndTs))
+      .where(and(eq(xpEvents.module, "gym"), lt(xpEvents.ts, rangeEndTs)))
       .groupBy(istDate(xpEvents.ts)),
     db
       .select({ date: workouts.date, durationMin: workouts.durationMin })

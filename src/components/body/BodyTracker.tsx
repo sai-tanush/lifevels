@@ -280,7 +280,7 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
               ))}
             </ul>
 
-            <div className="hidden overflow-x-auto md:block">
+            <div className="hidden overflow-x-auto [contain:paint] md:block">
               <table className="w-full min-w-[720px] border-collapse text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-border text-[12px] text-text-muted">

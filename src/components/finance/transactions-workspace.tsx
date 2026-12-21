@@ -252,7 +252,7 @@ export function TransactionsWorkspace({
   return (
     <div className="space-y-6 max-md:pb-16">
       <div className="hidden rounded-lg border border-border p-4 md:block md:p-5">
-        <h3 className="mb-3 text-[14px] font-semibold text-text">Quick add</h3>
+        <h2 className="mb-3 text-[14px] font-semibold text-text">Quick add</h2>
         <QuickAddTransaction
           categories={categories}
           today={today}
@@ -385,9 +385,9 @@ export function TransactionsWorkspace({
             <div className="space-y-5 md:hidden">
               {groups.map((group) => (
                 <div key={group.date}>
-                  <h3 className="mb-1 border-b border-border pb-1.5 text-[12px] font-medium text-text-muted">
+                  <h2 className="mb-1 border-b border-border pb-1.5 text-[12px] font-medium text-text-muted">
                     {group.label}
-                  </h3>
+                  </h2>
                   <ul className="divide-y divide-border/70">
                     {group.rows.map((tx) => (
                       <TransactionRowItem

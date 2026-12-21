@@ -152,7 +152,7 @@ export default async function TrackerPage({ params }: { params: Params }) {
       />
 
       <Section title={`Target · ${period.label}`} description="Progress for the current period.">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-6 @min-[640px]:grid-cols-4">
           <StatTile
             label="Current streak"
             value={streakUnitLabel(streaks.unit, streaks.current)}
@@ -189,7 +189,7 @@ export default async function TrackerPage({ params }: { params: Params }) {
 
       {badminton ? (
         <Section title="Badminton record" description="Matches and intensity per session.">
-          <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-6 @min-[640px]:grid-cols-4">
             <StatTile
               label="Sessions"
               value={formatValue(badminton.sessions)}

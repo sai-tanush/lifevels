@@ -102,8 +102,44 @@ export async function toggleTaskDone(id: string, done: boolean): Promise<void> {
   await setTaskStatus(id, done ? "done" : "todo");
 }
 
-export async function deleteTask(id: string): Promise<void> {
-  await db.delete(tasks).where(eq(tasks.id, id));
+export async function deleteTask(id: string): Promise<Task | null> {
+  const [row] = await db.delete(tasks).where(eq(tasks.id, id)).returning();
+  return row ?? null;
+}
+
+export type TaskRestoreInput = {
+  id: string;
+  title: string;
+  description: string | null;
+  goalId: string | null;
+  areaId: string | null;
+  priority: TaskPriority;
+  dueDate: ISODate | null;
+  status: TaskStatus;
+  recurrenceRule: string | null;
+  sortOrder: number;
+  doneAt: Date | null;
+};
+
+export async function restoreTask(input: TaskRestoreInput): Promise<void> {
+  await db
+    .insert(tasks)
+    .values({
+      id: input.id,
+      title: input.title,
+      description: input.description,
+      goalId: input.goalId,
+      areaId: input.areaId,
+      priority: input.priority,
+      dueDate: input.dueDate,
+      status: input.status,
+      recurrenceRule: input.recurrenceRule,
+      sortOrder: input.sortOrder,
+      doneAt: input.doneAt,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .onConflictDoNothing();
 }
 
 export async function setTaskDueDate(id: string, dueDate: ISODate | null): Promise<void> {

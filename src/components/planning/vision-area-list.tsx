@@ -13,6 +13,10 @@ export function AreaVisionList({ year, areas }: { year: number; areas: AreaVisio
   const [values, setValues] = React.useState<Record<string, string>>(() =>
     Object.fromEntries(areas.map((area) => [area.id, area.statement])),
   );
+
+  React.useEffect(() => {
+    setValues(Object.fromEntries(areas.map((area) => [area.id, area.statement])));
+  }, [areas]);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [draft, setDraft] = React.useState("");
   const [status, setStatus] = React.useState<"idle" | "saving" | "saved" | "error">("idle");

@@ -72,6 +72,11 @@ export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: Q
     compare,
     previousShort: prev,
   });
+  const gymLevelDelta = deltaText(tiles.gymLevel.xpCurrent, tiles.gymLevel.xpPrevious, {
+    kind: "xp",
+    compare,
+    previousShort: prev,
+  });
   const netDelta = deltaText(tiles.finance.netPaise, tiles.finance.previousNetPaise, {
     kind: "inr",
     compare,
@@ -79,6 +84,7 @@ export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: Q
   });
 
   const showLevelTile = tiles.level.totalXp > 0 || tiles.level.xpCurrent > 0;
+  const showGymLevelTile = tiles.gymLevel.totalXp > 0 || tiles.gymLevel.xpCurrent > 0;
   const showTasksTile = tiles.tasks.current > 0 || tiles.tasks.previous > 0;
   const showWinsTile = tiles.wins.current > 0 || tiles.wins.previous > 0;
   const showGymTile = tiles.gym.current > 0 || tiles.gym.previous > 0;
@@ -206,12 +212,25 @@ export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: Q
             {showLevelTile ? (
               <StatTile
                 className="h-full [&>div:last-child]:mt-auto"
-                label="Player level"
+                label="Overall level"
                 value={`Lv ${tiles.level.level} · ${tiles.level.rank}`}
                 delta={levelDelta.text}
                 deltaTone={levelDelta.tone}
-                hint={`${fmtNum(tiles.level.totalXp)} XP total`}
+                hint={`All modules · ${fmtNum(tiles.level.totalXp)} XP total`}
                 sparkline={<Sparkline values={tiles.level.xpSpark} color={entityColors.xp} />}
+              />
+            ) : null}
+            {showGymLevelTile ? (
+              <StatTile
+                className="h-full [&>div:last-child]:mt-auto"
+                label="Gym level"
+                value={`Lv ${tiles.gymLevel.level} · ${tiles.gymLevel.rank}`}
+                delta={gymLevelDelta.text}
+                deltaTone={gymLevelDelta.tone}
+                hint={`Hunter · ${fmtNum(tiles.gymLevel.totalXp)} XP total`}
+                sparkline={
+                  <Sparkline values={tiles.gymLevel.xpSpark} color={entityColors.sessions} />
+                }
               />
             ) : null}
             {showStreaksTile ? (

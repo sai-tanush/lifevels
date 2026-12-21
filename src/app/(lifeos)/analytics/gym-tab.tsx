@@ -100,7 +100,7 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
 
   return (
     <div>
-      <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4 md:mb-12">
+      <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 @min-[640px]:grid-cols-4 md:mb-12">
         <StatTile
           label="Sessions"
           value={fmtNum(tiles.sessions)}
@@ -116,9 +116,9 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
           hint={`${fmtNum(tiles.totalXp)} XP total`}
         />
         <StatTile
-          label="Player level"
+          label="Gym level"
           value={`Lv ${tiles.level} · ${tiles.rank}`}
-          hint={`Rank ${tiles.rank}`}
+          hint={`Hunter · ${fmtNum(tiles.totalXp)} XP total`}
         />
         <StatTile
           label="Quest clear rate"
@@ -127,12 +127,12 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
         />
       </div>
 
-      <Section title="Progress" description="XP earned and player level.">
+      <Section title="Progress" description="Gym XP earned and Gym level.">
         <ChartFrame
-          title="XP and level over time"
+          title="Gym XP and level over time"
           takeaway={
             xp.points.length > 0
-              ? `Level ${tiles.level} (Rank ${tiles.rank}) · ${fmtNum(tiles.totalXp)} XP total, ${fmtNum(tiles.xpEarned)} earned in ${range.label}.`
+              ? `Gym level ${tiles.level} (Rank ${tiles.rank}) · ${fmtNum(tiles.totalXp)} XP total, ${fmtNum(tiles.xpEarned)} earned in ${range.label}.`
               : `No XP events in ${range.label} yet.`
           }
         >

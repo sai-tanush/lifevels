@@ -48,7 +48,7 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
   return (
     <div>
       {bestDay && worstDay && trend.entries >= 2 ? (
-        <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4 md:mb-12">
+        <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 @min-[640px]:grid-cols-4 md:mb-12">
           <StatTile
             label="Best mood day"
             value={`${bestDay.mood}/5`}

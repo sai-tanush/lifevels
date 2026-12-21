@@ -15,12 +15,7 @@ import { PageHeader } from "@/components/lifeos/page-header";
 import { cn } from "@/lib/utils";
 
 export type SettingsSectionKey =
-  | "preferences"
-  | "areas"
-  | "integrations"
-  | "notifications"
-  | "data"
-  | "account";
+  "preferences" | "areas" | "integrations" | "notifications" | "data" | "account";
 
 export const SETTINGS_NAV: Array<{
   key: SettingsSectionKey;
@@ -28,7 +23,12 @@ export const SETTINGS_NAV: Array<{
   href: string;
   icon: LucideIcon;
 }> = [
-  { key: "preferences", label: "Preferences", href: "/settings/preferences", icon: SlidersHorizontal },
+  {
+    key: "preferences",
+    label: "Preferences",
+    href: "/settings/preferences",
+    icon: SlidersHorizontal,
+  },
   { key: "areas", label: "Areas", href: "/settings/areas", icon: Tags },
   { key: "integrations", label: "Integrations", href: "/settings/integrations", icon: Plug },
   { key: "notifications", label: "Notifications", href: "/settings/notifications", icon: Bell },
@@ -54,8 +54,11 @@ export function SettingsFrame({
 
   return (
     <Page>
-      <div className="md:grid md:grid-cols-[200px_minmax(0,1fr)] md:items-start md:gap-10">
-        <aside aria-label="Settings navigation" className="hidden md:sticky md:top-16 md:block">
+      <div className="@min-[900px]:grid @min-[900px]:grid-cols-[200px_minmax(0,1fr)] @min-[900px]:items-start @min-[900px]:gap-10">
+        <aside
+          aria-label="Settings navigation"
+          className="hidden @min-[900px]:sticky @min-[900px]:top-16 @min-[900px]:block"
+        >
           <nav aria-label="Settings sections" className="space-y-0.5">
             {SETTINGS_NAV.map((item) => {
               const Icon = item.icon;
@@ -83,11 +86,11 @@ export function SettingsFrame({
         <div className="min-w-0">
           {mobile ? (
             <>
-              <div className="md:hidden">
+              <div className="@min-[900px]:hidden">
                 <PageHeader icon={icon} title={title} description={description} />
                 {mobile}
               </div>
-              <div className="hidden md:block">
+              <div className="hidden @min-[900px]:block">
                 <PageHeader icon={icon} title={title} description={description} />
                 {children}
               </div>
@@ -96,7 +99,7 @@ export function SettingsFrame({
             <>
               <Link
                 href="/settings"
-                className="mb-4 inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text md:hidden"
+                className="mb-4 inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text @min-[900px]:hidden"
               >
                 <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 Settings
