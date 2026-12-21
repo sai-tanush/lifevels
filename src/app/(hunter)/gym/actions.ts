@@ -348,6 +348,10 @@ export async function finishWorkoutAction(input: {
   const parsed = z.object({ workoutId: z.string().min(1) }).safeParse(input);
   if (!parsed.success) return { ok: false, error: "Invalid workout." };
   try {
+    const rows = await getWorkoutSets(parsed.data.workoutId);
+    if (rows.length === 0) {
+      return { ok: false, error: "Add at least one set before finishing." };
+    }
     const summary = await finishWorkout({ workoutId: parsed.data.workoutId });
     revalidateGym();
     return { ok: true, summary };

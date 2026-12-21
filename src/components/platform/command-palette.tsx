@@ -377,7 +377,12 @@ export function CommandPalette() {
           </div>
         </div>
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 max-md:pt-[calc(1rem+env(safe-area-inset-top))]">
+        <div
+          className="min-h-0 flex-1 overflow-y-auto p-4 max-md:pt-[calc(1rem+env(safe-area-inset-top))]"
+          onKeyDown={(event) => {
+            if (event.key !== "Escape") event.stopPropagation();
+          }}
+        >
           <div className="mb-3 flex items-center gap-1.5">
             <button
               type="button"
