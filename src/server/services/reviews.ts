@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lt, lte, sql } from "drizzle-orm";
 import {
   addDays,
   formatDate,
@@ -18,12 +18,14 @@ import { getDb } from "@/server/db/context";
 import {
   reviews,
   tasks,
+  trackerLogs,
   wins,
   xpEvents,
   type Review,
   type ReviewAnswers,
 } from "@/server/db/schema";
 import { computeProgressMap, getPlanningSnapshot } from "./goals";
+import { isScreenTimeTracker, isTargetMet, listTrackersWithArea } from "./trackers";
 
 export const REVIEW_TYPES = ["week", "month", "quarter", "year"] as const;
 export type ReviewType = (typeof REVIEW_TYPES)[number];
@@ -131,6 +133,7 @@ export type ReviewStats = {
   goalsAvgProgress: number;
   goalsProgressDelta: number;
   xpEarned: number;
+  screenTime: { daysLogged: number; daysWithinLimit: number } | null;
 };
 
 function average(values: number[]): number {
@@ -163,6 +166,49 @@ export async function getReviewStats(period: Period): Promise<ReviewStats> {
     getPlanningSnapshot(),
   ]);
 
+  const screenTimeTrackers = (await listTrackersWithArea()).filter(
+    (tracker) => tracker.active && isScreenTimeTracker(tracker),
+  );
+  let screenTime: ReviewStats["screenTime"] = null;
+  if (screenTimeTrackers.length > 0) {
+    const ids = new Set(screenTimeTrackers.map((tracker) => tracker.id));
+    const logs = await db
+      .select({
+        trackerId: trackerLogs.trackerId,
+        date: trackerLogs.date,
+        value: trackerLogs.value,
+      })
+      .from(trackerLogs)
+      .where(and(gte(trackerLogs.date, period.start), lte(trackerLogs.date, period.end)));
+    const byDate = new Map<string, Map<string, number>>();
+    for (const log of logs) {
+      if (!ids.has(log.trackerId)) continue;
+      const forDay = byDate.get(log.date) ?? new Map<string, number>();
+      forDay.set(log.trackerId, (forDay.get(log.trackerId) ?? 0) + log.value);
+      byDate.set(log.date, forDay);
+    }
+    let daysLogged = 0;
+    let daysWithinLimit = 0;
+    for (const forDay of byDate.values()) {
+      daysLogged += 1;
+      let within = true;
+      for (const tracker of screenTimeTrackers) {
+        const total = forDay.get(tracker.id);
+        if (total == null) continue;
+        if (
+          tracker.targetValue != null &&
+          tracker.targetValue > 0 &&
+          !isTargetMet(total, tracker.targetValue, "at_most")
+        ) {
+          within = false;
+          break;
+        }
+      }
+      if (within) daysWithinLimit += 1;
+    }
+    screenTime = { daysLogged, daysWithinLimit };
+  }
+
   const relevantGoals = snapshot.goals.filter(
     (goal) => goal.periodStart <= period.end && goal.periodEnd >= period.start,
   );
@@ -188,6 +234,7 @@ export async function getReviewStats(period: Period): Promise<ReviewStats> {
     goalsAvgProgress: average(currentPcts),
     goalsProgressDelta: average(currentPcts) - average(startPcts),
     xpEarned: Number(xpRows[0]?.total ?? 0),
+    screenTime,
   };
 }
 
