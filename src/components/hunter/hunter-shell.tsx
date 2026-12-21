@@ -23,7 +23,6 @@ import { CountUp } from "./count-up";
 import { DailyWelcome, useHunterSystem } from "./system-provider";
 import { AwakeningOverlay } from "./awakening-overlay";
 import { DevPreviewOverlays, useDevPreviewKind } from "./dev-preview";
-import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { label: "Status", href: "/gym", icon: Activity },
@@ -134,7 +133,7 @@ export function HunterShell({
         <div className="mx-auto flex h-16 w-full max-w-[1120px] items-center gap-2 px-3 sm:px-4 md:gap-4 md:px-6">
           <Link
             href="/dashboard"
-            className="hunter-display inline-flex h-11 shrink-0 items-center gap-1.5 border border-[#3FA9FF]/25 px-2 text-[12px] font-semibold text-[#8FA9CC] transition-colors duration-200 ease-out hover:border-[#3FA9FF]/60 hover:bg-[#3FA9FF]/10 hover:text-[#DCEBFF] md:px-3"
+            className="hp-btn hp-btn-ghost shrink-0 !gap-1.5 !px-2 !text-[12px] md:!px-3"
             aria-label="Back to Life OS"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
@@ -191,12 +190,7 @@ export function HunterShell({
               aria-pressed={hapticsEnabled}
               aria-label={hapticsEnabled ? "Turn off haptics" : "Turn on haptics"}
               title={hapticsEnabled ? "Haptics on" : "Haptics off"}
-              className={cn(
-                "inline-flex h-11 w-11 shrink-0 items-center justify-center border transition-colors duration-200 ease-out",
-                hapticsEnabled
-                  ? "border-[#3FA9FF]/30 text-[#7CC7FF] hover:border-[#3FA9FF]/60 hover:bg-[#3FA9FF]/10"
-                  : "border-[#3FA9FF]/18 text-[#8FA9CC] hover:border-[#3FA9FF]/40 hover:text-[#DCEBFF]",
-              )}
+              className="hp-btn hp-btn-ghost hp-btn-icon"
             >
               {hapticsEnabled ? (
                 <Vibrate className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -210,12 +204,7 @@ export function HunterShell({
               aria-pressed={soundEnabled}
               aria-label={soundEnabled ? "Mute system sounds" : "Unmute system sounds"}
               title={soundEnabled ? "Sound on" : "Sound off"}
-              className={cn(
-                "inline-flex h-11 w-11 shrink-0 items-center justify-center border transition-colors duration-200 ease-out",
-                soundEnabled
-                  ? "border-[#3FA9FF]/30 text-[#7CC7FF] hover:border-[#3FA9FF]/60 hover:bg-[#3FA9FF]/10"
-                  : "border-[#3FA9FF]/18 text-[#8FA9CC] hover:border-[#3FA9FF]/40 hover:text-[#DCEBFF]",
-              )}
+              className="hp-btn hp-btn-ghost hp-btn-icon"
             >
               {soundEnabled ? (
                 <Volume2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />

@@ -1,8 +1,9 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { SystemPanel } from "./system-panel";
 
 function PanelSkeleton({ lines = 3 }: { lines?: number }) {
   return (
-    <div className="hp-panel space-y-3">
+    <SystemPanel className="space-y-3">
       <Skeleton className="h-3 w-24 bg-[#3FA9FF]/15" />
       <Skeleton className="h-6 w-48 max-w-full bg-[#3FA9FF]/15" />
       {Array.from({ length: lines }).map((_, index) => (
@@ -12,7 +13,7 @@ function PanelSkeleton({ lines = 3 }: { lines?: number }) {
           style={{ width: `${90 - index * 14}%` }}
         />
       ))}
-    </div>
+    </SystemPanel>
   );
 }
 

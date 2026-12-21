@@ -167,7 +167,7 @@ export function DailyWelcome({ today, silent = false }: { today: string; silent?
     notify({
       title: "System",
       message: "[Daily Quest has arrived.]",
-      lines: ["[Welcome back, Player.]", "[Daily Quest has arrived.]"],
+      lines: ["[Welcome back, Hunter.]", "[Daily Quest has arrived.]"],
       tone: "info",
       autoDismissMs: 4000,
     });

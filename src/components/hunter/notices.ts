@@ -49,7 +49,7 @@ export function questNoticeForState(
   if (state === "failed") {
     return {
       title: "Penalty Zone",
-      message: "[WARNING: failing the Daily Quest will result in a penalty.]",
+      message: "[WARNING: Failing the Daily Quest will result in a penalty.]",
       tone: "danger",
       autoDismissMs: 4000,
     };

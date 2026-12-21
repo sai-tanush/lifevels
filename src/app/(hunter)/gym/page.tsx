@@ -60,12 +60,12 @@ export default async function GymStatusPage() {
   const questStatus = quest?.quest.status ?? null;
   const statusMessage =
     questStatus === "cleared"
-      ? "Daily quest cleared. Bank the rest and recover."
+      ? "[Daily Quest cleared. Streak protected.]"
       : questStatus === "failed"
-        ? "Quest failed. Clear today's quest to exit the Penalty Zone."
+        ? "[WARNING: Daily Quest failed. Clear today's quest to exit the Penalty Zone.]"
         : questStatus === "active"
-          ? "Daily quest is active. Clear every objective before midnight to protect your streak."
-          : "No daily quest generated yet. Open the quest board to get started.";
+          ? "[Daily Quest active. Clear every objective before midnight to protect your streak.]"
+          : "[No Daily Quest generated yet. Open the quest board to get started.]";
 
   return (
     <div className="w-full">
@@ -92,7 +92,7 @@ export default async function GymStatusPage() {
                 </div>
                 <div className="status-field">
                   <span className="status-field-label">Job</span>
-                  <span className="status-field-value">Player</span>
+                  <span className="status-field-value">Hunter</span>
                 </div>
                 <div className="status-field">
                   <span className="status-field-label">Title</span>
@@ -152,7 +152,9 @@ export default async function GymStatusPage() {
                   />
                   <p className="hunter-mono mt-1.5 text-[10px] text-[#8FA9CC]">
                     {streak.best > 0 ? `Best ${streak.best}-day streak · ` : "No streak yet · "}
-                    {streak.activeToday ? "cleared today" : "clear today's quest to start one"}
+                    {streak.activeToday
+                      ? "cleared today"
+                      : "clear today's Daily Quest to start one"}
                   </p>
                 </div>
                 <div>
@@ -162,8 +164,8 @@ export default async function GymStatusPage() {
                     label="MP"
                     valueLabel={
                       <>
-                        <CountUp value={week.volumeKg} />/
-                        {formatNumber(volumeTarget)} kg weekly volume
+                        <CountUp value={week.volumeKg} />/{formatNumber(volumeTarget)} kg weekly
+                        volume
                       </>
                     }
                     color="#3FA9FF"
@@ -225,16 +227,18 @@ export default async function GymStatusPage() {
 
             <hr className="hp-divider status-rule my-4 md:my-5" />
 
-            <p className="hunter-mono status-system text-[11px] leading-relaxed text-[#8FA9CC]">
-              <span className="text-[#5CB8FF]">[SYSTEM]</span> {statusMessage}
+            <p className="hunter-mono status-system text-[11px] leading-relaxed text-[#A9C1E2]">
+              {statusMessage}
             </p>
           </div>
         </SystemPanel>
 
         <SystemPanel
           eyebrow="Daily Quest"
-          title={quest ? `Daily Quest: ${questLabel(quest.quest.title)}` : "No quest today"}
-          tone={questStatus === "failed" ? "danger" : questStatus === "cleared" ? "gold" : "cyan"}
+          title={quest ? `Daily Quest: ${questLabel(quest.quest.title)}` : "No Daily Quest today"}
+          tone={
+            questStatus === "failed" ? "danger" : questStatus === "cleared" ? "gold" : "default"
+          }
           pulse={questStatus === "failed"}
           shimmer={questStatus === "cleared"}
           className="min-w-0 min-[1100px]:col-start-2 min-[1100px]:row-start-1"
@@ -256,7 +260,7 @@ export default async function GymStatusPage() {
                 {questStatus === "cleared"
                   ? "[You have completed the Daily Quest.]"
                   : questStatus === "failed"
-                    ? "[WARNING: failing the Daily Quest will result in a penalty.]"
+                    ? "[WARNING: Failing the Daily Quest will result in a penalty.]"
                     : `[Daily Quest: ${questLabel(quest.quest.title)} has arrived.]`}
               </p>
 
@@ -306,8 +310,7 @@ export default async function GymStatusPage() {
                       <span className="goal-name">{row.requirement.exercise}</span>
                       <span className="goal-dots" aria-hidden="true" />
                       <span className="goal-value" data-done={row.done}>
-                        [<CountUp value={row.current} />/
-                        {formatNumber(row.target)}]
+                        [<CountUp value={row.current} />/{formatNumber(row.target)}]
                       </span>
                     </div>
                   </li>
@@ -326,7 +329,7 @@ export default async function GymStatusPage() {
             </>
           ) : (
             <p className="hunter-mono text-[12px] text-[#8FA9CC]">
-              No daily quest generated yet.{" "}
+              No Daily Quest generated yet.{" "}
               <Link href="/gym/quest" className="text-[#3FA9FF] underline underline-offset-4">
                 Open the quest board
               </Link>
@@ -371,7 +374,9 @@ export default async function GymStatusPage() {
                       <p className="hunter-mono text-[10.5px] text-[#8FA9CC]">
                         {workout.durationMin ?? 0} min · {workout.setCount} set
                         {workout.setCount === 1 ? "" : "s"} ·{" "}
-                        {workout.volumeKg > 0 ? `${formatNumber(workout.volumeKg)} kg` : "bodyweight"}
+                        {workout.volumeKg > 0
+                          ? `${formatNumber(workout.volumeKg)} kg`
+                          : "bodyweight"}
                       </p>
                     </div>
                   </div>

@@ -96,8 +96,7 @@ export function StatAllocator({
                   title={
                     canAllocate ? `Allocate 1 point to ${stat}` : "No ability points available"
                   }
-                  data-active={canAllocate}
-                  className="status-allocate-btn"
+                  className={`hp-btn hp-btn-icon ${canAllocate ? "hp-btn-gold" : "hp-btn-ghost"}`}
                 >
                   <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
                 </button>
