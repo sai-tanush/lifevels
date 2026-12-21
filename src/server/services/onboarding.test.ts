@@ -330,6 +330,74 @@ describe("idempotent wizard step creation", () => {
 });
 
 describe("resetUserData", () => {
+  it("refuses to reset without the sample-data flag and leaves every row intact", async () => {
+    await onboardingMod.saveAreasStep({ selected: ["Health", "Finance"], custom: ["Creativity"] });
+    await onboardingMod.saveGoalsStep({
+      year: 2027,
+      theme: "Invented theme",
+      goals: [catalog.templateToGoal(catalog.GOAL_TEMPLATES[0], 2027)],
+    });
+    await onboardingMod.saveTrackersStep({ presets: ["water"], screenTime: true });
+    await onboardingMod.saveMoneyStep({
+      accounts: [
+        {
+          name: "Invented wallet",
+          type: "wallet",
+          openingBalancePaise: 100000,
+          pocket: null,
+        },
+      ],
+      budgets: [{ categoryName: "Food", limitPaise: 500000 }],
+    });
+    await dbMod.db.insert(schemaMod.tasks).values({ title: "Keep me" });
+    await dbMod.db.insert(schemaMod.transactions).values({
+      date: "2027-01-10",
+      amountPaise: 500,
+      type: "expense",
+    });
+    await dbMod.db.insert(schemaMod.integrations).values({ provider: "google", tokensEncrypted: "x" });
+
+    const countsBefore = {
+      goals: (await dbMod.db.select().from(schemaMod.goals)).length,
+      tasks: (await dbMod.db.select().from(schemaMod.tasks)).length,
+      transactions: (await dbMod.db.select().from(schemaMod.transactions)).length,
+      accounts: (await dbMod.db.select().from(schemaMod.finAccounts)).length,
+      budgets: (await dbMod.db.select().from(schemaMod.budgets)).length,
+      trackers: (await dbMod.db.select().from(schemaMod.trackers)).length,
+      areas: (await dbMod.db.select().from(schemaMod.areas)).length,
+      integrations: (await dbMod.db.select().from(schemaMod.integrations)).length,
+    };
+    expect(countsBefore.goals).toBe(1);
+    expect(countsBefore.tasks).toBe(1);
+    expect(countsBefore.integrations).toBe(1);
+
+    await expect(onboardingMod.resetUserData()).rejects.toThrow(/sample data/i);
+
+    expect(await settingsMod.getSetting(catalog.ONBOARDING_KEYS.sampleData)).toBeNull();
+    expect((await dbMod.db.select().from(schemaMod.goals)).length).toBe(countsBefore.goals);
+    expect((await dbMod.db.select().from(schemaMod.tasks)).length).toBe(countsBefore.tasks);
+    expect((await dbMod.db.select().from(schemaMod.transactions)).length).toBe(
+      countsBefore.transactions,
+    );
+    expect((await dbMod.db.select().from(schemaMod.finAccounts)).length).toBe(
+      countsBefore.accounts,
+    );
+    expect((await dbMod.db.select().from(schemaMod.budgets)).length).toBe(countsBefore.budgets);
+    expect((await dbMod.db.select().from(schemaMod.trackers)).length).toBe(countsBefore.trackers);
+    expect((await dbMod.db.select().from(schemaMod.areas)).length).toBe(countsBefore.areas);
+    expect((await dbMod.db.select().from(schemaMod.integrations)).length).toBe(
+      countsBefore.integrations,
+    );
+  });
+
+  it("startFreshAction returns a friendly error when sample data is not loaded", async () => {
+    const actions = await import("@/app/(onboarding)/welcome/actions");
+    expect(await actions.startFreshAction()).toEqual({
+      ok: false,
+      error: "Start fresh is only available while you're viewing sample data.",
+    });
+  });
+
   it("clears planner tables in one transaction and restores first-boot defaults while keeping settings", async () => {
     await settingsMod.setSetting(catalog.ONBOARDING_KEYS.status, "skipped");
     await settingsMod.setSetting(catalog.ONBOARDING_KEYS.hunterEnabled, "false");
@@ -397,5 +465,35 @@ describe("resetUserData", () => {
     expect(await settingsMod.getSetting(catalog.ONBOARDING_KEYS.hunterEnabled)).toBe("false");
     expect(await settingsMod.getSetting("timezone")).toBe("Asia/Singapore");
     expect(await hunterSettings.getHunterName()).toBe("Arjun");
+  });
+});
+
+describe("loadSampleData", () => {
+  it("loads sample data into an empty planner once and refuses when already flagged", async () => {
+    const first = await onboardingMod.loadSampleData();
+    expect(first).toEqual({ ok: true });
+    expect(await settingsMod.getSetting(catalog.ONBOARDING_KEYS.sampleData)).toBe("1");
+    expect(await settingsMod.getSetting(catalog.ONBOARDING_KEYS.status)).toBe("skipped");
+    expect((await dbMod.db.select().from(schemaMod.goals)).length).toBeGreaterThan(0);
+
+    const second = await onboardingMod.loadSampleData();
+    expect(second.ok).toBe(false);
+    expect(second.error).toMatch(/already/i);
+  });
+
+  it("refuses when the sample flag is already 1 even with an empty database", async () => {
+    await settingsMod.setSetting(catalog.ONBOARDING_KEYS.sampleData, "1");
+    const result = await onboardingMod.loadSampleData();
+    expect(result).toEqual({ ok: false, error: "Sample data is already loaded." });
+    expect((await dbMod.db.select().from(schemaMod.goals)).length).toBe(0);
+  });
+
+  it("refuses when the database already has planner data and no sample flag", async () => {
+    await dbMod.db.insert(schemaMod.tasks).values({ title: "Invented task" });
+    const result = await onboardingMod.loadSampleData();
+    expect(result.ok).toBe(false);
+    expect(result.error).toMatch(/empty planner/i);
+    expect(await settingsMod.getSetting(catalog.ONBOARDING_KEYS.sampleData)).toBeNull();
+    expect((await dbMod.db.select().from(schemaMod.goals)).length).toBe(0);
   });
 });

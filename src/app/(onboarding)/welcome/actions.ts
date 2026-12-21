@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { FIN_ACCOUNT_TYPES } from "@/server/db/schema";
 import {
+  OnboardingActionError,
   completeOnboarding,
   completeStep,
   getOnboardingSummary,
@@ -184,6 +185,9 @@ export async function startFreshAction(): Promise<SimpleResult> {
     revalidateAll();
     return { ok: true };
   } catch (error) {
+    if (error instanceof OnboardingActionError) {
+      return { ok: false, error: error.message };
+    }
     return { ok: false, error: errorMessage(error) };
   }
 }

@@ -295,7 +295,17 @@ test("sample data loads from step 1 and Start fresh resets the planner", async (
     await expect(dialog).toContainText(
       "This removes everything in your planner, including anything you added since",
     );
-    await dialog.getByRole("button", { name: "Remove everything" }).click();
+    await expect(dialog).toContainText(
+      "connected integrations (Calendar, Strava, Gmail) and reminders",
+    );
+    const confirmButton = dialog.getByRole("button", { name: "Remove everything" });
+    await expect(confirmButton).toBeDisabled();
+    const confirmLabel = dialog.getByLabel("Type RESET to confirm");
+    await confirmLabel.fill("reset");
+    await expect(confirmButton).toBeDisabled();
+    await confirmLabel.fill("RESET");
+    await expect(confirmButton).toBeEnabled();
+    await confirmButton.click();
     await expect(dialog).toBeHidden();
     await expect(page.getByText("You're viewing sample data.")).toHaveCount(0);
     expect(readSetting(user.id, "onboarding.sample_data")).toBeNull();

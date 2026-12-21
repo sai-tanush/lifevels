@@ -4,6 +4,8 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/lifeos/toast";
 import { startFreshAction } from "@/app/(onboarding)/welcome/actions";
 
@@ -13,6 +15,8 @@ export function SampleDataBanner() {
   const [open, setOpen] = React.useState(false);
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [confirmText, setConfirmText] = React.useState("");
+  const canConfirm = confirmText === "RESET";
 
   const confirm = async () => {
     setPending(true);
@@ -38,6 +42,7 @@ export function SampleDataBanner() {
           size="sm"
           onClick={() => {
             setError(null);
+            setConfirmText("");
             setOpen(true);
           }}
         >
@@ -54,8 +59,19 @@ export function SampleDataBanner() {
       >
         <div className="space-y-4">
           <p className="text-[13px] leading-relaxed text-text">
-            This removes everything in your planner, including anything you added since.
+            This removes everything in your planner, including anything you added since,
+            connected integrations (Calendar, Strava, Gmail) and reminders.
           </p>
+          <div className="space-y-1.5">
+            <Label htmlFor="start-fresh-confirm">Type RESET to confirm</Label>
+            <Input
+              id="start-fresh-confirm"
+              value={confirmText}
+              autoComplete="off"
+              disabled={pending}
+              onChange={(event) => setConfirmText(event.target.value)}
+            />
+          </div>
           {error ? (
             <p role="alert" className="text-[13px] text-danger">
               {error}
@@ -70,7 +86,12 @@ export function SampleDataBanner() {
             >
               Cancel
             </Button>
-            <Button type="button" variant="destructive" onClick={confirm} disabled={pending}>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={confirm}
+              disabled={pending || !canConfirm}
+            >
               {pending ? "Resetting…" : "Remove everything"}
             </Button>
           </div>

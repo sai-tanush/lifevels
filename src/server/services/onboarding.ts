@@ -73,6 +73,13 @@ import type { AppDatabase } from "@/server/db/client";
 import { seedDemoData } from "@/server/services/demo-seed";
 import { isDatabaseEmpty } from "@/lib/onboarding";
 
+export class OnboardingActionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "OnboardingActionError";
+  }
+}
+
 export type OnboardingState = {
   status: string | null;
   lastCompleted: number | null;
@@ -412,6 +419,9 @@ export async function getOnboardingSummary(): Promise<OnboardingSummary> {
 }
 
 export async function loadSampleData(): Promise<{ ok: boolean; error?: string }> {
+  if ((await getSetting(ONBOARDING_KEYS.sampleData)) === "1") {
+    return { ok: false, error: "Sample data is already loaded." };
+  }
   if (!(await isDatabaseEmpty())) {
     return { ok: false, error: "Sample data can only be loaded into an empty planner." };
   }
@@ -424,10 +434,16 @@ export async function loadSampleData(): Promise<{ ok: boolean; error?: string }>
 
 /**
  * Removes everything in the user's planner and restores the first-boot seed
- * defaults in one transaction. Settings (timezone, onboarding keys, Hunter
- * preferences) stay; only the sample-data flag is cleared.
+ * defaults in one transaction. Only allowed while sample data is loaded
+ * (`onboarding.sample_data=1`), which is cleared in the same transaction.
+ * Settings (timezone, onboarding keys, Hunter preferences) stay.
  */
 export async function resetUserData(): Promise<void> {
+  if ((await getSetting(ONBOARDING_KEYS.sampleData)) !== "1") {
+    throw new OnboardingActionError(
+      "Start fresh is only available while you're viewing sample data.",
+    );
+  }
   const userDb = await getUserDb();
   userDb.db.transaction((tx) => {
     const table = tx as unknown as AppDatabase;
