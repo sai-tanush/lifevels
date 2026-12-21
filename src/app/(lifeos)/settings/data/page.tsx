@@ -4,10 +4,11 @@ import { Download, HardDrive } from "lucide-react";
 import { Section } from "@/components/lifeos/section";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { Button } from "@/components/ui/button";
-import { getDb } from "@/server/db/context";
+import { getCurrentUserId, getDb } from "@/server/db/context";
 import { jobRuns } from "@/server/db/schema";
 import { formatDate } from "@/lib/dates";
 import { formatBytes, listBackups } from "@/server/jobs/backups";
+import { getOwner } from "@/server/system/users";
 import { BackupNowButton } from "./backup-now-button";
 import { SettingsFrame } from "../settings-frame";
 
@@ -34,6 +35,8 @@ const STATUS_TONE: Record<string, string> = {
 
 export default async function DataSettingsPage() {
   const db = await getDb();
+  const currentUserId = await getCurrentUserId();
+  const isOwner = Boolean(currentUserId && getOwner()?.id === currentUserId);
   const [backups, recentRuns] = await Promise.all([
     listBackups(10),
     db.select().from(jobRuns).orderBy(desc(jobRuns.startedAt)).limit(8),
@@ -69,42 +72,48 @@ export default async function DataSettingsPage() {
       <Section
         id="backups"
         title="Database backups"
-        description="Nightly at 02:30 IST. Keeps 30."
-        action={backups.length > 0 ? <BackupNowButton /> : undefined}
+        description="Nightly at 02:30 IST. Keeps 30 dated folders."
+        action={isOwner && backups.length > 0 ? <BackupNowButton /> : undefined}
       >
         {backups.length === 0 ? (
           <EmptyState
             icon={HardDrive}
             title="No backups yet."
-            action={<BackupNowButton />}
+            action={isOwner ? <BackupNowButton /> : undefined}
           />
         ) : (
           <ul className="divide-y divide-border border-y border-border">
             {backups.map((backup) => (
               <li
-                key={backup.filename}
+                key={backup.folder}
                 className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-3"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-mono text-[12px] text-text">{backup.filename}</p>
+                  <p className="truncate font-mono text-[12px] text-text">{backup.folder}/</p>
                   <p className="text-[12px] tabular-nums text-text-muted">
-                    {formatDate(backup.date)} · {formatBytes(backup.size)}
+                    {formatDate(backup.date)} · system {formatBytes(backup.systemSize)} ·{" "}
+                    {backup.userCount} user db{backup.userCount === 1 ? "" : "s"}{" "}
+                    {formatBytes(backup.usersSize)} · total {formatBytes(backup.totalSize)}
                   </p>
                 </div>
-                <Button asChild variant="outline" size="sm">
-                  <a href={`/api/backups/${encodeURIComponent(backup.filename)}`} download>
-                    <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    Download
-                  </a>
-                </Button>
+                {isOwner ? (
+                  <Button asChild variant="outline" size="sm">
+                    <a href={`/api/backups/${encodeURIComponent(backup.filename)}`} download>
+                      <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      Download
+                    </a>
+                  </Button>
+                ) : null}
               </li>
             ))}
           </ul>
         )}
         <p className="mt-3 max-w-[640px] text-[12px] leading-relaxed text-text-muted">
           Showing the {backups.length === 0 ? "latest" : `latest ${backups.length}`} backup
-          {backups.length === 1 ? "" : "s"}. Older copies are pruned automatically. For host-level
-          cron and off-VM copies, see the README.
+          {backups.length === 1 ? "" : "s"}. Each folder holds the system database and every
+          user&apos;s database; {isOwner ? "you can download your own copy." : "only the owner can download a copy."}{" "}
+          Older copies are pruned automatically. For host-level cron and off-VM copies, see the
+          README.
         </p>
       </Section>
 
