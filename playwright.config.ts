@@ -1,0 +1,75 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const PORT = 4700;
+const BASE_URL = `http://127.0.0.1:${PORT}`;
+
+const E2E_ENV = {
+  DATABASE_PATH: "./data/e2e.db",
+  APP_PASSWORD: "e2e",
+  SESSION_SECRET: "e2e-session-secret-please-change-0123456789abcdef",
+  NEXT_TELEMETRY_DISABLED: "1",
+};
+
+export default defineConfig({
+  testDir: "./e2e",
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  timeout: 120_000,
+  expect: { timeout: 15_000 },
+  forbidOnly: Boolean(process.env.CI),
+  reporter: [
+    ["list"],
+    ["html", { outputFolder: "playwright-report", open: "never" }],
+  ],
+  globalSetup: "./e2e/global-setup.ts",
+  use: {
+    baseURL: BASE_URL,
+    trace: "on-first-retry",
+    screenshot: "only-on-failure",
+    actionTimeout: 15_000,
+    navigationTimeout: 30_000,
+  },
+  projects: [
+    {
+      name: "setup",
+      testMatch: /auth\.setup\.ts/,
+      use: { channel: "chrome" },
+    },
+    {
+      name: "desktop",
+      testMatch: /.*\.spec\.ts/,
+      testIgnore: /responsive\.spec\.ts/,
+      dependencies: ["setup"],
+      use: {
+        channel: "chrome",
+        viewport: { width: 1280, height: 900 },
+        storageState: "e2e/.auth/user.json",
+      },
+    },
+    {
+      name: "mobile",
+      testMatch: /responsive\.spec\.ts/,
+      dependencies: ["setup"],
+      use: {
+        ...devices["Pixel 7"],
+        channel: "chrome",
+        viewport: { width: 412, height: 915 },
+        storageState: "e2e/.auth/user.json",
+      },
+    },
+  ],
+  webServer: {
+    // Reset the test DB before the server starts; globalSetup migrates + seeds it
+    // (Playwright starts webServer before globalSetup). Build workers get isolated
+    // temp DBs via the preload so parallel page-data collection never locks the file.
+    command:
+      'npx tsx scripts/e2e-db.ts reset && E2E_BUILD_ISOLATE=1 NODE_OPTIONS="--require ./e2e/build-db-isolation.cjs" npm run build && npm run start',
+    url: BASE_URL,
+    env: { ...E2E_ENV, PORT: String(PORT) },
+    reuseExistingServer: false,
+    timeout: 240_000,
+    stdout: "pipe",
+    stderr: "pipe",
+  },
+});
