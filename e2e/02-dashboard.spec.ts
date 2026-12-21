@@ -28,7 +28,7 @@ test("dashboard renders sections, checklist progress and navigation links", asyn
 
   const checklist = page.getByRole("region", { name: "Getting started" });
   await expect(checklist).toBeVisible();
-  const countText = await checklist.getByText(/\d+ of 5 done/).textContent();
+  const countText = await checklist.getByText(/\d+ of 9 done/).textContent();
   const before = Number(/\d+/.exec(countText ?? "")?.[0] ?? "0");
 
   const themeLink = checklist.getByRole("link", { name: /Set your \d{4} theme/ });
@@ -45,7 +45,7 @@ test("dashboard renders sections, checklist progress and navigation links", asyn
 
   await page.goto("/dashboard");
   const updatedChecklist = page.getByRole("region", { name: "Getting started" });
-  await expect(updatedChecklist.getByText(`${before + 1} of 5 done`)).toBeVisible();
+  await expect(updatedChecklist.getByText(`${before + 1} of 9 done`)).toBeVisible();
   await expect(
     updatedChecklist.getByRole("link", { name: /Set your \d{4} theme/ }),
   ).toContainText("Done");

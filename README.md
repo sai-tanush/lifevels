@@ -367,6 +367,33 @@ Optional overrides: `STRAVA_API_BASE` (default `https://www.strava.com/api/v3`) 
 `STRAVA_OAUTH_BASE` (default `https://www.strava.com`) point the integration at a local fake
 server in tests.
 
+## Guided tours, setup checklist, What's new and comeback reminders
+
+First-run guidance and gentle nudges, all stored per user in the `settings` table. No extra
+environment variables are needed; `driver.js` (MIT) is bundled for the tours.
+
+### How to set up
+
+1. **Guided tours:** after the welcome wizard, each of Dashboard, Today, Goals, Finance and Gym
+   shows a short tour once on the first visit. Replay any tour from **Settings → Preferences →
+   Product tours**, use **Replay all**, or run **⌘K → "Take a tour of this page"** on a page with
+   a tour. `?tour=<id>` starts a tour on demand. On phones the steps appear as a compact card at
+   the top or bottom of the screen so the highlighted action stays visible.
+2. **Setup checklist:** the Dashboard card tracks nine steps (theme, yearly goal, tracker,
+   budget, account, first expense, first workout or tracker entry, first task, Hunter name),
+   each worth 25 XP, plus 100 XP when all nine are done. Connect Calendar is optional and never
+   blocks completion. Dismiss it any time; **Settings → Preferences → Show setup checklist**
+   brings it back.
+3. **What's new:** after sign-in, users see the latest release notes once per version (never
+   during the wizard). Dismissing stores `whatsnew.seen_version`; release notes live in
+   `src/lib/changelog.ts`.
+4. **Comeback reminders:** add `onboarding.status` (`pending`, `in_progress`, `completed` or
+   `skipped`) via the welcome flow to enable the day 2, 3 and 7 nudges at 19:00 local time.
+   They send a push only when the user has a subscribed device and has logged nothing that day;
+   accounts older than 14 days and legacy users with no onboarding status are skipped. Turn it
+   off or change the time in **Settings → Notifications → Comeback nudge** (uses the same
+   `VAPID_*` keys as other push reminders).
+
 ## Deploy to VM
 
 Tested checklist for Ubuntu 22.04+ (Docker Engine + Compose plugin). Commands are run as a
