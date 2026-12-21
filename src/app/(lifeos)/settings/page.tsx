@@ -8,6 +8,7 @@ import { areas } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
 import { InstallPlanvellRow } from "@/components/platform/install-planvell";
 import { PreferencesForm } from "./preferences-form";
+import { TourSettings } from "@/components/onboarding/tours/tour-settings";
 import { SETTINGS_NAV, SettingsFrame, type SettingsSectionKey } from "./settings-frame";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -88,6 +89,11 @@ export default async function SettingsPage() {
       <Section title="Preferences" description="Dates, weeks and money.">
         <div className="max-w-[640px]">
           <PreferencesForm timezone={timezone} />
+        </div>
+        <div className="mt-8 max-w-[640px] md:mt-12">
+          <Section title="Product tours" description="Take a short tour again, or replay them all.">
+            <TourSettings />
+          </Section>
         </div>
       </Section>
       <InstallPlanvellRow variant="desktop" />

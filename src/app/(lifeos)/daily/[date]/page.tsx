@@ -17,6 +17,7 @@ import { DailyQuickAdd, DateNav } from "@/components/planning/daily-nav";
 import { HabitCheckins, Top3Editor, WinsPanel } from "@/components/planning/daily-plan";
 import { JournalEditor, ReflectionPanel } from "@/components/planning/daily-reflection";
 import { CalendarSection } from "@/components/platform/calendar-section";
+import { PageTour } from "@/components/onboarding/tours/page-tour";
 
 type DailyPageParams = { date: string };
 
@@ -66,6 +67,7 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
 
   return (
     <Page width="reading">
+      <PageTour tourId="daily" />
       <header className="mb-6 grid grid-cols-1 gap-y-3 md:mb-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-x-6">
         <div className="min-w-0">
           <Sun
@@ -80,7 +82,10 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
             {relativeDayLabel(date, today)} · Plan the day.
           </p>
         </div>
-        <div className="rounded-lg border border-border bg-bg-subtle p-2 md:contents">
+        <div
+          className="rounded-lg border border-border bg-bg-subtle p-2 md:contents"
+          data-tour="daily-quick-add"
+        >
           <div className="md:col-start-2 md:row-start-1 md:flex md:justify-end">
             <DateNav date={date} className="w-full justify-between md:w-auto md:justify-start" />
           </div>
@@ -90,9 +95,11 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
         </div>
       </header>
 
-      <Section title="Top 3" description="Three things worth doing today.">
-        <Top3Editor key={`top3-${date}`} date={date} initialItems={data.top3} />
-      </Section>
+      <div data-tour="daily-top3">
+        <Section title="Top 3" description="Three things worth doing today.">
+          <Top3Editor key={`top3-${date}`} date={date} initialItems={data.top3} />
+        </Section>
+      </div>
 
       <CalendarSection date={date} />
 
@@ -126,6 +133,7 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
         </div>
       </Section>
 
+      <div data-tour="daily-habits">
       <Section title="Habits" description="Daily check-ins.">
         {habitItems.length === 0 ? (
           <EmptyState
@@ -141,7 +149,9 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
           <HabitCheckins key={`habits-${date}`} date={date} items={habitItems} />
         )}
       </Section>
+      </div>
 
+      <div data-tour="daily-wins">
       <Section title="Wins" description="Small and big wins.">
         <WinsPanel
           key={`wins-${date}`}
@@ -149,6 +159,7 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
           initialWins={data.wins.map((win) => ({ id: win.id, text: win.text }))}
         />
       </Section>
+      </div>
 
       <Section title="Mood & energy" description="A quick 1–5 check-in.">
         <ReflectionPanel

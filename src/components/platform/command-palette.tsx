@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Command } from "cmdk";
 import {
@@ -9,6 +10,7 @@ import {
   Check,
   Database,
   Keyboard,
+  Map,
   Monitor,
   Moon,
   Plug,
@@ -19,6 +21,7 @@ import {
 import { NAV_GROUPS } from "@/components/lifeos/nav-items";
 import { useViewTransitionNavigate } from "@/components/lifeos/view-transition";
 import { NAV_SHORTCUTS, OPEN_SHORTCUTS_EVENT } from "@/components/lifeos/shortcuts";
+import { START_TOUR_EVENT, tourForPath } from "@/lib/tours";
 import { TaskMiniForm, WinMiniForm } from "./quick-forms";
 
 export const OPEN_PALETTE_EVENT = "planner:open-palette";
@@ -133,7 +136,9 @@ function RowEnterHint() {
 
 export function CommandPalette() {
   const navigate = useViewTransitionNavigate();
+  const pathname = usePathname();
   const { theme, setTheme } = useTheme();
+  const pageTour = tourForPath(pathname);
   const [open, setOpen] = React.useState(false);
   const [mode, setMode] = React.useState<CreateMode>("list");
   const [search, setSearch] = React.useState("");
@@ -319,6 +324,29 @@ export function CommandPalette() {
             </Command.Group>
 
             <Command.Group heading="Help" className={groupClass}>
+              {pageTour ? (
+                <Command.Item
+                  value="Take a tour of this page"
+                  keywords={["tour", "guide", "walkthrough", "help", "onboarding"]}
+                  onSelect={() => {
+                    close();
+                    window.setTimeout(() => {
+                      window.dispatchEvent(
+                        new CustomEvent(START_TOUR_EVENT, { detail: { tourId: pageTour } }),
+                      );
+                    }, 0);
+                  }}
+                  className={itemClass}
+                >
+                  <Map
+                    className="h-4 w-4 text-text-muted"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 flex-1 truncate">Take a tour of this page</span>
+                  <RowEnterHint />
+                </Command.Item>
+              ) : null}
               <Command.Item
                 value="Keyboard shortcuts"
                 keywords={["keys", "shortcuts", "help", "?"]}

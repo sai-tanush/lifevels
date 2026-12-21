@@ -22,6 +22,7 @@ import { formatPercent } from "@/lib/format";
 import { getFinanceOverview, materializeRecurring } from "@/server/services/finance";
 import { getNetWorthSeries } from "@/server/services/networth";
 import { getAppSettings } from "@/server/settings";
+import { PageTour } from "@/components/onboarding/tours/page-tour";
 import { NetWorthSummary } from "@/components/finance/networth/networth-summary";
 import { cn } from "@/lib/utils";
 import {
@@ -106,6 +107,7 @@ export default async function FinancePage({
 
   return (
     <Page className="@container">
+      <PageTour tourId="finance" />
       <PageHeader
         icon={Wallet}
         title="Finance"
@@ -135,7 +137,9 @@ export default async function FinancePage({
         ) : null}
       </div>
 
-      <NetWorthSummary netWorth={netWorth} series={netWorthSeries} />
+      <div data-tour="finance-networth">
+        <NetWorthSummary netWorth={netWorth} series={netWorthSeries} />
+      </div>
 
       {isEmpty ? (
         <EmptyState
@@ -149,7 +153,7 @@ export default async function FinancePage({
         />
       ) : (
         <>
-        <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 @min-[640px]:grid-cols-4">
+        <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 @min-[640px]:grid-cols-4" data-tour="finance-stats">
           <StatTile
             label="Income"
             value={<ResponsiveMoney paise={summary.income} />}
@@ -221,6 +225,7 @@ export default async function FinancePage({
           )}
         </Section>
 
+        <div data-tour="finance-budgets">
         <Section
           title="Budget health"
           description={
@@ -313,6 +318,7 @@ export default async function FinancePage({
             </ul>
           )}
         </Section>
+        </div>
 
         <Section
           title="Recent transactions"

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Section } from "@/components/lifeos/section";
+import { TourSettings } from "@/components/onboarding/tours/tour-settings";
 import { getAppSettings } from "@/server/settings";
 import { PreferencesForm } from "../preferences-form";
 import { SettingsFrame } from "../settings-frame";
@@ -16,6 +18,11 @@ export default async function PreferencesSettingsPage() {
     >
       <div className="max-w-[640px]">
         <PreferencesForm timezone={timezone} />
+      </div>
+      <div className="mt-8 max-w-[640px] md:mt-12">
+        <Section title="Product tours" description="Take a short tour again, or replay them all.">
+          <TourSettings />
+        </Section>
       </div>
     </SettingsFrame>
   );

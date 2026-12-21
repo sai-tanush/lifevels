@@ -1,20 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { and, eq, gte, lte, ne } from "drizzle-orm";
 import { ArrowRight, LayoutDashboard } from "lucide-react";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { GymLevelCard } from "@/components/hunter/gym-level-card";
-import { formatLongDayMonth, todayISO, yearPeriod, yearProgress } from "@/lib/dates";
+import { formatLongDayMonth, todayISO, yearProgress } from "@/lib/dates";
 import { formatPercent } from "@/lib/format";
-import { getDb } from "@/server/db/context";
-import { budgets, goals, trackers } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
-import { getYearVision } from "@/server/services/goals";
-import { getSettingValue, HUNTER_NAME_KEY } from "@/server/gamification/hunterSettings";
-import { plannerYear } from "@/components/planning/goal-periods";
-import { OnboardingChecklist, type OnboardingItem } from "@/components/planning/onboarding-checklist";
+import { syncOnboardingChecklist } from "@/server/services/onboarding-progress";
+import { OnboardingChecklist } from "@/components/planning/onboarding-checklist";
+import { PageTour } from "@/components/onboarding/tours/page-tour";
 import { DashboardGoals } from "@/components/planning/dashboard-goals";
 import { DashboardToday } from "@/components/planning/dashboard-today";
 import { DashboardHabits } from "@/components/planning/dashboard-habits";
@@ -36,64 +32,29 @@ function greetingForNow(timeZone: string): string {
 }
 
 export default async function DashboardPage() {
-  const db = await getDb();
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
   const progress = yearProgress(today);
   const description = `${greetingForNow(timezone)} · ${formatLongDayMonth(today)}`;
-  const planYear = plannerYear(today);
-  const { start: yearStart, end: yearEnd } = yearPeriod(planYear);
-  const [yearVision, goalRows, trackerRows, budgetRows, hunterName] = await Promise.all([
-    getYearVision(planYear),
-    db
-      .select({ id: goals.id })
-      .from(goals)
-      .where(
-        and(
-          eq(goals.level, "year"),
-          ne(goals.status, "archived"),
-          gte(goals.periodEnd, yearStart),
-          lte(goals.periodStart, yearEnd),
-        ),
-      ),
-    db.select({ id: trackers.id }).from(trackers).where(eq(trackers.active, true)).limit(1),
-    db.select({ id: budgets.id }).from(budgets).limit(1),
-    getSettingValue(HUNTER_NAME_KEY),
-  ]);
-  const onboardingItems: OnboardingItem[] = [
-    {
-      key: "theme",
-      label: `Set your ${planYear} theme`,
-      href: "/vision",
-      done: yearVision.theme.trim().length > 0,
-    },
-    { key: "goals", label: "Add 3 yearly goals", href: "/goals", done: goalRows.length >= 3 },
-    { key: "trackers", label: "Create your trackers", href: "/hobbies", done: trackerRows.length > 0 },
-    { key: "budgets", label: "Set budgets", href: "/finance/budgets", done: budgetRows.length > 0 },
-    {
-      key: "hunter",
-      label: "Name your Hunter",
-      href: "/gym",
-      done: Boolean(hunterName?.trim() && hunterName.trim() !== "Hunter"),
-    },
-  ];
+  const checklist = await syncOnboardingChecklist();
 
   return (
     <Page width="dashboard">
+      <PageTour tourId="dashboard" />
       <PageHeader icon={LayoutDashboard} title="Dashboard" description={description} />
 
       <div className="mb-8 grid grid-cols-1 gap-x-10 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:mb-12">
-        <div className="min-w-0">
+        <div className="min-w-0" data-tour="dashboard-today">
           <DashboardToday />
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0" data-tour="dashboard-habits">
           <DashboardHabits />
         </div>
       </div>
 
       <DashboardStats />
 
-      <div className="mb-8 md:mb-12">
+      <div className="mb-8 md:mb-12" data-tour="dashboard-year">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 className="text-[13px] font-medium text-text">{progress.year} in progress</h2>
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -117,10 +78,10 @@ export default async function DashboardPage() {
         />
       </div>
 
-      <OnboardingChecklist items={onboardingItems} />
+      <OnboardingChecklist items={checklist.items} />
 
       <div className="grid grid-cols-1 gap-x-10 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="min-w-0">
+        <div className="min-w-0" data-tour="dashboard-goals">
           <DashboardGoals />
         </div>
         <div className="min-w-0">

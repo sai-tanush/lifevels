@@ -1,13 +1,39 @@
-import { eq } from "drizzle-orm";
+import { and, asc, eq, gte, lt } from "drizzle-orm";
+import { addDays, diffDays, formatInTimeZone, type ISODate } from "@/lib/dates";
+import { ONBOARDING_KEYS } from "@/lib/onboarding";
 import { getDb } from "@/server/db/context";
-import { reminderSettings } from "@/server/db/schema";
-import { formatInTimeZone } from "@/lib/dates";
-import { getAppSettings } from "@/server/settings";
+import {
+  bodyMetrics,
+  dailyEntries,
+  learningSessions,
+  pushSubscriptions,
+  reminderSettings,
+  settings,
+  tasks,
+  trackerLogs,
+  transactions,
+  wins,
+  workouts,
+} from "@/server/db/schema";
+import { getAppSettings, getSetting } from "@/server/settings";
 import { sendPush, type PushResult } from "@/server/integrations/push";
+import { getCurrentUser } from "@/server/system/current-user";
 import { addHook, type BudgetAlertPayload } from "./hooks";
-import { localTimeHM, safeTimeZone } from "./schedule";
+import { localTimeHM, safeTimeZone, zonedDateTimeToUtc } from "./schedule";
 
 export const BUDGET_ALERT_KEY = "budget_alert";
+export const COMEBACK_KEY = "comeback";
+export const COMEBACK_TIME = "19:00";
+export const COMEBACK_DAYS = [2, 3, 7] as const;
+export const COMEBACK_MAX_AGE_DAYS = 14;
+
+export type ComebackDay = (typeof COMEBACK_DAYS)[number];
+
+export const COMEBACK_MESSAGES: Record<ComebackDay, { title: string; body: string }> = {
+  2: { title: "Planvell check-in", body: "Day 2: log one thing today" },
+  3: { title: "Planvell check-in", body: "Day 3: a task, a win or an expense" },
+  7: { title: "Planvell check-in", body: "Day 7: one small step keeps the week going" },
+};
 
 export const REMINDER_DEFS = [
   {
@@ -50,6 +76,16 @@ export const REMINDER_DEFS = [
     body: "Log today's screen time.",
     url: "/hobbies?screenTime=1",
   },
+  {
+    key: COMEBACK_KEY,
+    label: "Comeback nudge",
+    description: "A gentle push on day 2, 3 and 7 if you have not logged anything.",
+    defaultTime: COMEBACK_TIME,
+    defaultEnabled: true,
+    title: COMEBACK_MESSAGES[2].title,
+    body: COMEBACK_MESSAGES[2].body,
+    url: "/dashboard",
+  },
 ] as const;
 
 export type ReminderSettingView = {
@@ -60,6 +96,124 @@ export type ReminderSettingView = {
   time: string;
   scheduled: boolean;
 };
+
+/** Days between the account's local creation date and today (0 = created today). */
+export function accountAgeDays(
+  accountCreatedAt: Date,
+  today: ISODate,
+  timeZone: string,
+): number {
+  const createdDate = formatInTimeZone(accountCreatedAt, safeTimeZone(timeZone));
+  return diffDays(today, createdDate);
+}
+
+export function comebackDayForAge(ageDays: number): ComebackDay | null {
+  return (COMEBACK_DAYS as readonly number[]).includes(ageDays) ? (ageDays as ComebackDay) : null;
+}
+
+export function resolveAccountCreatedAt(
+  firstSettingsWriteAt: Date | null,
+  systemUserCreatedAt: Date | null,
+): Date | null {
+  if (firstSettingsWriteAt && systemUserCreatedAt) {
+    return firstSettingsWriteAt.getTime() <= systemUserCreatedAt.getTime()
+      ? firstSettingsWriteAt
+      : systemUserCreatedAt;
+  }
+  return firstSettingsWriteAt ?? systemUserCreatedAt ?? null;
+}
+
+export type ComebackEvaluationInput = {
+  accountCreatedAt: Date | null;
+  today: ISODate;
+  timeZone: string;
+  onboardingStatus: string | null;
+  hasPushSubscription: boolean;
+  loggedToday: boolean;
+  reminderEnabled: boolean;
+  /** Configured reminder time, "HH:MM". */
+  time: string;
+  currentTime: string;
+  lastSentDate: string | null;
+};
+
+export type ComebackEvaluation = {
+  eligible: boolean;
+  day: ComebackDay | null;
+  reason?: string;
+};
+
+/** Pure eligibility/day math for the comeback reminder. */
+export function evaluateComeback(input: ComebackEvaluationInput): ComebackEvaluation {
+  if (!input.reminderEnabled) return { eligible: false, day: null, reason: "disabled" };
+  if (input.time !== input.currentTime) return { eligible: false, day: null, reason: "time" };
+  if (input.lastSentDate === input.today) {
+    return { eligible: false, day: null, reason: "sent" };
+  }
+  if (!input.accountCreatedAt) return { eligible: false, day: null, reason: "no_account_date" };
+  if (!input.hasPushSubscription) return { eligible: false, day: null, reason: "no_push" };
+  if (input.loggedToday) return { eligible: false, day: null, reason: "logged" };
+
+  const ageDays = accountAgeDays(input.accountCreatedAt, input.today, input.timeZone);
+  if (ageDays > COMEBACK_MAX_AGE_DAYS) return { eligible: false, day: null, reason: "old" };
+  if (!input.onboardingStatus && ageDays > COMEBACK_MAX_AGE_DAYS) {
+    return { eligible: false, day: null, reason: "legacy" };
+  }
+  const day = comebackDayForAge(ageDays);
+  if (!day) return { eligible: false, day: null, reason: "day" };
+  return { eligible: true, day, reason: undefined };
+}
+
+async function firstSettingsWriteAt(): Promise<Date | null> {
+  const db = await getDb();
+  const row = db
+    .select({ updatedAt: settings.updatedAt })
+    .from(settings)
+    .orderBy(asc(settings.updatedAt))
+    .limit(1)
+    .get();
+  return row?.updatedAt ?? null;
+}
+
+async function currentAccountCreatedAt(): Promise<Date | null> {
+  const [firstWrite, user] = await Promise.all([firstSettingsWriteAt(), getCurrentUser()]);
+  return resolveAccountCreatedAt(firstWrite, user?.createdAt ?? null);
+}
+
+async function hasAnyToday(db: Awaited<ReturnType<typeof getDb>>, today: ISODate): Promise<boolean> {
+  const exists = async (query: Promise<Array<{ id: string }>>) => (await query).length > 0;
+  return (
+    (await exists(db.select({ id: dailyEntries.date }).from(dailyEntries).where(eq(dailyEntries.date, today)).limit(1))) ||
+    (await exists(db.select({ id: wins.id }).from(wins).where(eq(wins.date, today)).limit(1))) ||
+    (await exists(db.select({ id: trackerLogs.id }).from(trackerLogs).where(eq(trackerLogs.date, today)).limit(1))) ||
+    (await exists(db.select({ id: transactions.id }).from(transactions).where(eq(transactions.date, today)).limit(1))) ||
+    (await exists(db.select({ id: workouts.id }).from(workouts).where(eq(workouts.date, today)).limit(1))) ||
+    (await exists(db.select({ id: learningSessions.id }).from(learningSessions).where(eq(learningSessions.date, today)).limit(1))) ||
+    (await exists(db.select({ id: bodyMetrics.id }).from(bodyMetrics).where(eq(bodyMetrics.date, today)).limit(1)))
+  );
+}
+
+async function loggedAnythingToday(
+  db: Awaited<ReturnType<typeof getDb>>,
+  today: ISODate,
+  timeZone: string,
+): Promise<boolean> {
+  if (await hasAnyToday(db, today)) return true;
+  const zone = safeTimeZone(timeZone);
+  const start = zonedDateTimeToUtc(today, { hour: 0, minute: 0 }, zone);
+  const end = zonedDateTimeToUtc(addDays(today, 1), { hour: 0, minute: 0 }, zone);
+  const doneTask = await db
+    .select({ id: tasks.id })
+    .from(tasks)
+    .where(and(gte(tasks.doneAt, start), lt(tasks.doneAt, end)))
+    .limit(1);
+  return doneTask.length > 0;
+}
+
+async function hasPushSubscription(db: Awaited<ReturnType<typeof getDb>>): Promise<boolean> {
+  const rows = await db.select({ id: pushSubscriptions.id }).from(pushSubscriptions).limit(1);
+  return rows.length > 0;
+}
 
 export async function getReminderSettingsView(): Promise<ReminderSettingView[]> {
   const db = await getDb();
@@ -103,17 +257,67 @@ export async function saveReminderSetting(
     });
 }
 
-export async function runReminders(now: Date = new Date()): Promise<string> {
+async function runComebackReminder(
+  now: Date,
+  zone: string,
+  today: ISODate,
+  currentTime: string,
+  map: Map<string, typeof reminderSettings.$inferSelect>,
+): Promise<string | null> {
+  const row = map.get(COMEBACK_KEY);
+  const enabled = row?.enabled ?? true;
+  const time = row?.time || COMEBACK_TIME;
+  if (!enabled || time !== currentTime || row?.lastSentDate === today) return null;
+
+  const db = await getDb();
+  const [accountCreatedAt, onboardingStatus, subscribed, logged] = await Promise.all([
+    currentAccountCreatedAt(),
+    getSetting(ONBOARDING_KEYS.status),
+    hasPushSubscription(db),
+    loggedAnythingToday(db, today, zone),
+  ]);
+
+  const evaluation = evaluateComeback({
+    accountCreatedAt,
+    today,
+    timeZone: zone,
+    onboardingStatus,
+    hasPushSubscription: subscribed,
+    loggedToday: logged,
+    reminderEnabled: enabled,
+    time,
+    currentTime,
+    lastSentDate: row?.lastSentDate ?? null,
+  });
+  if (!evaluation.eligible || !evaluation.day) return null;
+
+  const message = COMEBACK_MESSAGES[evaluation.day];
+  const result = await sendPush(message.title, message.body, "/dashboard");
+  await db
+    .insert(reminderSettings)
+    .values({ key: COMEBACK_KEY, enabled, time, lastSentDate: today })
+    .onConflictDoUpdate({
+      target: reminderSettings.key,
+      set: { lastSentDate: today, updatedAt: new Date() },
+    });
+  return result.skipped ? `${COMEBACK_KEY}: skipped` : `${COMEBACK_KEY}: sent ${result.sent}`;
+}
+
+export async function runReminders(
+  now: Date = new Date(),
+  context?: { date?: string; timezone?: string; userId?: string | null },
+): Promise<string> {
   const db = await getDb();
   const { timezone } = await getAppSettings();
-  const zone = safeTimeZone(timezone);
-  const today = formatInTimeZone(now, zone);
+  const zone = safeTimeZone(context?.timezone ?? timezone);
+  const today = context?.date ?? formatInTimeZone(now, zone);
   const currentTime = localTimeHM(now, zone);
   const rows = await db.select().from(reminderSettings);
   const map = new Map(rows.map((row) => [row.key, row]));
   const actions: string[] = [];
 
   for (const def of REMINDER_DEFS) {
+    if (def.key === COMEBACK_KEY) continue;
     const row = map.get(def.key);
     const enabled = row?.enabled ?? def.defaultEnabled;
     const time = row?.time || def.defaultTime;
@@ -129,6 +333,9 @@ export async function runReminders(now: Date = new Date()): Promise<string> {
       });
     actions.push(result.skipped ? `${def.key}: skipped` : `${def.key}: sent ${result.sent}`);
   }
+
+  const comeback = await runComebackReminder(now, zone, today, currentTime, map);
+  if (comeback) actions.push(comeback);
 
   return actions.length > 0 ? actions.join(", ") : "No reminders due";
 }
