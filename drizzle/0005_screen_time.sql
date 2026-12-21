@@ -1,1 +1,0 @@
-ALTER TABLE `trackers` ADD `target_direction` text DEFAULT 'at_least';

@@ -70,6 +70,7 @@ that file. `npm run setup` fills the secrets, and the app validates the rest at 
 | `BACKUP_DIR`           | Optional backup directory, default `<DATABASE_PATH dir>/backups`               |
 | `COOKIE_SECURE`        | Optional `true` to force `Secure` cookies (auto-set behind HTTPS)              |
 | `GOOGLE_REDIRECT_URI`  | Optional Calendar redirect override; default `<APP_URL>/api/integrations/google/callback` |
+| `AMFI_NAV_URL`         | Optional override for AMFI's public NAV file used by the daily CAS NAV refresh job |
 
 ## Sign in with Google
 
@@ -217,6 +218,32 @@ on the Hobbies trackers. No API keys or environment variables are needed.
    (`focus.day_under_limit`); going over only skips the XP. See the **Screen time** card in
    Analytics → Habits & hobbies for daily/weekly totals against limits, and the weekly review
    line for days within limit.
+
+## Mutual fund CAS import
+
+Import holdings and transactions from a CAMS or KFintech Consolidated Account Statement (CAS) PDF in
+**Finance → Import → Mutual fund statement**. The PDF is read in memory with `pdfjs-dist` and never
+written to disk; the password is used once in memory and never stored.
+
+### How to set up
+
+1. Request a CAS from CAMS, KFintech or MF Central and choose a password when requesting it. The
+   password-protected PDF arrives by email.
+2. Open **Finance → Import → Mutual fund statement**, upload the PDF, enter the password and choose
+   **Read statement**.
+3. Check the preview (new and matched schemes, transactions to add, skipped duplicates and odd
+   lines) and confirm. Re-importing a newer CAS only adds new transactions and updates the
+   statement-date valuation (units × NAV).
+
+Purchases, SIPs and switch-ins become transfers into the holding; redemptions and switch-outs become
+transfers out. Holdings are matched by AMFI code or scheme name, and new ones are created with type
+`mutual_fund` and the AMC as platform. Deduplication uses `fin_transfers.import_key` (folio + date
++ amount + units), and `inv_holdings.amfi_code` stores the AMFI scheme code.
+
+The optional daily AMFI NAV refresh is off by default; turn it on with the switch on the import
+page. The per-user `mf-nav-refresh` job downloads AMFI's public NAV file (`AMFI_NAV_URL`, default
+`https://www.amfiindia.com/spages/NAVAll.txt`) and values holdings with an AMFI code using the units
+saved from their statements × the latest NAV.
 
 ## Deploy to VM
 
