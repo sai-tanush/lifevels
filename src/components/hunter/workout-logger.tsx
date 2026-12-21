@@ -15,6 +15,8 @@ import {
   startWorkoutAction,
 } from "@/app/(hunter)/gym/actions";
 import { SystemPanel } from "./system-panel";
+import { StatChip } from "./stat-chip";
+import { StatusTag } from "./status-tag";
 import { playCue } from "./sound";
 import { CountUp } from "./count-up";
 import { LevelUpOverlay } from "./level-up-overlay";
@@ -101,7 +103,7 @@ function NumberStepper({
           onClick={() => adjust(-1)}
           disabled={disabled || numeric === null || atMin}
           aria-label={`Decrease ${label}`}
-          className="set-stepper-btn"
+          className="hp-btn hp-btn-ghost set-stepper-btn"
         >
           <span aria-hidden="true">−</span>
         </button>
@@ -122,7 +124,7 @@ function NumberStepper({
           onClick={() => adjust(1)}
           disabled={disabled}
           aria-label={`Increase ${label}`}
-          className="set-stepper-btn"
+          className="hp-btn hp-btn-ghost set-stepper-btn"
         >
           +
         </button>
@@ -149,7 +151,7 @@ function RestTimerRing({
   const progress = Math.max(0, Math.min(1, remaining / Math.max(1, duration)));
   const dashOffset = circumference * (1 - progress);
   return (
-    <section className="hp-panel rest-panel" aria-label="Rest timer">
+    <SystemPanel className="rest-panel" aria-label="Rest timer">
       <div className="rest-ring">
         <svg viewBox="0 0 72 72" className="rest-ring-svg" aria-hidden="true">
           <circle cx="36" cy="36" r={radius} className="rest-ring-track" />
@@ -189,7 +191,7 @@ function RestTimerRing({
           </button>
         </div>
       </div>
-    </section>
+    </SystemPanel>
   );
 }
 
@@ -671,8 +673,7 @@ export function WorkoutLogger({
               { label: "Duration", value: `${summary.durationMin} min` },
               {
                 label: "Volume",
-                value:
-                  summary.volumeKg > 0 ? `${formatNumber(summary.volumeKg)} kg` : "Bodyweight",
+                value: summary.volumeKg > 0 ? `${formatNumber(summary.volumeKg)} kg` : "Bodyweight",
               },
               { label: "Sets", value: formatNumber(summary.setCount) },
               {
@@ -684,15 +685,7 @@ export function WorkoutLogger({
                 ),
               },
             ].map((tile) => (
-              <div
-                key={tile.label}
-                className="border border-[#3FA9FF]/18 bg-[#05070F]/50 px-3 py-2.5"
-              >
-                <span className="hp-label block">{tile.label}</span>
-                <span className="hunter-mono mt-1 block text-[16px] font-bold text-[#DCEBFF]">
-                  {tile.value}
-                </span>
-              </div>
+              <StatChip key={tile.label} label={tile.label} value={tile.value} />
             ))}
           </div>
 
@@ -725,20 +718,20 @@ export function WorkoutLogger({
               <p className="hp-label mb-2">Stat gains</p>
               <div className="grid grid-cols-4 gap-2">
                 {STAT_KEYS.map((stat) => (
-                  <div
+                  <StatChip
                     key={stat}
-                    className="border border-[#3FA9FF]/18 bg-[#05070F]/50 px-2 py-2 text-center"
-                  >
-                    <span className="hunter-mono block text-[9.5px] uppercase tracking-[0.12em] text-[#8FA9CC]">
-                      {stat}
-                    </span>
-                    <span
-                      className="hunter-mono mt-1 block text-[16px] font-bold"
-                      style={{ color: (statGains[stat] ?? 0) > 0 ? "#F5C451" : "#8FA9CC" }}
-                    >
-                      +<CountUp value={statGains[stat] ?? 0} />
-                    </span>
-                  </div>
+                    label={stat}
+                    size="sm"
+                    align="center"
+                    value={
+                      <>
+                        +<CountUp value={statGains[stat] ?? 0} />
+                      </>
+                    }
+                    valueClassName={
+                      (statGains[stat] ?? 0) > 0 ? "text-[#F5C451]" : "text-[#8FA9CC]"
+                    }
+                  />
                 ))}
               </div>
               <p className="hunter-mono mt-2 text-[10px] text-[#8FA9CC]">
@@ -777,7 +770,7 @@ export function WorkoutLogger({
               {summary.questCleared ? (
                 <p className="hunter-mono flex items-center gap-2 border border-[#4ADE80]/35 bg-[#4ADE80]/8 px-3 py-2 text-[11px] text-[#4ADE80]">
                   <Check className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
-                  Daily quest cleared
+                  Daily Quest cleared
                 </p>
               ) : null}
               {summary.dungeonsCleared.map((name) => (
@@ -848,7 +841,7 @@ export function WorkoutLogger({
     const timerLabel = formatElapsed(elapsedSeconds);
 
     const library = (
-      <SystemPanel eyebrow="Exercise Library" title="Add exercise" tone="quiet">
+      <SystemPanel eyebrow="Exercise Library" title="Add exercise">
         <div className="relative">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8FA9CC]"
@@ -965,15 +958,7 @@ export function WorkoutLogger({
                     },
                     { label: "Exercises", value: formatNumber(exerciseCount) },
                   ].map((tile) => (
-                    <div
-                      key={tile.label}
-                      className="border border-[#3FA9FF]/18 bg-[#05070F]/50 px-2.5 py-2"
-                    >
-                      <span className="hp-label block text-[9.5px]">{tile.label}</span>
-                      <span className="hunter-mono mt-1 block text-[14px] font-bold text-[#DCEBFF]">
-                        {tile.value}
-                      </span>
-                    </div>
+                    <StatChip key={tile.label} label={tile.label} value={tile.value} size="sm" />
                   ))}
                 </div>
               </div>
@@ -1010,11 +995,7 @@ export function WorkoutLogger({
               <SystemPanel
                 eyebrow="Set Logger"
                 title="Current Exercise"
-                headerRight={
-                  <span className="hunter-mono inline-flex h-7 items-center border border-[#3FA9FF]/45 bg-[#3FA9FF]/8 px-2 text-[9.5px] tracking-[0.14em] text-[#7CC7FF] uppercase">
-                    Active
-                  </span>
-                }
+                headerRight={<StatusTag status="active" />}
               >
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">

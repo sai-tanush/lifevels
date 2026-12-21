@@ -1,26 +1,24 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-type Tone = "cyan" | "gold" | "danger" | "quiet";
+export type SystemPanelTone = "default" | "gold" | "danger";
 
-const TONE_CLASS: Record<Tone, string> = {
-  cyan: "",
+const TONE_CLASS: Record<SystemPanelTone, string> = {
+  default: "",
   gold: "hp-panel-gold",
   danger: "hp-panel-danger",
-  quiet: "hp-panel-quiet",
 };
 
-const TONE_COLOR: Record<Tone, string> = {
-  cyan: "#3FA9FF",
+const TONE_COLOR: Record<SystemPanelTone, string> = {
+  default: "#3FA9FF",
   gold: "#F5C451",
   danger: "#FF4D5E",
-  quiet: "#3FA9FF",
 };
 
 export function SystemPanel({
   eyebrow,
   title,
-  tone = "cyan",
+  tone = "default",
   pulse = false,
   shimmer = false,
   className,
@@ -30,7 +28,7 @@ export function SystemPanel({
 }: React.ComponentProps<"section"> & {
   eyebrow?: React.ReactNode;
   title?: React.ReactNode;
-  tone?: Tone;
+  tone?: SystemPanelTone;
   pulse?: boolean;
   shimmer?: boolean;
   headerRight?: React.ReactNode;

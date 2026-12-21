@@ -70,14 +70,14 @@ describe("achievement evaluation", () => {
     expect(initial.options.map((option) => option.title)).toEqual(
       expect.arrayContaining(["Initiate", "Awakened", "Ranger"]),
     );
-    expect(initial.options.some((option) => option.title === "Sovereign")).toBe(false);
+    expect(initial.options.some((option) => option.title === "Ascendant")).toBe(false);
     expect(initial.active).toBe("Ranger");
 
     await settingsMod.setHunterTitle("First Blood");
     const afterSelect = await achievementsMod.getHunterTitles();
     expect(afterSelect.active).toBe("First Blood");
 
-    await settingsMod.setHunterTitle("Sovereign");
+    await settingsMod.setHunterTitle("Ascendant");
     const afterInvalid = await achievementsMod.getHunterTitles();
     expect(afterInvalid.active).toBe("Ranger");
   });

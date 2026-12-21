@@ -47,6 +47,12 @@ function shortDate(value: string): string {
   return `${day}/${month}`;
 }
 
+function compactAxis(value: number): string {
+  if (value >= 100_000) return `${Math.round(value / 10_000) / 100}M`;
+  if (value >= 1000) return `${Math.round(value / 100) / 10}k`;
+  return String(value);
+}
+
 /** e.g. "21 Dec" for chart tooltips. */
 function tooltipDate(value: string): string {
   const [year, month, day] = value.split("-").map(Number);
@@ -166,9 +172,7 @@ export function XPLevelChart({ data }: { data: XpPoint[] }) {
             domain={[0, "auto"]}
             allowDecimals={false}
             tickCount={4}
-            tickFormatter={(value: number) =>
-              value >= 1000 ? `${Math.round(value / 100) / 10}k` : String(value)
-            }
+            tickFormatter={compactAxis}
           />
           <Tooltip content={<XPChartTooltip />} cursor={{ fill: "rgba(63,169,255,0.06)" }} />
           <Bar
@@ -243,9 +247,7 @@ export function MuscleVolumeChart({
             axisLine={false}
             domain={[0, (dataMax: number) => Math.max(1, Math.ceil(dataMax * 1.14))]}
             tickCount={3}
-            tickFormatter={(value: number) =>
-              value >= 1000 ? `${Math.round(value / 100) / 10}k` : String(value)
-            }
+            tickFormatter={compactAxis}
           />
           <YAxis
             type="category"

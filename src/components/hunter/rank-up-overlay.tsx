@@ -140,7 +140,7 @@ function RankUpContent({
             </p>
           ) : null}
           <p className="hunter-mono mt-1.5 text-[10.5px] text-[#8FA9CC]">
-            New title unlocked. Equip it in the Status window.
+            [New title unlocked. Equip it in the Status window.]
           </p>
         </motion.div>
 

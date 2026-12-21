@@ -25,8 +25,8 @@ export const RANK_TITLES: Record<Rank, string> = {
   D: "Awakened",
   C: "Ranger",
   B: "Vanguard",
-  A: "Shadowbound",
-  S: "Sovereign",
+  A: "Duskblade",
+  S: "Ascendant",
 };
 
 export const RANK_COLORS: Record<Rank, string> = {
@@ -94,7 +94,11 @@ export function xpToReachLevel(level: number): number {
   return total;
 }
 
-export function rankProgress(level: number): { current: Rank; next: Rank | null; xpToNext: number } {
+export function rankProgress(level: number): {
+  current: Rank;
+  next: Rank | null;
+  xpToNext: number;
+} {
   const current = rankForLevel(level);
   const index = RANKS.indexOf(current);
   const next = index >= 0 && index < RANKS.length - 1 ? RANKS[index + 1] : null;

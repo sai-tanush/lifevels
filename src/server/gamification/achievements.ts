@@ -70,7 +70,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     key: "chain-seven",
     name: "Chain of Seven",
-    description: "Clear daily quests 7 days in a row.",
+    description: "Clear Daily Quests 7 days in a row.",
     icon: "zap",
     hint: "Streak milestone",
     check: (s) => s.bestStreak >= 7,
@@ -94,7 +94,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     key: "questmaster",
     name: "Questmaster",
-    description: "Clear 50 daily quests.",
+    description: "Clear 50 Daily Quests.",
     icon: "scroll",
     hint: "Quest milestone",
     check: (s) => s.clearedQuests >= 50,
@@ -128,19 +128,19 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   },
   {
     key: "rank-a",
-    name: "Shadowbound",
+    name: "Duskblade",
     description: "Reach level 50 and attain A rank.",
     icon: "star",
-    title: "Shadowbound",
+    title: "Duskblade",
     hint: "Rank milestone",
     check: (s) => s.level >= 50,
   },
   {
     key: "rank-s",
-    name: "Sovereign",
+    name: "Ascendant",
     description: "Reach level 70 and attain S rank.",
     icon: "crown",
-    title: "Sovereign",
+    title: "Ascendant",
     hint: "Rank milestone",
     check: (s) => s.level >= 70,
   },
@@ -221,7 +221,6 @@ export async function getAchievements(): Promise<AchievementState[]> {
   });
 }
 
-
 export type HunterTitleOption = {
   title: string;
   source: string;
@@ -255,8 +254,7 @@ export async function getHunterTitles(): Promise<{
   }
 
   const stored = (await getHunterTitle()) ?? "";
-  const active =
-    stored && options.some((option) => option.title === stored) ? stored : info.title;
+  const active = stored && options.some((option) => option.title === stored) ? stored : info.title;
 
   return { options, active, defaultTitle: info.title };
 }

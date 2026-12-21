@@ -22,6 +22,7 @@ import {
 import { formatDate } from "@/lib/dates";
 import { MUSCLE_LABELS, getGymRecords } from "@/server/services/gym";
 import { SystemPanel } from "@/components/hunter/system-panel";
+import { StatChip } from "@/components/hunter/stat-chip";
 import { RankBadge } from "@/components/hunter/rank-badge";
 import { XPBar } from "@/components/hunter/xp-bar";
 import { XPLevelChart, MuscleVolumeChart } from "@/components/hunter/records-charts";
@@ -134,15 +135,7 @@ export default async function GymRecordsPage() {
                     ),
                 },
               ].map((tile) => (
-                <div
-                  key={tile.label}
-                  className="border border-[#3FA9FF]/18 bg-[#05070F]/50 px-3 py-2.5"
-                >
-                  <span className="hp-label block text-[9.5px]">{tile.label}</span>
-                  <span className="hunter-mono mt-1 block text-[15px] font-bold text-[#DCEBFF]">
-                    {tile.value}
-                  </span>
-                </div>
+                <StatChip key={tile.label} label={tile.label} value={tile.value} />
               ))}
             </div>
           )}
