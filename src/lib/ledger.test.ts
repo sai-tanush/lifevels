@@ -217,7 +217,7 @@ describe("ledger against a real database", () => {
   let dbMod: typeof import("@/server/db/client");
 
   beforeAll(async () => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvel-ledger-test-"));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-ledger-test-"));
     process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
     (await import("@/server/db/migrate")).runMigrations();
     dbMod = await import("@/server/db/client");

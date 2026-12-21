@@ -47,7 +47,7 @@ export function OnboardingChecklist({ items }: { items: OnboardingItem[] }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
             <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.02em] text-text">
-              Get Planvel set up
+              Get Planvell set up
             </h2>
             <span className="text-[12px] tabular-nums text-text-muted">
               {doneCount} of {items.length} done

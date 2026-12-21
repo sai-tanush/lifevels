@@ -1,4 +1,4 @@
-# Planvel screenshots
+# Planvell screenshots
 
 The final build (`develop`), captured from the production build with a full year of demo data. The Hunter System overlays are shown in their preview mode.
 

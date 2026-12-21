@@ -14,7 +14,7 @@ let tasksPageMod: typeof import("./page");
 const originalTz = process.env.TZ;
 
 beforeAll(async () => {
-  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvel-tasks-tz-"));
+  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-tasks-tz-"));
   process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
   const migrateMod = await import("@/server/db/migrate");
   migrateMod.runMigrations();

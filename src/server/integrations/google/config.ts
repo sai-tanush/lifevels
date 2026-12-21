@@ -28,5 +28,6 @@ export function isGoogleConfigured(): boolean {
 
 export function resolveRedirectUri(origin: string): string {
   const env = getGoogleEnv();
-  return env.redirectUri ?? `${origin}/api/integrations/google/callback`;
+  const base = process.env.APP_URL?.trim().replace(/\/+$/, "") || origin;
+  return env.redirectUri ?? `${base}/api/integrations/google/callback`;
 }

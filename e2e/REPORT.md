@@ -1,4 +1,4 @@
-# Planvel testing reports
+# Planvell testing reports
 
 ## Iteration 2 — mobile coverage, edge cases, unit tests
 
@@ -116,7 +116,7 @@ budgets/reflection) so desktop and mobile runs stay independent.
 
 ---
 
-# Planvel E2E suite — testing iteration 1
+# Planvell E2E suite — testing iteration 1
 
 ## Results
 

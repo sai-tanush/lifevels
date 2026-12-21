@@ -14,7 +14,7 @@ let trackerId = "";
 let savingsGoalId = "";
 
 beforeAll(async () => {
-  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvel-goals-metrics-"));
+  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-goals-metrics-"));
   process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
   const migrateMod = await import("@/server/db/migrate");
   migrateMod.runMigrations();

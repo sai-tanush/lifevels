@@ -12,7 +12,7 @@ let gymMod: typeof import("./gym");
 let gamificationMod: typeof import("@/server/gamification");
 
 beforeAll(async () => {
-  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvel-gym-test-"));
+  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-gym-test-"));
   process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
   const migrateMod = await import("@/server/db/migrate");
   migrateMod.runMigrations();

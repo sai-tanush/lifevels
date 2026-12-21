@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Host-side SQLite backup for Year Planner.
+# Host-side SQLite backup for Planvell.
 #
 # Runs outside the app container, e.g. from the host's crontab:
-#   30 2 * * * /opt/year_planner/scripts/backup.sh >> /var/log/year-planner-backup.log 2>&1
+#   30 2 * * * /opt/planvell/scripts/backup.sh >> /var/log/planvell-backup.log 2>&1
 #
 # Uses sqlite3's online .backup when available, or falls back to the running
 # app container's better-sqlite3 backup API. Keeps the newest $KEEP copies.

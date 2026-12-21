@@ -26,7 +26,7 @@ function isStandaloneDisplay(): boolean {
   return standalone || iosStandalone;
 }
 
-export function InstallPlanvelRow({ variant = "row" }: { variant?: "row" | "mobile" | "desktop" }) {
+export function InstallPlanvellRow({ variant = "row" }: { variant?: "row" | "mobile" | "desktop" }) {
   const [installed, setInstalled] = React.useState(true);
   const [ios, setIos] = React.useState(false);
   const [promptEvent, setPromptEvent] = React.useState<BeforeInstallPromptEvent | null>(null);
@@ -72,7 +72,7 @@ export function InstallPlanvelRow({ variant = "row" }: { variant?: "row" | "mobi
       const choice = await prompt.userChoice;
       if (choice.outcome === "accepted") {
         setInstalled(true);
-        toast.success("Planvel installed.");
+        toast.success("Planvell installed.");
       }
     } catch {
       setShowHowTo(true);
@@ -92,7 +92,7 @@ export function InstallPlanvelRow({ variant = "row" }: { variant?: "row" | "mobi
           strokeWidth={1.75}
           aria-hidden="true"
         />
-        <span className="min-w-0 flex-1 truncate">Install Planvel</span>
+        <span className="min-w-0 flex-1 truncate">Install Planvell</span>
         <span className="max-w-[45%] shrink-0 truncate text-right text-[12px] text-text-muted">
           {ios ? "Add to Home Screen" : "Add to your device"}
         </span>
@@ -139,7 +139,7 @@ export function InstallPlanvelRow({ variant = "row" }: { variant?: "row" | "mobi
 
   if (variant === "desktop") {
     return (
-      <Section title="App" description="Install Planvel on this device.">
+      <Section title="App" description="Install Planvell on this device.">
         <div className="max-w-[640px]">{row}</div>
       </Section>
     );

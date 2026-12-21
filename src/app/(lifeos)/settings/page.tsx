@@ -6,7 +6,7 @@ import { Section } from "@/components/lifeos/section";
 import { db } from "@/server/db/client";
 import { areas } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
-import { InstallPlanvelRow } from "@/components/platform/install-planvel";
+import { InstallPlanvellRow } from "@/components/platform/install-planvell";
 import { PreferencesForm } from "./preferences-form";
 import { SETTINGS_NAV, SettingsFrame, type SettingsSectionKey } from "./settings-frame";
 
@@ -73,7 +73,7 @@ export default async function SettingsPage() {
           </ul>
         </section>
       ))}
-      <InstallPlanvelRow variant="mobile" />
+      <InstallPlanvellRow variant="mobile" />
     </div>
   );
 
@@ -89,7 +89,7 @@ export default async function SettingsPage() {
           <PreferencesForm timezone={timezone} />
         </div>
       </Section>
-      <InstallPlanvelRow variant="desktop" />
+      <InstallPlanvellRow variant="desktop" />
     </SettingsFrame>
   );
 }

@@ -98,15 +98,15 @@ const SPLASH_IMAGES = [
 
 export const metadata: Metadata = {
   title: {
-    default: "Planvel",
-    template: "%s · Planvel",
+    default: "Planvell",
+    template: "%s · Planvell",
   },
   description: "Personal life planner for goals, days, money, learning and the gym.",
-  applicationName: "Planvel",
+  applicationName: "Planvell",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "Planvel",
+    title: "Planvell",
     statusBarStyle: "black-translucent",
     startupImage: SPLASH_IMAGES,
   },

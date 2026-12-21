@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isAuthConfigured, verifyPassword } from "@/lib/auth/password";
 import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from "@/lib/auth/session";
+import { safeNextPath } from "@/lib/auth/google-signin";
 
 type LoginState = { error?: string };
 
@@ -14,17 +15,10 @@ async function isSecureRequest(): Promise<boolean> {
   return proto === "https";
 }
 
-function safeNextPath(value: FormDataEntryValue | null): string {
-  const next = typeof value === "string" ? value : "";
-  if (!next.startsWith("/") || next.startsWith("//")) return "/dashboard";
-  if (next.startsWith("/login")) return "/dashboard";
-  return next;
-}
-
 export async function loginAction(_prev: LoginState | undefined, formData: FormData) {
   const password = String(formData.get("password") ?? "");
   if (!isAuthConfigured()) {
-    return { error: "Login is not configured. Set APP_PASSWORD or APP_PASSWORD_HASH in .env." };
+    return { error: "Password sign-in is off. Set APP_PASSWORD or APP_PASSWORD_HASH in .env." };
   }
   if (!password) {
     return { error: "Enter your password." };
@@ -43,7 +37,8 @@ export async function loginAction(_prev: LoginState | undefined, formData: FormD
     secure: await isSecureRequest(),
   });
 
-  redirect(safeNextPath(formData.get("next")));
+  const next = formData.get("next");
+  redirect(safeNextPath(typeof next === "string" ? next : null));
 }
 
 export async function logoutAction() {

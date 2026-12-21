@@ -6,8 +6,10 @@ export async function middleware(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const authed = await verifySessionToken(token);
   const isLogin = pathname === "/login";
+  // Google sign-in must be reachable before there is a session.
+  const isSignInFlow = pathname === "/api/auth/google" || pathname.startsWith("/api/auth/google/");
 
-  if (!authed && !isLogin) {
+  if (!authed && !isLogin && !isSignInFlow) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

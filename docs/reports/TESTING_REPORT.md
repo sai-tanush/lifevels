@@ -1,4 +1,4 @@
-# Planvel testing report — final consolidated (iterations 1–10)
+# Planvell testing report — final consolidated (iterations 1–10)
 
 Date: 2026-12-21. Environment: macOS (Apple Silicon), Node v24.11.1, npm 11.6.2,
 local Chrome (Playwright channel `chrome`). Final regression ran on the production build at
