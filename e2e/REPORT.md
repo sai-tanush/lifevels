@@ -311,3 +311,51 @@ Unit tests: `npx vitest run src/server/services/integrity.concurrency.test.ts` �
 None found. All delete paths kept every listed page healthy, cascades/set-null matched the schema and UI copy,
 and concurrent transactions, duplicate workout finishes and duplicate quest generation produced the expected
 single-effect results.
+
+---
+
+## Iteration 6 — orphaned metric sources + full regression
+
+### Fix: deleted metric source warning
+
+- `resolveMetric()` in `src/server/services/goals.ts` now returns `{ value, missing }` and checks that
+  tracker-backed sources still exist; unknown or deleted sources resolve as `missing: true` while
+  `resolveMetricValue()` keeps returning the underlying value for existing sources.
+- `GoalProgress` carries `sourceMissing`. Metric goals with a deleted tracker compute `pct = 0` and
+  `value = null` and continue to render `0 <unit> / target` on `/goals/[id]`; dashboard and Analytics
+  treat them as 0% and stay healthy.
+- Goal rows (`/goals`, `/goals/week`, sub-goal trees) and the goal detail page show the muted warning
+  **"Source deleted. Choose a new source"** with a **Choose source** button that opens the goal edit
+  sheet with the "Track automatically from" field focused and the deleted source selected as a
+  placeholder option.
+- New unit test in `src/server/services/goals.metrics.test.ts` ("flags a deleted tracker metric source
+  as missing while computing zero progress") covers the before/after resolution and progress map.
+- Extended the tracker-deletion test in `e2e/20-integrity.spec.ts` to assert the warning on both the
+  goal row and goal detail, plus opening the edit sheet with the metric field focused. Also fixed a
+  pre-existing `prefer-const` lint error in the learning-field test in the same file.
+
+Run: `E2E_PORT=4770 npm run test:e2e` (full suite, all projects), repeated twice.
+
+| Project | Run 1 Passed | Run 1 Failed | Run 1 Skipped | Run 2 Passed | Run 2 Failed | Run 2 Skipped | Total |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| setup | 1 | 0 | 0 | 1 | 0 | 0 | 1 |
+| desktop (1280×900) | 56 | 0 | 0 | 56 | 0 | 0 | 56 |
+| mobile (Pixel 7, 412×915 touch) | 21 | 0 | 2 | 21 | 0 | 2 | 23 |
+| **E2E total** | **78** | **0** | **2** | **78** | **0** | **2** | **80** |
+
+The 2 mobile skips are the pre-existing platform shortcuts and first-run gym awakening cases marked
+skip on mobile.
+
+`npm test`: **19 files, 132 tests — 132 passed** (run once, no failures).
+`npx tsc --noEmit`, `npm run lint` and `npm run build` all pass.
+
+### Flaky tests
+
+None. Both full E2E runs produced identical results with zero failures; no test stabilisation was
+needed beyond the lint cleanup above.
+
+### Bugs fixed / remaining
+
+- **Fixed:** metric goals bound to a deleted tracker silently showed 0% with no warning or way to
+  repoint them; they now flag the missing source and offer the edit sheet on the metric field.
+- **Remaining:** none found in this regression run.
