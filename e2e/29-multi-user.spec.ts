@@ -48,7 +48,28 @@ function systemUserExists(userId: string): boolean {
   }
 }
 
-async function signInUser(browser: Browser, baseURL: string, email: string): Promise<CreatedUser> {
+async function skipOnboardingFor(context: BrowserContext, userId: string): Promise<void> {
+  const init = await context.request.get("/api/export/json");
+  expect(init.status(), "initialize fresh user database").toBe(200);
+  const sqlite = new Database(userDbPath(userId));
+  try {
+    sqlite.pragma("busy_timeout = 5000");
+    sqlite
+      .prepare(
+        "insert into settings (key, value, updated_at) values ('onboarding.status', 'skipped', unixepoch() * 1000) on conflict(key) do update set value = excluded.value, updated_at = excluded.updated_at",
+      )
+      .run();
+  } finally {
+    sqlite.close();
+  }
+}
+
+async function signInUser(
+  browser: Browser,
+  baseURL: string,
+  email: string,
+  options: { skipOnboarding?: boolean } = {},
+): Promise<CreatedUser> {
   const context = await browser.newContext({
     baseURL,
     viewport: { width: 1280, height: 900 },
@@ -60,6 +81,9 @@ async function signInUser(browser: Browser, baseURL: string, email: string): Pro
   expect(response.status(), `test-login for ${email}`).toBe(200);
   const body = (await response.json()) as { user: { id: string; email: string } };
   trackedUserIds.add(body.user.id);
+  if (options.skipOnboarding !== false) {
+    await skipOnboardingFor(context, body.user.id);
+  }
   const page = await context.newPage();
   return { id: body.user.id, email: body.user.email, context, page };
 }
@@ -418,6 +442,7 @@ test("deleting an account removes its file and lets the user sign up fresh witho
     expect(againBody.user.id).not.toBe(betaOldId);
     expect(againBody.user.email).toBe(betaEmail);
     trackedUserIds.add(againBody.user.id);
+    await skipOnboardingFor(beta.context, againBody.user.id);
     expect(fs.existsSync(userDbPath(betaOldId))).toBe(false);
 
     await beta.page.goto("/tasks?view=today");
@@ -442,7 +467,9 @@ test("a session for a deleted or disabled account redirects to sign in instead o
   browser,
   baseURL,
 }) => {
-  const user = await signInUser(browser, baseURL!, uniqueEmail("expired"));
+  const user = await signInUser(browser, baseURL!, uniqueEmail("expired"), {
+    skipOnboarding: false,
+  });
   try {
     // Remove the system row before the server caches this user, while the
     // browser still holds a valid session cookie.

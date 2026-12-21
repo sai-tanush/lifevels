@@ -4,6 +4,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
+import Database from "better-sqlite3";
 import { expect, test, type Browser } from "@playwright/test";
 
 const LOGIN_SECRET = "strava-e2e-login-secret-0123456789";
@@ -162,7 +163,7 @@ async function startFakeStrava(activity: FakeActivity): Promise<{
   };
 }
 
-async function signIn(browser: Browser, baseUrl: string) {
+async function signIn(browser: Browser, baseUrl: string, usersDir: string) {
   const context = await browser.newContext({
     baseURL: baseUrl,
     viewport: { width: 1280, height: 900 },
@@ -172,6 +173,20 @@ async function signIn(browser: Browser, baseUrl: string) {
     data: { email: "strava-e2e@example.com", secret: LOGIN_SECRET, name: "Strava Tester" },
   });
   expect(response.status(), "test-login").toBe(200);
+  const body = (await response.json()) as { user: { id: string } };
+  const init = await context.request.get("/api/export/json");
+  expect(init.status(), "initialize fresh user database").toBe(200);
+  const sqlite = new Database(path.join(usersDir, `${body.user.id}.db`));
+  try {
+    sqlite.pragma("busy_timeout = 5000");
+    sqlite
+      .prepare(
+        "insert into settings (key, value, updated_at) values ('onboarding.status', 'skipped', unixepoch() * 1000) on conflict(key) do update set value = excluded.value, updated_at = excluded.updated_at",
+      )
+      .run();
+  } finally {
+    sqlite.close();
+  }
   const page = await context.newPage();
   return { context, page };
 }
@@ -242,7 +257,7 @@ test("connects Strava against a fake API and shows the imported workout with a b
     });
     await waitForServer(baseUrl, child, () => serverLogs);
 
-    const signedIn = await signIn(browser, baseUrl);
+    const signedIn = await signIn(browser, baseUrl, path.join(tmpDir, "planner-users"));
     context = signedIn.context;
     const { page } = signedIn;
 
