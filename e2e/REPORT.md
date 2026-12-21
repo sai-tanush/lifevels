@@ -245,3 +245,69 @@ Unit test: `npx vitest run 'src/app/(lifeos)/tasks/page.timezone.test.ts'` — 1
 None found in the goals, streaks or timezone flows covered above — metric values, roll-up math and
 streaks matched across views, and IST-local date handling behaved correctly under a Los Angeles
 process timezone.
+
+---
+
+## Iteration 5 — deletion integrity + concurrency
+
+### Tests added
+
+- `e2e/20-integrity.spec.ts` (desktop, 5 tests):
+  - **Tracker deletion with logs + bound goal** — creates a count tracker, logs 7 pages, creates a yearly goal
+    bound to `tracker.<id>.sum` (`100 pages`), deletes the tracker from `/hobbies/[id]`, and asserts the
+    tracker and its logs are gone while the goal remains. `/goals/[id]` loads with `0 pages / 100 pages` and
+    the label `Tracker total`; `/hobbies`, `/goals`, `/learning`, `/finance`, `/finance/budgets`, `/dashboard`,
+    all 8 Analytics tabs and the dashboard Gym level/XP render without errors or `NaN`.
+  - **Learning field deletion** — creates a field with a book item and a 45-minute session, deletes the field
+    from its detail page, and asserts the field, its items and its sessions are all removed and every core page
+    plus all Analytics tabs stays healthy.
+  - **Finance category deletion** — creates an expense category, logs a ₹300 transaction against it, sets a
+    ₹500 budget, deletes the category, and asserts the category and budget are gone while the transaction
+    remains with `category_id = NULL` (shown as uncategorized on `/finance/transactions`), and pages stay healthy.
+  - **Parent goal deletion** — creates a year goal with two quarter sub-goals (40% and 60%, roll-up 50%), deletes
+    the parent, and asserts the parent and both children are gone from `/goals` and the database, with all pages healthy.
+  - **XP after deletion** — logs then deletes a tracker log and checks `/gym` + dashboard level/XP; finishes a
+    workout, deletes the workout row (sets cascade), and checks `/gym`, `/gym/records`
+    (`Lv N · Rank` parses to `N >= 1`), dashboard Gym card and Analytics Gym tab load with finite XP and no `NaN`.
+  - Adds a shared `expectAllPagesHealthy`/`expectGymLevelComputes` helper covering `/hobbies`, `/goals`, `/learning`,
+    `/finance`, `/finance/budgets`, `/dashboard`, all Analytics tabs (`overview`, `goals`, `habits`, `body`,
+    `learning`, `finance`, `gym`, `mood`) and the Gym level/XP display.
+- `src/server/services/integrity.concurrency.test.ts` (Vitest, 3 tests against a migrated temp SQLite DB):
+  - 10 parallel `createTransaction` calls create 10 distinct rows and `getMonthSummary` reports ₹55.00 expense,
+    ₹0 income, `txCount = 10`.
+  - 5 parallel `finishWorkout` calls on the same workout result in exactly one `workout.finish` XP event (51 XP)
+    and a 51 XP increase in the gym total.
+  - 3 parallel `generateDailyQuest(date)` calls return the same quest id and leave exactly one daily quest row.
+- `e2e/helpers.ts`: exported `withE2eDb` so specs can assert database state after deletes.
+
+### Deletion behavior (cascade vs reassign)
+
+- **Trackers**: deleting a tracker cascades its `tracker_logs` (`ON DELETE CASCADE`). Goals bound to it are **not**
+  reassigned; the goal row keeps its `metricSource` string `tracker.<deleted-id>.sum`. The resolver then sums zero
+  logs and the goal shows `0 / target` under the generic label `Tracker total` (no crash, no stored progress change).
+- **Learning fields**: deleting a field cascades `learning_items` and `learning_sessions` (`ON DELETE CASCADE`);
+  `learning_notes.field_id` is set null by the schema (notes stay in the feed), matching the UI copy.
+- **Finance categories**: deleting a category **reassigns to uncategorized** by setting `transactions.category_id`
+  to null (`ON DELETE SET NULL`); `budgets` rows are **cascade-deleted**; recurring rules also set `category_id` null.
+- **Parent goals**: deleting a parent goal cascades child goals (`ON DELETE CASCADE`); linked tasks would set
+  `goal_id` null (`ON DELETE SET NULL`).
+- **Gym workouts**: workout sets cascade with the workout; existing XP events are not removed, so level/XP
+  remains finite and at least level 1.
+
+### Results
+
+Run: `E2E_PORT=4760 npx playwright test e2e/20-integrity.spec.ts --project=desktop --reporter=line`
+
+| Project | Passed | Failed |
+| --- | --- | --- |
+| setup | 1 | 0 |
+| desktop (1280×900) | 5 | 0 |
+
+Unit tests: `npx vitest run src/server/services/integrity.concurrency.test.ts` — 3 passed.
+`npx tsc --noEmit` passes.
+
+### App bugs
+
+None found. All delete paths kept every listed page healthy, cascades/set-null matched the schema and UI copy,
+and concurrent transactions, duplicate workout finishes and duplicate quest generation produced the expected
+single-effect results.
