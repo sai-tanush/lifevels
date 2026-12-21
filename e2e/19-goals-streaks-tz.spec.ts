@@ -195,3 +195,47 @@ test("parent goal roll-up averages two sub-goals", async ({ page }) => {
   await expect(page.getByText("Averaged from 2 sub-goals.")).toBeVisible();
   await expect(page.getByText("75%", { exact: true }).first()).toBeVisible();
 });
+
+test("daily tracker logged three consecutive days shows a 3-day streak everywhere", async ({
+  page,
+}) => {
+  const trackerName = uniqueName("Streak Tracker");
+  const today = todayISO();
+  await createTracker(page, {
+    name: trackerName,
+    kind: "Count",
+    unit: "pages",
+    target: "1",
+    period: "Day",
+  });
+
+  await page.getByRole("link", { name: trackerName, exact: true }).click();
+  await expect(page.getByRole("heading", { name: trackerName, level: 1 })).toBeVisible();
+
+  const dates = [addDays(today, -2), addDays(today, -1), today];
+  for (let index = 0; index < dates.length; index += 1) {
+    await logTrackerDay(page, dates[index], "5", "Value (pages)");
+    await expect(
+      page.getByText(
+        `${index + 1} ${index === 0 ? "entry" : "entries"}, newest first.`,
+      ),
+    ).toBeVisible();
+  }
+
+  await expect(page.getByText("Current streak").locator("..")).toContainText("3 days");
+  await expect(page.getByText("Best streak").locator("..")).toContainText("3 days");
+  await expect(page.getByText(/3 days in a row/)).toBeVisible();
+
+  await page.goto("/hobbies");
+  const card = page.locator("li", { hasText: trackerName }).first();
+  await expect(card).toContainText("3 day streak");
+
+  await page.goto("/analytics?range=month&tab=habits");
+  await expect(page.getByRole("heading", { name: "Analytics", level: 1 })).toBeVisible();
+  const table = page.getByRole("table", { name: "Tracker streaks" });
+  await expect(table).toBeVisible();
+  const row = table.locator("tbody tr", { hasText: trackerName });
+  await expect(row).toBeVisible();
+  await expect(row.locator("td").nth(1)).toHaveText("3d");
+  await expect(row.locator("td").nth(2)).toHaveText("3d");
+});
