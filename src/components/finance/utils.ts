@@ -1,8 +1,6 @@
 import { addDays, formatDayMonth } from "@/lib/dates";
 import { parseRupeesToPaise } from "@/lib/money";
 
-export const ACCOUNTS = ["Cash", "UPI", "Card", "Bank"] as const;
-
 /** Format integer paise as a plain rupee string suitable for an input field. */
 export function paiseToInput(paise: number): string {
   const rupees = paise / 100;

@@ -4,7 +4,15 @@ import { revalidatePath } from "next/cache";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/server/db/client";
-import { bodyMetrics, finCategories, tasks, transactions, wins } from "@/server/db/schema";
+import {
+  bodyMetrics,
+  finAccounts,
+  finCategories,
+  finPockets,
+  tasks,
+  transactions,
+  wins,
+} from "@/server/db/schema";
 import { isValidISODate, todayISO } from "@/lib/dates";
 import { parseRupeesToPaise } from "@/lib/money";
 import { award } from "@/server/gamification/award";
@@ -104,6 +112,8 @@ const expenseInputSchema = z.object({
   categoryId: z.string().trim().optional(),
   date: z.string().trim().optional(),
   note: z.string().trim().max(200, "Keep the note under 200 characters.").optional(),
+  accountId: z.string().trim().max(80).optional(),
+  pocketId: z.string().trim().max(80).optional(),
 });
 
 export async function createQuickExpenseAction(input: {
@@ -111,6 +121,8 @@ export async function createQuickExpenseAction(input: {
   categoryId?: string;
   date?: string;
   note?: string;
+  accountId?: string;
+  pocketId?: string;
 }): Promise<QuickActionResult> {
   const parsed = expenseInputSchema.safeParse(input);
   if (!parsed.success) {
@@ -136,6 +148,34 @@ export async function createQuickExpenseAction(input: {
     categoryId = category.id;
   }
 
+  let accountId: string | null = null;
+  let pocketId: string | null = null;
+  let accountName: string | null = null;
+  if (parsed.data.accountId) {
+    const [account] = await db
+      .select({ id: finAccounts.id, name: finAccounts.name })
+      .from(finAccounts)
+      .where(eq(finAccounts.id, parsed.data.accountId))
+      .limit(1);
+    if (account) {
+      accountId = account.id;
+      accountName = account.name;
+      if (parsed.data.pocketId) {
+        const [pocket] = await db
+          .select({ id: finPockets.id })
+          .from(finPockets)
+          .where(
+            and(
+              eq(finPockets.id, parsed.data.pocketId),
+              eq(finPockets.accountId, account.id),
+            ),
+          )
+          .limit(1);
+        if (pocket) pocketId = pocket.id;
+      }
+    }
+  }
+
   try {
     const row = await db
       .insert(transactions)
@@ -144,6 +184,9 @@ export async function createQuickExpenseAction(input: {
         amountPaise,
         type: "expense",
         categoryId,
+        account: accountName,
+        accountId,
+        pocketId,
         note: parsed.data.note || null,
       })
       .returning({ id: transactions.id })
@@ -152,6 +195,7 @@ export async function createQuickExpenseAction(input: {
       await award({ module: "finance", sourceId: row.id, reason: "transaction.log" });
     }
     revalidatePath("/finance");
+    revalidatePath("/finance/accounts");
     revalidatePath("/dashboard");
     revalidatePath("/today");
     return { ok: true, id: row?.id };

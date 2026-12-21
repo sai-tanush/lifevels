@@ -14,13 +14,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { addMonthsToMonth, formatMonth, formatMonthShort } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import type { CategoryOption, FinType } from "./types";
+import type { AccountOption, CategoryOption, FinType } from "./types";
 import { CategoryIcon } from "./category-icon";
 
 export type TransactionFilterValues = {
   month: string; // "all" or "YYYY-MM"
   categoryId: string;
   type: "" | FinType;
+  accountId: string;
   q: string;
 };
 
@@ -35,10 +36,12 @@ function monthChipLabel(month: string, currentMonth: string): string {
 
 export function TransactionFilters({
   categories,
+  accounts,
   currentMonth,
   initial,
 }: {
   categories: CategoryOption[];
+  accounts: AccountOption[];
   currentMonth: string;
   initial: TransactionFilterValues;
 }) {
@@ -66,6 +69,7 @@ export function TransactionFilters({
       if (next.month !== currentMonth) params.set("month", next.month);
       if (next.categoryId) params.set("category", next.categoryId);
       if (next.type) params.set("type", next.type);
+      if (next.accountId) params.set("accountId", next.accountId);
       if (next.q.trim()) params.set("q", next.q.trim());
       const query = params.toString();
       lastAppliedQ.current = next.q.trim();
@@ -105,7 +109,13 @@ export function TransactionFilters({
   }
 
   function clearAll() {
-    const next: TransactionFilterValues = { month: currentMonth, categoryId: "", type: "", q: "" };
+    const next: TransactionFilterValues = {
+      month: currentMonth,
+      categoryId: "",
+      type: "",
+      accountId: "",
+      q: "",
+    };
     setValues(next);
     setSearchText("");
     setSearchOpen(false);
@@ -125,16 +135,20 @@ export function TransactionFilters({
   const expenseCategories = categories.filter((category) => category.type === "expense");
   const incomeCategories = categories.filter((category) => category.type === "income");
   const selectedCategory = categories.find((category) => category.id === values.categoryId);
+  const activeAccounts = accounts.filter((account) => !account.archived);
+  const selectedAccount = accounts.find((account) => account.id === values.accountId);
 
   const monthActive = values.month !== currentMonth;
   const typeActive = Boolean(values.type);
   const categoryActive = Boolean(values.categoryId);
+  const accountActive = Boolean(values.accountId);
   const qActive = Boolean(values.q.trim());
-  const hasActiveFilters = monthActive || typeActive || categoryActive || qActive;
+  const hasActiveFilters = monthActive || typeActive || categoryActive || accountActive || qActive;
 
   const monthLabel = monthChipLabel(values.month, currentMonth);
   const typeLabel = values.type === "expense" ? "Expense" : values.type === "income" ? "Income" : "Type";
   const categoryLabel = selectedCategory?.name ?? "Category";
+  const accountLabel = selectedAccount?.name ?? "Account";
 
   const activeChips: { key: string; label: string; value: string; onRemove: () => void }[] = [];
   if (monthActive) {
@@ -159,6 +173,14 @@ export function TransactionFilters({
       label: "Category",
       value: selectedCategory?.name ?? "Selected",
       onRemove: () => update({ categoryId: "" }),
+    });
+  }
+  if (accountActive) {
+    activeChips.push({
+      key: "account",
+      label: "Account",
+      value: selectedAccount?.name ?? "Selected",
+      onRemove: () => update({ accountId: "" }),
     });
   }
   if (qActive) {
@@ -361,6 +383,55 @@ export function TransactionFilters({
                   />
                   <span className="min-w-0 flex-1 truncate">{category.name}</span>
                   {values.categoryId === category.id ? (
+                    <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+                  ) : null}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {/* Account chip */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label={`Filter by account, currently ${accountLabel}`}
+                className={cn(
+                  CHIP,
+                  "min-w-0",
+                  accountActive
+                    ? "border-accent/40 bg-accent/5 text-text"
+                    : "border-border bg-bg text-text hover:bg-bg-subtle",
+                )}
+              >
+                <span className="truncate">{accountLabel}</span>
+                <ChevronDown
+                  className="h-3.5 w-3.5 shrink-0 text-text-muted"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-h-72 w-[200px] overflow-y-auto">
+              <DropdownMenuLabel>Account</DropdownMenuLabel>
+              <DropdownMenuItem
+                className={menuItemClass(!values.accountId)}
+                onSelect={() => update({ accountId: "" })}
+              >
+                All accounts
+                {!values.accountId ? (
+                  <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                ) : null}
+              </DropdownMenuItem>
+              {activeAccounts.length > 0 ? <DropdownMenuSeparator /> : null}
+              {activeAccounts.map((account) => (
+                <DropdownMenuItem
+                  key={account.id}
+                  className={menuItemClass(values.accountId === account.id)}
+                  onSelect={() => update({ accountId: account.id })}
+                >
+                  <span className="min-w-0 flex-1 truncate">{account.name}</span>
+                  {values.accountId === account.id ? (
                     <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
                   ) : null}
                 </DropdownMenuItem>

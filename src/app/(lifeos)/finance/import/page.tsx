@@ -6,11 +6,12 @@ import { FinanceNav } from "@/components/finance/finance-nav";
 import { ImportWizard } from "@/components/finance/import-wizard";
 import type { CategoryOption } from "@/components/finance/types";
 import { listCategories } from "@/server/services/finance";
+import { listAccounts } from "@/server/services/accounts";
 
 export const metadata: Metadata = { title: "Import · Finance" };
 
 export default async function FinanceImportPage() {
-  const categoryRows = await listCategories();
+  const [categoryRows, accountRows] = await Promise.all([listCategories(), listAccounts()]);
   const categories: CategoryOption[] = categoryRows.map((row) => ({
     id: row.id,
     name: row.name,
@@ -27,7 +28,10 @@ export default async function FinanceImportPage() {
         description="Import a bank statement CSV."
       />
       <FinanceNav />
-      <ImportWizard categories={categories} />
+      <ImportWizard
+        categories={categories}
+        accounts={accountRows.map((row) => ({ id: row.id, name: row.name }))}
+      />
     </Page>
   );
 }

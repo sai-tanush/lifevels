@@ -394,7 +394,14 @@ function MappingSelect({
   );
 }
 
-export function ImportWizard({ categories }: { categories: CategoryOption[] }) {
+export function ImportWizard({
+  categories,
+  accounts,
+}: {
+  categories: CategoryOption[];
+  accounts: { id: string; name: string }[];
+}) {
+  const [accountId, setAccountId] = React.useState<string>(() => accounts[0]?.id ?? "");
   const [fileName, setFileName] = React.useState<string | null>(null);
   const [headers, setHeaders] = React.useState<string[]>([]);
   const [rawRows, setRawRows] = React.useState<string[][]>([]);
@@ -535,6 +542,7 @@ export function ImportWizard({ categories }: { categories: CategoryOption[] }) {
       amountPaise: row.amountPaise,
       type: row.type,
       categoryId: row.category?.id ?? null,
+      accountId: accountId || null,
     }));
     const result = await importTransactionsAction(payload);
     setPending(false);
@@ -549,6 +557,7 @@ export function ImportWizard({ categories }: { categories: CategoryOption[] }) {
     mapping &&
     mapping.dateCol >= 0 &&
     (mapping.amountCol >= 0 || mapping.debitCol >= 0 || mapping.creditCol >= 0);
+  const selectedAccountName = accounts.find((account) => account.id === accountId)?.name;
 
   return (
     <div className="space-y-8">
@@ -640,6 +649,24 @@ export function ImportWizard({ categories }: { categories: CategoryOption[] }) {
                 allowNone
               />
             </div>
+          </div>
+
+          <div className="max-w-[260px] space-y-1.5">
+            <Label htmlFor="import-account">Account</Label>
+            <NativeSelect
+              id="import-account"
+              value={accountId}
+              onChange={(event) => setAccountId(event.target.value)}
+              disabled={pending || accounts.length === 0}
+            >
+              {accounts.length === 0 ? <option value="">No accounts yet</option> : null}
+              {accounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.name}
+                </option>
+              ))}
+            </NativeSelect>
+            <p className="text-[12px] text-text-muted">Applied to all imported rows.</p>
           </div>
 
           <div>
@@ -755,7 +782,8 @@ export function ImportWizard({ categories }: { categories: CategoryOption[] }) {
         >
           <span className="inline-flex items-center gap-2 text-text">
             <CheckCircle2 className="h-4 w-4 text-success" strokeWidth={1.75} aria-hidden="true" />
-            Imported {importResult} transaction{importResult === 1 ? "" : "s"} into Bank account.
+            Imported {importResult} transaction{importResult === 1 ? "" : "s"} into{" "}
+            {selectedAccountName ?? "Bank"} account.
           </span>
           <Link
             href="/finance/transactions?month=all"
