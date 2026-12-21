@@ -60,6 +60,18 @@ describe("local target scheduling", () => {
     );
   });
 
+  it("stays due for 10-minute triggers throughout the hour window", () => {
+    const target = { hour: 0, minute: 5 };
+    for (const time of ["00:05", "00:15", "00:35", "00:55"]) {
+      expect(localTargetDue(new Date(`2026-12-21T${time}:00+05:30`), "Asia/Kolkata", target)?.date).toBe(
+        "2026-12-21",
+      );
+    }
+    expect(
+      localTargetDue(new Date("2026-12-21T01:05:00+05:30"), "Asia/Kolkata", target),
+    ).toBeNull();
+  });
+
   it("does not run long after the target or before it", () => {
     const tooLate = new Date("2026-12-21T01:06:00+05:30");
     expect(localTargetDue(tooLate, "Asia/Kolkata", { hour: 0, minute: 5 })).toBeNull();

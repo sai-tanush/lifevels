@@ -76,7 +76,7 @@ registerJob("nightly-backup", "30 2 * * *", async () => {
 // Hourly triggers check each user's own timezone for the 00:05 local rollover.
 registerJob(
   "daily-rollover",
-  "0 * * * *",
+  "*/10 * * * *",
   async (context) => {
     const date = context?.date ?? todayISO();
     const result = await runHooks("dailyRollover", { date });
@@ -92,7 +92,7 @@ registerJob(
 // Hourly triggers check each user's own timezone for the 23:59 local day end.
 registerJob(
   "quest-resolve",
-  "0 * * * *",
+  "*/10 * * * *",
   async (context) => {
     const date = context?.date ?? todayISO();
     const result = await runHooks("dayEnd", { date });

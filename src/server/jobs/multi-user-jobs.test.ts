@@ -24,6 +24,7 @@ let registry: RegistryModule;
 let systemClient: SystemClientModule;
 let systemSchema: SystemSchemaModule;
 let legacyClient: LegacyClientModule;
+let retryShouldFail = true;
 let userA: ReturnType<ContextModule["openUserDb"]>;
 let userB: ReturnType<ContextModule["openUserDb"]>;
 
@@ -80,7 +81,7 @@ beforeAll(async () => {
 
   registry.registerJob(
     "test-local-rollover",
-    "0 * * * *",
+    "*/10 * * * *",
     async (ctx) => {
       if (!ctx) return;
       ctx.userDb.sqlite
@@ -94,7 +95,7 @@ beforeAll(async () => {
 
   registry.registerJob(
     "test-daily-date",
-    "0 * * * *",
+    "*/10 * * * *",
     async (ctx) => {
       if (!ctx) return;
       ctx.userDb.sqlite
@@ -107,8 +108,40 @@ beforeAll(async () => {
   );
 
   registry.registerJob(
+    "test-retry",
+    "*/10 * * * *",
+    async (ctx) => {
+      if (!ctx) return;
+      if (ctx.userId === "job-user-a" && retryShouldFail) {
+        retryShouldFail = false;
+        throw new Error("first rollover failed");
+      }
+      ctx.userDb.sqlite
+        .prepare("insert into wins (id, date, text) values (?, ?, ?)")
+        .run(randomUUID(), ctx.date, "retried");
+      return `rollover ${ctx.date}`;
+    },
+    registry.SCHEDULER_TIMEZONE,
+    { perUser: true, localTime: "00:05" },
+  );
+
+  registry.registerJob(
+    "test-overlap",
+    "*/10 * * * *",
+    async (ctx) => {
+      if (!ctx) return;
+      ctx.userDb.sqlite
+        .prepare("insert into wins (id, date, text) values (?, ?, ?)")
+        .run(randomUUID(), ctx.date, "overlap");
+      return `rollover ${ctx.date}`;
+    },
+    registry.SCHEDULER_TIMEZONE,
+    { perUser: true, localTime: "00:05" },
+  );
+
+  registry.registerJob(
     "test-isolation",
-    "0 * * * *",
+    "*/10 * * * *",
     async (ctx) => {
       if (!ctx) return;
       if (ctx.userId === "job-user-a") throw new Error("boom for user a");
@@ -123,6 +156,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+  retryShouldFail = true;
   for (const user of [userA, userB]) {
     user.sqlite.prepare("delete from wins").run();
     user.sqlite.prepare("delete from job_runs").run();
@@ -170,6 +204,50 @@ describe("per-user job loop", () => {
     expect(jobRows(userB.sqlite)[0].message).toContain("date=2026-12-21");
     expect(winDates(userA.sqlite)).toEqual(["2026-12-21"]);
     expect(jobRows(userA.sqlite)).toHaveLength(1);
+  });
+
+  it("retries a failed local-date run on the next trigger, then skips after success", async () => {
+    const first = new Date("2026-12-21T00:07:00+05:30");
+    const second = new Date("2026-12-21T00:17:00+05:30");
+    const third = new Date("2026-12-21T00:27:00+05:30");
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      await scheduler.executeJob("test-retry", first);
+    } finally {
+      errorSpy.mockRestore();
+    }
+    expect(winDates(userA.sqlite)).toEqual([]);
+    expect(jobRows(userA.sqlite).map((row) => row.status)).toEqual(["error"]);
+    expect(jobRows(userB.sqlite)).toHaveLength(0);
+
+    await scheduler.executeJob("test-retry", second);
+    expect(winDates(userA.sqlite)).toEqual(["2026-12-21"]);
+    expect(jobRows(userA.sqlite).map((row) => row.status)).toEqual(["error", "success"]);
+    expect(jobRows(userA.sqlite)[1].message).toContain("date=2026-12-21");
+
+    await scheduler.executeJob("test-retry", third);
+    expect(winDates(userA.sqlite)).toEqual(["2026-12-21"]);
+    expect(jobRows(userA.sqlite).map((row) => row.status)).toEqual(["error", "success"]);
+  });
+
+  it("skips while a recent running row exists but ignores stale running rows", async () => {
+    const now = new Date("2026-12-21T00:07:00+05:30");
+    userA.sqlite
+      .prepare(
+        "insert into job_runs (id, job_name, started_at, status, message) values (?, ?, ?, ?, ?)",
+      )
+      .run("running-1", "test-overlap", now.getTime() - 5 * 60 * 1000, "running", "date=2026-12-21");
+
+    await scheduler.executeJob("test-overlap", now);
+    expect(winDates(userA.sqlite)).toEqual([]);
+    expect(jobRows(userA.sqlite).map((row) => row.status)).toEqual(["running"]);
+
+    userA.sqlite
+      .prepare("update job_runs set started_at = ? where id = ?")
+      .run(now.getTime() - 20 * 60 * 1000, "running-1");
+    await scheduler.executeJob("test-overlap", now);
+    expect(winDates(userA.sqlite)).toEqual(["2026-12-21"]);
+    expect(jobRows(userA.sqlite).map((row) => row.status)).toEqual(["running", "success"]);
   });
 
   it("gives each user their own local today for non-deferred jobs", async () => {

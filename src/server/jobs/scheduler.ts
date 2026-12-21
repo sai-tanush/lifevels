@@ -31,18 +31,30 @@ export function jobRunLocalDate(message: string | null | undefined): string | nu
   return legacy ? legacy[1] : null;
 }
 
+export const RECENT_RUNNING_JOB_MS = 15 * 60 * 1000;
+
 async function hasRunForLocalDate(
   db: UserDb["db"],
   jobName: string,
   date: string,
+  now: Date,
 ): Promise<boolean> {
   const rows = await db
-    .select({ message: jobRuns.message })
+    .select({
+      message: jobRuns.message,
+      status: jobRuns.status,
+      startedAt: jobRuns.startedAt,
+    })
     .from(jobRuns)
     .where(eq(jobRuns.jobName, jobName))
     .orderBy(desc(jobRuns.startedAt))
     .limit(200);
-  return rows.some((row) => jobRunLocalDate(row.message) === date);
+  const cutoff = now.getTime() - RECENT_RUNNING_JOB_MS;
+  return rows.some((row) => {
+    if (jobRunLocalDate(row.message) !== date) return false;
+    if (row.status === "success") return true;
+    return row.status === "running" && row.startedAt.getTime() >= cutoff;
+  });
 }
 
 function runMessage(date: string, result: JobResult | null): string | null {
@@ -146,7 +158,7 @@ async function executePerUserJob(job: JobDef, now: Date): Promise<void> {
       const due = localTargetDue(now, timezone, target);
       if (!due) return;
       date = due.date;
-      if (await hasRunForLocalDate(userDb.db, job.name, date)) return;
+      if (await hasRunForLocalDate(userDb.db, job.name, date, now)) return;
     } else {
       date = formatInTimeZone(now, timezone);
     }
