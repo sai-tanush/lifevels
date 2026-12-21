@@ -61,7 +61,7 @@ export function OnboardingChecklist({ items }: { items: OnboardingItem[] }) {
           type="button"
           onClick={dismiss}
           aria-label="Dismiss setup checklist"
-          className="-mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text"
+          className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:-mr-1 md:-mt-1 md:h-8 md:w-8"
         >
           <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         </button>
@@ -81,7 +81,7 @@ export function OnboardingChecklist({ items }: { items: OnboardingItem[] }) {
           <li key={item.key}>
             <Link
               href={item.href}
-              className="group flex min-h-9 items-center gap-2.5 rounded-md px-1.5 py-1.5 text-[13px] transition-colors duration-150 ease-out hover:bg-bg"
+              className="group flex min-h-11 items-center gap-2.5 rounded-md px-1.5 py-1.5 text-[13px] transition-colors duration-150 ease-out hover:bg-bg md:min-h-9"
             >
               <span
                 className={cn(
