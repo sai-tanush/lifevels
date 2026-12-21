@@ -2,8 +2,10 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/server/db/context";
 import { reminderSettings } from "@/server/db/schema";
 import { formatInTimeZone } from "@/lib/dates";
+import { getAppSettings } from "@/server/settings";
 import { sendPush, type PushResult } from "@/server/integrations/push";
 import { addHook, type BudgetAlertPayload } from "./hooks";
+import { localTimeHM, safeTimeZone } from "./schedule";
 
 export const BUDGET_ALERT_KEY = "budget_alert";
 
@@ -88,23 +90,12 @@ export async function saveReminderSetting(
     });
 }
 
-function timeInKolkata(now: Date): string {
-  try {
-    return new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Kolkata",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).format(now);
-  } catch {
-    return "00:00";
-  }
-}
-
 export async function runReminders(now: Date = new Date()): Promise<string> {
   const db = await getDb();
-  const today = formatInTimeZone(now, "Asia/Kolkata");
-  const currentTime = timeInKolkata(now);
+  const { timezone } = await getAppSettings();
+  const zone = safeTimeZone(timezone);
+  const today = formatInTimeZone(now, zone);
+  const currentTime = localTimeHM(now, zone);
   const rows = await db.select().from(reminderSettings);
   const map = new Map(rows.map((row) => [row.key, row]));
   const actions: string[] = [];
