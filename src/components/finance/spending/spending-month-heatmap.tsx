@@ -22,6 +22,8 @@ function rampFill(value: number, max: number, color: string): string {
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
+const CELL_SIZE = "aspect-square w-full @min-[480px]:aspect-auto @min-[480px]:h-12";
+
 export function SpendingMonthHeatmap({
   days,
   month,
@@ -101,9 +103,23 @@ export function SpendingMonthHeatmap({
         <div className="grid grid-cols-7 gap-[3px]">
           {cells.map((cell) => {
             if (!cell.day) {
-              return <span key={cell.key} aria-hidden="true" className="aspect-square w-full" />;
+              return <span key={cell.key} aria-hidden="true" className={CELL_SIZE} />;
             }
             const day = cell.day;
+            if (day.date > today) {
+              return (
+                <span
+                  key={cell.key}
+                  aria-label={`${formatDate(day.date)}: upcoming`}
+                  className={cn(
+                    "relative flex items-start justify-start rounded-[2px] p-1 text-[11px] leading-none tabular-nums text-text-muted/45",
+                    CELL_SIZE,
+                  )}
+                >
+                  {Number(day.date.slice(8))}
+                </span>
+              );
+            }
             const strong = max > 0 && day.totalPaise / max > 0.75;
             const label = `${formatDate(day.date)}: ${
               day.totalPaise > 0 ? formatINR(day.totalPaise) : "no spending"
@@ -119,7 +135,8 @@ export function SpendingMonthHeatmap({
                 onFocus={() => setActiveDate(day.date)}
                 onBlur={() => setActiveDate(null)}
                 className={cn(
-                  "relative flex aspect-square w-full items-start justify-start rounded-[2px] p-1 text-[11px] leading-none tabular-nums transition-[filter] duration-150 ease-out hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                  "relative flex items-start justify-start rounded-[2px] p-1 text-[11px] leading-none tabular-nums transition-[filter] duration-150 ease-out hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                  CELL_SIZE,
                   strong
                     ? "text-on-accent"
                     : day.totalPaise > 0

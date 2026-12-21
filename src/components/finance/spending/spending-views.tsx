@@ -141,7 +141,11 @@ export function SpendingDayView({
               <SpendingExpenseList rows={data.transactions} />
             </Section>
           ) : (
-            <EmptyState icon={Receipt} title="No spending on this day" action={addButton()} />
+            <EmptyState
+          icon={Receipt}
+          title="No spending on this day"
+          action={addButton()}
+        />
           )}
         </>
       )}
@@ -164,6 +168,11 @@ export function SpendingWeekView({
   if (!hasSpending) {
     return <EmptyState icon={Receipt} title="No spending this week" action={addButton()} />;
   }
+  const previousWeekLabel = data.comparison.sameDays ? "same days last week" : "last week";
+  const previousWeekRange =
+    data.comparison.previousStart === data.comparison.previousEnd
+      ? formatDayMonth(data.comparison.previousStart)
+      : `${formatDayMonth(data.comparison.previousStart)} – ${formatDayMonth(data.comparison.previousEnd)}`;
 
   const barData: SpendingBarDatum[] = data.days.map((day) => ({
     date: day.date,
@@ -180,14 +189,14 @@ export function SpendingWeekView({
         <StatTile
           label="Spent"
           value={<ResponsiveMoney paise={data.totalPaise} />}
-          delta={changeCopy(data.totalPaise, data.previousWeekTotalPaise, "last week")}
+          delta={changeCopy(data.totalPaise, data.previousWeekTotalPaise, previousWeekLabel)}
           deltaTone={spendTone(data.totalPaise, data.previousWeekTotalPaise)}
           hint={expenseCountLabel(data.count)}
         />
         <StatTile
           label="Last week"
           value={<ResponsiveMoney paise={data.previousWeekTotalPaise} />}
-          hint={`${formatDayMonth(addDays(data.weekStart, -7))} – ${formatDayMonth(addDays(data.weekStart, -1))}`}
+          hint={previousWeekRange}
         />
       </div>
 
@@ -221,6 +230,7 @@ export function SpendingMonthView({
   if (!hasSpending) {
     return <EmptyState icon={Receipt} title="No spending this month" action={addButton()} />;
   }
+  const previousMonthLabel = data.comparison.sameDays ? "same days last month" : "last month";
 
   const maxWeek = Math.max(1, ...data.weeks.map((week) => week.totalPaise));
   const budget = data.budget;
@@ -239,7 +249,7 @@ export function SpendingMonthView({
         <StatTile
           label="Spent"
           value={<ResponsiveMoney paise={data.totalPaise} />}
-          delta={changeCopy(data.totalPaise, data.previousMonthTotalPaise, "last month")}
+          delta={changeCopy(data.totalPaise, data.previousMonthTotalPaise, previousMonthLabel)}
           deltaTone={spendTone(data.totalPaise, data.previousMonthTotalPaise)}
           hint={expenseCountLabel(data.count)}
         />

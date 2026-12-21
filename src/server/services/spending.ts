@@ -5,6 +5,7 @@ import {
   addDays,
   addMonthsToMonth,
   daysOfMonth,
+  diffDays,
   endOfISOWeek,
   monthKeyPeriod,
   startOfISOWeek,
@@ -56,6 +57,13 @@ export type SpendingDay = {
   series: DailySpending[];
 };
 
+export type SpendingComparison = {
+  /** True for the current week/month: compare only the elapsed days of the previous period. */
+  sameDays: boolean;
+  previousStart: ISODate;
+  previousEnd: ISODate;
+};
+
 export type SpendingWeek = {
   weekStart: ISODate;
   weekEnd: ISODate;
@@ -66,6 +74,7 @@ export type SpendingWeek = {
   categories: CategoryBreakdownRow[];
   previousWeekTotalPaise: number;
   changePct: number | null;
+  comparison: SpendingComparison;
   topExpenses: SpendingTransaction[];
 };
 
@@ -89,6 +98,7 @@ export type SpendingMonth = {
   categories: CategoryBreakdownRow[];
   previousMonthTotalPaise: number;
   changePct: number | null;
+  comparison: SpendingComparison;
   /** Total divided by elapsed days: month-to-date for the current month, full month otherwise. */
   averagePerDayPaise: number;
   elapsedDays: number;
@@ -107,6 +117,40 @@ export type SpendingMonth = {
 export function spendingChangePct(current: number, previous: number): number | null {
   if (previous === 0) return null;
   return Math.round(((current - previous) / Math.abs(previous)) * 100);
+}
+
+/** Comparison range for a week: the same elapsed days for the current week, full week otherwise. */
+export function weekComparison(weekStart: ISODate, today: ISODate): SpendingComparison {
+  const previousStart = addDays(weekStart, -7);
+  const fullEnd = addDays(weekStart, -1);
+  if (weekStart !== startOfISOWeek(today)) {
+    return { sameDays: false, previousStart, previousEnd: fullEnd };
+  }
+  const elapsedDays = Math.min(7, Math.max(1, diffDays(today, weekStart) + 1));
+  return {
+    sameDays: true,
+    previousStart,
+    previousEnd: addDays(previousStart, elapsedDays - 1),
+  };
+}
+
+/** Comparison range for a month: the same elapsed days for the current month, full month otherwise. */
+export function monthComparison(month: ISOMonth, today: ISODate): SpendingComparison {
+  const previousRange = monthKeyPeriod(addMonthsToMonth(month, -1));
+  if (month !== toISOMonth(today)) {
+    return {
+      sameDays: false,
+      previousStart: previousRange.start,
+      previousEnd: previousRange.end,
+    };
+  }
+  const elapsedDays = Number(today.slice(8, 10));
+  const previousDays = diffDays(previousRange.end, previousRange.start) + 1;
+  return {
+    sameDays: true,
+    previousStart: previousRange.start,
+    previousEnd: addDays(previousRange.start, Math.min(elapsedDays, previousDays) - 1),
+  };
 }
 
 /** Days used for the per-day average: month-to-date for the current month. */
@@ -286,16 +330,17 @@ export async function getSpendingDay(
 export async function getSpendingWeek(
   date: ISODate,
   filters: SpendingFilters = {},
+  today?: ISODate,
 ): Promise<SpendingWeek> {
   const days = weekDays(date);
   const start = days[0];
   const end = days[days.length - 1];
-  const previousStart = addDays(start, -7);
-  const previousEnd = addDays(start, -1);
+  const todayDate = today ?? todayISO((await getAppSettings()).timezone);
+  const comparison = weekComparison(start, todayDate);
 
   const [map, previous, categories, top] = await Promise.all([
     dailyTotals(start, end, filters),
-    sumForRange(previousStart, previousEnd, filters),
+    sumForRange(comparison.previousStart, comparison.previousEnd, filters),
     categoryBreakdown({ start, end }, filters),
     topExpenses({ start, end }, filters, 5),
   ]);
@@ -317,6 +362,7 @@ export async function getSpendingWeek(
     categories,
     previousWeekTotalPaise: previous.totalPaise,
     changePct: spendingChangePct(totalPaise, previous.totalPaise),
+    comparison,
     topExpenses: top,
   };
 }
@@ -349,12 +395,12 @@ export async function getSpendingMonth(
 ): Promise<SpendingMonth> {
   const dates = daysOfMonth(month);
   const { start, end } = monthKeyPeriod(month);
-  const previousRange = monthKeyPeriod(addMonthsToMonth(month, -1));
   const todayDate = today ?? todayISO((await getAppSettings()).timezone);
+  const comparison = monthComparison(month, todayDate);
 
   const [map, previous, categories, budget] = await Promise.all([
     dailyTotals(start, end, filters),
-    sumForRange(previousRange.start, previousRange.end, filters),
+    sumForRange(comparison.previousStart, comparison.previousEnd, filters),
     categoryBreakdown({ start, end }, filters),
     getBudgetTotals(month),
   ]);
@@ -379,6 +425,7 @@ export async function getSpendingMonth(
     categories,
     previousMonthTotalPaise: previous.totalPaise,
     changePct: spendingChangePct(totalPaise, previous.totalPaise),
+    comparison,
     averagePerDayPaise,
     elapsedDays,
     budget,

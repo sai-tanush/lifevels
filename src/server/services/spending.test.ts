@@ -121,6 +121,68 @@ describe("spendingChangePct and elapsedDaysForMonth", () => {
   });
 });
 
+describe("weekComparison and monthComparison", () => {
+  it("compares the current week against the same elapsed days last week", () => {
+    expect(spendingMod.weekComparison("2026-12-21", "2026-12-21")).toEqual({
+      sameDays: true,
+      previousStart: "2026-12-14",
+      previousEnd: "2026-12-14",
+    });
+    expect(spendingMod.weekComparison("2026-12-21", "2026-12-24")).toEqual({
+      sameDays: true,
+      previousStart: "2026-12-14",
+      previousEnd: "2026-12-17",
+    });
+  });
+
+  it("compares past and future weeks over the full previous week", () => {
+    expect(spendingMod.weekComparison("2026-12-14", "2026-12-24")).toEqual({
+      sameDays: false,
+      previousStart: "2026-12-07",
+      previousEnd: "2026-12-13",
+    });
+    expect(spendingMod.weekComparison("2026-12-28", "2026-12-24")).toEqual({
+      sameDays: false,
+      previousStart: "2026-12-21",
+      previousEnd: "2026-12-27",
+    });
+  });
+
+  it("compares the current month against the same elapsed days last month", () => {
+    expect(spendingMod.monthComparison("2026-12", "2026-12-21")).toEqual({
+      sameDays: true,
+      previousStart: "2026-11-01",
+      previousEnd: "2026-11-21",
+    });
+  });
+
+  it("clamps the same-days comparison to the previous month's length", () => {
+    expect(spendingMod.monthComparison("2027-03", "2027-03-31")).toEqual({
+      sameDays: true,
+      previousStart: "2027-02-01",
+      previousEnd: "2027-02-28",
+    });
+    expect(spendingMod.monthComparison("2028-03", "2028-03-31")).toEqual({
+      sameDays: true,
+      previousStart: "2028-02-01",
+      previousEnd: "2028-02-29",
+    });
+  });
+
+  it("compares past and future months over the full previous month", () => {
+    expect(spendingMod.monthComparison("2027-02", "2027-03-05")).toEqual({
+      sameDays: false,
+      previousStart: "2027-01-01",
+      previousEnd: "2027-01-31",
+    });
+    expect(spendingMod.monthComparison("2027-04", "2027-03-05")).toEqual({
+      sameDays: false,
+      previousStart: "2027-03-01",
+      previousEnd: "2027-03-31",
+    });
+  });
+});
+
 describe("getSpendingDay", () => {
   it("totals the day's expenses with category and account names and fills the 30-day series", async () => {
     const hdfc = await makeAccount("HDFC");
@@ -320,7 +382,7 @@ describe("getSpendingWeek", () => {
       fromAccountId: hdfc.id,
     });
 
-    const week = await spendingMod.getSpendingWeek("2027-03-10", {});
+    const week = await spendingMod.getSpendingWeek("2027-03-10", {}, "2027-03-20");
     expect(week.weekStart).toBe("2027-03-08");
     expect(week.weekEnd).toBe("2027-03-14");
     expect(week.days.map((day) => day.date)).toEqual([
@@ -339,6 +401,11 @@ describe("getSpendingWeek", () => {
     expect(week.totalPaise).toBe(total);
     expect(week.previousWeekTotalPaise).toBe(40_000);
     expect(week.changePct).toBe(spendingMod.spendingChangePct(total, 40_000));
+    expect(week.comparison).toEqual({
+      sameDays: false,
+      previousStart: "2027-03-01",
+      previousEnd: "2027-03-07",
+    });
 
     expect(week.categories.map((row) => row.name)).toEqual(["Bills", "Travel", "Food"]);
     expect(week.categories[0].total).toBe(75_000);
@@ -361,9 +428,47 @@ describe("getSpendingWeek", () => {
   it("returns a null change when last week had no spending", async () => {
     const hdfc = await makeAccount("HDFC");
     await addTx({ date: "2027-03-10", amountPaise: 15_000, accountId: hdfc.id });
-    const week = await spendingMod.getSpendingWeek("2027-03-10", {});
+    const week = await spendingMod.getSpendingWeek("2027-03-10", {}, "2027-03-20");
     expect(week.previousWeekTotalPaise).toBe(0);
     expect(week.changePct).toBeNull();
+  });
+
+  it("compares the current week against the same elapsed days last week", async () => {
+    const hdfc = await makeAccount("HDFC");
+    // Current week: Mon 2027-03-08 .. Wed 2027-03-10 (today).
+    await addTx({ date: "2027-03-08", amountPaise: 10_000, accountId: hdfc.id });
+    await addTx({ date: "2027-03-10", amountPaise: 60_000, accountId: hdfc.id });
+    // Previous week: 40k on Mon 2027-03-01 counts, 30k on Thu 2027-03-04 is after Wednesday.
+    await addTx({ date: "2027-03-01", amountPaise: 40_000, accountId: hdfc.id });
+    await addTx({ date: "2027-03-04", amountPaise: 30_000, accountId: hdfc.id });
+
+    const week = await spendingMod.getSpendingWeek("2027-03-10", {}, "2027-03-10");
+    expect(week.totalPaise).toBe(70_000);
+    expect(week.previousWeekTotalPaise).toBe(40_000);
+    expect(week.changePct).toBe(75);
+    expect(week.comparison).toEqual({
+      sameDays: true,
+      previousStart: "2027-03-01",
+      previousEnd: "2027-03-03",
+    });
+  });
+
+  it("keeps the full previous week for a past week", async () => {
+    const hdfc = await makeAccount("HDFC");
+    await addTx({ date: "2027-03-02", amountPaise: 20_000, accountId: hdfc.id });
+    await addTx({ date: "2027-03-06", amountPaise: 30_000, accountId: hdfc.id });
+    await addTx({ date: "2027-02-23", amountPaise: 50_000, accountId: hdfc.id });
+    await addTx({ date: "2027-02-27", amountPaise: 25_000, accountId: hdfc.id });
+
+    const week = await spendingMod.getSpendingWeek("2027-03-02", {}, "2027-03-10");
+    expect(week.totalPaise).toBe(50_000);
+    expect(week.previousWeekTotalPaise).toBe(75_000);
+    expect(week.changePct).toBe(-33);
+    expect(week.comparison).toEqual({
+      sameDays: false,
+      previousStart: "2027-02-22",
+      previousEnd: "2027-02-28",
+    });
   });
 });
 
@@ -443,6 +548,11 @@ describe("getSpendingMonth", () => {
 
     expect(month.previousMonthTotalPaise).toBe(20_000);
     expect(month.changePct).toBe(200);
+    expect(month.comparison).toEqual({
+      sameDays: false,
+      previousStart: "2027-01-01",
+      previousEnd: "2027-01-31",
+    });
     // Past month: full 28 days.
     expect(month.elapsedDays).toBe(28);
     expect(month.averagePerDayPaise).toBe(Math.round(60_000 / 28));
@@ -493,7 +603,44 @@ describe("getSpendingMonth", () => {
     });
     expect(month.previousMonthTotalPaise).toBe(0);
     expect(month.changePct).toBeNull();
+    expect(month.comparison).toEqual({
+      sameDays: true,
+      previousStart: "2027-03-01",
+      previousEnd: "2027-03-10",
+    });
     expect(month.budget).toMatchObject({ limitPaise: 0, spentPaise: 0, remainingPaise: 0 });
+  });
+
+  it("compares the current month against the same elapsed days last month", async () => {
+    const hdfc = await makeAccount("HDFC");
+    await addTx({ date: "2027-04-01", amountPaise: 8_000, accountId: hdfc.id });
+    await addTx({ date: "2027-04-10", amountPaise: 12_000, accountId: hdfc.id });
+    // Previous month: 30k on 5 Mar is within the first ten days; 70k on 20 Mar is not.
+    await addTx({ date: "2027-03-05", amountPaise: 30_000, accountId: hdfc.id });
+    await addTx({ date: "2027-03-20", amountPaise: 70_000, accountId: hdfc.id });
+
+    const month = await spendingMod.getSpendingMonth("2027-04", {}, "2027-04-10");
+    expect(month.totalPaise).toBe(20_000);
+    expect(month.previousMonthTotalPaise).toBe(30_000);
+    expect(month.changePct).toBe(-33);
+    expect(month.comparison).toEqual({
+      sameDays: true,
+      previousStart: "2027-03-01",
+      previousEnd: "2027-03-10",
+    });
+  });
+
+  it("keeps the full previous month for a past month", async () => {
+    const hdfc = await makeAccount("HDFC");
+    await addTx({ date: "2027-02-05", amountPaise: 10_000, accountId: hdfc.id });
+    await addTx({ date: "2027-01-03", amountPaise: 20_000, accountId: hdfc.id });
+    await addTx({ date: "2027-01-25", amountPaise: 10_000, accountId: hdfc.id });
+
+    const month = await spendingMod.getSpendingMonth("2027-02", {}, "2027-03-05");
+    expect(month.totalPaise).toBe(10_000);
+    expect(month.previousMonthTotalPaise).toBe(30_000);
+    expect(month.changePct).toBe(-67);
+    expect(month.comparison.sameDays).toBe(false);
   });
 
   it("respects account and category filters", async () => {
