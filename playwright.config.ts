@@ -63,6 +63,7 @@ export default defineConfig({
         /13-gym\.spec\.ts/,
         /14-platform\.spec\.ts/,
         /15-responsive\.spec\.ts/,
+        /25-route-sweep\.spec\.ts/,
       ],
       dependencies: ["setup"],
       use: {
