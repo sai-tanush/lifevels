@@ -35,7 +35,7 @@ function listSourceFiles(dir: string): string[] {
 }
 
 const IMPORT_RE =
-  /(?:^|[\n;])\s*(?:import|export)\s+(?:type\s+)?((?:[^;'"])*?)\s+from\s+["'](?:@\/server\/db\/client|\.\/client)["']/g;
+  /(?:^|[\n;])\s*(?:import|export)\s+(?:type\s+)?((?:[^;'"])*?)\s+from\s+["'](?:@\/server\/db\/client|(?:\.{1,2}\/)+(?:server\/)?(?:db\/)?client)["']/g;
 
 function findLegacyImports(relativePath: string, source: string): string[] {
   const violations: string[] = [];
