@@ -72,7 +72,7 @@ function BudgetItemRow({
     if (pending) return;
     const limitPaise = parseAmountToPaise(limit);
     if (limitPaise === null || limitPaise <= 0) {
-      setError("Enter a monthly limit above ₹0.");
+      setError(`Enter a monthly limit above ${formatINR(0)}.`);
       inputRef.current?.focus();
       return;
     }

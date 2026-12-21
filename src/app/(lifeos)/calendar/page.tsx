@@ -162,11 +162,13 @@ export default async function CalendarPage({
           </p>
         ) : (
           <p className="text-[12px] text-text-muted">
-            <span className="tabular-nums text-text">{totalActivity}</span>{" "}
-            {totalActivity === 1 ? "entry" : "entries"} logged in {year} · {tasksDone} task
+            <span className="tabular-nums text-text">
+              {totalActivity.toLocaleString("en-IN")}
+            </span>{" "}
+            {totalActivity === 1 ? "entry" : "entries"} · {tasksDone} task
             {tasksDone === 1 ? "" : "s"} done · {winRows.length} win
             {winRows.length === 1 ? "" : "s"} · {logRows.length} log
-            {logRows.length === 1 ? "" : "s"}
+            {logRows.length === 1 ? "" : "s"} in {year}
           </p>
         )}
         <div className="flex items-center gap-1 text-[11px] text-text-muted">

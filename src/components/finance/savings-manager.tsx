@@ -433,16 +433,16 @@ function SavingsGoalCard({
               <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-text">
                 {goal.name}
               </h3>
-              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-text-muted">
-                {goal.deadline ? (
-                  <span className="inline-flex items-center gap-1">
-                    <Calendar className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    {formatDate(goal.deadline)}
-                  </span>
-                ) : (
-                  <span>No deadline</span>
-                )}
-                {goal.note ? <span>· {goal.note}</span> : null}
+              <p className="mt-0.5 flex items-start gap-1 text-[12px] text-text-muted">
+                <Calendar
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span className="min-w-0">
+                  {goal.deadline ? formatDate(goal.deadline) : "No deadline"}
+                  {goal.note ? ` · ${goal.note}` : ""}
+                </span>
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-0.5">

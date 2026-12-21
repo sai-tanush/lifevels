@@ -218,7 +218,7 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
                 <span className="text-text-muted">Open-ended</span>
               )}
             </PropertyRow>
-            <PropertyRow icon={Repeat} label="Track automatically from">
+            <PropertyRow icon={Repeat} label="Tracked from">
               {metricLabel ? (
                 <span>{metricLabel}</span>
               ) : progress.source === "rollup" ? (

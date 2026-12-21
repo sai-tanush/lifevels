@@ -1351,14 +1351,14 @@ async function buildInsights(input: InsightInput): Promise<string[]> {
       (a, b) => b.spentPaise - b.limitPaise - (a.spentPaise - a.limitPaise),
     )[0];
     insights.push(
-      `${worst.name} is over budget by ${formatIndianRupees(worst.spentPaise - worst.limitPaise)} in ${formatMonth(budgetMonth)} (${Math.round(worst.pct)}% of ${formatIndianRupees(worst.limitPaise)}).`,
+      `${worst.name} is over budget by ${formatIndianRupees(worst.spentPaise - worst.limitPaise)} in ${formatMonth(budgetMonth)} (${formatPercent(worst.pct)} of ${formatIndianRupees(worst.limitPaise)}).`,
     );
   } else if (categories.length > 0) {
     const top = categories[0];
     const total = input.expenseCurrent || categories.reduce((sum, row) => sum + row.total, 0);
     const share = total > 0 ? Math.round((top.total / total) * 100) : 0;
     insights.push(
-      `${top.name} is your biggest expense at ${share}% of spending (${formatIndianRupees(top.total)}) in ${range.label}.`,
+      `${top.name} is your biggest expense at ${formatPercent(share)} of spending (${formatIndianRupees(top.total)}) in ${range.label}.`,
     );
   }
 
