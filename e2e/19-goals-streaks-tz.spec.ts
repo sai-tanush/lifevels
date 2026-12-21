@@ -3,6 +3,7 @@ import {
   addDays,
   createTracker,
   getGoalIdByTitle,
+  openLearningLogger,
   plannerYear,
   resetLearningSessions,
   resetSavings,
@@ -109,4 +110,51 @@ test("savings total goal matches the finance savings page", async ({ page }) => 
   await page.getByRole("link", { name: new RegExp(goalTitle) }).click();
   await expect(page.getByRole("heading", { name: goalTitle, level: 1 })).toBeVisible();
   await expect(page.getByText("₹2,000 / ₹10,000")).toBeVisible();
+});
+
+test("learning hours goal matches the learning page", async ({ page }) => {
+  resetLearningSessions();
+  const fieldName = uniqueName("Study Field");
+  const goalTitle = uniqueName("Study Hours Goal");
+  const today = todayISO();
+  const [year, month] = today.split("-").map(Number);
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const monthEnd = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+
+  await page.goto("/learning");
+  await page.getByRole("button", { name: /Add a field|New field/ }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name").fill(fieldName);
+  await dialog.getByRole("button", { name: "Add field" }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole("link", { name: new RegExp(fieldName) }).first().click();
+  await expect(page.getByRole("heading", { name: fieldName, level: 1 })).toBeVisible();
+  const logger = await openLearningLogger(page);
+  await logger.getByText("Log manually", { exact: true }).click();
+  await logger.locator("#session-minutes").fill("90");
+  await logger.getByRole("button", { name: "Save session" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Logged 90 min." })).toBeVisible();
+
+  await page.goto("/learning");
+  await expect(page.getByText(/1\.5 h this month/).first()).toBeVisible();
+
+  await page.goto("/goals");
+  await page.getByRole("button", { name: "New goal" }).click();
+  let goalDialog = page.getByRole("dialog");
+  await goalDialog.getByLabel("Title").fill(goalTitle);
+  await goalDialog.getByLabel("Level").selectOption("month");
+  await goalDialog.getByLabel("Period start").fill(monthStart);
+  await goalDialog.getByLabel("Period end").fill(monthEnd);
+  await goalDialog.getByLabel("Track automatically from").selectOption({ label: "Study hours" });
+  await goalDialog.getByLabel("Target value").fill("10");
+  await goalDialog.getByLabel("Unit").fill("h");
+  await goalDialog.getByRole("button", { name: "Add goal" }).click();
+  await expect(goalDialog).toBeHidden();
+
+  const goalId = getGoalIdByTitle(goalTitle);
+  await page.goto(`/goals/${goalId}`);
+  await expect(page.getByRole("heading", { name: goalTitle, level: 1 })).toBeVisible();
+  await expect(page.getByText("Study hours").first()).toBeVisible();
+  await expect(page.getByText("1.5 h / 10 h")).toBeVisible();
 });
