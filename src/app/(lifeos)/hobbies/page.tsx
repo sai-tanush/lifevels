@@ -8,19 +8,32 @@ import { Section } from "@/components/lifeos/section";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { TrackerCard } from "@/components/trackers/TrackerCard";
 import { TrackerCreateButton } from "@/components/trackers/TrackerCreateButton";
-import { toggleTrackerActiveAction } from "@/components/trackers/actions";
+import { ScreenTimeLogSheet } from "@/components/trackers/ScreenTimeLogSheet";
+import {
+  createScreenTimeTemplateAction,
+  toggleTrackerActiveAction,
+} from "@/components/trackers/actions";
 import { Button } from "@/components/ui/button";
 import { todayISO } from "@/lib/dates";
 import { resolveIcon } from "@/lib/icons";
 import { getDb } from "@/server/db/context";
 import { areas } from "@/server/db/schema";
-import { getTrackersOverview } from "@/server/services/trackers";
+import {
+  getTrackersOverview,
+  isScreenTimeTracker,
+  SCREEN_TIME_TEMPLATE,
+} from "@/server/services/trackers";
 import { getAppSettings } from "@/server/settings";
 
 export const metadata: Metadata = { title: "Hobbies" };
 
-export default async function HobbiesPage() {
+export default async function HobbiesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ screenTime?: string }>;
+}) {
   const db = await getDb();
+  const params = await searchParams;
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
   const [overview, areaRows] = await Promise.all([
@@ -34,6 +47,11 @@ export default async function HobbiesPage() {
   const active = overview.filter((tracker) => tracker.active);
   const archived = overview.filter((tracker) => !tracker.active);
   const hasBadminton = overview.some((tracker) => /badminton/i.test(tracker.name));
+  const screenTimeTrackers = active.filter((tracker) => isScreenTimeTracker(tracker));
+  const templateNames = new Set(overview.map((tracker) => tracker.name));
+  const needsScreenTimeTemplate = SCREEN_TIME_TEMPLATE.some(
+    (preset) => !templateNames.has(preset.name),
+  );
 
   return (
     <Page>
@@ -43,9 +61,30 @@ export default async function HobbiesPage() {
         title="Trackers"
         description="One-tap log for today."
         action={
-          active.length > 0 ? (
-            <TrackerCreateButton areas={areaRows} hasBadminton={hasBadminton} />
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-2">
+            <ScreenTimeLogSheet
+              trackers={screenTimeTrackers.map((tracker) => ({
+                id: tracker.id,
+                name: tracker.name,
+                unit: tracker.unit,
+                kind: tracker.kind,
+                targetValue: tracker.targetValue,
+              }))}
+              today={today}
+              initialOpen={params.screenTime === "1"}
+              showTrigger={screenTimeTrackers.length > 0}
+            />
+            {needsScreenTimeTemplate ? (
+              <form action={createScreenTimeTemplateAction}>
+                <Button type="submit" variant="outline" size="sm" className="h-11 md:h-8">
+                  Add screen-time trackers
+                </Button>
+              </form>
+            ) : null}
+            {active.length > 0 ? (
+              <TrackerCreateButton areas={areaRows} hasBadminton={hasBadminton} />
+            ) : null}
+          </div>
         }
       >
         {active.length > 0 ? (

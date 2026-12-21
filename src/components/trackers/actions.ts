@@ -11,13 +11,18 @@ import {
   areas,
   trackerLogs,
   trackers,
+  TRACKER_DIRECTIONS,
   TRACKER_KINDS,
   TRACKER_PERIODS,
   type Tracker,
   type TrackerLogMeta,
 } from "@/server/db/schema";
 import { award } from "@/server/gamification/award";
-import { isBadmintonTracker } from "@/server/services/trackers";
+import {
+  isBadmintonTracker,
+  isScreenTimeTracker,
+  SCREEN_TIME_TEMPLATE,
+} from "@/server/services/trackers";
 
 const optionalNonNegative = (label: string, max = 1_000_000) =>
   z
@@ -57,9 +62,11 @@ const trackerSchema = z.object({
     .transform((value) => value ?? ""),
   targetValue: optionalNonNegative("target value"),
   targetPeriod: z.enum(TRACKER_PERIODS),
+  targetDirection: z.enum(TRACKER_DIRECTIONS).optional(),
 });
 
 function parseTrackerForm(formData: FormData) {
+  const direction = String(formData.get("targetDirection") ?? "").trim();
   return trackerSchema.safeParse({
     name: String(formData.get("name") ?? ""),
     icon: String(formData.get("icon") ?? ""),
@@ -68,17 +75,26 @@ function parseTrackerForm(formData: FormData) {
     unit: String(formData.get("unit") ?? ""),
     targetValue: String(formData.get("targetValue") ?? ""),
     targetPeriod: String(formData.get("targetPeriod") ?? ""),
+    targetDirection: direction || undefined,
   });
 }
 
 function normalizeTrackerTarget(
   data: z.infer<typeof trackerSchema>,
-): Pick<Tracker, "unit" | "targetValue" | "targetPeriod"> {
-  if (data.kind === "bool") return { unit: "", targetValue: 1, targetPeriod: "day" };
+): Pick<Tracker, "unit" | "targetValue" | "targetPeriod" | "targetDirection"> {
+  if (data.kind === "bool") {
+    return {
+      unit: "",
+      targetValue: 1,
+      targetPeriod: "day",
+      targetDirection: "at_least",
+    };
+  }
   return {
     unit: data.unit,
     targetValue: data.targetValue,
     targetPeriod: data.targetPeriod,
+    targetDirection: data.targetDirection ?? "at_least",
   };
 }
 
@@ -172,6 +188,91 @@ export async function createTrackerAction(
   }
   revalidateTrackerPaths();
   return { success: `Added ${data.name}.` };
+}
+
+export async function createScreenTimeTemplateAction(): Promise<void> {
+  const db = await getDb();
+  const [health] = await db
+    .select({ id: areas.id })
+    .from(areas)
+    .where(eq(areas.name, "Health"))
+    .limit(1);
+  const existing = await db.select({ name: trackers.name }).from(trackers);
+  const existingNames = new Set(existing.map((row) => row.name));
+  const [maxRow] = await db
+    .select({ max: sql<number>`coalesce(max(${trackers.sortOrder}), 0)` })
+    .from(trackers);
+  let order = Number(maxRow?.max ?? 0);
+  for (const preset of SCREEN_TIME_TEMPLATE) {
+    if (existingNames.has(preset.name)) continue;
+    order += 1;
+    await db
+      .insert(trackers)
+      .values({
+        name: preset.name,
+        icon: preset.icon,
+        areaId: health?.id ?? null,
+        kind: preset.kind,
+        unit: preset.unit,
+        targetValue: preset.targetValue,
+        targetPeriod: preset.targetPeriod,
+        targetDirection: preset.targetDirection,
+        sortOrder: order,
+      })
+      .onConflictDoNothing();
+  }
+  revalidateTrackerPaths();
+}
+
+export async function logScreenTimeAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const db = await getDb();
+  const dateParsed = isoDateSchema.safeParse(String(formData.get("date") ?? ""));
+  if (!dateParsed.success) return { error: "Pick a valid date." };
+  const date = dateParsed.data;
+  const rows = await db.select().from(trackers);
+  const screenTimeTrackers = rows.filter(
+    (tracker) => tracker.active && isScreenTimeTracker(tracker),
+  );
+  if (screenTimeTrackers.length === 0) {
+    return { error: "Add screen-time trackers from Hobbies first." };
+  }
+
+  const entries: { trackerId: string; value: number }[] = [];
+  for (const tracker of screenTimeTrackers) {
+    const raw = String(formData.get(`value_${tracker.id}`) ?? "").trim();
+    if (!raw) continue;
+    const value = Number(raw);
+    if (!Number.isFinite(value) || value < 0 || value > 1_000_000) {
+      return { error: `Enter a valid value for ${tracker.name}.` };
+    }
+    entries.push({ trackerId: tracker.id, value });
+  }
+  if (entries.length === 0) return { error: "Enter at least one value." };
+
+  try {
+    for (const entry of entries) {
+      await db
+        .delete(trackerLogs)
+        .where(
+          and(eq(trackerLogs.trackerId, entry.trackerId), eq(trackerLogs.date, date)),
+        );
+      const inserted = await db
+        .insert(trackerLogs)
+        .values({ trackerId: entry.trackerId, date, value: entry.value, note: null })
+        .returning({ id: trackerLogs.id });
+      const logId = inserted[0]?.id;
+      if (logId) {
+        await award({ module: "hobbies", sourceId: logId, reason: "tracker.log" });
+      }
+    }
+  } catch {
+    return { error: "Could not save the screen time. Try again." };
+  }
+  revalidateTrackerPaths();
+  return { success: "Screen time saved." };
 }
 
 export async function createBadmintonPresetAction(): Promise<void> {

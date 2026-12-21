@@ -16,14 +16,15 @@ import { formatValue } from "./format";
 import { useToast } from "@/components/lifeos/toast";
 import { quickLogTrackerAction, toggleBoolTrackerAction } from "./actions";
 
-type Optimistic = { weekTotal: number; loggedToday: boolean };
+type Optimistic = { weekTotal: number; loggedToday: boolean; todayTotal: number };
 
 export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today: string }) {
   const Icon = resolveIcon(tracker.icon);
   const toast = useToast();
   const color = tracker.areaColor ? areaColorVar(tracker.areaColor) : "var(--accent)";
+  const atMost = tracker.targetDirection === "at_most";
   const [optimistic, addOptimistic] = React.useOptimistic<Optimistic, Partial<Optimistic>>(
-    { weekTotal: tracker.weekTotal, loggedToday: tracker.loggedToday },
+    { weekTotal: tracker.weekTotal, loggedToday: tracker.loggedToday, todayTotal: tracker.todayTotal },
     (state, patch) => ({ ...state, ...patch }),
   );
 
@@ -42,7 +43,11 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
       }
       const value = Number(String(formData.get("value") ?? ""));
       if (Number.isFinite(value) && value > 0) {
-        addOptimistic({ weekTotal: optimistic.weekTotal + value });
+        addOptimistic({
+          weekTotal: optimistic.weekTotal + value,
+          loggedToday: true,
+          todayTotal: (optimistic.loggedToday ? optimistic.todayTotal : 0) + value,
+        });
       }
       try {
         return await quickLogTrackerAction(prev, formData);
@@ -59,13 +64,29 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
     if (state?.error) toast.error(state.error);
   }, [state, toast]);
 
+  const limit = atMost && tracker.targetValue != null && tracker.targetValue > 0
+    ? tracker.targetValue
+    : null;
+  const overLimit =
+    limit != null &&
+    optimistic.loggedToday &&
+    optimistic.todayTotal > limit + 1e-9;
   const weekTarget = tracker.weekTarget;
-  const progressMax = weekTarget && weekTarget > 0 ? weekTarget : Math.max(optimistic.weekTotal, 1);
-  const valueLabel =
-    weekTarget && weekTarget > 0
+  const progressValue = atMost ? optimistic.todayTotal : optimistic.weekTotal;
+  const progressMax = atMost
+    ? limit ?? Math.max(optimistic.todayTotal, 1)
+    : weekTarget && weekTarget > 0
+      ? weekTarget
+      : Math.max(optimistic.weekTotal, 1);
+  const valueLabel = atMost
+    ? limit != null
+      ? `${formatValue(optimistic.todayTotal)} / ${formatValue(limit)}${tracker.unit ? ` ${tracker.unit}` : ""}`
+      : `${formatValue(optimistic.todayTotal)}${tracker.unit ? ` ${tracker.unit}` : ""}`
+    : weekTarget && weekTarget > 0
       ? `${formatValue(optimistic.weekTotal)} / ${formatValue(weekTarget)}${tracker.unit ? ` ${tracker.unit}` : ""}`
       : `${formatValue(optimistic.weekTotal)}${tracker.unit ? ` ${tracker.unit}` : ""}`;
   const placeholder = tracker.unit || "Value";
+  const progressColor = overLimit ? "var(--danger)" : color;
 
   return (
     <li className="py-4 first:pt-2">
@@ -119,16 +140,36 @@ export function TrackerCard({ tracker, today }: { tracker: TrackerSummary; today
 
         <div className="min-w-0 @min-[640px]:col-start-1 @min-[640px]:row-start-2">
           <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[12px] text-text-muted">
-            <span>This week</span>
+            <span>{atMost ? "Today" : "This week"}</span>
             <span className="tabular-nums">{valueLabel}</span>
           </div>
           <ProgressBar
-            value={optimistic.weekTotal}
+            value={progressValue}
             max={progressMax}
             hideLabel
-            label={`${tracker.name} this week`}
-            color={color}
+            label={atMost ? `${tracker.name} today` : `${tracker.name} this week`}
+            color={progressColor}
           />
+          {atMost ? (
+            <p
+              className={cn(
+                "mt-1 text-[12px]",
+                overLimit
+                  ? "text-danger"
+                  : optimistic.loggedToday
+                    ? "text-success"
+                    : "text-text-muted",
+              )}
+            >
+              {limit == null
+                ? "No daily limit set"
+                : overLimit
+                  ? "Over limit"
+                  : optimistic.loggedToday
+                    ? "Within limit"
+                    : "Not logged yet"}
+            </p>
+          ) : null}
         </div>
 
         <div className="w-full @min-[640px]:col-start-3 @min-[640px]:row-span-2 @min-[640px]:row-start-1 @min-[640px]:w-auto">

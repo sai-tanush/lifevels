@@ -17,7 +17,7 @@ const STREAK_SHORT: Record<StreakUnit, string> = { day: "d", week: "w", month: "
 export function HabitsTab({ data }: { data: AnalyticsPageData }) {
   const { range, habits } = data;
   if (!habits) return null;
-  const { activityHeatmap, trackers, streaks, badminton } = habits;
+  const { activityHeatmap, trackers, streaks, badminton, screenTime } = habits;
 
   return (
     <div>
@@ -67,7 +67,13 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
                 tracker.total > 0
                   ? `${tracker.activeDays} active ${
                       tracker.activeDays === 1 ? "day" : "days"
-                    }${tracker.completionPct != null ? ` · ${formatPercent(tracker.completionPct)} of target` : ""}`
+                    }${
+                      tracker.completionPct != null
+                        ? tracker.direction === "at_most"
+                          ? ` · ${formatPercent(tracker.completionPct)} within limit`
+                          : ` · ${formatPercent(tracker.completionPct)} of target`
+                        : ""
+                    }`
                   : `No entries in ${range.label}.`;
               return (
                 <ChartFrame key={tracker.id} title={tracker.name} takeaway={takeaway}>
@@ -119,6 +125,119 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
                 </ChartFrame>
               );
             })}
+          </div>
+        )}
+      </Section>
+
+      <Section
+        title="Screen time"
+        description={`Daily and weekly limits for ${range.label}.`}
+      >
+        {screenTime.trackers.length === 0 ? (
+          <ChartEmpty
+            message="No screen-time trackers yet. Add them from Hobbies to track limits here."
+            action={
+              <Link href="/hobbies" className="text-[13px] font-medium text-accent hover:underline">
+                Open hobbies
+              </Link>
+            }
+          />
+        ) : (
+          <div className="space-y-6">
+            <p className="text-[12px] text-text-muted">
+              {screenTime.daysLogged > 0
+                ? `${screenTime.daysWithinLimit} of ${screenTime.daysLogged} logged ${
+                    screenTime.daysLogged === 1 ? "day" : "days"
+                  } stayed within every limit.`
+                : `No screen time logged in ${range.label}.`}
+            </p>
+            <div className="grid grid-cols-1 gap-x-8 gap-y-8 @min-[900px]:grid-cols-2">
+              {screenTime.trackers.map((tracker) => {
+                const unitSuffix = tracker.unit ? ` ${tracker.unit}` : "";
+                const limitText =
+                  tracker.limit != null
+                    ? `Daily limit ${fmtNum(tracker.limit, 1)}${unitSuffix} · weekly ${fmtNum(tracker.limit * 7, 1)}${unitSuffix}`
+                    : "No limit set";
+                return (
+                  <ChartFrame
+                    key={tracker.id}
+                    title={tracker.name}
+                    takeaway={
+                      tracker.daysLogged > 0
+                        ? `${tracker.daysWithinLimit} of ${tracker.daysLogged} logged ${
+                            tracker.daysLogged === 1 ? "day" : "days"
+                          } within limit · ${limitText}`
+                        : `No entries in ${range.label}.`
+                    }
+                  >
+                    {tracker.daysLogged > 0 ? (
+                      <>
+                        <div className="mb-3 grid grid-cols-2 gap-4">
+                          <StatTile
+                            compact
+                            label="Days within limit"
+                            value={
+                              tracker.limit != null
+                                ? `${tracker.daysWithinLimit} / ${tracker.daysLogged}`
+                                : `${tracker.daysLogged} logged`
+                            }
+                            hint={
+                              tracker.limit != null
+                                ? `${fmtNum(tracker.limit, 1)}${unitSuffix} max per day`
+                                : "No limit set"
+                            }
+                          />
+                          <StatTile
+                            compact
+                            label="Total"
+                            value={
+                              <>
+                                {fmtNum(tracker.total, 1)}
+                                {tracker.unit ? (
+                                  <span className="ml-1 text-[12px] font-normal text-text-muted">
+                                    {tracker.unit}
+                                  </span>
+                                ) : null}
+                              </>
+                            }
+                            hint={`In ${range.label}`}
+                          />
+                        </div>
+                        <SimpleBarChart
+                          data={tracker.points.map((point) => ({
+                            label: point.label,
+                            full: point.full,
+                            value: point.value,
+                          }))}
+                          color={tracker.color}
+                          format={tracker.kind === "duration" ? "minutes" : "number"}
+                          unit={tracker.kind === "duration" ? undefined : tracker.unit}
+                          height={140}
+                          showYAxis={false}
+                          xTickGap={28}
+                          maxBarSize={14}
+                          ariaLabel={`${tracker.name} screen time by ${range.bucket}`}
+                          summary={`${tracker.name}: ${fmtNum(tracker.total, 1)}${unitSuffix} across ${tracker.daysLogged} logged ${tracker.daysLogged === 1 ? "day" : "days"}, ${tracker.daysWithinLimit} within limit.`}
+                        />
+                      </>
+                    ) : (
+                      <ChartEmpty
+                        message={NOT_ENOUGH_DATA}
+                        minHeight={72}
+                        action={
+                          <Link
+                            href="/hobbies"
+                            className="text-[13px] font-medium text-accent hover:underline"
+                          >
+                            Log screen time
+                          </Link>
+                        }
+                      />
+                    )}
+                  </ChartFrame>
+                );
+              })}
+            </div>
           </div>
         )}
       </Section>

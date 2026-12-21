@@ -1,6 +1,7 @@
 import { todayISO } from "@/lib/dates";
 import type { UserDb } from "@/server/db/context";
 import { syncGoogleCalendar } from "@/server/integrations/google/sync";
+import { syncStrava } from "@/server/integrations/strava";
 import { formatBytes, runBackup } from "./backups";
 import { runHooks } from "./hooks";
 import { runReminders } from "./reminders";
@@ -120,9 +121,36 @@ registerJob(
 );
 
 registerJob(
+  "strava-sync",
+  "*/30 * * * *",
+  async () => {
+    const result = await syncStrava();
+    if (!result.ok && !result.skipped) {
+      throw new Error(result.message);
+    }
+    return result.message;
+  },
+  SCHEDULER_TIMEZONE,
+  { perUser: true },
+);
+
+registerJob(
   "reminders",
   "* * * * *",
   async (context) => runReminders(context?.now),
+  SCHEDULER_TIMEZONE,
+  { perUser: true },
+);
+
+registerJob(
+  "mf-nav-refresh",
+  "0 8 * * *",
+  async () => {
+    const { refreshMutualFundNavs } = await import("@/server/services/cas/nav");
+    const result = await refreshMutualFundNavs();
+    if (!result.enabled) return "skipped: NAV refresh is off";
+    return result.message;
+  },
   SCHEDULER_TIMEZONE,
   { perUser: true },
 );

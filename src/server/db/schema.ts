@@ -40,6 +40,7 @@ export const TASK_STATUSES = ["todo", "in_progress", "done", "cancelled"] as con
 export const REVIEW_TYPES = ["week", "month", "quarter", "year"] as const;
 export const TRACKER_KINDS = ["bool", "count", "duration", "number"] as const;
 export const TRACKER_PERIODS = ["day", "week", "month"] as const;
+export const TRACKER_DIRECTIONS = ["at_least", "at_most"] as const;
 export const LEARNING_ITEM_TYPES = ["course", "book", "topic", "project"] as const;
 export const LEARNING_STATUSES = ["planned", "in_progress", "completed", "dropped"] as const;
 export const FIN_TYPES = ["income", "expense"] as const;
@@ -76,6 +77,7 @@ export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 export type TrackerKind = (typeof TRACKER_KINDS)[number];
 export type TrackerPeriod = (typeof TRACKER_PERIODS)[number];
+export type TrackerDirection = (typeof TRACKER_DIRECTIONS)[number];
 export type FinType = (typeof FIN_TYPES)[number];
 export type FinAccountType = (typeof FIN_ACCOUNT_TYPES)[number];
 export type PocketOwnership = (typeof POCKET_OWNERSHIPS)[number];
@@ -243,6 +245,8 @@ export const trackers = sqliteTable(
     unit: text("unit").notNull().default(""),
     targetValue: real("target_value"),
     targetPeriod: text("target_period", { enum: TRACKER_PERIODS }).notNull().default("day"),
+    /* Screen-time phase 1: at_most turns a tracker into a daily (or period) limit. Null = at_least. */
+    targetDirection: text("target_direction", { enum: TRACKER_DIRECTIONS }).default("at_least"),
     active: integer("active", { mode: "boolean" }).notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: createdAt(),
@@ -555,6 +559,8 @@ export const invHoldings = sqliteTable(
     platform: text("platform"),
     startDate: text("start_date"),
     note: text("note"),
+    /** AMFI scheme code from a CAS statement; used by the optional daily NAV refresh. */
+    amfiCode: text("amfi_code"),
     archived: integer("archived", { mode: "boolean" }).notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: createdAt(),
@@ -605,6 +611,8 @@ export const finTransfers = sqliteTable(
     toPocketId: text("to_pocket_id").references(() => finPockets.id, { onDelete: "set null" }),
     toHoldingId: text("to_holding_id").references(() => invHoldings.id, { onDelete: "cascade" }),
     note: text("note"),
+    /** CAS dedupe key (folio + date + amount + units); null for ordinary transfers. */
+    importKey: text("import_key"),
     recurringId: text("recurring_id").references(() => recurringTransactions.id, {
       onDelete: "set null",
     }),
@@ -618,6 +626,7 @@ export const finTransfers = sqliteTable(
     index("fin_transfers_from_holding_idx").on(t.fromHoldingId),
     index("fin_transfers_to_holding_idx").on(t.toHoldingId),
     index("fin_transfers_recurring_idx").on(t.recurringId),
+    uniqueIndex("fin_transfers_import_key_unique").on(t.importKey),
   ],
 );
 
@@ -911,6 +920,38 @@ export const reminderSettings = sqliteTable("reminder_settings", {
 });
 
 /* -------------------------------------------------------------------------- */
+/* Integrations: Strava imported activities                                  */
+/* -------------------------------------------------------------------------- */
+
+export const externalActivities = sqliteTable(
+  "external_activities",
+  {
+    id: id(),
+    provider: text("provider").notNull(),
+    externalId: text("external_id").notNull(),
+    kind: text("kind").notNull(),
+    startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
+    durationSec: integer("duration_sec").notNull(),
+    distanceM: real("distance_m"),
+    calories: real("calories"),
+    avgHr: real("avg_hr"),
+    title: text("title"),
+    rawType: text("raw_type"),
+    workoutId: text("workout_id").references(() => workouts.id, { onDelete: "set null" }),
+    trackerLogId: text("tracker_log_id").references(() => trackerLogs.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("external_activities_provider_external_unique").on(t.provider, t.externalId),
+    index("external_activities_provider_started_idx").on(t.provider, t.startedAt),
+    index("external_activities_workout_idx").on(t.workoutId),
+    index("external_activities_tracker_log_idx").on(t.trackerLogId),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
 /* Inferred row types                                                         */
 /* -------------------------------------------------------------------------- */
 
@@ -953,3 +994,4 @@ export type Vision = typeof vision.$inferSelect;
 export type JobRun = typeof jobRuns.$inferSelect;
 export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
 export type ReminderSetting = typeof reminderSettings.$inferSelect;
+export type ExternalActivity = typeof externalActivities.$inferSelect;

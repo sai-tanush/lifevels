@@ -70,6 +70,12 @@ that file. `npm run setup` fills the secrets, and the app validates the rest at 
 | `BACKUP_DIR`           | Optional backup directory, default `<DATABASE_PATH dir>/backups`               |
 | `COOKIE_SECURE`        | Optional `true` to force `Secure` cookies (auto-set behind HTTPS)              |
 | `GOOGLE_REDIRECT_URI`  | Optional Calendar redirect override; default `<APP_URL>/api/integrations/google/callback` |
+| `AMFI_NAV_URL`         | Optional override for AMFI's public NAV file used by the daily CAS NAV refresh job |
+| `STRAVA_CLIENT_ID`     | Optional Strava API app client ID (see Strava integration)                     |
+| `STRAVA_CLIENT_SECRET` | Optional Strava API app client secret                                          |
+| `STRAVA_WEBHOOK_VERIFY_TOKEN` | Optional verify token for the Strava webhook subscription             |
+| `STRAVA_API_BASE`      | Optional Strava API base override (default `https://www.strava.com/api/v3`)     |
+| `STRAVA_OAUTH_BASE`    | Optional Strava OAuth base override (default `https://www.strava.com`)         |
 
 ## Sign in with Google
 
@@ -157,7 +163,8 @@ To restore locally: stop the app, replace `data/planner.db` with a backup (remov
 
 Settings → **Notifications** registers this browser for push and lets you enable/disable
 reminders with times: morning daily quest (07:00), habits (20:00), evening journal (21:30),
-and budget alerts (fired by hooks). On iPhone, add the PWA to the Home Screen first (iOS 16.4+).
+screen time (21:30, off by default), and budget alerts (fired by hooks). On iPhone, add the
+PWA to the Home Screen first (iOS 16.4+).
 
 Generate VAPID keys once and add them to `.env`:
 
@@ -196,6 +203,89 @@ Helpers for other modules (`src/components/platform/calendar.ts`):
   or dashboard.
 - `createCalendarEvent({ title, start, end })` — push a planned gym/study block to the first
   selected calendar.
+
+## Screen-time tracker
+
+Phase 1 manual screen-time tracking for **YouTube**, **Instagram** and **Shorts & Reels**, built
+on the Hobbies trackers. No API keys or environment variables are needed.
+
+### How to set up
+
+1. Open **Hobbies** and click **Add screen-time trackers**. This adds YouTube (60 min/day),
+   Instagram (45 min/day) and Shorts & Reels (30/day) in the Health area as daily limits.
+   Rename, retarget or remove them like any other tracker.
+2. Log today's numbers with **Log today's screen time** on Hobbies, the ⌘K command palette
+   ("Log screen time"), or the push reminder. Copy the totals from Digital Wellbeing (Android)
+   or Screen Time (iPhone); the date can be changed to backfill another day.
+3. Optional nightly reminder: **Settings → Notifications → Screen time**, default 21:30 local
+   time and off until you enable it.
+4. At day end, staying within every logged screen-time limit earns 15 XP
+   (`focus.day_under_limit`); going over only skips the XP. See the **Screen time** card in
+   Analytics → Habits & hobbies for daily/weekly totals against limits, and the weekly review
+   line for days within limit.
+
+## Mutual fund CAS import
+
+Import holdings and transactions from a CAMS or KFintech Consolidated Account Statement (CAS) PDF in
+**Finance → Import → Mutual fund statement**. The PDF is read in memory with `pdfjs-dist` and never
+written to disk; the password is used once in memory and never stored.
+
+### How to set up
+
+1. Request a CAS from CAMS, KFintech or MF Central and choose a password when requesting it. The
+   password-protected PDF arrives by email.
+2. Open **Finance → Import → Mutual fund statement**, upload the PDF, enter the password and choose
+   **Read statement**.
+3. Check the preview (new and matched schemes, transactions to add, skipped duplicates and odd
+   lines) and confirm. Re-importing a newer CAS only adds new transactions and updates the
+   statement-date valuation (units × NAV).
+
+Purchases, SIPs and switch-ins become transfers into the holding; redemptions and switch-outs become
+transfers out. Holdings are matched by AMFI code or scheme name, and new ones are created with type
+`mutual_fund` and the AMC as platform. Deduplication uses `fin_transfers.import_key` (folio + date
++ amount + units), and `inv_holdings.amfi_code` stores the AMFI scheme code.
+
+The optional daily AMFI NAV refresh is off by default; turn it on with the switch on the import
+page. The per-user `mf-nav-refresh` job downloads AMFI's public NAV file (`AMFI_NAV_URL`, default
+`https://www.amfiindia.com/spages/NAVAll.txt`) and values holdings with an AMFI code using the units
+saved from their statements × the latest NAV.
+## Strava integration
+
+Imports your Strava activities into Gym and Hobbies: runs, walks, rides, swims and hikes become
+cardio workouts; weight training and yoga become strength/mobility sessions; racket and ball
+sports log to the matching hobby tracker (for example Badminton) or a generic sport workout.
+duration, distance, heart rate and calories are kept. XP is awarded once per Strava activity,
+active quests progress from imported workouts, and a possible duplicate with a manual workout
+shows a **Merge** option in **Settings → Integrations**. Tokens are encrypted at rest with
+`SESSION_SECRET`.
+
+### How to set up
+
+1. Go to [strava.com/settings/api](https://www.strava.com/settings/api), create an API
+   application, and set **Authorization Callback Domain** to your domain (use `localhost` for
+   local development; no path or scheme).
+2. Add the redirect URI shown in **Settings → Integrations**:
+   `https://<your-domain>/api/integrations/strava/callback`
+   (or `http://localhost:3000/api/integrations/strava/callback` locally).
+3. Put the client ID, client secret and a random verify token in `.env`:
+   `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `STRAVA_WEBHOOK_VERIFY_TOKEN`.
+4. Set `STRAVA_WEBHOOK_VERIFY_TOKEN` to any long random string. When `APP_URL` is a public
+   `https://` URL, connecting Strava creates the app-wide webhook subscription automatically at
+   `<APP_URL>/api/integrations/strava/webhook`; updates and deletes are then pushed by Strava.
+   Without webhooks (or without a public URL) a per-user `strava-sync` job polls every 30
+   minutes, and **Sync now** is always available.
+5. Restart the app, open **Settings → Integrations**, and click **Connect Strava**. The first
+   import covers the last 30 days.
+
+New Strava API apps start in **Single Player Mode**, so only the developer's own account can
+connect. To let more people connect, self-upgrade to 10 athletes from the API dashboard, or ask
+Strava for a review (approval can take time). Disconnecting removes the stored tokens and you
+can choose whether to keep or remove the imported workouts. Deauthorizing Planvell inside
+Strava removes the tokens and the athlete mapping on the next webhook event.
+
+Optional overrides: `STRAVA_API_BASE` (default `https://www.strava.com/api/v3`) and
+`STRAVA_OAUTH_BASE` (default `https://www.strava.com`) point the integration at a local fake
+server in tests.
 
 ## Deploy to VM
 

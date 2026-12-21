@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const USER_ROLES = ["owner", "member"] as const;
 export const USER_STATUSES = ["active", "disabled"] as const;
@@ -9,6 +9,11 @@ export type UserStatus = (typeof USER_STATUSES)[number];
 
 const createdAt = () =>
   integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`);
+
+const updatedAt = () =>
+  integer("updated_at", { mode: "timestamp_ms" })
     .notNull()
     .default(sql`(unixepoch() * 1000)`);
 
@@ -32,3 +37,29 @@ export const users = sqliteTable(
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
+
+/** Maps an external provider account (e.g. a Strava athlete) to a Planvell user. */
+export const externalIdentities = sqliteTable(
+  "external_identities",
+  {
+    provider: text("provider").notNull(),
+    externalId: text("external_id").notNull(),
+    userId: text("user_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.provider, t.externalId] }),
+    index("external_identities_provider_user_idx").on(t.provider, t.userId),
+  ],
+);
+
+export type ExternalIdentity = typeof externalIdentities.$inferSelect;
+
+/** App-wide settings shared across users (e.g. the Strava webhook subscription id). */
+export const systemSettings = sqliteTable("system_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: updatedAt(),
+});
+
+export type SystemSetting = typeof systemSettings.$inferSelect;

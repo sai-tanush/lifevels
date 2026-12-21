@@ -34,6 +34,22 @@ export default function IntegrationsSettingsLoading() {
           </div>
         </div>
       </SectionSkeleton>
+
+      <div className="mt-10">
+        <SectionSkeleton titleClass="w-20">
+          <div className="max-w-[680px] space-y-5">
+            <div className="space-y-2">
+              {[0, 1, 2].map((row) => (
+                <div key={row} className="flex flex-wrap gap-x-3 gap-y-1">
+                  <Skeleton className="h-3.5 w-[136px] shrink-0" />
+                  <Skeleton className="h-3.5 w-44 max-w-full" />
+                </div>
+              ))}
+            </div>
+            <Skeleton className="h-9 w-28 rounded-md md:h-8" />
+          </div>
+        </SectionSkeleton>
+      </div>
     </Page>
   );
 }

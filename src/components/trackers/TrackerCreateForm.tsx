@@ -222,6 +222,18 @@ export function TrackerCreateForm({
                   <option value="month">Month</option>
                 </NativeSelect>
               </div>
+              <div className="space-y-1.5">
+                <Label htmlFor={`${uid}-tracker-direction`}>Direction</Label>
+                <NativeSelect
+                  id={`${uid}-tracker-direction`}
+                  name="targetDirection"
+                  defaultValue="at_least"
+                  disabled={pending}
+                >
+                  <option value="at_least">At least (build up)</option>
+                  <option value="at_most">At most (limit)</option>
+                </NativeSelect>
+              </div>
             </>
           )}
         </div>
@@ -230,6 +242,7 @@ export function TrackerCreateForm({
             <input type="hidden" name="unit" value="" />
             <input type="hidden" name="targetValue" value="1" />
             <input type="hidden" name="targetPeriod" value="day" />
+            <input type="hidden" name="targetDirection" value="at_least" />
           </>
         ) : null}
         <div className="flex flex-wrap items-center gap-3">
