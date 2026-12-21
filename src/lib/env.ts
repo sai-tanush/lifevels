@@ -117,6 +117,14 @@ export function checkEnv(env: EnvSource = process.env): EnvIssue[] {
     );
   }
 
+  // Gmail bank alerts (owner only, optional)
+  const gmailAlertsEnabled = value(env, "GMAIL_ALERTS_ENABLED").toLowerCase() === "true";
+  if (gmailAlertsEnabled && (!clientId || !clientSecret)) {
+    warn(
+      "GMAIL_ALERTS_ENABLED is true but GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET are not set; Gmail alerts will show as not set up.",
+    );
+  }
+
   // Push reminders
   const vapid = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"].map((name) =>
     value(env, name),
@@ -144,6 +152,9 @@ export function reportEnv(env: EnvSource = process.env): void {
     googleSignIn ? "Google sign-in" : null,
     value(env, "APP_PASSWORD") || value(env, "APP_PASSWORD_HASH") ? "password sign-in" : null,
     value(env, "GOOGLE_CLIENT_ID") ? "Google Calendar" : null,
+    value(env, "GMAIL_ALERTS_ENABLED").toLowerCase() === "true" && value(env, "GOOGLE_CLIENT_ID")
+      ? "Gmail bank alerts"
+      : null,
     value(env, "STRAVA_CLIENT_ID") && value(env, "STRAVA_CLIENT_SECRET") ? "Strava" : null,
     value(env, "VAPID_PRIVATE_KEY") ? "push reminders" : null,
   ].filter(Boolean);
