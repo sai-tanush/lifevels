@@ -19,7 +19,7 @@ import { Section } from "@/components/lifeos/section";
 import { Button } from "@/components/ui/button";
 import { areaColorVar } from "@/lib/area-colors";
 import { formatDate } from "@/lib/dates";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { trackers } from "@/server/db/schema";
 import {
   STATIC_METRIC_SOURCES,
@@ -68,6 +68,7 @@ export async function generateMetadata({
 }
 
 export default async function GoalDetailPage({ params }: { params: Promise<GoalDetailParams> }) {
+  const db = await getDb();
   const { id } = await params;
   const [snapshot, trackerRows] = await Promise.all([
     getPlanningSnapshot(),

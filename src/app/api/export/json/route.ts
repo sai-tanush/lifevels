@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET() {
-  const data = exportAllTables();
+  const data = await exportAllTables();
   const filename = `planvell-export-${exportStamp()}.json`;
   return new Response(JSON.stringify(data, null, 2), {
     headers: {

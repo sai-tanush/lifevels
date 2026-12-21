@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { calendarEventsCache } from "@/server/db/schema";
 import {
   CALENDAR_SOURCE,
@@ -23,6 +23,7 @@ function revalidateCalendar() {
 }
 
 export async function disconnectGoogleAction(): Promise<void> {
+  const db = await getDb();
   await deleteGoogleIntegration();
   await db.delete(calendarEventsCache).where(eq(calendarEventsCache.source, CALENDAR_SOURCE));
   revalidateCalendar();

@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { reminderSettings } from "@/server/db/schema";
 import { formatInTimeZone } from "@/lib/dates";
 import { sendPush, type PushResult } from "@/server/integrations/push";
@@ -47,6 +47,7 @@ export type ReminderSettingView = {
 };
 
 export async function getReminderSettingsView(): Promise<ReminderSettingView[]> {
+  const db = await getDb();
   const rows = await db.select().from(reminderSettings);
   const map = new Map(rows.map((row) => [row.key, row]));
   const views: ReminderSettingView[] = REMINDER_DEFS.map((def) => {
@@ -77,6 +78,7 @@ export async function saveReminderSetting(
   enabled: boolean,
   time: string,
 ): Promise<void> {
+  const db = await getDb();
   await db
     .insert(reminderSettings)
     .values({ key, enabled, time })
@@ -100,6 +102,7 @@ function timeInKolkata(now: Date): string {
 }
 
 export async function runReminders(now: Date = new Date()): Promise<string> {
+  const db = await getDb();
   const today = formatInTimeZone(now, "Asia/Kolkata");
   const currentTime = timeInKolkata(now);
   const rows = await db.select().from(reminderSettings);
@@ -127,6 +130,7 @@ export async function runReminders(now: Date = new Date()): Promise<string> {
 }
 
 export async function notifyBudgetAlert(payload: BudgetAlertPayload): Promise<PushResult | null> {
+  const db = await getDb();
   const rows = await db
     .select()
     .from(reminderSettings)

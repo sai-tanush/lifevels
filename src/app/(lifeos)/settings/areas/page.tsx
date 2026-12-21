@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { asc } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { areas } from "@/server/db/schema";
 import { AreasManager } from "../areas-manager";
 import { SettingsFrame } from "../settings-frame";
@@ -8,6 +8,7 @@ import { SettingsFrame } from "../settings-frame";
 export const metadata: Metadata = { title: "Areas" };
 
 export default async function AreasSettingsPage() {
+  const db = await getDb();
   const areaRows = await db
     .select({
       id: areas.id,

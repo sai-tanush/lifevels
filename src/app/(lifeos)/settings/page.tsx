@@ -3,7 +3,7 @@ import Link from "next/link";
 import { asc } from "drizzle-orm";
 import { ChevronRight } from "lucide-react";
 import { Section } from "@/components/lifeos/section";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { areas } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
 import { InstallPlanvellRow } from "@/components/platform/install-planvell";
@@ -19,6 +19,7 @@ const GROUPS: Array<{ label?: string; keys: SettingsSectionKey[] }> = [
 ];
 
 export default async function SettingsPage() {
+  const db = await getDb();
   const [{ timezone }, areaRows] = await Promise.all([
     getAppSettings(),
     db.select({ id: areas.id }).from(areas).orderBy(asc(areas.name)),

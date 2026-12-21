@@ -14,7 +14,7 @@ import {
   type ISODate,
   type Period,
 } from "@/lib/dates";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   reviews,
   tasks,
@@ -139,6 +139,7 @@ function average(values: number[]): number {
 }
 
 export async function getReviewStats(period: Period): Promise<ReviewStats> {
+  const db = await getDb();
   const start = new Date(startOfDayTimestamp(period.start));
   const end = new Date(startOfDayTimestamp(addDays(period.end, 1)));
 
@@ -191,6 +192,7 @@ export async function getReviewStats(period: Period): Promise<ReviewStats> {
 }
 
 export async function getReview(type: ReviewType, periodStart: ISODate): Promise<Review | null> {
+  const db = await getDb();
   const [row] = await db
     .select()
     .from(reviews)
@@ -204,6 +206,7 @@ export async function saveReview(
   period: Period,
   answers: ReviewAnswers,
 ): Promise<Review> {
+  const db = await getDb();
   const [row] = await db
     .insert(reviews)
     .values({
@@ -221,9 +224,11 @@ export async function saveReview(
 }
 
 export async function deleteReview(id: string): Promise<void> {
+  const db = await getDb();
   await db.delete(reviews).where(eq(reviews.id, id));
 }
 
 export async function getReviewHistory(): Promise<Review[]> {
+  const db = await getDb();
   return db.select().from(reviews).orderBy(desc(reviews.periodStart), desc(reviews.createdAt));
 }

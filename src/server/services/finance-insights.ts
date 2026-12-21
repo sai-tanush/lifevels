@@ -1,5 +1,5 @@
 import { and, eq, gte, lte, sql } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { finAccounts, transactions } from "@/server/db/schema";
 import {
   addMonthsToMonth,
@@ -71,6 +71,7 @@ function earlierDate(a: ISODate, b: ISODate): ISODate {
 
 /** Expense totals grouped by account for a date range; unlinked rows become "No account". */
 export async function getSpendingByAccount(range: Period): Promise<AccountSpendingRow[]> {
+  const db = await getDb();
   const rows = await db
     .select({
       accountId: transactions.accountId,

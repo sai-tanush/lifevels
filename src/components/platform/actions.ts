@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   bodyMetrics,
   finAccounts,
@@ -30,6 +30,7 @@ function fail(error: string): QuickActionResult {
 }
 
 export async function getQuickAddOptionsAction(): Promise<QuickAddOptions> {
+  const db = await getDb();
   const rows = await db
     .select({ id: finCategories.id, name: finCategories.name })
     .from(finCategories)
@@ -49,6 +50,7 @@ export async function createQuickTaskAction(input: {
   priority?: string;
   dueDate?: string;
 }): Promise<QuickActionResult> {
+  const db = await getDb();
   const parsed = taskInputSchema.safeParse(input);
   if (!parsed.success) {
     return fail(parsed.error.issues[0]?.message ?? "Check the task details.");
@@ -84,6 +86,7 @@ export async function createQuickWinAction(input: {
   text: string;
   date?: string;
 }): Promise<QuickActionResult> {
+  const db = await getDb();
   const parsed = winInputSchema.safeParse(input);
   if (!parsed.success) {
     return fail(parsed.error.issues[0]?.message ?? "Check the win details.");
@@ -124,6 +127,7 @@ export async function createQuickExpenseAction(input: {
   accountId?: string;
   pocketId?: string;
 }): Promise<QuickActionResult> {
+  const db = await getDb();
   const parsed = expenseInputSchema.safeParse(input);
   if (!parsed.success) {
     return fail(parsed.error.issues[0]?.message ?? "Check the expense details.");
@@ -213,6 +217,7 @@ export async function createQuickWeightAction(input: {
   weight: string;
   date?: string;
 }): Promise<QuickActionResult> {
+  const db = await getDb();
   const parsed = weightInputSchema.safeParse(input);
   if (!parsed.success) {
     return fail(parsed.error.issues[0]?.message ?? "Check the weight.");

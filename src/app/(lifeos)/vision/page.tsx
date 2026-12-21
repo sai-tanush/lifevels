@@ -6,7 +6,7 @@ import { Section } from "@/components/lifeos/section";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
 import { todayISO } from "@/lib/dates";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { areas } from "@/server/db/schema";
 import { getYearVision } from "@/server/services/goals";
 import { plannerYear } from "@/components/planning/goal-periods";
@@ -16,6 +16,7 @@ import { AreaVisionList } from "@/components/planning/vision-area-list";
 export const metadata: Metadata = { title: "Vision" };
 
 export default async function VisionPage() {
+  const db = await getDb();
   const year = plannerYear(todayISO());
   const [yearVision, areaRows] = await Promise.all([
     getYearVision(year),

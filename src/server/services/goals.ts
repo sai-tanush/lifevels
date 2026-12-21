@@ -15,7 +15,7 @@ import {
   type Period,
 } from "@/lib/dates";
 import { levelFromXp } from "@/lib/xp";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   areas,
   bodyMetrics,
@@ -62,6 +62,7 @@ function dayAfter(date: ISODate): Date {
 
 export const metricResolvers: Record<string, MetricResolver> = {
   "gym.sessions.count": async (context) => {
+    const db = await getDb();
     const end = effectiveEnd(context);
     const [row] = await db
       .select({ total: sql<number>`count(*)` })
@@ -71,6 +72,7 @@ export const metricResolvers: Record<string, MetricResolver> = {
   },
 
   "gym.level": async (context) => {
+    const db = await getDb();
     const end = effectiveEnd(context);
     const [row] = await db
       .select({ total: sql<number>`coalesce(sum(${xpEvents.xp}), 0)` })
@@ -80,6 +82,7 @@ export const metricResolvers: Record<string, MetricResolver> = {
   },
 
   "finance.savings.total": async (context) => {
+    const db = await getDb();
     const end = effectiveEnd(context);
     const [row] = await db
       .select({ total: sql<number>`coalesce(sum(${savingsEntries.amountPaise}), 0)` })
@@ -89,6 +92,7 @@ export const metricResolvers: Record<string, MetricResolver> = {
   },
 
   "finance.expense.month": async (context) => {
+    const db = await getDb();
     const end = effectiveEnd(context);
     const [row] = await db
       .select({ total: sql<number>`coalesce(sum(${transactions.amountPaise}), 0)` })
@@ -104,6 +108,7 @@ export const metricResolvers: Record<string, MetricResolver> = {
   },
 
   "learning.hours.sum": async (context) => {
+    const db = await getDb();
     const end = effectiveEnd(context);
     const [row] = await db
       .select({ minutes: sql<number>`coalesce(sum(${learningSessions.minutes}), 0)` })
@@ -115,6 +120,7 @@ export const metricResolvers: Record<string, MetricResolver> = {
   },
 
   "body.weight.latest": async (context) => {
+    const db = await getDb();
     const end = effectiveEnd(context);
     const [row] = await db
       .select({ weight: bodyMetrics.weight })
@@ -134,6 +140,7 @@ function trackerResolver(source: string): MetricResolver | null {
   const trackerId = match[1];
   const mode = match[2];
   return async (context) => {
+    const db = await getDb();
     const end = effectiveEnd(context);
     if (mode === "count") {
       const [row] = await db
@@ -170,6 +177,7 @@ export async function resolveMetric(
   source: string,
   context: MetricContext,
 ): Promise<MetricResolution> {
+  const db = await getDb();
   const resolver = resolveMetricResolver(source);
   if (!resolver) return { value: null, missing: true };
   const trackerMatch = TRACKER_SOURCE_RE.exec(source);
@@ -424,6 +432,7 @@ export async function computeProgressMap(
 export async function getPlanningSnapshot(
   options: { asOf?: ISODate } = {},
 ): Promise<PlanningSnapshot> {
+  const db = await getDb();
   const [goalRows, taskRows, areaRows] = await Promise.all([
     db
       .select()
@@ -482,6 +491,7 @@ function normalizeInput(input: GoalInput) {
 }
 
 export async function createGoal(input: GoalInput): Promise<Goal> {
+  const db = await getDb();
   const [maxRow] = await db
     .select({ max: sql<number>`coalesce(max(${goals.sortOrder}), 0)` })
     .from(goals);
@@ -496,6 +506,7 @@ export async function createGoal(input: GoalInput): Promise<Goal> {
 }
 
 export async function updateGoal(id: string, input: GoalInput): Promise<Goal | null> {
+  const db = await getDb();
   const [existing] = await db.select().from(goals).where(eq(goals.id, id)).limit(1);
   if (!existing) return null;
   const [row] = await db
@@ -510,6 +521,7 @@ export async function updateGoal(id: string, input: GoalInput): Promise<Goal | n
 }
 
 export async function setGoalStatus(id: string, status: GoalStatus): Promise<void> {
+  const db = await getDb();
   const [existing] = await db.select().from(goals).where(eq(goals.id, id)).limit(1);
   if (!existing) return;
   await db.update(goals).set({ status, updatedAt: new Date() }).where(eq(goals.id, id));
@@ -519,6 +531,7 @@ export async function setGoalStatus(id: string, status: GoalStatus): Promise<voi
 }
 
 export async function setGoalManualProgress(id: string, manualProgress: number): Promise<void> {
+  const db = await getDb();
   await db
     .update(goals)
     .set({
@@ -529,6 +542,7 @@ export async function setGoalManualProgress(id: string, manualProgress: number):
 }
 
 export async function deleteGoal(id: string): Promise<void> {
+  const db = await getDb();
   await db.delete(goals).where(eq(goals.id, id));
 }
 
@@ -594,6 +608,7 @@ export type YearVision = {
 };
 
 export async function getYearVision(year: number): Promise<YearVision> {
+  const db = await getDb();
   const rows = await db.select().from(vision).where(eq(vision.year, year));
   const overall = rows.find((row) => !row.areaId);
   const byArea = new Map<string, string>();
@@ -613,6 +628,7 @@ async function upsertVisionRow(
   areaId: string | null,
   values: { theme?: string | null; statement?: string | null },
 ): Promise<void> {
+  const db = await getDb();
   const [existing] = await db
     .select()
     .from(vision)

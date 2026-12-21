@@ -1,5 +1,5 @@
 import { and, eq, isNull, or } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { transactions } from "@/server/db/schema";
 import { createAccount, listAccounts } from "@/server/services/accounts";
 import type { ISODate } from "@/lib/dates";
@@ -23,6 +23,7 @@ export async function assignLegacyTransactions(
   entries: LegacyAssignInput[],
   today: ISODate,
 ): Promise<LegacyAssignResult> {
+  const db = await getDb();
   const existing = await listAccounts({ includeArchived: true });
   const plan = planLegacyAssignments(entries, existing);
   const byName = new Map(existing.map((account) => [account.name, account.id]));

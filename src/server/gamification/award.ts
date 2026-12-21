@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { xpEvents } from "@/server/db/schema";
 import { getGymStreakSync } from "./streakData";
 
@@ -69,6 +69,15 @@ export function xpForWorkout(durationMin: number, volumeKg: number): number {
  * positive gym awards by 1.2.
  */
 export async function award(input: AwardInput): Promise<{ xp: number; created: boolean }> {
+  const db = await getDb();
+  let xp = input.xp ?? XP_RULES[input.reason] ?? DEFAULT_XP;
+  if (input.module === "gym" && xp > 0 && STREAK_REASONS.has(input.reason)) {
+    const streak = await getGymStreakSync();
+    if (streak.current >= STREAK_MULTIPLIER_DAYS) {
+      xp = Math.round(xp * STREAK_XP_MULTIPLIER);
+    }
+  }
+
   const existing = db
     .select({ id: xpEvents.id, xp: xpEvents.xp })
     .from(xpEvents)
@@ -81,14 +90,6 @@ export async function award(input: AwardInput): Promise<{ xp: number; created: b
     )
     .get();
   if (existing) return { xp: existing.xp, created: false };
-
-  let xp = input.xp ?? XP_RULES[input.reason] ?? DEFAULT_XP;
-  if (input.module === "gym" && xp > 0 && STREAK_REASONS.has(input.reason)) {
-    const streak = getGymStreakSync();
-    if (streak.current >= STREAK_MULTIPLIER_DAYS) {
-      xp = Math.round(xp * STREAK_XP_MULTIPLIER);
-    }
-  }
 
   db.insert(xpEvents)
     .values({

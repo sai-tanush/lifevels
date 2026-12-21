@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   integrations,
   type IntegrationSettings,
@@ -33,6 +33,7 @@ export type GoogleCalendarSettings = {
 };
 
 export async function getIntegrationRow(): Promise<Integration | null> {
+  const db = await getDb();
   const rows = await db
     .select()
     .from(integrations)
@@ -42,6 +43,7 @@ export async function getIntegrationRow(): Promise<Integration | null> {
 }
 
 export async function saveGoogleTokens(tokens: GoogleTokens): Promise<void> {
+  const db = await getDb();
   const encrypted = encryptTokens(tokens);
   const existing = await getIntegrationRow();
   if (existing) {
@@ -77,6 +79,7 @@ export async function getGoogleSettings(): Promise<GoogleCalendarSettings> {
 export async function updateGoogleSettings(
   patch: Partial<GoogleCalendarSettings>,
 ): Promise<void> {
+  const db = await getDb();
   const existing = await getIntegrationRow();
   const current = (existing?.settings as GoogleCalendarSettings | null) ?? {};
   const next: GoogleCalendarSettings = { ...current, ...patch };
@@ -95,5 +98,6 @@ export async function updateGoogleSettings(
 }
 
 export async function deleteGoogleIntegration(): Promise<void> {
+  const db = await getDb();
   await db.delete(integrations).where(eq(integrations.provider, GOOGLE_PROVIDER));
 }

@@ -8,7 +8,7 @@ import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { GymLevelCard } from "@/components/hunter/gym-level-card";
 import { formatLongDayMonth, todayISO, yearPeriod, yearProgress } from "@/lib/dates";
 import { formatPercent } from "@/lib/format";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { budgets, goals, trackers } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
 import { getYearVision } from "@/server/services/goals";
@@ -36,6 +36,7 @@ function greetingForNow(timeZone: string): string {
 }
 
 export default async function DashboardPage() {
+  const db = await getDb();
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
   const progress = yearProgress(today);

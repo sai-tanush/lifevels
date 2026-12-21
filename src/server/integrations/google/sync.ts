@@ -1,6 +1,6 @@
 import { google } from "googleapis";
 import { eq } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { calendarEventsCache } from "@/server/db/schema";
 import { addDays, startOfDayTimestamp, todayISO } from "@/lib/dates";
 import { getAuthorizedClient, type GoogleOAuthClient } from "./client";
@@ -49,6 +49,7 @@ type CachedEvent = {
 };
 
 export async function syncGoogleCalendar(): Promise<CalendarSyncResult> {
+  const db = await getDb();
   if (!isGoogleConfigured()) {
     return {
       ok: false,
