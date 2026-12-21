@@ -10,7 +10,7 @@ let schemaMod: typeof import("@/server/db/schema");
 let spendingMod: typeof import("./spending");
 
 beforeAll(async () => {
-  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvel-spending-test-"));
+  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-spending-test-"));
   process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
   const migrateMod = await import("@/server/db/migrate");
   migrateMod.runMigrations();

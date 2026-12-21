@@ -1,4 +1,4 @@
-export const LAST_ACCOUNT_STORAGE_KEY = "planvel.finance.lastAccountId";
+export const LAST_ACCOUNT_STORAGE_KEY = "planvell.finance.lastAccountId";
 
 type ReadableStorage = { getItem(key: string): string | null };
 type WritableStorage = {

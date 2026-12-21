@@ -1,5 +1,10 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
+    if (process.env.NEXT_PHASE !== "phase-production-build") {
+      const { reportEnv } = await import("@/lib/env");
+      reportEnv();
+    }
+
     const { runMigrations } = await import("@/server/db/migrate");
     runMigrations();
 

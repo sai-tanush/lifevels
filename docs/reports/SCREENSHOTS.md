@@ -1,4 +1,4 @@
-# Planvel screenshots
+# Planvell screenshots
 
 The final build (`develop`), captured from the production build with a full year of demo data. The Hunter System overlays are shown in their preview mode.
 
@@ -220,7 +220,7 @@ Each image shows the page at 1280px on the left and 390px on the right, using a 
 #### Account
 <img src="screenshots/pages/settings-account.jpg" width="900">
 
-#### Login
+#### Sign in: Continue with Google, or a password
 <img src="screenshots/pages/login.jpg" width="900">
 
 </details>

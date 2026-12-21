@@ -9,12 +9,13 @@ function getSecretKey(): Uint8Array | null {
   return new TextEncoder().encode(secret);
 }
 
-export async function createSessionToken(): Promise<string> {
+/** Signs the owner session. `email` is recorded when the owner signed in with Google. */
+export async function createSessionToken(email?: string): Promise<string> {
   const key = getSecretKey();
   if (!key) {
     throw new Error("SESSION_SECRET is not set. Add it to .env before signing in.");
   }
-  return new SignJWT({ role: "owner" })
+  return new SignJWT(email ? { role: "owner", email } : { role: "owner" })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject("owner")
     .setIssuedAt()

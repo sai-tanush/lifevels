@@ -204,7 +204,7 @@ export function DevicePushSettings({
         <div className="space-y-1 text-[13px] text-text-muted">
           <p>This browser does not support web push notifications.</p>
           <p className="text-[12px]">
-            Use Android Chrome, or on iPhone add Planvel to the Home Screen (iOS 16.4+) and
+            Use Android Chrome, or on iPhone add Planvell to the Home Screen (iOS 16.4+) and
             open it from there.
           </p>
         </div>
@@ -271,7 +271,7 @@ export function DevicePushSettings({
             {deviceCount === 0
               ? "No devices subscribed yet."
               : `${deviceCount} device${deviceCount === 1 ? "" : "s"} subscribed.`}{" "}
-            On iPhone, install Planvel to the Home Screen first and enable notifications from
+            On iPhone, install Planvell to the Home Screen first and enable notifications from
             the installed app.
           </p>
         </div>

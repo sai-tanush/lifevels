@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function LoginForm({ next, disabled = false }: { next: string; disabled?: boolean }) {
+export function LoginForm({ next, autoFocus = true }: { next: string; autoFocus?: boolean }) {
   const [state, formAction, pending] = React.useActionState(loginAction, undefined);
   const errorId = "login-error";
 
@@ -20,9 +20,9 @@ export function LoginForm({ next, disabled = false }: { next: string; disabled?:
           name="password"
           type="password"
           autoComplete="current-password"
-          autoFocus
+          autoFocus={autoFocus}
           required
-          disabled={disabled || pending}
+          disabled={pending}
           aria-invalid={state?.error ? true : undefined}
           aria-describedby={state?.error ? errorId : undefined}
         />
@@ -32,7 +32,7 @@ export function LoginForm({ next, disabled = false }: { next: string; disabled?:
           {state.error}
         </p>
       ) : null}
-      <Button type="submit" className="w-full" disabled={disabled || pending}>
+      <Button type="submit" className="w-full" disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}
       </Button>
     </form>

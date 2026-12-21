@@ -47,7 +47,7 @@ export function exportAllTables(): {
   for (const table of listExportTables()) {
     tables[table] = exportTableRows(table);
   }
-  return { app: "Year Planner", exportedAt: new Date().toISOString(), tables };
+  return { app: "Planvell", exportedAt: new Date().toISOString(), tables };
 }
 
 function csvCell(value: unknown): string {

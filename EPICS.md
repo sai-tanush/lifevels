@@ -1,4 +1,4 @@
-# Year Planner 2027 — Epics & Progress
+# Planvell 2027 — Epics & Progress
 
 Status: ⬜ todo · 🟨 in progress · ✅ done
 Update this file as work lands. See PLAN.md for architecture.

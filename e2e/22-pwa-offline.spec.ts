@@ -27,7 +27,7 @@ test("manifest fields and icons are valid", async ({ page }) => {
   expect(response.status()).toBe(200);
   const manifest = (await response.json()) as Manifest;
 
-  expect(manifest.name).toBe("Planvel");
+  expect(manifest.name).toBe("Planvell");
   expect(manifest.display).toBe("standalone");
   expect(manifest.start_url).toBe("/dashboard");
 
