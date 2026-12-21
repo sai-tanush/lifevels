@@ -133,6 +133,7 @@ export function AccountHeaderActions({
           name: account.name,
           type: account.type,
           institution: account.institution,
+          last4: account.last4 ?? null,
           openingBalancePaise: account.openingBalancePaise,
           openingDate: account.openingDate,
           color: account.color,

@@ -21,6 +21,7 @@ export type AccountFormData = {
   name: string;
   type: AccountType;
   institution: string | null;
+  last4: string | null;
   openingBalancePaise: number;
   openingDate: string;
   color: string;
@@ -31,6 +32,7 @@ type FormValues = {
   name: string;
   type: AccountType;
   institution: string;
+  last4: string;
   openingBalance: string;
   openingDate: string;
   color: AreaColor;
@@ -42,6 +44,7 @@ function initialValues(account: AccountFormData | undefined, today: string): For
     name: account?.name ?? "",
     type: account?.type ?? "savings",
     institution: account?.institution ?? "",
+    last4: account?.last4 ?? "",
     openingBalance: account ? paiseToInput(account.openingBalancePaise) : "",
     openingDate: account?.openingDate ?? today,
     color: (account?.color as AreaColor | undefined) ?? "gray",
@@ -67,6 +70,7 @@ export function AccountSheet({
     name: `${uid}-name`,
     type: `${uid}-type`,
     institution: `${uid}-institution`,
+    last4: `${uid}-last4`,
     balance: `${uid}-balance`,
     date: `${uid}-date`,
     note: `${uid}-note`,
@@ -97,10 +101,16 @@ export function AccountSheet({
       setError("Enter a valid opening balance.");
       return;
     }
+    const last4 = values.last4.trim();
+    if (last4 && !/^\d{4}$/.test(last4)) {
+      setError("Use the last 4 digits of the account or card.");
+      return;
+    }
     const payload = {
       name: values.name.trim(),
       type: values.type,
       institution: values.institution.trim() || null,
+      last4: last4 || null,
       openingBalancePaise,
       openingDate: values.openingDate,
       color: values.color,
@@ -167,6 +177,20 @@ export function AccountSheet({
               disabled={pending}
             />
           </div>
+        </div>
+
+        <div className="max-w-[180px] space-y-1.5">
+          <Label htmlFor={ids.last4}>Account / card ending</Label>
+          <Input
+            id={ids.last4}
+            value={values.last4}
+            onChange={(event) => set("last4", event.target.value.replace(/\D/g, "").slice(0, 4))}
+            placeholder="e.g. 4321"
+            inputMode="numeric"
+            maxLength={4}
+            disabled={pending}
+          />
+          <p className="text-[12px] text-text-muted">Last 4 digits, for spotting transfers.</p>
         </div>
 
         <div className="grid grid-cols-2 gap-3">

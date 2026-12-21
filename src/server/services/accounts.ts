@@ -40,6 +40,7 @@ export type AccountInput = {
   name: string;
   type: FinAccountType;
   institution: string | null;
+  last4?: string | null;
   openingBalancePaise: number;
   openingDate: ISODate;
   color: AreaColor;
@@ -238,7 +239,12 @@ export async function createAccount(input: AccountInput): Promise<FinAccount> {
     .limit(1);
   const [row] = await db
     .insert(finAccounts)
-    .values({ ...input, name: input.name.trim(), sortOrder: (last?.sortOrder ?? 0) + 1 })
+    .values({
+      ...input,
+      name: input.name.trim(),
+      last4: input.last4 ?? null,
+      sortOrder: (last?.sortOrder ?? 0) + 1,
+    })
     .returning();
   return row;
 }
@@ -248,7 +254,12 @@ export async function updateAccount(id: string, input: AccountInput): Promise<Fi
   const name = input.name.trim();
   const [row] = await db
     .update(finAccounts)
-    .set({ ...input, name, updatedAt: new Date() })
+    .set({
+      ...input,
+      name,
+      ...(input.last4 !== undefined ? { last4: input.last4 } : {}),
+      updatedAt: new Date(),
+    })
     .where(eq(finAccounts.id, id))
     .returning();
   if (row) {

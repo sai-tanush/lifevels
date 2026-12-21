@@ -18,6 +18,7 @@ function account(id: string, opening = 0, extra: Partial<FinAccount> = {}): FinA
     name: id,
     type: "savings",
     institution: null,
+    last4: null,
     openingBalancePaise: opening,
     openingDate: "2027-01-01",
     color: "gray",

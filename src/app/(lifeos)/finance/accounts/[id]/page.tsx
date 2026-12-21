@@ -90,7 +90,11 @@ export default async function FinanceAccountDetailPage({
       <PageHeader
         icon={Landmark}
         title={account.name}
-        description={[account.institution, accountTypeLabel(account.type)]
+        description={[
+          account.institution,
+          accountTypeLabel(account.type),
+          account.last4 ? `ending ${account.last4}` : null,
+        ]
           .filter(Boolean)
           .join(" · ")}
         actions={
