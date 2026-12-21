@@ -158,3 +158,40 @@ test("learning hours goal matches the learning page", async ({ page }) => {
   await expect(page.getByText("Study hours").first()).toBeVisible();
   await expect(page.getByText("1.5 h / 10 h")).toBeVisible();
 });
+
+test("parent goal roll-up averages two sub-goals", async ({ page }) => {
+  const parentTitle = uniqueName("Rollup Parent");
+  const firstChild = uniqueName("Rollup Child A");
+  const secondChild = uniqueName("Rollup Child B");
+
+  await page.goto("/goals");
+  await page.getByRole("button", { name: "New goal" }).click();
+  let dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Title").fill(parentTitle);
+  await dialog.getByLabel("Level").selectOption("year");
+  await dialog.getByRole("button", { name: "Add goal" }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole("link", { name: new RegExp(parentTitle) }).click();
+  await expect(page.getByRole("heading", { name: parentTitle, level: 1 })).toBeVisible();
+
+  for (const [title, progress] of [
+    [firstChild, "50"],
+    [secondChild, "100"],
+  ]) {
+    await page.getByRole("button", { name: "Add quarter goal" }).click();
+    dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Title").fill(title);
+    await dialog.getByLabel("Manual progress (%)").fill(progress);
+    await dialog.getByRole("button", { name: "Add sub-goal" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible();
+  }
+
+  await expect(
+    page.getByRole("progressbar", { name: `${parentTitle} progress` }),
+  ).toHaveAttribute("aria-valuenow", "75");
+  await expect(page.getByText("Roll-up", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Averaged from 2 sub-goals.")).toBeVisible();
+  await expect(page.getByText("75%", { exact: true }).first()).toBeVisible();
+});
