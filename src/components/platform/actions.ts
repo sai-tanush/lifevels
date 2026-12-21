@@ -149,7 +149,7 @@ export async function createQuickExpenseAction(input: {
       .returning({ id: transactions.id })
       .get();
     if (row?.id) {
-      await award({ module: "finance", sourceId: row.id, reason: "expense.logged" });
+      await award({ module: "finance", sourceId: row.id, reason: "transaction.log" });
     }
     revalidatePath("/finance");
     revalidatePath("/dashboard");
