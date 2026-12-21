@@ -4,6 +4,7 @@ import { isMobilePage, uniqueName } from "./helpers";
 test("command palette navigates and creates a task", async ({ page }) => {
   const title = uniqueName("Palette task");
   await page.goto("/dashboard");
+  await page.waitForLoadState("networkidle");
   await page.keyboard.press("Control+k");
   let dialog = page.getByRole("dialog", { name: "Command menu" });
   await expect(dialog).toBeVisible();

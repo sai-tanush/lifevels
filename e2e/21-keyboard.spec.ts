@@ -77,7 +77,7 @@ test.describe("keyboard-only login", () => {
     await expect(password).toBeFocused();
     await expectVisibleFocus(page, "login password");
 
-    await page.keyboard.type("e2e");
+    await page.keyboard.type(process.env.E2E_PASSWORD ?? "e2e");
     await page.keyboard.press("Tab");
     const signIn = page.getByRole("button", { name: "Sign in" });
     await expect(signIn).toBeFocused();
@@ -234,6 +234,7 @@ test("finance quick-add focuses via n and saves a transaction with keyboard only
   const note = uniqueName("Keyboard expense");
   await page.goto("/finance/transactions");
   await expect(page.getByRole("heading", { name: "Transactions", level: 1 })).toBeVisible();
+  await page.waitForLoadState("networkidle");
   await expect
     .poll(() => page.evaluate(() => document.activeElement?.tagName ?? ""))
     .not.toBe("INPUT");

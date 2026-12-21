@@ -1,7 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 4710);
-const BASE_URL = `http://127.0.0.1:${PORT}`;
+const REMOTE_BASE_URL = process.env.E2E_BASE_URL?.trim();
+const BASE_URL = REMOTE_BASE_URL || `http://127.0.0.1:${PORT}`;
+const USE_REMOTE_SERVER = Boolean(REMOTE_BASE_URL);
 
 const E2E_ENV = {
   DATABASE_PATH: "./data/e2e.db",
@@ -22,7 +24,7 @@ export default defineConfig({
     ["list"],
     ["html", { outputFolder: "playwright-report", open: "never" }],
   ],
-  globalSetup: "./e2e/global-setup.ts",
+  globalSetup: USE_REMOTE_SERVER ? undefined : "./e2e/global-setup.ts",
   use: {
     baseURL: BASE_URL,
     trace: "on-first-retry",
@@ -71,17 +73,21 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    // Reset the test DB before the server starts; globalSetup migrates + seeds it
-    // (Playwright starts webServer before globalSetup). Build workers get isolated
-    // temp DBs via the preload so parallel page-data collection never locks the file.
-    command:
-      'npx tsx scripts/e2e-db.ts reset && E2E_BUILD_ISOLATE=1 NODE_OPTIONS="--require ./e2e/build-db-isolation.cjs" npm run build && npm run start',
-    url: BASE_URL,
-    env: { ...E2E_ENV, PORT: String(PORT) },
-    reuseExistingServer: false,
-    timeout: 240_000,
-    stdout: "pipe",
-    stderr: "pipe",
-  },
+  // E2E_BASE_URL targets an already-running server (e.g. the Docker Compose
+  // stack): skip the local build, DB reset and seeding entirely.
+  webServer: USE_REMOTE_SERVER
+    ? undefined
+    : {
+        // Reset the test DB before the server starts; globalSetup migrates + seeds it
+        // (Playwright starts webServer before globalSetup). Build workers get isolated
+        // temp DBs via the preload so parallel page-data collection never locks the file.
+        command:
+          'npx tsx scripts/e2e-db.ts reset && E2E_BUILD_ISOLATE=1 NODE_OPTIONS="--require ./e2e/build-db-isolation.cjs" npm run build && npm run start',
+        url: BASE_URL,
+        env: { ...E2E_ENV, PORT: String(PORT) },
+        reuseExistingServer: false,
+        timeout: 240_000,
+        stdout: "pipe",
+        stderr: "pipe",
+      },
 });

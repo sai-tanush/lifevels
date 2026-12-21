@@ -169,41 +169,117 @@ Helpers for other modules (`src/components/platform/calendar.ts`):
 
 ## Deploy to VM
 
-Target: Ubuntu 22.04+ with Docker Engine and the Compose plugin.
+Tested checklist for Ubuntu 22.04+ (Docker Engine + Compose plugin). Commands are run as a
+non-root user in the `docker` group; `sudo` is only needed on the lines that show it.
+
+### 1. Install Docker
 
 ```bash
-# 1. Install Docker (official convenience script; review before piping)
 curl -fsSL https://get.docker.com | sh
-sudo usermod -aG docker "$USER" && newgrp docker
+sudo usermod -aG docker "$USER"
+newgrp docker
+docker --version && docker compose version
+```
 
-# 2. Clone and configure
-git clone <repo> /opt/year_planner && cd /opt/year_planner
+### 2. Clone and configure
+
+```bash
+sudo mkdir -p /opt/year_planner && sudo chown "$USER":"$USER" /opt/year_planner
+git clone <repo> /opt/year_planner
+cd /opt/year_planner
 cp .env.example .env
-# edit .env: APP_PASSWORD (or APP_PASSWORD_HASH), SESSION_SECRET
-# optional: VAPID_*, GOOGLE_*, COOKIE_SECURE=true once on HTTPS
+chmod 600 .env
+```
 
-# 3. Build and start (app + Caddy on :80)
+Edit `.env`:
+
+- `APP_PASSWORD` — the login password (or set `APP_PASSWORD_HASH` instead and leave it empty).
+- `SESSION_SECRET` — generate with `openssl rand -base64 48`.
+- Optional: `VAPID_*` for Web Push, `GOOGLE_*` for Calendar, `COOKIE_SECURE=true` once HTTPS is on.
+- Keep `DATABASE_PATH` unset or `/app/data/planner.db`; Compose overrides it to the mounted
+  `./data` volume anyway.
+
+### 3. Build and start
+
+```bash
 docker compose up -d --build
+docker compose ps          # wait for app: (healthy); caddy starts after it
+```
 
-# 4. Seed defaults into the mounted ./data volume (idempotent, host Node/npm)
-npm ci && npm run db:seed
+On first boot the app creates `/app/data/planner.db` inside the mounted host `./data`, applies
+all Drizzle migrations, and seeds the default areas, finance categories, exercises, trackers,
+quest template and settings. Both steps are idempotent, so restarts and upgrades leave existing
+data untouched.
 
-# 5. Firewall: SSH + HTTP now
+### 4. Verify the deployment
+
+```bash
+./scripts/smoke-deploy.sh   # health, Caddy proxy, non-root uid, seeded defaults
+```
+
+Or manually:
+
+```bash
+docker compose ps
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost/login   # 200
+docker compose exec app id                                          # uid=1001(nextjs)
+docker compose logs app | tail -30                                  # clean boot, seed counts
+```
+
+Open `http://<vm-ip>` from your phone and laptop, sign in, and check:
+**Settings → Areas** (6 seeded areas), **Settings → Data & backups** (seed + run a backup),
+and **Hobbies** (seeded trackers). A backup triggered there appears on the host at
+`./data/backups/planner-YYYY-MM-DD.db`; the in-container nightly job (02:30 IST) writes to the
+same directory and keeps 30 copies.
+
+### 5. Firewall and optional private access
+
+```bash
 sudo ufw allow OpenSSH
 sudo ufw allow 80/tcp
 sudo ufw enable
+sudo ufw status
 ```
 
-Open `http://<vm-ip>` from your phone and laptop. **Settings → Data & backups** shows the
-scheduler and backups; set up host cron + rsync as described above.
-
-- **Optional Tailscale:** `curl -fsSL https://tailscale.com/install.sh | sh && sudo tailscale up`
-  then browse to the VM's Tailscale IP and block public `80/tcp` in `ufw` if you want
-  private-only access.
+- **Optional Tailscale (private-only):** `curl -fsSL https://tailscale.com/install.sh | sh &&
+  sudo tailscale up`, browse to the VM's Tailscale IP, then remove public HTTP:
+  `sudo ufw delete allow 80/tcp`.
 - **Domain + HTTPS later:** point an A/AAAA record at the VM, replace the `:80` block in
-  `Caddyfile` with your domain (commented template is in the file), uncomment the `443`
-  port mappings in `docker-compose.yml`, run `ufw allow 443/tcp && ufw allow 443/udp`,
+  `Caddyfile` with your domain (commented template is in the file), uncomment the `443` port
+  mappings in `docker-compose.yml`, run `sudo ufw allow 443/tcp && sudo ufw allow 443/udp`,
   `docker compose up -d`, and set `COOKIE_SECURE=true` in `.env` before restarting.
+
+### 6. Updating
+
+```bash
+cd /opt/year_planner
+git pull
+docker compose up -d --build
+docker compose ps          # app: (healthy)
+```
+
+Existing data and backups live in `./data` and are preserved; new migrations run automatically
+on boot, and if there are no new migrations the boot is a clean no-op. To roll back, check out
+the previous commit and run `docker compose up -d --build` again (keep a copy of `./data`
+before downgrading if a migration changed the schema).
+
+### 7. Backup and off-site copy (optional)
+
+- **In-app / in-container:** nightly `db.backup()` at 02:30 IST into `./data/backups`, kept for
+  30 days; also runnable from **Settings → Data & backups**.
+- **Host cron (extra copy, optional):**
+
+  ```cron
+  30 2 * * * /opt/year_planner/scripts/backup.sh >> /var/log/year-planner-backup.log 2>&1
+  ```
+
+- **Off-site (optional Litestream):** if you want continuous replication instead of nightly
+  copies, run Litestream on the host (or as a sidecar) with its replica pointed at an S3/B2
+  bucket and its database path at `/opt/year_planner/data/planner.db`, e.g. a
+  `litestream replicate /opt/year_planner/data/planner.db s3://<bucket>/year-planner` systemd
+  unit. SQLite runs in WAL mode, which Litestream handles. Alternatively keep it simple and
+  `rsync -av --delete /opt/year_planner/data/backups/ backup-host:/srv/year-planner-backups/`
+  from the same cron or a second line.
 
 ## Project structure
 

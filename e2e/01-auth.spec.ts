@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
 
+const E2E_PASSWORD = process.env.E2E_PASSWORD ?? "e2e";
+
 test.describe("unauthenticated", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -15,7 +17,7 @@ test.describe("unauthenticated", () => {
 
   test("login redirects to the dashboard", async ({ page }) => {
     await page.goto("/login");
-    await page.getByLabel("Password").fill("e2e");
+    await page.getByLabel("Password").fill(E2E_PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
@@ -24,7 +26,7 @@ test.describe("unauthenticated", () => {
   test("protected route redirects to login and returns after sign in", async ({ page }) => {
     await page.goto("/tasks?view=upcoming");
     await expect(page).toHaveURL(/\/login\?next=/);
-    await page.getByLabel("Password").fill("e2e");
+    await page.getByLabel("Password").fill(E2E_PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/tasks\?view=upcoming$/);
     await expect(page.getByRole("heading", { name: "Tasks", level: 1 })).toBeVisible();

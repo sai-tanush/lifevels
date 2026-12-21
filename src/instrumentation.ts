@@ -3,6 +3,11 @@ export async function register() {
     const { runMigrations } = await import("@/server/db/migrate");
     runMigrations();
 
+    if (process.env.NEXT_PHASE !== "phase-production-build") {
+      const { seedDefaultsOnFirstBoot } = await import("@/server/db/seed");
+      await seedDefaultsOnFirstBoot();
+    }
+
     const { warmPasswordCache } = await import("@/lib/auth/password");
     warmPasswordCache();
 
