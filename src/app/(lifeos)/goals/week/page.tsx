@@ -26,7 +26,7 @@ import {
   weekPeriod,
 } from "@/lib/dates";
 import { formatPercent } from "@/lib/format";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { trackers } from "@/server/db/schema";
 import {
   STATIC_METRIC_SOURCES,
@@ -51,6 +51,7 @@ export default async function WeeklyPlanningPage({
 }: {
   searchParams: Promise<WeekSearchParams>;
 }) {
+  const db = await getDb();
   const params = await searchParams;
   const today = todayISO();
   const anchor = params.date && isValidISODate(params.date) ? params.date : today;

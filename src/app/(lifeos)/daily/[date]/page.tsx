@@ -8,7 +8,7 @@ import { Page } from "@/components/lifeos/page";
 import { Section } from "@/components/lifeos/section";
 import { Button } from "@/components/ui/button";
 import { formatDateWithWeekday, isValidISODate, relativeDayLabel, todayISO } from "@/lib/dates";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { areas, goals } from "@/server/db/schema";
 import { sortTasks } from "@/server/services/tasks";
 import { getDailyPageData } from "@/server/services/daily";
@@ -30,6 +30,7 @@ export async function generateMetadata({
 }
 
 export default async function DailyDatePage({ params }: { params: Promise<DailyPageParams> }) {
+  const db = await getDb();
   const { date } = await params;
   if (!isValidISODate(date)) notFound();
 

@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { and, eq, isNotNull, lte } from "drizzle-orm";
 import { formatDate } from "@/lib/dates";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { workouts, xpEvents } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
 import { MUSCLE_LABELS, getGymRecords } from "@/server/services/gym";
@@ -65,6 +65,7 @@ type PrGroup = {
 };
 
 export default async function GymRecordsPage() {
+  const db = await getDb();
   const [data, settings] = await Promise.all([getGymRecords(), getAppSettings()]);
   const { player, totals } = data;
   const isFresh = totals.workouts === 0 && totals.prs === 0;

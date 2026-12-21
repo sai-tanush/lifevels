@@ -19,7 +19,7 @@ import { areaColorVar } from "@/lib/area-colors";
 import { todayISO, yearOf } from "@/lib/dates";
 import { formatPercent } from "@/lib/format";
 import { resolveIcon } from "@/lib/icons";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { areas } from "@/server/db/schema";
 import {
   getTrackerDetail,
@@ -58,6 +58,7 @@ function bestStreakHint(unit: StreakUnit, hasBest: boolean): string {
 }
 
 export default async function TrackerPage({ params }: { params: Params }) {
+  const db = await getDb();
   const { id } = await params;
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);

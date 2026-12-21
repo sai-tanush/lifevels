@@ -210,9 +210,9 @@ afterAll(() => {
 });
 
 describe("export integrity", () => {
-  it("JSON export includes every table with matching row counts and no secrets", () => {
+  it("JSON export includes every table with matching row counts and no secrets", async () => {
     const sqlite = dbMod.sqlite;
-    const data = exportMod.exportAllTables();
+    const data = await exportMod.exportAllTables();
     const expectedTables = tableNames(sqlite);
     expect(Object.keys(data.tables).sort()).toEqual(expectedTables);
     for (const table of expectedTables) {
@@ -257,7 +257,7 @@ describe("export integrity", () => {
       const text = await file!.async("string");
       allCsv += text;
       const rows = parseCsv(text);
-      const expectedColumns = exportMod.exportTableColumns(table);
+      const expectedColumns = await exportMod.exportTableColumns(table);
       expect(rows[0], `${table} csv header`).toEqual(expectedColumns);
       expect(rows.length - 1, `${table} csv row count`).toBe(countRows(sqlite, table));
     }

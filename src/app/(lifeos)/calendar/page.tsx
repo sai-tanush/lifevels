@@ -18,7 +18,7 @@ import {
 } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { plannerYear } from "@/components/planning/goal-periods";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { tasks as tasksTable, trackerLogs, wins as winsTable } from "@/server/db/schema";
 
 export const metadata: Metadata = { title: "Calendar" };
@@ -53,6 +53,7 @@ export default async function CalendarPage({
 }: {
   searchParams: Promise<CalendarSearchParams>;
 }) {
+  const db = await getDb();
   const params = await searchParams;
   const today = todayISO();
   const currentYear = yearOf(today);

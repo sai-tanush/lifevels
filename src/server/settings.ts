@@ -1,4 +1,4 @@
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { settings } from "@/server/db/schema";
 import { DEFAULT_TIMEZONE } from "@/lib/dates";
 
@@ -17,6 +17,7 @@ export type AppSettings = {
 };
 
 export async function getAppSettings(): Promise<AppSettings> {
+  const db = await getDb();
   const rows = await db.select().from(settings);
   const map = new Map(rows.map((row) => [row.key, row.value]));
   return {
@@ -27,6 +28,7 @@ export async function getAppSettings(): Promise<AppSettings> {
 }
 
 export async function setSetting(key: string, value: string): Promise<void> {
+  const db = await getDb();
   await db
     .insert(settings)
     .values({ key, value })

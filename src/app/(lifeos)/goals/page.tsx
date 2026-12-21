@@ -9,7 +9,7 @@ import { ScrollTabs } from "@/components/lifeos/scroll-tabs";
 import { Button } from "@/components/ui/button";
 import { areaColorVar } from "@/lib/area-colors";
 import { todayISO, yearPeriod } from "@/lib/dates";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { trackers, type Goal, type GoalLevel } from "@/server/db/schema";
 import {
   STATIC_METRIC_SOURCES,
@@ -39,6 +39,7 @@ export default async function GoalsPage({
 }: {
   searchParams: Promise<GoalsSearchParams>;
 }) {
+  const db = await getDb();
   const params = await searchParams;
   const activeLevel = parseLevel(params.level);
   const today = todayISO();

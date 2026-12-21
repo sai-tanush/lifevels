@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { FormState } from "@/lib/form-state";
 import { isValidISODate, todayISO } from "@/lib/dates";
 import { areaColorSchema, isoDateSchema, requiredText } from "@/lib/schemas/common";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   LEARNING_ITEM_TYPES,
   LEARNING_STATUSES,
@@ -45,6 +45,7 @@ function parseFieldForm(formData: FormData) {
 }
 
 export async function createFieldAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const db = await getDb();
   const parsed = parseFieldForm(formData);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Check the field details." };
@@ -74,6 +75,7 @@ export async function createFieldAction(_prev: FormState, formData: FormData): P
 }
 
 export async function updateFieldAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const db = await getDb();
   const id = String(formData.get("id") ?? "").trim();
   if (!id) return { error: "Missing field." };
   const parsed = parseFieldForm(formData);
@@ -107,6 +109,7 @@ export async function updateFieldAction(_prev: FormState, formData: FormData): P
 }
 
 export async function deleteFieldAction(formData: FormData): Promise<void> {
+  const db = await getDb();
   const id = String(formData.get("id") ?? "").trim();
   if (!id) return;
   await db.delete(learningFields).where(eq(learningFields.id, id));
@@ -187,6 +190,7 @@ function parseItemForm(formData: FormData) {
 }
 
 export async function createItemAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const db = await getDb();
   const fieldId = String(formData.get("fieldId") ?? "").trim();
   if (!fieldId) return { error: "Missing field." };
   const parsed = parseItemForm(formData);
@@ -237,6 +241,7 @@ export async function createItemAction(_prev: FormState, formData: FormData): Pr
 }
 
 export async function updateItemAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const db = await getDb();
   const id = String(formData.get("id") ?? "").trim();
   if (!id) return { error: "Missing item." };
   const parsed = parseItemForm(formData);
@@ -291,6 +296,7 @@ export async function updateItemAction(_prev: FormState, formData: FormData): Pr
 }
 
 export async function deleteItemAction(formData: FormData): Promise<void> {
+  const db = await getDb();
   const id = String(formData.get("id") ?? "").trim();
   if (!id) return;
   const [item] = await db
@@ -304,6 +310,7 @@ export async function deleteItemAction(formData: FormData): Promise<void> {
 }
 
 export async function logSessionAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const db = await getDb();
   const fieldId = String(formData.get("fieldId") ?? "").trim();
   if (!fieldId) return { error: "Missing field." };
   const dateParsed = isoDateSchema.safeParse(String(formData.get("date") ?? todayISO()));
@@ -360,6 +367,7 @@ export async function logSessionAction(_prev: FormState, formData: FormData): Pr
 }
 
 export async function createNoteAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const db = await getDb();
   const text = String(formData.get("text") ?? "").trim();
   if (!text) return { error: "Write down one thing you learned." };
   if (text.length > 600) return { error: "Keep notes under 600 characters." };
@@ -385,6 +393,7 @@ export async function createNoteAction(_prev: FormState, formData: FormData): Pr
 }
 
 export async function deleteNoteAction(formData: FormData): Promise<void> {
+  const db = await getDb();
   const id = String(formData.get("id") ?? "").trim();
   if (!id) return;
   await db.delete(learningNotes).where(eq(learningNotes.id, id));

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { transactions, type FinAccount } from "@/server/db/schema";
 import type { AccountBalance } from "@/server/services/accounts";
 import { groupLegacyLabels } from "@/components/finance/accounts/legacy";
@@ -57,6 +57,7 @@ export function toAccountBalanceView(row: AccountBalance): AccountBalanceView {
 
 /** Legacy labels still waiting on an account (transactions with no accountId). */
 export async function getLegacyLabelCounts(): Promise<LegacyLabelSummary[]> {
+  const db = await getDb();
   const rows = await db
     .select({
       account: transactions.account,

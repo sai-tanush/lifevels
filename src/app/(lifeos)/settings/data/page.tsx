@@ -4,7 +4,7 @@ import { Download, HardDrive } from "lucide-react";
 import { Section } from "@/components/lifeos/section";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { Button } from "@/components/ui/button";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { jobRuns } from "@/server/db/schema";
 import { formatDate } from "@/lib/dates";
 import { formatBytes, listBackups } from "@/server/jobs/backups";
@@ -33,6 +33,7 @@ const STATUS_TONE: Record<string, string> = {
 };
 
 export default async function DataSettingsPage() {
+  const db = await getDb();
   const [backups, recentRuns] = await Promise.all([
     listBackups(10),
     db.select().from(jobRuns).orderBy(desc(jobRuns.startedAt)).limit(8),

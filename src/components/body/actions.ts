@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import type { FormState } from "@/lib/form-state";
 import { isoDateSchema } from "@/lib/schemas/common";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { bodyMetrics } from "@/server/db/schema";
 import { award } from "@/server/gamification/award";
 import {
@@ -104,6 +104,7 @@ export async function saveBodyTargetsAction(
 }
 
 export async function deleteBodyMetricAction(formData: FormData): Promise<void> {
+  const db = await getDb();
   const id = String(formData.get("id") ?? "").trim();
   if (!id) return;
   await db.delete(bodyMetrics).where(eq(bodyMetrics.id, id));

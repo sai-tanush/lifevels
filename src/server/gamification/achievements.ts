@@ -1,5 +1,5 @@
 import { count, sql } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { achievements, personalRecords, quests, workoutSets, workouts } from "@/server/db/schema";
 import { todayISO } from "@/lib/dates";
 import { getAppSettings } from "@/server/settings";
@@ -147,6 +147,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
 ];
 
 export async function getAchievementSnapshot(date?: string): Promise<AchievementSnapshot> {
+  const db = await getDb();
   const today = date ?? todayISO((await getAppSettings()).timezone);
 
   const [workoutRow] = await db
@@ -184,6 +185,7 @@ export async function getAchievementSnapshot(date?: string): Promise<Achievement
 
 /** Unlock any achievements whose conditions are now met. Returns the new ones. */
 export async function checkAchievements(): Promise<AchievementDef[]> {
+  const db = await getDb();
   const snapshot = await getAchievementSnapshot();
   const rows = await db.select({ key: achievements.key }).from(achievements);
   const unlocked = new Set(rows.map((row) => row.key));
@@ -207,6 +209,7 @@ export type AchievementState = {
 };
 
 export async function getAchievements(): Promise<AchievementState[]> {
+  const db = await getDb();
   const rows = await db
     .select({ key: achievements.key, unlockedAt: achievements.unlockedAt })
     .from(achievements)

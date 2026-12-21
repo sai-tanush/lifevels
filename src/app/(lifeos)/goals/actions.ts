@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { FormState } from "@/lib/form-state";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { goals, type GoalStatus } from "@/server/db/schema";
 import {
   createGoal,
@@ -50,6 +50,7 @@ function parseNumber(value: string | undefined): number | null {
 }
 
 export async function saveGoalAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const db = await getDb();
   const raw = {
     id: String(formData.get("id") ?? "") || undefined,
     title: String(formData.get("title") ?? ""),

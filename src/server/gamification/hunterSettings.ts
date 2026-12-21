@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { GYM_STATS, settings, type GymStat } from "@/server/db/schema";
 
 export const HUNTER_NAME_KEY = "profile_name";
@@ -14,11 +14,13 @@ export function emptyStatMap(): StatMap {
 }
 
 export async function getSettingValue(key: string): Promise<string | null> {
+  const db = await getDb();
   const row = db.select({ value: settings.value }).from(settings).where(eq(settings.key, key)).get();
   return row?.value ?? null;
 }
 
 export async function setSettingValue(key: string, value: string): Promise<void> {
+  const db = await getDb();
   await db
     .insert(settings)
     .values({ key, value })

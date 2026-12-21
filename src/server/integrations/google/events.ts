@@ -1,6 +1,6 @@
 import { asc, lt } from "drizzle-orm";
 import { google } from "googleapis";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { calendarEventsCache } from "@/server/db/schema";
 import { addDays, startOfDayTimestamp, type ISODate } from "@/lib/dates";
 import { getAuthorizedClient } from "./client";
@@ -20,6 +20,7 @@ export type CalendarEventItem = {
 
 /** Cached events that overlap the given calendar date (Asia/Kolkata). */
 export async function getEventsForDate(date: ISODate): Promise<CalendarEventItem[]> {
+  const db = await getDb();
   const dayStart = startOfDayTimestamp(date, "Asia/Kolkata");
   const dayEnd = startOfDayTimestamp(addDays(date, 1), "Asia/Kolkata");
   const rows = await db

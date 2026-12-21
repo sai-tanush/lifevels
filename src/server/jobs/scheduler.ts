@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import cron, { type ScheduledTask } from "node-cron";
 import { eq } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { jobRuns } from "@/server/db/schema";
 import { getJob, getJobs } from "./registry";
 import { registerReminderHooks } from "./reminders";
@@ -19,6 +19,7 @@ type SchedulerGlobal = typeof globalThis & {
 const globalForScheduler = globalThis as SchedulerGlobal;
 
 export async function executeJob(name: string): Promise<void> {
+  const db = await getDb();
   const job = getJob(name);
   if (!job) {
     console.error(`[jobs] Unknown job "${name}".`);

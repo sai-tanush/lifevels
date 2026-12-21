@@ -12,7 +12,7 @@ import { toggleTrackerActiveAction } from "@/components/trackers/actions";
 import { Button } from "@/components/ui/button";
 import { todayISO } from "@/lib/dates";
 import { resolveIcon } from "@/lib/icons";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { areas } from "@/server/db/schema";
 import { getTrackersOverview } from "@/server/services/trackers";
 import { getAppSettings } from "@/server/settings";
@@ -20,6 +20,7 @@ import { getAppSettings } from "@/server/settings";
 export const metadata: Metadata = { title: "Hobbies" };
 
 export default async function HobbiesPage() {
+  const db = await getDb();
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
   const [overview, areaRows] = await Promise.all([

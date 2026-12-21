@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { sqlite } from "@/server/db/client";
+import { getUserDb } from "@/server/db/context";
 import { formatInTimeZone } from "@/lib/dates";
 
 export const BACKUP_KEEP = 30;
@@ -78,6 +78,7 @@ export async function pruneBackups(keep = BACKUP_KEEP): Promise<string[]> {
 export async function runBackup(
   now: Date = new Date(),
 ): Promise<{ filename: string; path: string; size: number; pruned: string[] }> {
+  const sqlite = (await getUserDb()).sqlite;
   const dir = getBackupsDir();
   await fsp.mkdir(dir, { recursive: true });
   const date = formatInTimeZone(now, "Asia/Kolkata");
