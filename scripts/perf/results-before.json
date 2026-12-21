@@ -1,0 +1,440 @@
+{
+  "baseUrl": "http://127.0.0.1:4790",
+  "runs": 3,
+  "measuredAt": "2026-12-21T13:14:35.775Z",
+  "thresholdMs": 800,
+  "results": [
+    {
+      "name": "/dashboard",
+      "path": "/dashboard",
+      "runs": [
+        {
+          "ttfbMs": 108,
+          "fullLoadMs": 167,
+          "status": 200,
+          "wallMs": 170
+        },
+        {
+          "ttfbMs": 61,
+          "fullLoadMs": 76,
+          "status": 200,
+          "wallMs": 77
+        },
+        {
+          "ttfbMs": 59,
+          "fullLoadMs": 71,
+          "status": 200,
+          "wallMs": 72
+        }
+      ],
+      "ttfbMedianMs": 61,
+      "fullLoadMedianMs": 76,
+      "flagged": false
+    },
+    {
+      "name": "/daily",
+      "path": "/daily",
+      "runs": [
+        {
+          "ttfbMs": 7,
+          "fullLoadMs": 52,
+          "status": 200,
+          "wallMs": 53
+        },
+        {
+          "ttfbMs": 5,
+          "fullLoadMs": 17,
+          "status": 200,
+          "wallMs": 18
+        },
+        {
+          "ttfbMs": 5,
+          "fullLoadMs": 13,
+          "status": 200,
+          "wallMs": 15
+        }
+      ],
+      "ttfbMedianMs": 5,
+      "fullLoadMedianMs": 17,
+      "flagged": false
+    },
+    {
+      "name": "/goals",
+      "path": "/goals",
+      "runs": [
+        {
+          "ttfbMs": 13,
+          "fullLoadMs": 63,
+          "status": 200,
+          "wallMs": 65
+        },
+        {
+          "ttfbMs": 10,
+          "fullLoadMs": 23,
+          "status": 200,
+          "wallMs": 23
+        },
+        {
+          "ttfbMs": 10,
+          "fullLoadMs": 19,
+          "status": 200,
+          "wallMs": 20
+        }
+      ],
+      "ttfbMedianMs": 10,
+      "fullLoadMedianMs": 23,
+      "flagged": false
+    },
+    {
+      "name": "/tasks",
+      "path": "/tasks",
+      "runs": [
+        {
+          "ttfbMs": 16,
+          "fullLoadMs": 64,
+          "status": 200,
+          "wallMs": 66
+        },
+        {
+          "ttfbMs": 12,
+          "fullLoadMs": 26,
+          "status": 200,
+          "wallMs": 27
+        },
+        {
+          "ttfbMs": 11,
+          "fullLoadMs": 20,
+          "status": 200,
+          "wallMs": 21
+        }
+      ],
+      "ttfbMedianMs": 12,
+      "fullLoadMedianMs": 26,
+      "flagged": false
+    },
+    {
+      "name": "/finance",
+      "path": "/finance",
+      "runs": [
+        {
+          "ttfbMs": 21,
+          "fullLoadMs": 94,
+          "status": 200,
+          "wallMs": 96
+        },
+        {
+          "ttfbMs": 8,
+          "fullLoadMs": 28,
+          "status": 200,
+          "wallMs": 29
+        },
+        {
+          "ttfbMs": 8,
+          "fullLoadMs": 22,
+          "status": 200,
+          "wallMs": 23
+        }
+      ],
+      "ttfbMedianMs": 8,
+      "fullLoadMedianMs": 28,
+      "flagged": false
+    },
+    {
+      "name": "/finance/transactions",
+      "path": "/finance/transactions",
+      "runs": [
+        {
+          "ttfbMs": 13,
+          "fullLoadMs": 69,
+          "status": 200,
+          "wallMs": 71
+        },
+        {
+          "ttfbMs": 8,
+          "fullLoadMs": 22,
+          "status": 200,
+          "wallMs": 24
+        },
+        {
+          "ttfbMs": 8,
+          "fullLoadMs": 22,
+          "status": 200,
+          "wallMs": 23
+        }
+      ],
+      "ttfbMedianMs": 8,
+      "fullLoadMedianMs": 22,
+      "flagged": false
+    },
+    {
+      "name": "/analytics (overview, Year)",
+      "path": "/analytics?range=year&tab=overview",
+      "runs": [
+        {
+          "ttfbMs": 57,
+          "fullLoadMs": 115,
+          "status": 200,
+          "wallMs": 116
+        },
+        {
+          "ttfbMs": 45,
+          "fullLoadMs": 59,
+          "status": 200,
+          "wallMs": 60
+        },
+        {
+          "ttfbMs": 44,
+          "fullLoadMs": 59,
+          "status": 200,
+          "wallMs": 61
+        }
+      ],
+      "ttfbMedianMs": 45,
+      "fullLoadMedianMs": 59,
+      "flagged": false
+    },
+    {
+      "name": "/analytics (goals, Year)",
+      "path": "/analytics?range=year&tab=goals",
+      "runs": [
+        {
+          "ttfbMs": 10,
+          "fullLoadMs": 64,
+          "status": 200,
+          "wallMs": 65
+        },
+        {
+          "ttfbMs": 9,
+          "fullLoadMs": 22,
+          "status": 200,
+          "wallMs": 24
+        },
+        {
+          "ttfbMs": 9,
+          "fullLoadMs": 18,
+          "status": 200,
+          "wallMs": 20
+        }
+      ],
+      "ttfbMedianMs": 9,
+      "fullLoadMedianMs": 22,
+      "flagged": false
+    },
+    {
+      "name": "/analytics (habits, Year)",
+      "path": "/analytics?range=year&tab=habits",
+      "runs": [
+        {
+          "ttfbMs": 29,
+          "fullLoadMs": 86,
+          "status": 200,
+          "wallMs": 88
+        },
+        {
+          "ttfbMs": 27,
+          "fullLoadMs": 41,
+          "status": 200,
+          "wallMs": 42
+        },
+        {
+          "ttfbMs": 27,
+          "fullLoadMs": 36,
+          "status": 200,
+          "wallMs": 37
+        }
+      ],
+      "ttfbMedianMs": 27,
+      "fullLoadMedianMs": 41,
+      "flagged": false
+    },
+    {
+      "name": "/analytics (body, Year)",
+      "path": "/analytics?range=year&tab=body",
+      "runs": [
+        {
+          "ttfbMs": 17,
+          "fullLoadMs": 70,
+          "status": 200,
+          "wallMs": 72
+        },
+        {
+          "ttfbMs": 14,
+          "fullLoadMs": 29,
+          "status": 200,
+          "wallMs": 30
+        },
+        {
+          "ttfbMs": 14,
+          "fullLoadMs": 23,
+          "status": 200,
+          "wallMs": 24
+        }
+      ],
+      "ttfbMedianMs": 14,
+      "fullLoadMedianMs": 29,
+      "flagged": false
+    },
+    {
+      "name": "/analytics (learning, Year)",
+      "path": "/analytics?range=year&tab=learning",
+      "runs": [
+        {
+          "ttfbMs": 21,
+          "fullLoadMs": 75,
+          "status": 200,
+          "wallMs": 77
+        },
+        {
+          "ttfbMs": 19,
+          "fullLoadMs": 32,
+          "status": 200,
+          "wallMs": 34
+        },
+        {
+          "ttfbMs": 19,
+          "fullLoadMs": 33,
+          "status": 200,
+          "wallMs": 34
+        }
+      ],
+      "ttfbMedianMs": 19,
+      "fullLoadMedianMs": 33,
+      "flagged": false
+    },
+    {
+      "name": "/analytics (finance, Year)",
+      "path": "/analytics?range=year&tab=finance",
+      "runs": [
+        {
+          "ttfbMs": 15,
+          "fullLoadMs": 70,
+          "status": 200,
+          "wallMs": 72
+        },
+        {
+          "ttfbMs": 11,
+          "fullLoadMs": 24,
+          "status": 200,
+          "wallMs": 25
+        },
+        {
+          "ttfbMs": 10,
+          "fullLoadMs": 19,
+          "status": 200,
+          "wallMs": 21
+        }
+      ],
+      "ttfbMedianMs": 11,
+      "fullLoadMedianMs": 24,
+      "flagged": false
+    },
+    {
+      "name": "/analytics (gym, Year)",
+      "path": "/analytics?range=year&tab=gym",
+      "runs": [
+        {
+          "ttfbMs": 17,
+          "fullLoadMs": 70,
+          "status": 200,
+          "wallMs": 71
+        },
+        {
+          "ttfbMs": 14,
+          "fullLoadMs": 27,
+          "status": 200,
+          "wallMs": 29
+        },
+        {
+          "ttfbMs": 14,
+          "fullLoadMs": 23,
+          "status": 200,
+          "wallMs": 23
+        }
+      ],
+      "ttfbMedianMs": 14,
+      "fullLoadMedianMs": 27,
+      "flagged": false
+    },
+    {
+      "name": "/analytics (mood, Year)",
+      "path": "/analytics?range=year&tab=mood",
+      "runs": [
+        {
+          "ttfbMs": 13,
+          "fullLoadMs": 65,
+          "status": 200,
+          "wallMs": 66
+        },
+        {
+          "ttfbMs": 10,
+          "fullLoadMs": 23,
+          "status": 200,
+          "wallMs": 24
+        },
+        {
+          "ttfbMs": 10,
+          "fullLoadMs": 19,
+          "status": 200,
+          "wallMs": 20
+        }
+      ],
+      "ttfbMedianMs": 10,
+      "fullLoadMedianMs": 23,
+      "flagged": false
+    },
+    {
+      "name": "/gym",
+      "path": "/gym",
+      "runs": [
+        {
+          "ttfbMs": 43,
+          "fullLoadMs": 108,
+          "status": 200,
+          "wallMs": 109
+        },
+        {
+          "ttfbMs": 38,
+          "fullLoadMs": 51,
+          "status": 200,
+          "wallMs": 52
+        },
+        {
+          "ttfbMs": 38,
+          "fullLoadMs": 48,
+          "status": 200,
+          "wallMs": 49
+        }
+      ],
+      "ttfbMedianMs": 38,
+      "fullLoadMedianMs": 51,
+      "flagged": false
+    },
+    {
+      "name": "/gym/records",
+      "path": "/gym/records",
+      "runs": [
+        {
+          "ttfbMs": 96,
+          "fullLoadMs": 176,
+          "status": 200,
+          "wallMs": 178
+        },
+        {
+          "ttfbMs": 92,
+          "fullLoadMs": 114,
+          "status": 200,
+          "wallMs": 115
+        },
+        {
+          "ttfbMs": 93,
+          "fullLoadMs": 110,
+          "status": 200,
+          "wallMs": 111
+        }
+      ],
+      "ttfbMedianMs": 93,
+      "fullLoadMedianMs": 114,
+      "flagged": false
+    }
+  ]
+}
