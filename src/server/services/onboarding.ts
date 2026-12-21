@@ -72,6 +72,7 @@ import { getHunterName, setHunterName } from "@/server/gamification/hunterSettin
 import type { AppDatabase } from "@/server/db/client";
 import { seedDemoData } from "@/server/services/demo-seed";
 import { isDatabaseEmpty } from "@/lib/onboarding";
+import { CHANGELOG_VERSION } from "@/lib/changelog";
 
 export class OnboardingActionError extends Error {
   constructor(message: string) {
@@ -125,11 +126,13 @@ export async function completeStep(step: number): Promise<void> {
 
 export async function skipOnboarding(): Promise<void> {
   await setSetting(ONBOARDING_KEYS.status, "skipped");
+  await setSetting(ONBOARDING_KEYS.whatsnewSeenVersion, CHANGELOG_VERSION);
 }
 
 export async function completeOnboarding(): Promise<void> {
   await setSetting(ONBOARDING_KEYS.step, "7");
   await setSetting(ONBOARDING_KEYS.status, "completed");
+  await setSetting(ONBOARDING_KEYS.whatsnewSeenVersion, CHANGELOG_VERSION);
 }
 
 async function findAreaId(name: string | null | undefined): Promise<string | null> {
@@ -429,6 +432,7 @@ export async function loadSampleData(): Promise<{ ok: boolean; error?: string }>
   await seedDemoData(db, { days: 90 });
   await setSetting(ONBOARDING_KEYS.sampleData, "1");
   await setSetting(ONBOARDING_KEYS.status, "skipped");
+  await setSetting(ONBOARDING_KEYS.whatsnewSeenVersion, CHANGELOG_VERSION);
   return { ok: true };
 }
 
