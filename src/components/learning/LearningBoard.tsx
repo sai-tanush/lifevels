@@ -148,7 +148,7 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
             Marking done sets progress to 100% and fills in the finished date.
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" disabled={pending} className="h-11 md:h-9">
+            <Button type="submit" disabled={pending} className="h-11 lg:h-9">
               {pending ? "Saving…" : "Save item"}
             </Button>
             <Button
@@ -156,7 +156,7 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
               variant="ghost"
               onClick={() => setEditing(false)}
               disabled={pending}
-              className="h-11 md:h-9"
+              className="h-11 lg:h-9"
             >
               Cancel
             </Button>
@@ -172,14 +172,14 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
             <form action={deleteItemAction} className="flex flex-wrap items-center gap-2">
               <input type="hidden" name="id" value={item.id} />
               <span className="text-[12px] text-text-muted">Delete item and its sessions?</span>
-              <Button type="submit" variant="destructive" size="sm" className="h-11 md:h-8">
+              <Button type="submit" variant="destructive" size="sm" className="h-11 lg:h-8">
                 Delete
               </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-11 md:h-8"
+                className="h-11 lg:h-8"
                 onClick={() => setConfirming(false)}
               >
                 Cancel
@@ -190,7 +190,7 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
               type="button"
               variant="ghost"
               size="sm"
-              className="h-11 text-text-muted hover:text-danger md:h-8"
+              className="h-11 text-text-muted hover:text-danger lg:h-8"
               onClick={() => setConfirming(true)}
             >
               Delete item
@@ -216,7 +216,7 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
           type="button"
           variant="ghost"
           size="sm"
-          className="h-11 shrink-0 px-2 md:h-8"
+          className="h-11 shrink-0 px-2 lg:h-8"
           onClick={() => setEditing(true)}
         >
           Edit
@@ -249,7 +249,7 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
             href={item.url}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-[12px] text-accent underline-offset-2 hover:underline"
+            className="inline-flex items-center gap-1 text-[12px] text-accent-text underline underline-offset-2 hover:text-accent-hover"
           >
             Open link
             <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -373,7 +373,7 @@ export function LearningBoard({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" disabled={pending} className="h-11 md:h-9">
+            <Button type="submit" disabled={pending} className="h-11 lg:h-9">
               <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               {pending ? "Adding…" : "Add item"}
             </Button>

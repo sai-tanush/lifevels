@@ -35,7 +35,7 @@ export default function ReviewDetailLoading() {
               <Skeleton className="min-h-[104px] w-full rounded-md" />
             </div>
           ))}
-          <Skeleton className="h-11 w-28 rounded-md md:h-9" />
+          <Skeleton className="h-11 w-28 rounded-md lg:h-9" />
         </div>
       </SectionSkeleton>
     </Page>

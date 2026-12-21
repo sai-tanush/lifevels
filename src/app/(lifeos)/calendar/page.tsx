@@ -122,7 +122,7 @@ export default async function CalendarPage({
                 <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </Button>
-            <span className="inline-flex h-11 min-w-[48px] items-center justify-center text-[13px] font-medium tabular-nums text-text md:h-8">
+            <span className="inline-flex h-11 min-w-[48px] items-center justify-center text-[13px] font-medium tabular-nums text-text lg:h-8">
               {year}
             </span>
             <Button asChild variant="outline" size="icon">
@@ -153,7 +153,7 @@ export default async function CalendarPage({
                 {" "}
                 <Link
                   href={`/daily/${today}`}
-                  className="font-medium text-accent-text hover:underline"
+                  className="font-medium text-accent-text underline underline-offset-2 hover:text-accent-hover"
                 >
                   Log today&apos;s first entry
                 </Link>
@@ -186,7 +186,7 @@ export default async function CalendarPage({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-8 lg:grid-cols-3">
         {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => {
           const monthLabel = formatMonth(`${year}-${pad2(month)}`, "long");
           const total = daysInMonth(year, month);
@@ -199,7 +199,7 @@ export default async function CalendarPage({
           }
           return (
             <section key={month} aria-label={monthLabel} className="min-w-0">
-              <div className="sticky top-0 z-10 -mx-4 mb-2 flex items-baseline justify-between gap-2 bg-bg px-4 py-2 sm:static sm:mx-0 sm:mb-2.5 sm:bg-transparent sm:px-0 sm:py-0 md:max-w-[248px]">
+              <div className="sticky top-0 z-10 -mx-4 mb-2 flex items-baseline justify-between gap-2 bg-bg px-4 py-2 sm:static sm:mx-0 sm:mb-2.5 sm:bg-transparent sm:px-0 sm:py-0 lg:max-w-[248px]">
                 <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.02em] text-text">
                   {monthLabel}
                 </h2>
@@ -209,7 +209,7 @@ export default async function CalendarPage({
                   </span>
                 ) : null}
               </div>
-              <div className="grid grid-cols-7 gap-1 md:max-w-[248px] md:gap-[3px]">
+              <div className="grid grid-cols-7 gap-[3px] lg:max-w-[248px]">
                 {WEEKDAYS.map((weekday) => (
                   <span
                     key={weekday}

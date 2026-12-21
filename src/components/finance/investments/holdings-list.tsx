@@ -32,7 +32,7 @@ function HoldingRow({
         <div className="min-w-0 flex-1">
           <Link
             href={`/finance/investments/${item.id}`}
-            className="inline-flex min-h-11 max-w-full items-center text-[14px] font-medium text-text underline-offset-4 transition-colors duration-150 ease-out hover:text-accent-text hover:underline md:min-h-0"
+            className="inline-flex min-h-11 min-w-11 max-w-full items-center text-[14px] font-medium text-text underline-offset-4 transition-colors duration-150 ease-out hover:text-accent-text hover:underline md:min-h-0"
           >
             <span className="truncate">{item.name}</span>
           </Link>

@@ -8,8 +8,8 @@ export function DailyLoading() {
       <HeaderSkeleton icon actions titleClass="w-64" />
 
       <div className="mb-8 flex flex-nowrap items-center gap-1.5 sm:gap-2">
-        <Skeleton className="h-10 w-24 shrink-0 rounded-md md:h-9" />
-        <Skeleton className="h-11 min-w-0 flex-1 rounded-md md:h-9" />
+        <Skeleton className="h-10 w-24 shrink-0 rounded-md lg:h-9" />
+        <Skeleton className="h-11 min-w-0 flex-1 rounded-md lg:h-9" />
         <Skeleton className="hidden h-9 w-16 shrink-0 rounded-md md:block" />
         <Skeleton className="h-11 w-11 shrink-0 rounded-md md:hidden" />
       </div>
@@ -28,7 +28,7 @@ export function DailyLoading() {
 
       <SectionSkeleton titleClass="w-20" description={false}>
         <div className="space-y-4">
-          <Skeleton className="h-11 w-full rounded-md md:h-9" />
+          <Skeleton className="h-11 w-full rounded-md lg:h-9" />
           <div className="divide-y divide-border">
             {[0, 1, 2].map((row) => (
               <div key={row} className="flex items-start gap-3 py-3">
@@ -62,8 +62,8 @@ export function DailyLoading() {
 
       <SectionSkeleton titleClass="w-14">
         <div className="flex items-center gap-2">
-          <Skeleton className="h-11 min-w-0 flex-1 rounded-md md:h-9" />
-          <Skeleton className="h-11 w-16 shrink-0 rounded-md md:h-9" />
+          <Skeleton className="h-11 min-w-0 flex-1 rounded-md lg:h-9" />
+          <Skeleton className="h-11 w-16 shrink-0 rounded-md lg:h-9" />
         </div>
       </SectionSkeleton>
 

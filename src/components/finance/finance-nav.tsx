@@ -47,7 +47,7 @@ export function FinanceNav() {
             href={link.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "-mb-px inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-0.5 text-[13px] font-medium transition-colors duration-150 ease-out [scroll-snap-align:start] md:min-h-9",
+              "-mb-px inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap border-b-2 px-0.5 text-[13px] font-medium transition-colors duration-150 ease-out [scroll-snap-align:start] lg:min-h-9",
               active
                 ? "border-text text-text"
                 : "border-transparent text-text-muted hover:text-text",

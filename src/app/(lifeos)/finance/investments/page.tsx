@@ -144,7 +144,7 @@ export default async function FinanceInvestmentsPage() {
 
           {archived.length > 0 ? (
             <details className="border-t border-border pt-5">
-              <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-[13px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text md:min-h-8">
+              <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-[13px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text lg:min-h-8">
                 Archived ({archived.length})
               </summary>
               <div className="pt-4">

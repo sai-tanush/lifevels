@@ -128,7 +128,7 @@ export function TransactionRowItem({
                 event.stopPropagation();
                 setEditing(true);
               }}
-              className="flex h-9 w-9 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:h-8 md:w-8"
+              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8 lg:w-8"
             >
               <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -139,7 +139,7 @@ export function TransactionRowItem({
                 event.stopPropagation();
                 onRequestDelete(tx);
               }}
-              className="flex h-9 w-9 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:h-8 md:w-8"
+              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger lg:h-8 lg:w-8"
             >
               <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             </button>

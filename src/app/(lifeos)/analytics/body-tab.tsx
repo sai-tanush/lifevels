@@ -31,7 +31,7 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
         icon={HeartPulse}
         title={`No body metrics logged in ${range.label} yet.`}
         action={
-          <Link href="/body" className="text-[13px] font-medium text-accent hover:underline">
+          <Link href="/body" className="text-[13px] font-medium text-accent-text hover:underline">
             Log body metrics
           </Link>
         }
@@ -96,7 +96,7 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
                 action={
                   <Link
                     href="/body"
-                    className="text-[13px] font-medium text-accent hover:underline"
+                    className="text-[13px] font-medium text-accent-text hover:underline"
                   >
                     Log weight
                   </Link>
@@ -126,7 +126,7 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
                 action={
                   <Link
                     href="/body"
-                    className="text-[13px] font-medium text-accent hover:underline"
+                    className="text-[13px] font-medium text-accent-text hover:underline"
                   >
                     Log body metrics
                   </Link>
@@ -184,7 +184,7 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
           <ChartEmpty
             message={NOT_ENOUGH_DATA}
             action={
-              <Link href="/body" className="text-[13px] font-medium text-accent hover:underline">
+              <Link href="/body" className="text-[13px] font-medium text-accent-text hover:underline">
                 Log measurements
               </Link>
             }

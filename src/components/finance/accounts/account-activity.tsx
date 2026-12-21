@@ -30,7 +30,7 @@ export function AccountActivity({
         title="No activity yet."
         description="Log a transaction or move money in."
         action={
-          <Button asChild variant="outline" size="sm" className="h-11 md:h-9">
+          <Button asChild variant="outline" size="sm" className="h-11 lg:h-9">
             <Link href="/finance/transactions?new=1">Add transaction</Link>
           </Button>
         }

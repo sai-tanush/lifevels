@@ -32,7 +32,7 @@ export function ThemeMenu() {
           type="button"
           aria-label="Change theme"
           title="Theme"
-          className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text"
+          className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8 lg:w-8"
         >
           <span className="relative flex h-4 w-4 shrink-0 items-center justify-center">
             <Sun

@@ -85,7 +85,7 @@ export function InstallPlanvellRow({ variant = "row" }: { variant?: "row" | "mob
         type="button"
         onClick={handleInstall}
         aria-expanded={showHowTo}
-        className="flex min-h-[52px] w-full items-center gap-3 px-4 py-3 text-left text-[14px] text-text transition-colors duration-150 ease-out hover:bg-bg-subtle active:bg-bg-subtle md:min-h-0 md:px-3 md:py-2.5 md:text-[13px]"
+        className="flex min-h-[52px] w-full items-center gap-3 px-4 py-3 text-left text-[14px] text-text transition-colors duration-150 ease-out hover:bg-bg-subtle active:bg-bg-subtle md:px-3 md:py-2.5 md:text-[13px] lg:min-h-0"
       >
         <Download
           className="h-4 w-4 shrink-0 text-text-muted"

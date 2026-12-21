@@ -205,7 +205,7 @@ export function YearHeatmap({ data, year, color, unit, className }: YearHeatmapP
               onClick={() => {
                 scrollerRef.current?.scrollTo({ left: 0, behavior: "smooth" });
               }}
-              className="-ml-1 inline-flex h-6 items-center gap-0.5 rounded-md px-1 text-[11px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
+              className="relative -ml-1 inline-flex h-6 items-center gap-0.5 rounded-md px-1 text-[11px] font-medium text-text-muted transition-colors duration-150 ease-out after:absolute after:-inset-x-2 after:-inset-y-2.5 after:content-[''] hover:text-text"
             >
               <ArrowLeft className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
               Earlier
@@ -234,7 +234,7 @@ export function YearHeatmap({ data, year, color, unit, className }: YearHeatmapP
                 key={label}
                 x={0}
                 y={TOP + Number(row) * STEP + CELL - 1.5}
-                fontSize={10}
+                fontSize={11}
                 fill="var(--text-muted)"
                 style={{ fontFamily: "var(--font-sans)" }}
               >

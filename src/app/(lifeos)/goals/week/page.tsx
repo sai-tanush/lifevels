@@ -178,11 +178,11 @@ export default async function WeeklyPlanningPage({
               <Link
                 href={`/goals/week?date=${prevAnchor}`}
                 aria-label="Previous week"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-l-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-8 md:w-8"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-l-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:h-8 lg:w-8"
               >
                 <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </Link>
-              <span className="inline-flex h-11 items-center border-x border-border px-2.5 text-[12px] font-medium tabular-nums text-text md:h-8 md:px-3">
+              <span className="inline-flex h-11 items-center border-x border-border px-2.5 text-[12px] font-medium tabular-nums text-text lg:h-8 md:px-3">
                 Week {isoWeekNumber(week.start)}
                 <span className="ml-1.5 text-text-muted">
                   {formatDayMonth(week.start)} – {formatDayMonth(week.end)}
@@ -191,7 +191,7 @@ export default async function WeeklyPlanningPage({
               <Link
                 href={`/goals/week?date=${nextAnchor}`}
                 aria-label="Next week"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-r-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-8 md:w-8"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-r-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:h-8 lg:w-8"
               >
                 <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </Link>
@@ -334,7 +334,7 @@ export default async function WeeklyPlanningPage({
               {backlogTasks.length > 20 ? (
                 <p className="mt-2 text-[12px] text-text-muted">
                   Showing 20 of {backlogTasks.length} backlog tasks.{" "}
-                  <Link href="/tasks?view=backlog" className="text-accent-text hover:underline">
+                  <Link href="/tasks?view=backlog" className="text-accent-text underline underline-offset-2 hover:text-accent-hover">
                     Open backlog
                   </Link>
                 </p>

@@ -155,14 +155,14 @@ function BudgetItemRow({
                         }
                       }}
                       disabled={pending}
-                      className="h-11 w-[112px] pl-6 pr-2 text-right md:h-8"
+                      className="h-11 w-[112px] pl-6 pr-2 text-right lg:h-8"
                     />
                   </div>
                   <button
                     type="submit"
                     aria-label={`Save ${row.name} limit`}
                     disabled={pending}
-                    className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text disabled:opacity-50 md:h-8 md:w-8"
+                    className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text disabled:opacity-50 lg:h-8 lg:w-8"
                   >
                     {pending ? (
                       <span className="text-[11px]" aria-hidden="true">
@@ -177,7 +177,7 @@ function BudgetItemRow({
                     aria-label={`Cancel editing ${row.name} limit`}
                     onClick={cancelEditing}
                     disabled={pending}
-                    className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text disabled:opacity-50 md:h-8 md:w-8"
+                    className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text disabled:opacity-50 lg:h-8 lg:w-8"
                   >
                     <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
@@ -187,7 +187,7 @@ function BudgetItemRow({
                   type="button"
                   onClick={startEditing}
                   aria-label={`Edit ${row.name} monthly limit, currently ${formatINR(row.limitPaise)}`}
-                  className="group inline-flex h-11 items-center gap-1 rounded-md px-2 text-[13px] font-medium tabular-nums text-text transition-colors duration-150 ease-out hover:bg-bg-muted md:h-8"
+                  className="group inline-flex h-11 items-center gap-1 rounded-md px-2 text-[13px] font-medium tabular-nums text-text transition-colors duration-150 ease-out hover:bg-bg-muted lg:h-8"
                 >
                   {formatINR(row.limitPaise)}
                   <Pencil
@@ -211,7 +211,7 @@ function BudgetItemRow({
                   <button
                     type="button"
                     onClick={() => setConfirming(false)}
-                    className="inline-flex h-11 w-11 items-center justify-center text-text-muted hover:text-text md:h-8 md:w-8"
+                    className="inline-flex h-11 w-11 items-center justify-center text-text-muted hover:text-text lg:h-8 lg:w-8"
                     aria-label="Cancel remove"
                   >
                     <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -222,7 +222,7 @@ function BudgetItemRow({
                   type="button"
                   aria-label={`Remove ${row.name} budget`}
                   onClick={() => setConfirming(true)}
-                  className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:h-8 md:w-8"
+                  className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger lg:h-8 lg:w-8"
                 >
                   <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </button>

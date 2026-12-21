@@ -29,7 +29,7 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
         icon={BookOpen}
         title={`No study sessions logged in ${range.label} yet.`}
         action={
-          <Link href="/learning" className="text-[13px] font-medium text-accent hover:underline">
+          <Link href="/learning" className="text-[13px] font-medium text-accent-text hover:underline">
             Open learning
           </Link>
         }
@@ -105,7 +105,7 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
                 action={
                   <Link
                     href="/learning"
-                    className="text-[13px] font-medium text-accent hover:underline"
+                    className="text-[13px] font-medium text-accent-text hover:underline"
                   >
                     Log a session
                   </Link>
@@ -139,7 +139,7 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
                 action={
                   <Link
                     href="/learning"
-                    className="text-[13px] font-medium text-accent hover:underline"
+                    className="text-[13px] font-medium text-accent-text hover:underline"
                   >
                     Open learning
                   </Link>
@@ -172,7 +172,7 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
               action={
                 <Link
                   href="/learning"
-                  className="text-[13px] font-medium text-accent hover:underline"
+                  className="text-[13px] font-medium text-accent-text hover:underline"
                 >
                   Open learning
                 </Link>

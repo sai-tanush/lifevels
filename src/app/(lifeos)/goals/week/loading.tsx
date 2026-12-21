@@ -22,7 +22,7 @@ export default function WeeklyPlanningLoading() {
 
       <SectionSkeleton titleClass="w-32">
         <div className="space-y-5">
-          <Skeleton className="h-9 w-32 rounded-md md:h-8" />
+          <Skeleton className="h-9 w-32 rounded-md lg:h-8" />
           <div className="space-y-4">
             {[0, 1, 2].map((row) => (
               <div key={row} className="space-y-2">
@@ -42,7 +42,7 @@ export default function WeeklyPlanningLoading() {
 
       <SectionSkeleton titleClass="w-36">
         <div className="space-y-5">
-          <Skeleton className="h-11 w-full rounded-md md:h-9" />
+          <Skeleton className="h-11 w-full rounded-md lg:h-9" />
           <div className="divide-y divide-border">
             {[0, 1, 2].map((row) => (
               <div key={row} className="flex items-start gap-3 py-3">

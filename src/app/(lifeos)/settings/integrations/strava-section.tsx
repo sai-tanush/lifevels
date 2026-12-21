@@ -136,7 +136,7 @@ export function StravaSection({
                 action={disconnectStravaAction}
                 className="flex flex-wrap items-center gap-3 sm:ml-auto"
               >
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[13px] text-text-muted md:min-h-9">
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[13px] text-text-muted lg:min-h-9">
                   <input
                     type="checkbox"
                     name="keepImported"

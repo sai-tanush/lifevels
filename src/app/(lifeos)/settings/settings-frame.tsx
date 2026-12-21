@@ -69,7 +69,7 @@ export function SettingsFrame({
                   href={item.href}
                   aria-current={current ? "page" : undefined}
                   className={cn(
-                    "flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors duration-150 ease-out",
+                    "flex h-11 items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors duration-150 ease-out lg:h-8",
                     current
                       ? "bg-bg-muted font-medium text-text"
                       : "text-text-muted hover:bg-bg-subtle hover:text-text",

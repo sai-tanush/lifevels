@@ -61,7 +61,7 @@ export async function DashboardGoals() {
       ) : (
         <p className="mb-6 text-[12px] text-text-muted">
           No {year} theme set yet.{" "}
-          <Link href="/vision" className="text-accent-text hover:underline">
+          <Link href="/vision" className="text-accent-text underline underline-offset-2 hover:text-accent-hover">
             Set a theme
           </Link>
         </p>

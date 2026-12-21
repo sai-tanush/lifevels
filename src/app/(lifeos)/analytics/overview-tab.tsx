@@ -185,7 +185,7 @@ export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: Q
           {year.status === "noGoals" ? (
             <>
               {" "}
-              <Link href="/goals" className="text-accent hover:underline">
+              <Link href="/goals" className="text-accent-text underline underline-offset-2 hover:text-accent-hover">
                 Set yearly goals
               </Link>
             </>
@@ -200,7 +200,7 @@ export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: Q
           action={
             <Link
               href="/daily"
-              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline"
+              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent-text hover:underline"
             >
               Open Today
               <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -372,7 +372,7 @@ export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: Q
                   action={
                     <Link
                       href="/daily"
-                      className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline"
+                      className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent-text hover:underline"
                     >
                       Open Today
                       <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -403,7 +403,7 @@ export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: Q
                     action={
                       <Link
                         href="/tasks"
-                        className="text-[13px] font-medium text-accent hover:underline"
+                        className="text-[13px] font-medium text-accent-text hover:underline"
                       >
                         Open tasks
                       </Link>
@@ -444,7 +444,7 @@ export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: Q
                     action={
                       <Link
                         href="/daily"
-                        className="text-[13px] font-medium text-accent hover:underline"
+                        className="text-[13px] font-medium text-accent-text hover:underline"
                       >
                         Log today
                       </Link>

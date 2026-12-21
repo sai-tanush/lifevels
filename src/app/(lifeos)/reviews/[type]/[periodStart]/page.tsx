@@ -98,14 +98,14 @@ export default async function ReviewDetailPage({
         <div className="flex items-center gap-1">
           <Link
             href={prevHref}
-            className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-8"
+            className="inline-flex h-11 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:h-8"
           >
             <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             Previous {unit}
           </Link>
           <Link
             href={nextHref}
-            className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-8"
+            className="inline-flex h-11 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:h-8"
           >
             Next {unit}
             <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />

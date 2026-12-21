@@ -43,7 +43,7 @@ export function MonthSwitcher({
       <Link
         href={hrefFor(prev)}
         aria-label={`Previous month: ${formatMonth(prev)}`}
-        className="flex h-11 w-10 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:h-8 md:w-8"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8 lg:w-8"
       >
         <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
       </Link>
@@ -53,20 +53,20 @@ export function MonthSwitcher({
           type="month"
           value={month}
           onChange={onChange}
-          className="h-11 w-[132px] min-w-0 rounded-md border border-border bg-bg px-2 text-[12px] font-medium text-text transition-colors duration-150 ease-out hover:border-text-muted/40 focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20 md:h-8 md:w-auto md:min-w-[148px] md:px-3 md:text-[13px]"
+          className="h-11 w-[132px] min-w-0 rounded-md border border-border bg-bg px-2 text-[12px] font-medium text-text transition-colors duration-150 ease-out hover:border-text-muted/40 focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20 lg:h-8 md:w-auto md:min-w-[148px] md:px-3 md:text-[13px]"
         />
       </label>
       <Link
         href={hrefFor(next)}
         aria-label={`Next month: ${formatMonth(next)}`}
-        className="flex h-11 w-10 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:h-8 md:w-8"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8 lg:w-8"
       >
         <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
       </Link>
       {month !== currentMonth ? (
         <Link
           href={hrefFor(currentMonth)}
-          className="ml-0.5 inline-flex h-11 shrink-0 items-center whitespace-nowrap text-[12px] font-medium text-text-muted underline-offset-4 hover:text-text hover:underline md:ml-1 md:h-8"
+          className="ml-0.5 inline-flex h-11 shrink-0 items-center whitespace-nowrap text-[12px] font-medium text-text-muted underline-offset-4 hover:text-text hover:underline md:ml-1 lg:h-8"
         >
           This month
         </Link>

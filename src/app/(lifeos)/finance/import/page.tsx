@@ -29,7 +29,7 @@ function ImportTabs({ active }: { active: "csv" | "bank" | "cas" }) {
           href={tab.href}
           aria-current={active === tab.key ? "page" : undefined}
           className={cn(
-            "-mb-px inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-0.5 text-[13px] font-medium transition-colors duration-150 ease-out md:min-h-9",
+            "-mb-px inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap border-b-2 px-0.5 text-[13px] font-medium transition-colors duration-150 ease-out lg:min-h-9",
             active === tab.key
               ? "border-text text-text"
               : "border-transparent text-text-muted hover:text-text",

@@ -346,7 +346,7 @@ export function RemindersForm({ reminders }: { reminders: ReminderSettingView[] 
                   value={row.time}
                   onChange={(event) => changeTime(row, event.target.value)}
                   disabled={pendingKey === row.key}
-                  className="h-11 rounded-md border border-border bg-bg px-2.5 text-[13px] tabular-nums text-text focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20 md:h-9"
+                  className="h-11 rounded-md border border-border bg-bg px-2.5 text-[13px] tabular-nums text-text focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20 lg:h-9"
                 />
               ) : (
                 <span className="text-[12px] text-text-muted">On event</span>

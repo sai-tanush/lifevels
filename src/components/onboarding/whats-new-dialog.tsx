@@ -56,7 +56,7 @@ export function WhatsNewDialog({
               <button
                 type="button"
                 aria-label="Close"
-                className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:h-8 md:w-8"
+                className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8 lg:w-8"
               >
                 <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </button>
@@ -74,7 +74,7 @@ export function WhatsNewDialog({
               type="button"
               size="sm"
               onClick={() => handleOpenChange(false)}
-              className="h-11 md:h-8"
+              className="h-11 lg:h-8"
             >
               Got it
             </Button>

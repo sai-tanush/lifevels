@@ -34,7 +34,7 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
         icon={Dumbbell}
         title={`No workouts logged in ${range.label} yet.`}
         action={
-          <Link href="/gym" className="text-[13px] font-medium text-accent hover:underline">
+          <Link href="/gym" className="text-[13px] font-medium text-accent-text hover:underline">
             Open gym
           </Link>
         }
@@ -143,7 +143,7 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
             <ChartEmpty
               message={NOT_ENOUGH_DATA}
               action={
-                <Link href="/gym" className="text-[13px] font-medium text-accent hover:underline">
+                <Link href="/gym" className="text-[13px] font-medium text-accent-text hover:underline">
                   Open gym
                 </Link>
               }
@@ -166,7 +166,7 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
               <ChartEmpty
                 message={NOT_ENOUGH_DATA}
                 action={
-                  <Link href="/gym" className="text-[13px] font-medium text-accent hover:underline">
+                  <Link href="/gym" className="text-[13px] font-medium text-accent-text hover:underline">
                     Log a workout
                   </Link>
                 }
@@ -197,7 +197,7 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
               <ChartEmpty
                 message={NOT_ENOUGH_DATA}
                 action={
-                  <Link href="/gym" className="text-[13px] font-medium text-accent hover:underline">
+                  <Link href="/gym" className="text-[13px] font-medium text-accent-text hover:underline">
                     Log a workout
                   </Link>
                 }
@@ -227,7 +227,7 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
               <ChartEmpty
                 message={NOT_ENOUGH_DATA}
                 action={
-                  <Link href="/gym" className="text-[13px] font-medium text-accent hover:underline">
+                  <Link href="/gym" className="text-[13px] font-medium text-accent-text hover:underline">
                     Open gym
                   </Link>
                 }
@@ -253,7 +253,7 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
               <ChartEmpty
                 message={NOT_ENOUGH_DATA}
                 action={
-                  <Link href="/gym" className="text-[13px] font-medium text-accent hover:underline">
+                  <Link href="/gym" className="text-[13px] font-medium text-accent-text hover:underline">
                     Open gym
                   </Link>
                 }

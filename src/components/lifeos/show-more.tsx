@@ -25,7 +25,7 @@ export function ShowMore({
         type="button"
         variant="outline"
         size="sm"
-        className="h-11 md:h-8"
+        className="h-11 lg:h-8"
         onClick={onShowMore}
       >
         <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />

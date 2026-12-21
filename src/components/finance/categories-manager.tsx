@@ -269,7 +269,7 @@ function CategoryRow({ category }: { category: CategoryItem }) {
               type="button"
               onClick={() => setConfirming(true)}
               aria-label={`Delete ${category.name}`}
-              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:h-8 md:w-8"
+              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger lg:h-8 lg:w-8"
             >
               <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -408,7 +408,7 @@ function AddRuleForm({ categories }: { categories: CategoryItem[] }) {
           <RuleCategoryOptions categories={categories} />
         </NativeSelect>
       </div>
-      <Button type="submit" size="sm" className="h-11 md:h-9" disabled={pending || categories.length === 0}>
+      <Button type="submit" size="sm" className="h-11 lg:h-9" disabled={pending || categories.length === 0}>
         <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
         {pending ? "Adding…" : "Add rule"}
       </Button>
@@ -514,7 +514,7 @@ function RuleRow({ rule, categories }: { rule: RuleItem; categories: CategoryIte
               type="button"
               onClick={() => setConfirming(true)}
               aria-label={`Delete rule ${rule.pattern}`}
-              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:h-8 md:w-8"
+              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger lg:h-8 lg:w-8"
             >
               <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </button>

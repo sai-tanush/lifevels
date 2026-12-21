@@ -175,7 +175,7 @@ function ContributionRow({
         type="button"
         aria-label={`Remove contribution of ${formatINR(entry.amountPaise)}`}
         onClick={() => onRemoved(entry)}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:h-8 md:w-8"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger lg:h-8 lg:w-8"
       >
         <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
       </button>
@@ -446,7 +446,7 @@ function SavingsGoalCard({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-11 px-2.5 md:h-8"
+                className="h-11 px-2.5 lg:h-8"
                 onClick={() => setAddOpen(true)}
               >
                 <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -456,7 +456,7 @@ function SavingsGoalCard({
                 type="button"
                 aria-label={`Edit ${goal.name}`}
                 onClick={() => setEditing(true)}
-                className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:h-8 md:w-8"
+                className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8 lg:w-8"
               >
                 <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               </button>
@@ -464,7 +464,7 @@ function SavingsGoalCard({
                 type="button"
                 aria-label={`Delete ${goal.name}`}
                 onClick={() => setConfirming(true)}
-                className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:h-8 md:w-8"
+                className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger lg:h-8 lg:w-8"
               >
                 <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               </button>
@@ -552,7 +552,7 @@ function SavingsGoalCard({
                 aria-expanded={historyOpen}
                 aria-controls={historyId}
                 onClick={() => setHistoryOpen((open) => !open)}
-                className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text md:min-h-8"
+                className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text lg:min-h-8"
               >
                 <ChevronRight
                   className={cn(
@@ -581,7 +581,7 @@ function SavingsGoalCard({
                     <button
                       type="button"
                       onClick={() => setShowAllHistory((value) => !value)}
-                      className="mt-1 inline-flex min-h-11 items-center px-1 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text md:min-h-8"
+                      className="mt-1 inline-flex min-h-11 items-center px-1 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text lg:min-h-8"
                     >
                       {showAllHistory ? "Show latest 3" : `Show all ${item.entries.length}`}
                     </button>

@@ -347,7 +347,7 @@ function RecurringForm({
             disabled={pending}
           />
         </div>
-        <label className="col-span-2 flex min-h-11 cursor-pointer items-center gap-2 text-[13px] text-text md:min-h-8">
+        <label className="col-span-2 flex min-h-11 cursor-pointer items-center gap-2 text-[13px] text-text lg:min-h-8">
           <input
             type="checkbox"
             checked={values.active}
@@ -472,7 +472,7 @@ function RecurringItem({
           aria-checked={active}
           aria-label={`${active ? "Pause" : "Resume"} ${rule.name}`}
           onClick={() => toggle(!active)}
-          className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-md md:h-8 md:w-8"
+          className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-md lg:h-8 lg:w-8"
         >
           <span
             className="relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-150 ease-out"
@@ -541,7 +541,7 @@ function RecurringItem({
               type="button"
               aria-label={`Edit ${rule.name}`}
               onClick={() => setEditing(true)}
-              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:h-8 md:w-8"
+              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8 lg:w-8"
             >
               <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -549,7 +549,7 @@ function RecurringItem({
               type="button"
               aria-label={`Delete ${rule.name}`}
               onClick={() => setConfirming(true)}
-              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:h-8 md:w-8"
+              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger lg:h-8 lg:w-8"
             >
               <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             </button>

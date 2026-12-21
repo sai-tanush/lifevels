@@ -101,7 +101,7 @@ export function ScrollTabs({
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors duration-150 ease-out md:h-8",
+                "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors duration-150 ease-out lg:h-8",
                 active
                   ? "bg-bg-muted text-text"
                   : "text-text-muted hover:bg-bg-subtle hover:text-text",

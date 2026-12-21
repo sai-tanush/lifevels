@@ -103,7 +103,7 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
             <ChartEmpty
               message={NOT_ENOUGH_DATA}
               action={
-                <Link href="/daily" className="text-[13px] font-medium text-accent hover:underline">
+                <Link href="/daily" className="text-[13px] font-medium text-accent-text hover:underline">
                   Log today
                 </Link>
               }
@@ -153,7 +153,7 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
                 action={
                   <Link
                     href="/daily"
-                    className="text-[13px] font-medium text-accent hover:underline"
+                    className="text-[13px] font-medium text-accent-text hover:underline"
                   >
                     Log today
                   </Link>

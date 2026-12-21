@@ -41,7 +41,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
             <ChartEmpty
               message={NOT_ENOUGH_DATA}
               action={
-                <Link href="/daily" className="text-[13px] font-medium text-accent hover:underline">
+                <Link href="/daily" className="text-[13px] font-medium text-accent-text hover:underline">
                   Open Today
                 </Link>
               }
@@ -55,7 +55,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
           <ChartEmpty
             message="No trackers yet. Add a hobby or habit to see it here."
             action={
-              <Link href="/hobbies" className="text-[13px] font-medium text-accent hover:underline">
+              <Link href="/hobbies" className="text-[13px] font-medium text-accent-text hover:underline">
                 Open hobbies
               </Link>
             }
@@ -115,7 +115,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
                       action={
                         <Link
                           href="/hobbies"
-                          className="text-[13px] font-medium text-accent hover:underline"
+                          className="text-[13px] font-medium text-accent-text hover:underline"
                         >
                           Log
                         </Link>
@@ -137,7 +137,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
           <ChartEmpty
             message="No screen-time trackers yet. Add them from Hobbies to track limits here."
             action={
-              <Link href="/hobbies" className="text-[13px] font-medium text-accent hover:underline">
+              <Link href="/hobbies" className="text-[13px] font-medium text-accent-text hover:underline">
                 Open hobbies
               </Link>
             }
@@ -227,7 +227,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
                         action={
                           <Link
                             href="/hobbies"
-                            className="text-[13px] font-medium text-accent hover:underline"
+                            className="text-[13px] font-medium text-accent-text hover:underline"
                           >
                             Log screen time
                           </Link>
@@ -348,7 +348,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
               action={
                 <Link
                   href="/hobbies"
-                  className="text-[13px] font-medium text-accent hover:underline"
+                  className="text-[13px] font-medium text-accent-text hover:underline"
                 >
                   Open hobbies
                 </Link>

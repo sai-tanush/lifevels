@@ -13,17 +13,17 @@ export default function FinanceSpendingLoading() {
       </div>
       <div className="mb-8 space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <Skeleton className="h-11 w-52 rounded-md md:h-9" />
+          <Skeleton className="h-11 w-52 rounded-md lg:h-9" />
           <Skeleton className="h-8 w-14" />
         </div>
         <div className="flex items-center gap-2">
-          <Skeleton className="h-11 w-11 shrink-0 rounded-md md:h-8 md:w-8" />
+          <Skeleton className="h-11 w-11 shrink-0 rounded-md lg:h-8 lg:w-8" />
           <Skeleton className="h-4 w-40 max-w-full" />
-          <Skeleton className="h-11 w-11 shrink-0 rounded-md md:h-8 md:w-8" />
+          <Skeleton className="h-11 w-11 shrink-0 rounded-md lg:h-8 lg:w-8" />
         </div>
         <div className="flex flex-wrap gap-1.5">
           {[0, 1, 2].map((item) => (
-            <Skeleton key={item} className="h-11 w-24 rounded-md md:h-9" />
+            <Skeleton key={item} className="h-11 w-24 rounded-md lg:h-9" />
           ))}
         </div>
       </div>

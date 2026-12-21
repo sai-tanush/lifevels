@@ -26,7 +26,7 @@ const VIEWS: { value: SpendingView; label: string }[] = [
 ];
 
 const CHIP =
-  "inline-flex min-h-11 items-center whitespace-nowrap rounded-md border px-2.5 text-[13px] font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:min-h-9";
+  "inline-flex min-h-11 items-center whitespace-nowrap rounded-md border px-2.5 text-[13px] font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:min-h-9";
 
 function yearSuffix(date: string, today: string): boolean {
   return date.slice(0, 4) !== today.slice(0, 4);
@@ -105,7 +105,7 @@ export function SpendingControls({
                 aria-current={active ? "page" : undefined}
                 scroll={false}
                 className={cn(
-                  "inline-flex h-11 items-center rounded-[5px] border px-3 text-[13px] font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:h-9",
+                  "inline-flex h-11 items-center rounded-[5px] border px-3 text-[13px] font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-9",
                   active
                     ? "border-border bg-bg text-text"
                     : "border-transparent text-text-muted hover:text-text",
@@ -119,7 +119,7 @@ export function SpendingControls({
         <Link
           href={spendingHref({ ...base, date: today })}
           scroll={false}
-          className="inline-flex h-11 items-center rounded-md px-2 text-[12px] font-medium text-text-muted underline-offset-4 transition-colors duration-150 ease-out hover:text-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:h-9"
+          className="inline-flex h-11 items-center rounded-md px-2 text-[12px] font-medium text-text-muted underline-offset-4 transition-colors duration-150 ease-out hover:text-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-9"
         >
           Today
         </Link>
@@ -131,7 +131,7 @@ export function SpendingControls({
             href={spendingHref({ ...base, date: prevDate })}
             scroll={false}
             aria-label={`Previous ${view}`}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:h-8 md:w-8"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-8 lg:w-8"
           >
             <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </Link>
@@ -145,7 +145,7 @@ export function SpendingControls({
             href={spendingHref({ ...base, date: nextDate })}
             scroll={false}
             aria-label={`Next ${view}`}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:h-8 md:w-8"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-8 lg:w-8"
           >
             <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </Link>
@@ -158,7 +158,7 @@ export function SpendingControls({
               const value = event.target.value;
               router.push(spendingHref({ ...base, category: value }), { scroll: false });
             }}
-            className="h-11 w-auto max-w-[180px] min-w-0 md:h-9"
+            className="h-11 w-auto max-w-[180px] min-w-0 lg:h-9"
           >
             <option value="">All categories</option>
             {categories.map((item) => (

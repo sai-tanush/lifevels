@@ -239,8 +239,8 @@ export function AccountSheet({
                   onClick={() => set("color", name)}
                   className={
                     selected
-                      ? "flex h-11 w-11 items-center justify-center rounded-md border-2 border-accent md:h-8 md:w-8"
-                      : "flex h-11 w-11 items-center justify-center rounded-md border border-border md:h-8 md:w-8"
+                      ? "flex h-11 w-11 items-center justify-center rounded-md border-2 border-accent lg:h-8 lg:w-8"
+                      : "flex h-11 w-11 items-center justify-center rounded-md border border-border lg:h-8 lg:w-8"
                   }
                 >
                   <span
@@ -272,7 +272,7 @@ export function AccountSheet({
               {error}
             </span>
           ) : null}
-          <Button type="submit" size="sm" className="h-11 md:h-9" disabled={pending}>
+          <Button type="submit" size="sm" className="h-11 lg:h-9" disabled={pending}>
             {account ? (
               <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             ) : (

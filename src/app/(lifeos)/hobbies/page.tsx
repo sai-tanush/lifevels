@@ -76,7 +76,7 @@ export default async function HobbiesPage({
             />
             {needsScreenTimeTemplate ? (
               <form action={createScreenTimeTemplateAction}>
-                <Button type="submit" variant="outline" size="sm" className="h-11 md:h-8">
+                <Button type="submit" variant="outline" size="sm" className="h-11 lg:h-8">
                   Add screen-time trackers
                 </Button>
               </form>
@@ -111,7 +111,7 @@ export default async function HobbiesPage({
               Looking for workouts?{" "}
               <Link
                 href="/gym"
-                className="inline-flex items-center gap-1 font-medium text-accent underline-offset-4 hover:underline"
+                className="inline-flex items-center gap-1 font-medium text-accent-text underline-offset-4 hover:underline"
               >
                 Gym lives in Hunter mode
                 <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -140,7 +140,7 @@ export default async function HobbiesPage({
                   </Link>
                   <form action={toggleTrackerActiveAction}>
                     <input type="hidden" name="id" value={tracker.id} />
-                    <Button type="submit" variant="outline" size="sm" className="h-11 md:h-8">
+                    <Button type="submit" variant="outline" size="sm" className="h-11 lg:h-8">
                       <ArchiveRestore className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                       Restore
                     </Button>

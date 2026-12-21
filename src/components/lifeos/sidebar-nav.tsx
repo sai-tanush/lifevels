@@ -94,7 +94,7 @@ export function SidebarNav({
           title={collapsed ? "Search (⌘K)" : undefined}
           aria-label={collapsed ? "Search and commands" : undefined}
           className={cn(
-            "flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-[13px] font-normal text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:h-8",
+            "flex h-11 w-full items-center gap-2.5 rounded-md px-2 text-[13px] font-normal text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8",
             collapsed && "w-8 justify-center px-0",
           )}
         >
@@ -137,7 +137,7 @@ export function SidebarNav({
                       title={collapsed ? item.label : undefined}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] font-normal transition-colors duration-150 ease-out",
+                        "flex h-11 items-center gap-2.5 rounded-md px-2 text-[13px] font-normal transition-colors duration-150 ease-out lg:h-8",
                         active
                           ? "bg-bg-muted font-medium text-text"
                           : "text-text-muted hover:bg-bg-muted hover:text-text",
@@ -208,7 +208,7 @@ export function SidebarNav({
               type="submit"
               title="Sign out"
               aria-label="Sign out"
-              className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text"
+              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8 lg:w-8"
             >
               <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -219,7 +219,7 @@ export function SidebarNav({
               onClick={onToggleCollapse}
               title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text"
+              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8 lg:w-8"
             >
               {collapsed ? (
                 <PanelLeftOpen className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />

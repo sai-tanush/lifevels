@@ -17,13 +17,13 @@ export function HeaderSkeleton({
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           {icon ? <Skeleton className="mb-3 h-7 w-7 md:h-10 md:w-10" /> : null}
-          <Skeleton className={cn("h-7 max-w-full rounded-md md:h-8", titleClass)} />
+          <Skeleton className={cn("h-7 max-w-full rounded-md lg:h-8", titleClass)} />
           <Skeleton className="mt-2 h-4 w-64 max-w-full" />
         </div>
         {actions ? (
           <div className="flex shrink-0 items-center gap-2">
-            <Skeleton className="h-9 w-24 rounded-md md:h-8" />
-            {actions === "two" ? <Skeleton className="h-9 w-24 rounded-md md:h-8" /> : null}
+            <Skeleton className="h-9 w-24 rounded-md lg:h-8" />
+            {actions === "two" ? <Skeleton className="h-9 w-24 rounded-md lg:h-8" /> : null}
           </div>
         ) : null}
       </div>
@@ -62,7 +62,7 @@ export function SectionSkeleton({
 /** Mirrors a label + control + optional hint form field. */
 export function FieldSkeleton({
   labelClass = "w-20",
-  controlClass = "h-11 md:h-9",
+  controlClass = "h-11 lg:h-9",
   hint = true,
   className,
 }: {

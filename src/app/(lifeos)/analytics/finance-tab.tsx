@@ -47,7 +47,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
           action={
             <Link
               href="/finance/transactions?new=1"
-              className="text-[13px] font-medium text-accent hover:underline"
+              className="text-[13px] font-medium text-accent-text hover:underline"
             >
               Add a transaction
             </Link>
@@ -195,7 +195,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
                 action={
                   <Link
                     href="/finance"
-                    className="text-[13px] font-medium text-accent hover:underline"
+                    className="text-[13px] font-medium text-accent-text hover:underline"
                   >
                     Add a transaction
                   </Link>
@@ -213,7 +213,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
                 action={
                   <Link
                     href="/finance"
-                    className="text-[13px] font-medium text-accent hover:underline"
+                    className="text-[13px] font-medium text-accent-text hover:underline"
                   >
                     Add a transaction
                   </Link>
@@ -235,7 +235,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
                 action={
                   <Link
                     href="/finance"
-                    className="text-[13px] font-medium text-accent hover:underline"
+                    className="text-[13px] font-medium text-accent-text hover:underline"
                   >
                     Open finance
                   </Link>
@@ -262,7 +262,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
                 action={
                   <Link
                     href="/finance"
-                    className="text-[13px] font-medium text-accent hover:underline"
+                    className="text-[13px] font-medium text-accent-text hover:underline"
                   >
                     Open finance
                   </Link>
@@ -331,7 +331,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
                 action={
                   <Link
                     href="/finance"
-                    className="text-[13px] font-medium text-accent hover:underline"
+                    className="text-[13px] font-medium text-accent-text hover:underline"
                   >
                     Add a transaction
                   </Link>
@@ -360,7 +360,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
                 action={
                   <Link
                     href={`/finance/budgets?month=${budgets.month}`}
-                    className="text-[13px] font-medium text-accent hover:underline"
+                    className="text-[13px] font-medium text-accent-text hover:underline"
                   >
                     Set budgets
                   </Link>

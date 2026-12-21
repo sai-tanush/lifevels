@@ -139,7 +139,7 @@ export function FinanceInsightsSection({
               action={
                 <Link
                   href="/finance"
-                  className="inline-flex min-h-11 items-center text-[13px] font-medium text-accent hover:underline md:min-h-0"
+                  className="inline-flex min-h-11 items-center text-[13px] font-medium text-accent-text hover:underline md:min-h-0"
                 >
                   Open finance
                 </Link>
@@ -185,7 +185,7 @@ export function FinanceInsightsSection({
               action={
                 <Link
                   href="/finance/investments"
-                  className="inline-flex min-h-11 items-center text-[13px] font-medium text-accent hover:underline md:min-h-0"
+                  className="inline-flex min-h-11 items-center text-[13px] font-medium text-accent-text hover:underline md:min-h-0"
                 >
                   Add investment
                 </Link>
@@ -226,7 +226,7 @@ export function FinanceInsightsSection({
               action={
                 <Link
                   href="/finance/transactions?new=1"
-                  className="inline-flex min-h-11 items-center text-[13px] font-medium text-accent hover:underline md:min-h-0"
+                  className="inline-flex min-h-11 items-center text-[13px] font-medium text-accent-text hover:underline md:min-h-0"
                 >
                   Add a transaction
                 </Link>

@@ -186,7 +186,7 @@ export default async function LearningPage() {
               fields.length > 0 ? (
                 <Link
                   href={`/learning/${fields[0].id}`}
-                  className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline"
+                  className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent-text hover:underline"
                 >
                   Open {fields[0].name}
                 </Link>

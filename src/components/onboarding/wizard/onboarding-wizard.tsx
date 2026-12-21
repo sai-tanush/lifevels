@@ -470,7 +470,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                   onClick={() => toggleValue(selectedAreas, name, setSelectedAreas)}
                   disabled={pending}
                   className={cn(
-                    "inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-[13px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:min-h-9",
+                    "inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-[13px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:min-h-9",
                     selected
                       ? "border-accent bg-bg-muted text-text"
                       : "border-border bg-bg text-text-muted hover:bg-bg-subtle hover:text-text",
@@ -567,7 +567,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                       toggleValue(selectedTemplates, template.id, setSelectedTemplates)
                     }
                     className={cn(
-                      "flex min-h-11 items-center justify-between gap-3 rounded-md border px-3 py-2 text-left text-[13px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 md:min-h-9",
+                      "flex min-h-11 items-center justify-between gap-3 rounded-md border px-3 py-2 text-left text-[13px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 lg:min-h-9",
                       selected
                         ? "border-accent bg-bg-muted text-text"
                         : "border-border bg-bg text-text hover:bg-bg-subtle",
@@ -591,7 +591,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                       aria-label={`Remove ${goal.title}`}
                       onClick={goal.onRemove}
                       disabled={pending}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text lg:h-9 lg:w-9"
                     >
                       <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                     </button>
@@ -669,7 +669,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                   disabled={pending}
                   onClick={() => toggleValue(selectedPresets, preset.id, setSelectedPresets)}
                   className={cn(
-                    "inline-flex min-h-11 flex-col items-start justify-center rounded-md border px-3 py-1.5 text-left transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:min-h-9",
+                    "inline-flex min-h-11 flex-col items-start justify-center rounded-md border px-3 py-1.5 text-left transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:min-h-9",
                     selected
                       ? "border-accent bg-bg-muted text-text"
                       : "border-border bg-bg text-text hover:bg-bg-subtle",
@@ -728,7 +728,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                     aria-label={`Remove account ${index + 1}`}
                     disabled={pending}
                     onClick={() => setAccounts((current) => current.filter((_, i) => i !== index))}
-                    className="flex h-9 w-9 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text"
+                    className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text lg:h-9 lg:w-9"
                   >
                     <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
@@ -1032,7 +1032,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
           type="button"
           onClick={skip}
           disabled={pending}
-          className="inline-flex min-h-11 items-center text-[13px] text-text-muted underline-offset-4 transition-colors duration-150 ease-out hover:text-text hover:underline disabled:opacity-50 md:min-h-9"
+          className="inline-flex min-h-11 items-center text-[13px] text-text-muted underline-offset-4 transition-colors duration-150 ease-out hover:text-text hover:underline disabled:opacity-50 lg:min-h-9"
         >
           Skip setup
         </button>

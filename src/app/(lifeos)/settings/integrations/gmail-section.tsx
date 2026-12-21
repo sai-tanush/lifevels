@@ -185,7 +185,7 @@ export function GmailSection({
                   <ul className="divide-y divide-border border-y border-border">
                     {status.senders.map((sender) => (
                       <li key={sender}>
-                        <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 text-[13px] text-text md:min-h-9">
+                        <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 text-[13px] text-text lg:min-h-9">
                           <input
                             type="checkbox"
                             name="autoAccept"

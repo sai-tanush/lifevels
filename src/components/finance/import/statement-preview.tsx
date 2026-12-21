@@ -239,7 +239,7 @@ export function StatementPreview({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="inline-flex h-11 items-center gap-2 text-[12px] text-text-muted md:h-9">
+        <label className="inline-flex h-11 items-center gap-2 text-[12px] text-text-muted lg:h-9">
           <input
             type="checkbox"
             className="h-4 w-4 accent-[var(--accent)]"
@@ -259,7 +259,7 @@ export function StatementPreview({
           type="button"
           variant="outline"
           size="sm"
-          className="h-11 md:h-9"
+          className="h-11 lg:h-9"
           onClick={skipDuplicates}
         >
           Skip duplicates
@@ -269,7 +269,7 @@ export function StatementPreview({
           value=""
           onChange={(event) => setCategoryForSelected(event.target.value)}
           disabled={selected.length === 0 || pending}
-          className="h-11 w-full max-w-full text-[13px] sm:w-auto sm:max-w-[200px] md:h-9"
+          className="h-11 w-full max-w-full text-[13px] sm:w-auto sm:max-w-[200px] lg:h-9"
         >
           <option value="">Set category…</option>
           <optgroup label="Expense">
@@ -295,7 +295,7 @@ export function StatementPreview({
           type="button"
           variant="outline"
           size="sm"
-          className="h-11 md:h-9"
+          className="h-11 lg:h-9"
           onClick={openRuleSheet}
           disabled={selected.length === 0 || pending}
         >
@@ -338,7 +338,7 @@ export function StatementPreview({
                 duplicate && "text-text-muted",
               )}
             >
-              <label className="flex h-11 w-11 items-center justify-center md:row-start-1 md:h-8 md:w-6">
+              <label className="flex h-11 w-11 items-center justify-center md:row-start-1 lg:h-8 md:w-6">
                 <input
                   type="checkbox"
                   className="h-4 w-4 accent-[var(--accent)]"
@@ -384,7 +384,7 @@ export function StatementPreview({
                       patchRow(index, { categoryId: event.target.value || null })
                     }
                     disabled={duplicate || pending}
-                    className="h-11 w-full min-w-0 max-w-full text-[13px] md:h-9"
+                    className="h-11 w-full min-w-0 max-w-full text-[13px] lg:h-9"
                   >
                     <option value="">Uncategorised</option>
                     {rowCategories.map((category) => (
@@ -403,7 +403,7 @@ export function StatementPreview({
                     value={row.mode === "transfer" ? "transfer" : row.type}
                     onChange={(event) => changeMode(row, index, event.target.value)}
                     disabled={duplicate || pending}
-                    className="h-11 w-full min-w-0 max-w-full text-[13px] md:h-9"
+                    className="h-11 w-full min-w-0 max-w-full text-[13px] lg:h-9"
                   >
                     <option value="transfer">Transfer</option>
                     <option value="expense">Expense</option>
@@ -417,7 +417,7 @@ export function StatementPreview({
                       changeType(row, index, event.target.value as FinType)
                     }
                     disabled={duplicate || pending}
-                    className="h-11 w-full min-w-0 max-w-full text-[13px] md:h-9"
+                    className="h-11 w-full min-w-0 max-w-full text-[13px] lg:h-9"
                   >
                     <option value="expense">Expense</option>
                     <option value="income">Income</option>
@@ -431,7 +431,7 @@ export function StatementPreview({
                       patchRow(index, { otherAccountId: event.target.value || null })
                     }
                     disabled={duplicate || pending}
-                    className="h-11 w-full min-w-0 max-w-full text-[13px] md:h-9"
+                    className="h-11 w-full min-w-0 max-w-full text-[13px] lg:h-9"
                   >
                     <option value="">Choose account</option>
                     {otherAccounts.map((account) => (
@@ -557,13 +557,13 @@ export function StatementPreview({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-11 md:h-9"
+              className="h-11 lg:h-9"
               onClick={() => setRuleOpen(false)}
               disabled={rulePending}
             >
               Cancel
             </Button>
-            <Button type="submit" size="sm" className="h-11 md:h-9" disabled={rulePending}>
+            <Button type="submit" size="sm" className="h-11 lg:h-9" disabled={rulePending}>
               {rulePending ? "Saving…" : "Save rule"}
             </Button>
           </div>

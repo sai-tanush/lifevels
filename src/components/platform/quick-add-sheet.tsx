@@ -81,7 +81,7 @@ export function QuickAddSheet({
             type="button"
             onClick={() => setActive(null)}
             aria-label="Back to quick add"
-            className="-ml-1 flex h-9 w-9 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text"
+            className="-ml-1 flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-9 lg:w-9"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </button>

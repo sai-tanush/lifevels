@@ -195,7 +195,7 @@ function AreaRow({ area }: { area: AreaItem }) {
           <button
             type="button"
             onClick={() => setConfirming(true)}
-            className="inline-flex items-center gap-1.5 text-text-muted transition-colors duration-150 ease-out hover:text-danger"
+            className="relative inline-flex items-center gap-1.5 text-text-muted transition-colors duration-150 ease-out after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-[''] hover:text-danger"
           >
             <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             Delete

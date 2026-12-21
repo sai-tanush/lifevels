@@ -325,7 +325,7 @@ export function AlertInbox({
             icon={Mail}
             action={
               !connected ? (
-                <Button asChild variant="outline" size="sm" className="h-11 md:h-9">
+                <Button asChild variant="outline" size="sm" className="h-11 lg:h-9">
                   <Link href="/settings/integrations">Gmail settings</Link>
                 </Button>
               ) : undefined
@@ -341,7 +341,7 @@ export function AlertInbox({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-11 md:h-9"
+                className="h-11 lg:h-9"
                 onClick={handleAcceptAll}
                 disabled={bulkPending || rows.length === 0}
               >
@@ -480,7 +480,7 @@ export function AlertInbox({
                           <Button
                             type="button"
                             size="sm"
-                            className="h-11 md:h-9"
+                            className="h-11 lg:h-9"
                             onClick={() => void handleAccept(row)}
                             disabled={busy || !row.accountId}
                           >
@@ -493,7 +493,7 @@ export function AlertInbox({
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="h-11 md:h-9"
+                            className="h-11 lg:h-9"
                             onClick={() => openEdit(row)}
                             disabled={busy}
                           >
@@ -505,7 +505,7 @@ export function AlertInbox({
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="h-11 md:h-9"
+                          className="h-11 lg:h-9"
                           onClick={() => void handleIgnore(row)}
                           disabled={busy}
                         >
@@ -542,7 +542,7 @@ export function AlertInbox({
             <ul className="divide-y divide-border border-y border-border">
               {senders.map((sender) => (
                 <li key={sender}>
-                  <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 text-[13px] text-text md:min-h-9">
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 text-[13px] text-text lg:min-h-9">
                     <input
                       type="checkbox"
                       name="autoAccept"
@@ -555,7 +555,7 @@ export function AlertInbox({
                 </li>
               ))}
             </ul>
-            <Button type="submit" size="sm" variant="outline" className="h-11 md:h-9">
+            <Button type="submit" size="sm" variant="outline" className="h-11 lg:h-9">
               Save auto-accept
             </Button>
           </form>
@@ -659,13 +659,13 @@ export function AlertInbox({
             ) : null}
 
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="submit" className="h-11 md:h-9" disabled={editPending}>
+              <Button type="submit" className="h-11 lg:h-9" disabled={editPending}>
                 {editPending ? "Saving…" : "Save changes"}
               </Button>
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 md:h-9"
+                className="h-11 lg:h-9"
                 onClick={() => setEditing(null)}
               >
                 Cancel
@@ -721,7 +721,7 @@ export function AlertInbox({
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 md:h-9"
+                className="h-11 lg:h-9"
                 onClick={() => void handleSaveRule()}
                 disabled={rulePending}
               >

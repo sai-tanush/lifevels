@@ -449,7 +449,7 @@ export function HoldingDetail({
       </div>
 
       <div className="mb-8 flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" className="h-11 md:h-8" onClick={() => setAddOpen(true)}>
+        <Button type="button" size="sm" className="h-11 lg:h-8" onClick={() => setAddOpen(true)}>
           <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           Add money
         </Button>
@@ -457,7 +457,7 @@ export function HoldingDetail({
           type="button"
           variant="outline"
           size="sm"
-          className="h-11 md:h-8"
+          className="h-11 lg:h-8"
           onClick={() => setWithdrawOpen(true)}
         >
           <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -467,7 +467,7 @@ export function HoldingDetail({
           type="button"
           variant="outline"
           size="sm"
-          className="h-11 md:h-8"
+          className="h-11 lg:h-8"
           onClick={() => setValueOpen(true)}
         >
           <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -478,7 +478,7 @@ export function HoldingDetail({
             <button
               type="button"
               aria-label="More actions"
-              className="flex h-11 w-11 items-center justify-center rounded-md border border-border bg-bg text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-8 md:w-8"
+              className="flex h-11 w-11 items-center justify-center rounded-md border border-border bg-bg text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:h-8 lg:w-8"
             >
               <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -515,7 +515,7 @@ export function HoldingDetail({
             type="button"
             variant="ghost"
             size="sm"
-            className="h-11 md:h-9"
+            className="h-11 lg:h-9"
             onClick={() => setConfirmDelete(false)}
             disabled={deletePending}
           >
@@ -525,7 +525,7 @@ export function HoldingDetail({
             type="button"
             variant="destructive"
             size="sm"
-            className="h-11 md:h-9"
+            className="h-11 lg:h-9"
             onClick={() => void handleDelete()}
             disabled={deletePending}
           >
@@ -610,7 +610,7 @@ export function HoldingDetail({
                   aria-label={`Delete valuation from ${formatDate(valuation.date)}`}
                   onClick={() => void handleDeleteValuation(valuation.id)}
                   disabled={deletingValuationId === valuation.id}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger disabled:opacity-50 md:h-8 md:w-8"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger disabled:opacity-50 lg:h-8 lg:w-8"
                 >
                   <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </button>

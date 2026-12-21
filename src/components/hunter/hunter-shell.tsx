@@ -133,7 +133,7 @@ export function HunterShell({
         <div className="mx-auto flex h-16 w-full max-w-[1120px] items-center gap-2 px-3 sm:px-4 md:gap-2.5 md:px-4 lg:gap-4 lg:px-6">
           <Link
             href="/dashboard"
-            className="hp-btn hp-btn-ghost shrink-0 !gap-1.5 !px-2 !text-[12px] md:!px-3"
+            className="hp-btn hp-btn-ghost min-w-11 shrink-0 !gap-1.5 !px-2 !text-[12px] md:!px-3"
             aria-label="Back to Life OS"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={2} aria-hidden="true" />

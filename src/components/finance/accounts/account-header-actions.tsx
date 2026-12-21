@@ -77,7 +77,7 @@ export function AccountHeaderActions({
           type="button"
           variant="outline"
           size="sm"
-          className="h-11 md:h-9"
+          className="h-11 lg:h-9"
           onClick={() => setEditOpen(true)}
         >
           <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -86,7 +86,7 @@ export function AccountHeaderActions({
         <Button
           type="button"
           size="sm"
-          className="h-11 md:h-9"
+          className="h-11 lg:h-9"
           onClick={() => setMoveOpen(true)}
         >
           <ArrowLeftRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -97,7 +97,7 @@ export function AccountHeaderActions({
             <button
               type="button"
               aria-label="More actions"
-              className="flex h-11 w-11 items-center justify-center rounded-md border border-border bg-bg text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-9 md:w-9"
+              className="flex h-11 w-11 items-center justify-center rounded-md border border-border bg-bg text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:h-9 lg:w-9"
             >
               <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -182,7 +182,7 @@ export function AccountHeaderActions({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-11 md:h-9"
+              className="h-11 lg:h-9"
               onClick={() => setDeleteOpen(false)}
               disabled={deleting}
             >
@@ -192,7 +192,7 @@ export function AccountHeaderActions({
               type="button"
               variant="destructive"
               size="sm"
-              className="h-11 md:h-9"
+              className="h-11 lg:h-9"
               onClick={() => void confirmDelete()}
               disabled={deleting}
             >

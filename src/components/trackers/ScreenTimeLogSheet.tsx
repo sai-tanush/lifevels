@@ -76,7 +76,7 @@ export function ScreenTimeLogSheet({
           variant="outline"
           size="sm"
           onClick={() => setOpen(true)}
-          className="h-11 md:h-8"
+          className="h-11 lg:h-8"
         >
           <Clock className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           Log today&apos;s screen time

@@ -50,7 +50,7 @@ export function TourSettings() {
                 variant="outline"
                 size="sm"
                 onClick={() => replayTour(id)}
-                className="h-11 md:h-8"
+                className="h-11 lg:h-8"
                 aria-label={`Replay ${tour.label} tour`}
               >
                 <Play className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -61,7 +61,7 @@ export function TourSettings() {
         })}
       </ul>
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" variant="outline" size="sm" onClick={replayAllTours} className="h-11 md:h-8">
+        <Button type="button" variant="outline" size="sm" onClick={replayAllTours} className="h-11 lg:h-8">
           <Map className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           Replay all
         </Button>
@@ -75,7 +75,7 @@ export function TourSettings() {
             }
             window.location.assign("/dashboard");
           }}
-          className="inline-flex h-11 items-center rounded-md px-2 text-[13px] font-medium text-accent-text transition-colors duration-150 ease-out hover:bg-bg-subtle md:h-8"
+          className="inline-flex h-11 items-center rounded-md px-2 text-[13px] font-medium text-accent-text transition-colors duration-150 ease-out hover:bg-bg-subtle lg:h-8"
         >
           Show setup checklist
         </button>

@@ -80,7 +80,7 @@ export function OnboardingChecklist({ items }: { items: OnboardingItem[] }) {
           type="button"
           onClick={dismiss}
           aria-label="Dismiss setup checklist"
-          className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:-mr-1 md:-mt-1 md:h-8 md:w-8"
+          className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:-mr-1 md:-mt-1 lg:h-8 lg:w-8"
         >
           <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         </button>
@@ -102,11 +102,11 @@ export function OnboardingChecklist({ items }: { items: OnboardingItem[] }) {
       </ul>
 
       {optional.length > 0 ? (
-        <div className="mt-2 border-t border-border pt-1">
+        <ul className="mt-2 border-t border-border pt-1">
           {optional.map((item) => (
             <ChecklistRow key={item.key} item={item} />
           ))}
-        </div>
+        </ul>
       ) : null}
     </section>
   );
@@ -117,7 +117,7 @@ function ChecklistRow({ item }: { item: OnboardingItem }) {
     <li>
       <Link
         href={item.href}
-        className="group flex min-h-11 items-center gap-2.5 rounded-md px-1.5 py-1.5 text-[13px] transition-colors duration-150 ease-out hover:bg-bg md:min-h-9"
+        className="group flex min-h-11 items-center gap-2.5 rounded-md px-1.5 py-1.5 text-[13px] transition-colors duration-150 ease-out hover:bg-bg lg:min-h-9"
       >
         <span
           className={cn(

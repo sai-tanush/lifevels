@@ -7,7 +7,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
       type={type}
       data-slot="input"
       className={cn(
-        "flex h-11 w-full rounded-md border border-border bg-bg px-3 text-[14px] text-text transition-colors duration-150 ease-out placeholder:text-text-muted hover:border-text-muted/40 focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-50 md:h-9 md:text-[13px]",
+        "flex h-11 w-full rounded-md border border-border bg-bg px-3 text-[14px] text-text transition-colors duration-150 ease-out placeholder:text-text-muted hover:border-text-muted/40 focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-50 lg:h-9 lg:text-[13px]",
         className,
       )}
       {...props}
@@ -33,7 +33,7 @@ function NativeSelect({ className, ...props }: React.ComponentProps<"select">) {
     <select
       data-slot="select"
       className={cn(
-        "flex h-11 w-full appearance-none rounded-md border border-border bg-bg px-3 pr-8 text-[14px] text-text transition-colors duration-150 ease-out focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-50 md:h-9 md:text-[13px]",
+        "flex h-11 w-full appearance-none rounded-md border border-border bg-bg px-3 pr-8 text-[14px] text-text transition-colors duration-150 ease-out focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-50 lg:h-9 lg:text-[13px]",
         className,
       )}
       {...props}
