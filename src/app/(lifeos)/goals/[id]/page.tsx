@@ -30,7 +30,7 @@ import {
   trackerMetricSources,
 } from "@/server/services/goals";
 import { sortTasks } from "@/server/services/tasks";
-import { GoalFormCollapsible } from "@/components/planning/goal-form";
+import { GoalFormCollapsible, GoalSourceWarning } from "@/components/planning/goal-form";
 import { GoalTree } from "@/components/planning/goal-tree";
 import { buildGoalTree } from "@/components/planning/goal-tree-data";
 import {
@@ -90,6 +90,7 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
     childCount: 0,
     taskCount: 0,
     doneTaskCount: 0,
+    sourceMissing: false,
   };
   const color = areaColorVar(area?.color ?? "gray");
   const progressColor = area ? color : "var(--accent)";
@@ -116,6 +117,21 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
     periodEnd: row.periodEnd,
   }));
   const metricSources = [...STATIC_METRIC_SOURCES, ...trackerMetricSources(trackerRows)];
+  const formGoal = {
+    id: goal.id,
+    title: goal.title,
+    description: goal.description,
+    areaId: goal.areaId,
+    level: goal.level,
+    parentId: goal.parentId,
+    periodStart: goal.periodStart,
+    periodEnd: goal.periodEnd,
+    status: goal.status,
+    targetValue: goal.targetValue,
+    unit: goal.unit,
+    metricSource: goal.metricSource,
+    manualProgress: goal.manualProgress,
+  };
 
   const childLevel = nextChildLevel(goal.level);
   const metricLabel = metricSourceLabel(goal.metricSource, trackerRows);
@@ -220,7 +236,17 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
             </PropertyRow>
             <PropertyRow icon={Repeat} label="Tracked from">
               {metricLabel ? (
-                <span>{metricLabel}</span>
+                <div className="space-y-1.5">
+                  <span>{metricLabel}</span>
+                  {progress.sourceMissing ? (
+                    <GoalSourceWarning
+                      goal={formGoal}
+                      areas={formAreas}
+                      parents={formParents}
+                      metricSources={metricSources}
+                    />
+                  ) : null}
+                </div>
               ) : progress.source === "rollup" ? (
                 <span className="text-text-muted">Roll-up from sub-goals and tasks</span>
               ) : (
@@ -250,9 +276,11 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
                     {metricFormulaText ? (
                       <p className="text-[12px] leading-relaxed text-text">{metricFormulaText}</p>
                     ) : null}
-                    <p className="text-[12px] text-text-muted">
-                      Updates automatically from {metricLabel ?? "the bound metric"}.
-                    </p>
+                    {progress.sourceMissing ? null : (
+                      <p className="text-[12px] text-text-muted">
+                        Updates automatically from {metricLabel ?? "the bound metric"}.
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <p className="text-[12px] text-text-muted">{rollupDescription}</p>
@@ -270,21 +298,7 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
           areas={formAreas}
           parents={formParents}
           metricSources={metricSources}
-          goal={{
-            id: goal.id,
-            title: goal.title,
-            description: goal.description,
-            areaId: goal.areaId,
-            level: goal.level,
-            parentId: goal.parentId,
-            periodStart: goal.periodStart,
-            periodEnd: goal.periodEnd,
-            status: goal.status,
-            targetValue: goal.targetValue,
-            unit: goal.unit,
-            metricSource: goal.metricSource,
-            manualProgress: goal.manualProgress,
-          }}
+          goal={formGoal}
           submitLabel="Save goal"
           sheetDescription="Update the goal, its period or how progress is tracked."
         />
@@ -330,6 +344,7 @@ export default async function GoalDetailPage({ params }: { params: Promise<GoalD
             <GoalTree
               nodes={buildGoalTree(snapshot.goals, children, snapshot.progress, areaById)}
               defaultOpenDepth={2}
+              formContext={{ areas: formAreas, parents: formParents, metricSources }}
             />
             {childLevel ? (
               <GoalFormCollapsible

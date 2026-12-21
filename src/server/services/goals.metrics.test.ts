@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 let tmpDir: string;
@@ -206,6 +207,55 @@ describe("metric resolvers with a seeded database", () => {
         period,
       }),
     ).toBeNull();
+  });
+
+  it("flags a deleted tracker metric source as missing while computing zero progress", async () => {
+    const [doomed] = await dbMod.db
+      .insert(schemaMod.trackers)
+      .values({ name: "Doomed Metric Tracker", kind: "count", unit: "pages", targetValue: 10 })
+      .returning();
+    await dbMod.db.insert(schemaMod.trackerLogs).values([
+      { trackerId: doomed.id, date: "2026-12-02", value: 4 },
+    ]);
+    const [goal] = await dbMod.db
+      .insert(schemaMod.goals)
+      .values({
+        title: "Doomed tracker goal",
+        level: "month",
+        periodStart: "2026-12-01",
+        periodEnd: "2026-12-31",
+        targetValue: 100,
+        unit: "pages",
+        metricSource: `tracker.${doomed.id}.sum`,
+      })
+      .returning();
+
+    const before = await goalsMod.computeProgressMap([goal], []);
+    expect(before.get(goal.id)?.sourceMissing).toBe(false);
+    expect(before.get(goal.id)?.pct).toBe(4);
+
+    await dbMod.db.delete(schemaMod.trackers).where(eq(schemaMod.trackers.id, doomed.id));
+
+    const resolution = await goalsMod.resolveMetric(`tracker.${doomed.id}.sum`, {
+      goal,
+      period: { start: goal.periodStart, end: goal.periodEnd },
+    });
+    expect(resolution).toEqual({ value: null, missing: true });
+
+    const after = await goalsMod.computeProgressMap([goal], []);
+    expect(after.get(goal.id)).toMatchObject({
+      pct: 0,
+      value: null,
+      target: 100,
+      source: "metric",
+      sourceMissing: true,
+    });
+
+    const unknown = await goalsMod.resolveMetric("unknown.source", {
+      goal,
+      period: { start: goal.periodStart, end: goal.periodEnd },
+    });
+    expect(unknown).toEqual({ value: null, missing: true });
   });
 
   it("labels metric sources and builds tracker options", () => {

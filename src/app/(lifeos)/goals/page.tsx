@@ -182,7 +182,11 @@ export default async function GoalsPage({
                     {group.roots.length}
                   </span>
                 </div>
-                <GoalTree nodes={nodes} defaultOpenDepth={1} />
+                <GoalTree
+                  nodes={nodes}
+                  defaultOpenDepth={1}
+                  formContext={{ areas: areaOptions, parents: parentOptions, metricSources }}
+                />
               </section>
             );
           })}

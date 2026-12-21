@@ -69,6 +69,7 @@ export function GoalForm({
   submitLabel,
   onCancel,
   onSaved,
+  focusMetric = false,
 }: {
   goal?: GoalFormGoal;
   areas: GoalAreaOption[];
@@ -80,8 +81,15 @@ export function GoalForm({
   submitLabel?: string;
   onCancel?: () => void;
   onSaved?: () => void;
+  focusMetric?: boolean;
 }) {
   const [state, formAction, pending] = React.useActionState(saveGoalAction, undefined);
+  const formRef = React.useRef<HTMLFormElement>(null);
+
+  React.useEffect(() => {
+    if (!focusMetric) return;
+    formRef.current?.querySelector<HTMLSelectElement>("#goal-metric")?.focus();
+  }, [focusMetric]);
   const initialLevel = goal?.level ?? defaultLevel;
   const initialPeriod =
     goal ??
@@ -156,7 +164,7 @@ export function GoalForm({
     );
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form ref={formRef} action={formAction} className="space-y-4">
       {goal ? <input type="hidden" name="id" value={goal.id} /> : null}
 
       <div className="space-y-1.5">
@@ -278,6 +286,9 @@ export function GoalForm({
           disabled={pending}
         >
           <option value="">Manual or roll-up · no automatic tracking</option>
+          {metricSource && !selectedMetric ? (
+            <option value={metricSource}>Source deleted — choose a new source</option>
+          ) : null}
           {metricAutoOptions.length > 0 ? (
             <optgroup label="Built-in metrics">
               {metricAutoOptions.map((option) => (
@@ -438,5 +449,45 @@ export function GoalFormCollapsible({
     >
       <GoalForm {...props} onCancel={() => setOpen(false)} onSaved={() => setOpen(false)} />
     </ResponsiveSheet>
+  );
+}
+
+export function GoalSourceWarning({
+  goal,
+  areas,
+  parents,
+  metricSources,
+}: {
+  goal: GoalFormGoal;
+  areas: GoalAreaOption[];
+  parents: GoalParentOption[];
+  metricSources: MetricOption[];
+}) {
+  const [open, setOpen] = React.useState(false);
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-[12px] text-text-muted">Source deleted. Choose a new source</span>
+      <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
+        Choose source
+      </Button>
+      <ResponsiveSheet
+        open={open}
+        onOpenChange={setOpen}
+        title="Edit goal"
+        description="Choose a new source for this goal."
+      >
+        <GoalForm
+          goal={goal}
+          areas={areas}
+          parents={parents}
+          metricSources={metricSources}
+          focusMetric
+          submitLabel="Save goal"
+          onCancel={() => setOpen(false)}
+          onSaved={() => setOpen(false)}
+        />
+      </ResponsiveSheet>
+    </div>
   );
 }

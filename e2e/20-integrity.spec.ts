@@ -136,10 +136,27 @@ test("deleting a tracker with logs and a bound goal leaves every page healthy", 
   // The goal is kept and its tracker metric source is left pointing at the deleted tracker id.
   expect(goalRow?.metric_source).toBe(`tracker.${trackerId}.sum`);
 
+  await expectHealthyPage(page, "/goals");
+  const goalListItem = page.locator("li", { hasText: goalTitle });
+  await expect(goalListItem.getByText("Source deleted. Choose a new source")).toBeVisible();
+
   await expectHealthyPage(page, `/goals/${goalId}`);
   await expect(page.getByRole("heading", { name: goalTitle, level: 1 })).toBeVisible();
   await expect(page.getByText("0 pages / 100 pages")).toBeVisible();
   await expect(page.getByText("Tracker total").first()).toBeVisible();
+  await expect(page.getByText("Source deleted. Choose a new source")).toBeVisible();
+
+  await page.getByRole("button", { name: "Choose source" }).click();
+  const editDialog = page.getByRole("dialog");
+  await expect(editDialog).toBeVisible();
+  const metricSelect = editDialog.getByLabel("Track automatically from");
+  await expect(metricSelect).toHaveValue(`tracker.${trackerId}.sum`);
+  await expect(metricSelect).toBeFocused();
+  await expect(
+    metricSelect.locator("option", { hasText: "Source deleted — choose a new source" }),
+  ).toBeAttached();
+  await page.keyboard.press("Escape");
+  await expect(editDialog).toBeHidden();
 
   await expectAllPagesHealthy(page);
 });
@@ -152,7 +169,7 @@ test("deleting a learning field cascades items and sessions and leaves every pag
 
   await page.goto("/learning");
   await page.getByRole("button", { name: /Add a field|New field/ }).first().click();
-  let dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name").fill(fieldName);
   await dialog.getByRole("button", { name: "Add field" }).click();
   await expect(dialog).toBeHidden();
