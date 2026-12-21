@@ -9,6 +9,9 @@ import { useScrollableTabs } from "@/components/lifeos/use-scrollable-tabs";
 const LINKS = [
   { href: "/finance", label: "Overview" },
   { href: "/finance/transactions", label: "Transactions" },
+  { href: "/finance/spending", label: "Spending" },
+  { href: "/finance/accounts", label: "Accounts" },
+  { href: "/finance/investments", label: "Investments" },
   { href: "/finance/budgets", label: "Budgets" },
   { href: "/finance/savings", label: "Savings" },
   { href: "/finance/recurring", label: "Recurring" },
