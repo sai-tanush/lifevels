@@ -10,6 +10,7 @@ export type OnboardingChecklistFacts = {
   completedTasks: number;
   calendarConnected: boolean;
   hunterName: string | null;
+  hunterEnabled?: boolean;
 };
 
 export type OnboardingChecklistItem = {
@@ -80,12 +81,16 @@ export function computeOnboardingChecklist(
       href: "/tasks",
       done: facts.completedTasks > 0,
     },
-    {
-      key: "hunter",
-      label: "Name your Hunter",
-      href: "/gym",
-      done: Boolean(hunter && hunter !== "Hunter"),
-    },
+    ...(facts.hunterEnabled === false
+      ? []
+      : [
+          {
+            key: "hunter",
+            label: "Name your Hunter",
+            href: "/gym",
+            done: Boolean(hunter && hunter !== "Hunter"),
+          },
+        ]),
     {
       key: "calendar",
       label: "Connect Calendar",

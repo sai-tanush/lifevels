@@ -38,7 +38,7 @@ describe("guided tours", () => {
     ).toBe(true);
     expect(
       canAutoStartTour({ seen: false, status: "skipped", shouldShowWelcome: false }),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       canAutoStartTour({ seen: true, status: "completed", shouldShowWelcome: false }),
     ).toBe(false);

@@ -30,12 +30,17 @@ export async function getAppSettings(): Promise<AppSettings> {
 
 export async function getSetting(key: string): Promise<string | null> {
   const db = await getDb();
-  const row = db
+  const [row] = await db
     .select({ value: settings.value })
     .from(settings)
     .where(eq(settings.key, key))
-    .get();
+    .limit(1);
   return row?.value ?? null;
+}
+
+export async function deleteSetting(key: string): Promise<void> {
+  const db = await getDb();
+  await db.delete(settings).where(eq(settings.key, key));
 }
 
 export async function setSetting(key: string, value: string): Promise<void> {

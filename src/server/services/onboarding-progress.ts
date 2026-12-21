@@ -26,7 +26,8 @@ import {
 } from "@/server/db/schema";
 import { award } from "@/server/gamification/award";
 import { getSettingValue, HUNTER_NAME_KEY } from "@/server/gamification/hunterSettings";
-import { getAppSettings } from "@/server/settings";
+import { getAppSettings, getSetting } from "@/server/settings";
+import { ONBOARDING_KEYS } from "@/lib/onboarding";
 import { getYearVision } from "@/server/services/goals";
 import { GOOGLE_PROVIDER } from "@/server/integrations/google/config";
 
@@ -45,6 +46,7 @@ export async function loadOnboardingChecklistFacts(): Promise<OnboardingChecklis
   const [
     vision,
     hunterName,
+    hunterEnabledSetting,
     hasGoal,
     hasTracker,
     hasBudget,
@@ -57,6 +59,7 @@ export async function loadOnboardingChecklistFacts(): Promise<OnboardingChecklis
   ] = await Promise.all([
     getYearVision(year),
     getSettingValue(HUNTER_NAME_KEY),
+    getSetting(ONBOARDING_KEYS.hunterEnabled),
     exists(
       db
         .select({ id: goals.id })
@@ -119,6 +122,7 @@ export async function loadOnboardingChecklistFacts(): Promise<OnboardingChecklis
     completedTasks: hasDoneTask ? 1 : 0,
     calendarConnected: hasCalendar,
     hunterName,
+    hunterEnabled: hunterEnabledSetting !== "false",
   };
 }
 

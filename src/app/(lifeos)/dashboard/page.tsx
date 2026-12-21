@@ -11,12 +11,16 @@ import { getAppSettings } from "@/server/settings";
 import { syncOnboardingChecklist } from "@/server/services/onboarding-progress";
 import { OnboardingChecklist } from "@/components/planning/onboarding-checklist";
 import { PageTour } from "@/components/onboarding/tours/page-tour";
+import { isHunterEnabled } from "@/server/services/onboarding";
 import { DashboardGoals } from "@/components/planning/dashboard-goals";
 import { DashboardToday } from "@/components/planning/dashboard-today";
 import { DashboardHabits } from "@/components/planning/dashboard-habits";
 import { DashboardStats } from "@/components/planning/dashboard-stats";
 import { FinanceThisMonthSection } from "@/components/finance/finance-this-month";
 import { CalendarSection } from "@/components/platform/calendar-section";
+import { SampleDataBanner } from "@/components/onboarding/sample-data-banner";
+import { getSetting } from "@/server/settings";
+import { ONBOARDING_KEYS } from "@/lib/onboarding";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -36,12 +40,18 @@ export default async function DashboardPage() {
   const today = todayISO(timezone);
   const progress = yearProgress(today);
   const description = `${greetingForNow(timezone)} · ${formatLongDayMonth(today)}`;
-  const checklist = await syncOnboardingChecklist();
+  const [checklist, hunterEnabled, sampleData] = await Promise.all([
+    syncOnboardingChecklist(),
+    isHunterEnabled(),
+    getSetting(ONBOARDING_KEYS.sampleData),
+  ]);
 
   return (
     <Page width="dashboard">
       <PageTour tourId="dashboard" />
       <PageHeader icon={LayoutDashboard} title="Dashboard" description={description} />
+
+      {sampleData === "1" ? <SampleDataBanner /> : null}
 
       <div className="mb-8 grid grid-cols-1 gap-x-10 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:mb-12">
         <div className="min-w-0" data-tour="dashboard-today">
@@ -52,7 +62,7 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <DashboardStats />
+      <DashboardStats hunterEnabled={hunterEnabled} />
 
       <div className="mb-8 md:mb-12" data-tour="dashboard-year">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -85,7 +95,7 @@ export default async function DashboardPage() {
           <DashboardGoals />
         </div>
         <div className="min-w-0">
-          <GymLevelCard />
+          {hunterEnabled ? <GymLevelCard /> : null}
           <FinanceThisMonthSection />
           <CalendarSection date={today} title="Today's calendar" />
         </div>

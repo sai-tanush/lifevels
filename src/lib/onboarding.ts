@@ -1,49 +1,65 @@
-import { count, notInArray } from "drizzle-orm";
-import { getDb } from "@/server/db/context";
+import { count, eq, notInArray } from "drizzle-orm";
+import { getCurrentUserId, getDb } from "@/server/db/context";
+import { findUserById } from "@/server/system/users";
 import {
   finAccounts,
   goals,
+  settings,
   tasks,
   trackers,
   transactions,
 } from "@/server/db/schema";
-import { getSetting } from "@/server/settings";
+import { ONBOARDING_KEYS, SEEDED_TRACKER_NAMES } from "@/lib/onboarding-catalog";
 
-export const ONBOARDING_KEYS = {
-  status: "onboarding.status",
-  step: "onboarding.step",
-  tourSeenPrefix: "tour.",
-  tourSeenSuffix: ".seen",
-  whatsNewSeenVersion: "whatsnew.seen_version",
-  hunterEnabled: "hunter.enabled",
-  sampleData: "onboarding.sample_data",
-} as const;
+export * from "@/lib/onboarding-catalog";
 
-export const TOUR_IDS = ["dashboard", "daily", "goals", "finance", "gym"] as const;
+const SEEDED_TRACKERS = [...SEEDED_TRACKER_NAMES];
 
-const SEEDED_TRACKER_NAMES = ["Badminton", "Reading", "Meditation"] as const;
+async function hasAnyUserData(): Promise<boolean> {
+  const db = await getDb();
+  const [[goalCount], [taskCount], [txCount], [accountCount], [trackerCount]] =
+    await Promise.all([
+      db.select({ value: count() }).from(goals),
+      db.select({ value: count() }).from(tasks),
+      db.select({ value: count() }).from(transactions),
+      db.select({ value: count() }).from(finAccounts),
+      db
+        .select({ value: count() })
+        .from(trackers)
+        .where(notInArray(trackers.name, SEEDED_TRACKERS)),
+    ]);
+  return (
+    Number(goalCount?.value ?? 0) > 0 ||
+    Number(taskCount?.value ?? 0) > 0 ||
+    Number(txCount?.value ?? 0) > 0 ||
+    Number(accountCount?.value ?? 0) > 0 ||
+    Number(trackerCount?.value ?? 0) > 0
+  );
+}
+
+/** True when the database has only seeded defaults (safe to offer sample data). */
+export async function isDatabaseEmpty(): Promise<boolean> {
+  return !(await hasAnyUserData());
+}
 
 /**
- * New accounts (empty planner, no explicit terminal status) see the welcome
- * wizard. Existing planners never do, even while their status is unset.
+ * Whether a signed-in user should be sent to /welcome: onboarding is still
+ * open and the database has no goals, tasks, transactions, accounts or
+ * non-seeded trackers. Existing planners (including the owner) never see it.
  */
 export async function shouldShowWelcome(): Promise<boolean> {
-  const status = await getSetting(ONBOARDING_KEYS.status);
-  if (status === "completed" || status === "skipped") return false;
-
+  const userId = await getCurrentUserId();
+  if (userId) {
+    const user = findUserById(userId);
+    if (user?.role === "owner") return false;
+  }
   const db = await getDb();
-  const [goalCount, taskCount, transactionCount, accountCount, trackerCount] = await Promise.all([
-    db.select({ value: count() }).from(goals),
-    db.select({ value: count() }).from(tasks),
-    db.select({ value: count() }).from(transactions),
-    db.select({ value: count() }).from(finAccounts),
-    db
-      .select({ value: count() })
-      .from(trackers)
-      .where(notInArray(trackers.name, [...SEEDED_TRACKER_NAMES])),
-  ]);
-
-  return [goalCount, taskCount, transactionCount, accountCount, trackerCount].every(
-    (rows) => Number(rows[0]?.value ?? 0) === 0,
-  );
+  const [row] = await db
+    .select({ value: settings.value })
+    .from(settings)
+    .where(eq(settings.key, ONBOARDING_KEYS.status))
+    .limit(1);
+  const status = row?.value;
+  if (status === "completed" || status === "skipped") return false;
+  return !(await hasAnyUserData());
 }

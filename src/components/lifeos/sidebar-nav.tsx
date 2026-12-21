@@ -8,7 +8,7 @@ import { openCommandPalette } from "@/components/platform/command-palette";
 import { logoutAction } from "@/server/actions/auth";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "./brand";
-import { NAV_GROUPS } from "./nav-items";
+import { navGroupsFor } from "./nav-items";
 import { ThemeMenu } from "./theme-menu";
 
 type SidebarUser = {
@@ -28,13 +28,16 @@ function userInitials(name: string | null, email: string): string {
 
 export function SidebarNav({
   collapsed = false,
+  hunterEnabled = true,
   onNavigate,
   onToggleCollapse,
 }: {
   collapsed?: boolean;
+  hunterEnabled?: boolean;
   onNavigate?: () => void;
   onToggleCollapse?: () => void;
 }) {
+  const navGroups = React.useMemo(() => navGroupsFor(hunterEnabled), [hunterEnabled]);
   const pathname = usePathname();
   const router = useRouter();
   const [user, setUser] = React.useState<SidebarUser | null>(null);
@@ -109,7 +112,7 @@ export function SidebarNav({
       </div>
 
       <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-2" aria-label="Main">
-        {NAV_GROUPS.map((group, groupIndex) => (
+        {navGroups.map((group, groupIndex) => (
           <div key={group.label ?? `group-${groupIndex}`} className={cn(groupIndex > 0 && "mt-4")}>
             {group.label && !collapsed ? (
               <div className="mb-1.5 px-2 text-[11px] font-medium uppercase tracking-[0.06em] text-text-muted">

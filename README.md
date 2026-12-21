@@ -77,6 +77,25 @@ that file. `npm run setup` fills the secrets, and the app validates the rest at 
 | `STRAVA_API_BASE`      | Optional Strava API base override (default `https://www.strava.com/api/v3`)     |
 | `STRAVA_OAUTH_BASE`    | Optional Strava OAuth base override (default `https://www.strava.com`)         |
 
+## First-run setup wizard
+
+### How to set up
+
+No environment variables or external keys are needed. New accounts are sent to `/welcome`
+right after their first sign-in; existing planners (including the owner) are never redirected.
+The wizard is skippable and saves each step to the user's settings table (`onboarding.status`,
+`onboarding.step`, `hunter.enabled`, `onboarding.sample_data`).
+
+- **Skip setup** ends the wizard and keeps the setup checklist on the dashboard.
+- **Explore with sample data first** (step 1, empty planners only) loads a small invented
+  dataset; the dashboard then shows a banner with **Start fresh**, which asks for confirmation
+  and resets the planner in one transaction.
+- **Hunter System** is on by default. Turning it off in the wizard or in
+  **Settings → Preferences** hides Gym from the sidebar, mobile navigation, command palette and
+  dashboard.
+- The wizard uses the existing areas, goals, trackers, accounts, budgets and Hunter services;
+  re-running it updates by name instead of creating duplicates.
+
 ## Sign in with Google
 
 Sign-in asks Google only for your name and email (`openid email profile`), so the app needs

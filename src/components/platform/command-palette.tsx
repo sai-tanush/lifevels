@@ -18,7 +18,7 @@ import {
   Search,
   Sun,
 } from "lucide-react";
-import { NAV_GROUPS } from "@/components/lifeos/nav-items";
+import { navGroupsFor } from "@/components/lifeos/nav-items";
 import { useViewTransitionNavigate } from "@/components/lifeos/view-transition";
 import { NAV_SHORTCUTS, OPEN_SHORTCUTS_EVENT } from "@/components/lifeos/shortcuts";
 import { START_TOUR_EVENT, tourForPath } from "@/lib/tours";
@@ -63,6 +63,7 @@ const CREATE_ITEMS: Array<{
   keywords: string[];
   inline?: CreateMode;
   href?: string;
+  hunterOnly?: boolean;
 }> = [
   {
     value: "Create task",
@@ -91,6 +92,7 @@ const CREATE_ITEMS: Array<{
     hint: "Gym",
     keywords: ["add", "gym", "exercise", "hunter"],
     href: "/gym/log",
+    hunterOnly: true,
   },
   {
     value: "Create tracker log",
@@ -134,7 +136,12 @@ function RowEnterHint() {
   );
 }
 
-export function CommandPalette() {
+export function CommandPalette({ hunterEnabled = true }: { hunterEnabled?: boolean }) {
+  const navGroups = React.useMemo(() => navGroupsFor(hunterEnabled), [hunterEnabled]);
+  const createItems = React.useMemo(
+    () => CREATE_ITEMS.filter((item) => hunterEnabled || !item.hunterOnly),
+    [hunterEnabled],
+  );
   const navigate = useViewTransitionNavigate();
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
@@ -233,7 +240,7 @@ export function CommandPalette() {
               No results.
             </Command.Empty>
 
-            {NAV_GROUPS.map((group, groupIndex) => (
+            {navGroups.map((group, groupIndex) => (
               <Command.Group
                 key={group.label ?? `nav-${groupIndex}`}
                 heading={group.label ?? "Pages"}
@@ -301,7 +308,7 @@ export function CommandPalette() {
             <div aria-hidden="true" className="my-1 h-px bg-border" />
 
             <Command.Group heading="Create" className={groupClass}>
-              {CREATE_ITEMS.map((item) => (
+              {createItems.map((item) => (
                 <Command.Item
                   key={item.value}
                   value={item.value}

@@ -21,6 +21,8 @@ export type NavItem = {
   icon: LucideIcon;
   /** Gym links into the Hunter System, styled as a distinct entry. */
   special?: boolean;
+  /** Only shown while the Hunter System is enabled. */
+  hunterOnly?: boolean;
 };
 
 export type NavGroup = {
@@ -61,9 +63,17 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: "Mode",
-    items: [{ label: "Gym", href: "/gym", icon: Swords, special: true }],
+    items: [{ label: "Gym", href: "/gym", icon: Swords, special: true, hunterOnly: true }],
   },
   {
     items: [{ label: "Settings", href: "/settings", icon: Settings }],
   },
 ];
+
+/** Navigation groups with Hunter-only entries removed when the Hunter System is off. */
+export function navGroupsFor(hunterEnabled: boolean): NavGroup[] {
+  return NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => hunterEnabled || !item.hunterOnly),
+  })).filter((group) => group.items.length > 0);
+}

@@ -22,6 +22,7 @@ function facts(overrides: Partial<OnboardingChecklistFacts> = {}): OnboardingChe
     completedTasks: 0,
     calendarConnected: false,
     hunterName: null,
+    hunterEnabled: true,
     ...overrides,
   };
 }

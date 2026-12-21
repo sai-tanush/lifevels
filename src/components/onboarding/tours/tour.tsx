@@ -31,23 +31,13 @@ function positionMobilePopover(popover: PopoverDOM, driverInstance: Driver) {
   wrapper.classList.toggle("planvell-tour-top", nearBottom);
 }
 
-function removeTourQueryParam() {
-  try {
-    const url = new URL(window.location.href);
-    if (!url.searchParams.has("tour")) return;
-    url.searchParams.delete("tour");
-    const next = `${url.pathname}${url.search}${url.hash}`;
-    window.history.replaceState(window.history.state, "", next || url.pathname);
-  } catch {
-    // ignore history failures
-  }
-}
-
 export function Tour({ tourId, autoStart }: { tourId: TourId; autoStart: boolean }) {
   const driverRef = React.useRef<Driver | null>(null);
   const markedRef = React.useRef(false);
   const startedRef = React.useRef(false);
   const unmountedRef = React.useRef(false);
+  const autoStartRef = React.useRef(autoStart);
+  autoStartRef.current = autoStart;
 
   const markSeen = React.useCallback(() => {
     if (markedRef.current) return;
@@ -84,6 +74,7 @@ export function Tour({ tourId, autoStart }: { tourId: TourId; autoStart: boolean
     if (startedRef.current) return;
     startedRef.current = true;
     markedRef.current = false;
+    markSeen();
 
     const definition = TOUR_DEFINITIONS[tourId];
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -148,9 +139,8 @@ export function Tour({ tourId, autoStart }: { tourId: TourId; autoStart: boolean
     const requested = params.get("tour");
     const explicit = isTourId(requested) && requested === tourId;
     if (explicit) {
-      removeTourQueryParam();
       start();
-    } else if (autoStart) {
+    } else if (autoStartRef.current) {
       start();
     }
 
@@ -168,7 +158,7 @@ export function Tour({ tourId, autoStart }: { tourId: TourId; autoStart: boolean
       }
       startedRef.current = false;
     };
-  }, [autoStart, start, tourId]);
+  }, [start, tourId]);
 
   return null;
 }

@@ -5,10 +5,22 @@ import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TIMEZONE_OPTIONS } from "@/lib/timezones";
+import { useRouter } from "next/navigation";
 import { updatePreferencesAction } from "./actions";
 
-export function PreferencesForm({ timezone }: { timezone: string }) {
+export function PreferencesForm({
+  timezone,
+  hunterEnabled = true,
+}: {
+  timezone: string;
+  hunterEnabled?: boolean;
+}) {
+  const router = useRouter();
   const [state, formAction, pending] = React.useActionState(updatePreferencesAction, undefined);
+
+  React.useEffect(() => {
+    if (state?.success) router.refresh();
+  }, [state?.success, router]);
 
   return (
     <form action={formAction} className="space-y-5">
@@ -49,6 +61,24 @@ export function PreferencesForm({ timezone }: { timezone: string }) {
             Amounts are stored in paise and shown with Indian digit grouping.
           </p>
         </div>
+      </div>
+
+      <div className="border-t border-border pt-4">
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[13px] text-text">
+          <input
+            type="checkbox"
+            name="hunterEnabled"
+            defaultChecked={hunterEnabled}
+            disabled={pending}
+            className="mt-0.5 h-4 w-4 accent-[var(--accent-solid)]"
+          />
+          <span>
+            <span className="block font-medium">Hunter System</span>
+            <span className="block text-[12px] text-text-muted">
+              Gym, quests, XP and ranks. Turn off to hide Gym from navigation and the dashboard.
+            </span>
+          </span>
+        </label>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

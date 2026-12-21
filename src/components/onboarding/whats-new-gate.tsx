@@ -6,10 +6,10 @@ import { WhatsNewDialog } from "./whats-new-dialog";
 /** Shows the changelog once per version after sign-in, never during the wizard. */
 export async function WhatsNewGate() {
   const status = await getSetting(ONBOARDING_KEYS.status);
-  // Legacy planners without an onboarding status are never interrupted.
-  if (!status) return null;
+  // Only users who finished onboarding see release notes; legacy and skipped users are not interrupted.
+  if (status !== "completed") return null;
   const [seenVersion, wizardActive] = await Promise.all([
-    getSetting(ONBOARDING_KEYS.whatsNewSeenVersion),
+    getSetting(ONBOARDING_KEYS.whatsnewSeenVersion),
     shouldShowWelcome(),
   ]);
   if (!shouldShowWhatsNew({ seenVersion, wizardActive })) return null;

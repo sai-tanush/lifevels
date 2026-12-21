@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ONBOARDING_KEYS, TOUR_IDS } from "@/lib/onboarding";
 import { CHANGELOG_VERSION } from "@/lib/changelog";
@@ -14,7 +13,6 @@ export async function markTourSeenAction(tourId: string): Promise<{ ok: boolean 
   if (!parsed.success) return { ok: false };
   try {
     await setSetting(tourSeenKey(parsed.data), "1");
-    revalidatePath("/settings/preferences");
     return { ok: true };
   } catch {
     return { ok: false };
@@ -28,7 +26,7 @@ export async function dismissWhatsNewAction(version: string): Promise<{ ok: bool
   if (!parsed.success) return { ok: false };
   if (parsed.data !== CHANGELOG_VERSION) return { ok: false };
   try {
-    await setSetting(ONBOARDING_KEYS.whatsNewSeenVersion, parsed.data);
+    await setSetting(ONBOARDING_KEYS.whatsnewSeenVersion, parsed.data);
     return { ok: true };
   } catch {
     return { ok: false };

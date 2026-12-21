@@ -90,10 +90,10 @@ describe("shouldShowWelcome", () => {
     expect(onboarding.TOUR_IDS).toEqual(["dashboard", "daily", "goals", "finance", "gym"]);
     expect(onboarding.ONBOARDING_KEYS.status).toBe("onboarding.status");
     expect(onboarding.ONBOARDING_KEYS.step).toBe("onboarding.step");
-    expect(onboarding.ONBOARDING_KEYS.whatsNewSeenVersion).toBe("whatsnew.seen_version");
+    expect(onboarding.ONBOARDING_KEYS.whatsnewSeenVersion).toBe("whatsnew.seen_version");
     expect(onboarding.ONBOARDING_KEYS.hunterEnabled).toBe("hunter.enabled");
     expect(onboarding.ONBOARDING_KEYS.sampleData).toBe("onboarding.sample_data");
-    expect(onboarding.ONBOARDING_KEYS.tourSeenPrefix).toBe("tour.");
-    expect(onboarding.ONBOARDING_KEYS.tourSeenSuffix).toBe(".seen");
+    expect(onboarding.ONBOARDING_KEYS.tourSeen("dashboard")).toBe("tour.dashboard.seen");
+    expect(onboarding.ONBOARDING_KEYS.tour.gym).toBe("tour.gym.seen");
   });
 });

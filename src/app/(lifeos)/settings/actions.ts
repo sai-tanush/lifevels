@@ -8,10 +8,12 @@ import { areaSchema } from "@/lib/schemas/common";
 import type { FormState } from "@/lib/form-state";
 import { TIMEZONE_VALUES } from "@/lib/timezones";
 import { SETTING_KEYS, setSetting } from "@/server/settings";
+import { ONBOARDING_KEYS } from "@/lib/onboarding";
 
 function revalidateApp() {
   revalidatePath("/settings");
   revalidatePath("/dashboard");
+  revalidatePath("/", "layout");
 }
 
 export async function updatePreferencesAction(
@@ -27,6 +29,10 @@ export async function updatePreferencesAction(
     // Week start is Monday and currency is INR for now (DESIGN.md / PLAN.md).
     await setSetting(SETTING_KEYS.weekStart, "1");
     await setSetting(SETTING_KEYS.currency, "INR");
+    await setSetting(
+      ONBOARDING_KEYS.hunterEnabled,
+      formData.get("hunterEnabled") ? "true" : "false",
+    );
   } catch {
     return { error: "Could not save preferences. Try again." };
   }

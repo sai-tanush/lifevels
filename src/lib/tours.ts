@@ -218,7 +218,7 @@ export type AutoStartTourInput = {
 export function canAutoStartTour(input: AutoStartTourInput): boolean {
   if (input.seen) return false;
   if (input.shouldShowWelcome) return false;
-  return input.status === "completed" || input.status === "skipped";
+  return input.status === "completed";
 }
 
 export const TOUR_QUEUE_KEY = "planner:tour-queue";
