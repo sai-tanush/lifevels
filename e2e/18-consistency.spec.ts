@@ -24,7 +24,7 @@ function parseCount(text: string): number {
   return Number(match[1].replace(/,/g, ""));
 }
 
-async function readTileValue(root: Locator, label: string): Promise<string> {
+async function readTileValue(root: Page | Locator, label: string): Promise<string> {
   const labelNode = root.getByText(label, { exact: true }).first();
   await expect(labelNode).toBeVisible();
   const tile = labelNode.locator("xpath=..");
