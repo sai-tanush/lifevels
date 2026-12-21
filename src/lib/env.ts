@@ -105,6 +105,18 @@ export function checkEnv(env: EnvSource = process.env): EnvIssue[] {
     );
   }
 
+  // Strava (optional)
+  const stravaId = value(env, "STRAVA_CLIENT_ID");
+  const stravaSecret = value(env, "STRAVA_CLIENT_SECRET");
+  if (Boolean(stravaId) !== Boolean(stravaSecret)) {
+    warn("Set both STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET (only one is set).");
+  }
+  if (stravaId && stravaSecret && !value(env, "STRAVA_WEBHOOK_VERIFY_TOKEN")) {
+    warn(
+      "STRAVA_WEBHOOK_VERIFY_TOKEN is not set; Strava webhooks are off and the 30-minute sync is used.",
+    );
+  }
+
   // Push reminders
   const vapid = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"].map((name) =>
     value(env, name),
@@ -132,6 +144,7 @@ export function reportEnv(env: EnvSource = process.env): void {
     googleSignIn ? "Google sign-in" : null,
     value(env, "APP_PASSWORD") || value(env, "APP_PASSWORD_HASH") ? "password sign-in" : null,
     value(env, "GOOGLE_CLIENT_ID") ? "Google Calendar" : null,
+    value(env, "STRAVA_CLIENT_ID") && value(env, "STRAVA_CLIENT_SECRET") ? "Strava" : null,
     value(env, "VAPID_PRIVATE_KEY") ? "push reminders" : null,
   ].filter(Boolean);
   console.log(`[env] Enabled: ${features.length > 0 ? features.join(", ") : "nothing yet"}.`);

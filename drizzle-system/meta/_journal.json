@@ -8,6 +8,13 @@
       "when": 1797874999551,
       "tag": "0000_safe_jimmy_woo",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797879806296,
+      "tag": "0001_aromatic_la_nuit",
+      "breakpoints": true
     }
   ]
 }
