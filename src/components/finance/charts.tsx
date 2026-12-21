@@ -15,7 +15,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { formatMonth } from "@/lib/dates";
+import { formatMonth, formatMonthShort } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
 import {
   AXIS_TICK,
@@ -30,7 +30,6 @@ import { entityColors } from "@/components/charts/entity-colors";
 import { cn } from "@/lib/utils";
 import { CategoryIcon } from "./category-icon";
 import { categoryVisual } from "./category-visuals";
-import { shortMonthLabel } from "./utils";
 
 /* -------------------------------------------------------------------------- */
 /* Shared tooltip                                                             */
@@ -130,7 +129,7 @@ export function IncomeExpenseChart({ data }: { data: IncomeExpensePoint[] }) {
             <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
             <XAxis
               dataKey="month"
-              tickFormatter={(value: string) => shortMonthLabel(value)}
+              tickFormatter={(value: string) => formatMonthShort(value)}
               tick={AXIS_TICK}
               axisLine={false}
               tickLine={false}
@@ -302,7 +301,7 @@ export function SavingsCurveChart({ data }: { data: SavingsCurveDatum[] }) {
           <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
           <XAxis
             dataKey="month"
-            tickFormatter={(value: string) => shortMonthLabel(value)}
+            tickFormatter={(value: string) => formatMonthShort(value)}
             tick={AXIS_TICK}
             axisLine={false}
             tickLine={false}

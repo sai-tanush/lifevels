@@ -17,6 +17,7 @@ import { TrackerSettingsPanel } from "@/components/trackers/TrackerSettingsPanel
 import { formatValue } from "@/components/trackers/format";
 import { areaColorVar } from "@/lib/area-colors";
 import { todayISO, yearOf } from "@/lib/dates";
+import { formatPercent } from "@/lib/format";
 import { resolveIcon } from "@/lib/icons";
 import { db } from "@/server/db/client";
 import { areas } from "@/server/db/schema";
@@ -88,7 +89,7 @@ export default async function TrackerPage({ params }: { params: Params }) {
   const description = [
     trackerKindLabel(tracker.kind),
     tracker.areaName ? tracker.areaName : null,
-    `target: ${targetText}`,
+    `Target: ${targetText}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -113,7 +114,7 @@ export default async function TrackerPage({ params }: { params: Params }) {
       ? period.total > 0
         ? "Done"
         : "Not yet"
-      : `${period.completionPct ?? 0}%`;
+      : formatPercent(period.completionPct ?? 0);
   const completionHint =
     period.target != null && period.target > 0
       ? `${formatValue(period.total)} / ${formatValue(period.target)}${unitSuffix} ${period.label}`
@@ -202,7 +203,7 @@ export default async function TrackerPage({ params }: { params: Params }) {
             />
             <StatTile
               label="Win rate"
-              value={badminton.winRate != null ? `${badminton.winRate}%` : "—"}
+              value={badminton.winRate != null ? formatPercent(badminton.winRate) : "—"}
               hint={
                 badminton.matchesPlayed > 0
                   ? `${badminton.matchesWon} / ${badminton.matchesPlayed} matches`

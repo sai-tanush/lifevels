@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/lifeos/empty-state";
 import type { AnalyticsPageData } from "@/server/services/analytics";
 import { GoalsView } from "./goals-view";
 import type { QueryState } from "./query";
+import { formatPercent } from "@/lib/format";
 import { fmtNum } from "./shared";
 
 export function GoalsTab({ data, query }: { data: AnalyticsPageData; query: QueryState }) {
@@ -41,7 +42,7 @@ export function GoalsTab({ data, query }: { data: AnalyticsPageData; query: Quer
           value={fmtNum(goals.totals.completed)}
           hint={
             goals.totals.total > 0
-              ? `${Math.round((goals.totals.completed / goals.totals.total) * 100)}% of goals in period`
+              ? `${formatPercent((goals.totals.completed / goals.totals.total) * 100)} of goals in period`
               : "No goals in period"
           }
         />

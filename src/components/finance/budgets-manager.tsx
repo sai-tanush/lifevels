@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/lifeos/empty-state";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { cn } from "@/lib/utils";
 import { formatINR } from "@/lib/money";
+import { formatPercent } from "@/lib/format";
 import {
   copyLastMonthBudgetsAction,
   deleteBudgetAction,
@@ -71,7 +72,7 @@ function BudgetItemRow({
     if (pending) return;
     const limitPaise = parseAmountToPaise(limit);
     if (limitPaise === null || limitPaise <= 0) {
-      setError("Enter a monthly limit above ₹0.");
+      setError(`Enter a monthly limit above ${formatINR(0)}.`);
       inputRef.current?.focus();
       return;
     }
@@ -229,8 +230,7 @@ function BudgetItemRow({
             </div>
           </div>
           <p className="text-[12px] tabular-nums text-text-muted">
-            {formatINR(row.spentPaise)} spent of {formatINR(row.limitPaise)} · {Math.round(row.pct)}
-            %
+            {formatINR(row.spentPaise)} spent of {formatINR(row.limitPaise)} · {formatPercent(row.pct)}
           </p>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
             <ProgressBar
@@ -427,7 +427,7 @@ export function BudgetsManager({
             <StatTile
               label={totals.remainingPaise < 0 ? "Over budget" : "Remaining"}
               value={<ResponsiveMoney paise={Math.abs(totals.remainingPaise)} />}
-              delta={totals.limitPaise > 0 ? `${pct}% of budget used` : undefined}
+              delta={totals.limitPaise > 0 ? `${formatPercent(pct)} of budget used` : undefined}
               deltaTone={totals.remainingPaise < 0 ? "negative" : pct >= 80 ? "muted" : "positive"}
             />
           </div>

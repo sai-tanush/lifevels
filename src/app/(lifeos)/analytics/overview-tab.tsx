@@ -13,6 +13,7 @@ import { StatTile } from "@/components/lifeos/stat-tile";
 import type { AnalyticsPageData } from "@/server/services/analytics";
 import type { StreakUnit } from "@/server/services/trackers";
 import { ResponsiveMoney } from "@/components/finance/money-value";
+import { formatPercent } from "@/lib/format";
 import { GoalsView } from "./goals-view";
 import type { QueryState } from "./query";
 import { NOT_ENOUGH_DATA, deltaText, fmtHours, fmtNum, rollingAverage } from "./shared";
@@ -153,7 +154,7 @@ export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: Q
           <div>
             <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[12px] text-text-muted">
               <span>Year elapsed</span>
-              <span className="tabular-nums text-text">{year.percent}%</span>
+              <span className="tabular-nums text-text">{formatPercent(year.percent)}</span>
             </div>
             <ProgressBar
               value={year.percent}
@@ -167,7 +168,7 @@ export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: Q
             <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[12px] text-text-muted">
               <span>Yearly goals achieved</span>
               <span className="tabular-nums text-text">
-                {year.goalCount > 0 ? `${year.goalsPct}%` : "No goals yet"}
+                {year.goalCount > 0 ? formatPercent(year.goalsPct) : "No goals yet"}
               </span>
             </div>
             <ProgressBar
@@ -317,7 +318,7 @@ export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: Q
                 deltaTone={netDelta.tone}
                 hint={
                   tiles.finance.savingsRate != null
-                    ? `${tiles.finance.savingsRate}% of income saved`
+                    ? `${formatPercent(tiles.finance.savingsRate)} of income saved`
                     : "No income logged"
                 }
                 sparkline={

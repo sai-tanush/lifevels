@@ -6,7 +6,8 @@ import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { GymLevelCard } from "@/components/hunter/gym-level-card";
-import { parseISODate, todayISO, yearPeriod, yearProgress } from "@/lib/dates";
+import { formatLongDayMonth, todayISO, yearPeriod, yearProgress } from "@/lib/dates";
+import { formatPercent } from "@/lib/format";
 import { db } from "@/server/db/client";
 import { budgets, goals, trackers } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
@@ -23,15 +24,6 @@ import { CalendarSection } from "@/components/platform/calendar-section";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-function longDateLabel(date: string): string {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "UTC",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  }).format(parseISODate(date));
-}
-
 function greetingForNow(timeZone: string): string {
   const hour = Number(
     new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" }).format(
@@ -47,7 +39,7 @@ export default async function DashboardPage() {
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
   const progress = yearProgress(today);
-  const description = `${greetingForNow(timezone)} · ${longDateLabel(today)}`;
+  const description = `${greetingForNow(timezone)} · ${formatLongDayMonth(today)}`;
   const planYear = plannerYear(today);
   const { start: yearStart, end: yearEnd } = yearPeriod(planYear);
   const [yearVision, goalRows, trackerRows, budgetRows, hunterName] = await Promise.all([
@@ -89,14 +81,23 @@ export default async function DashboardPage() {
     <Page width="dashboard">
       <PageHeader icon={LayoutDashboard} title="Dashboard" description={description} />
 
-      <OnboardingChecklist items={onboardingItems} />
+      <div className="mb-8 grid grid-cols-1 gap-x-10 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:mb-12">
+        <div className="min-w-0">
+          <DashboardToday />
+        </div>
+        <div className="min-w-0">
+          <DashboardHabits />
+        </div>
+      </div>
+
+      <DashboardStats />
 
       <div className="mb-8 md:mb-12">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 className="text-[13px] font-medium text-text">{progress.year} in progress</h2>
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <p className="text-[12px] tabular-nums text-text-muted">
-              Day {progress.day} of {progress.days} · {progress.percent}% elapsed
+              Day {progress.day} of {progress.days} · {formatPercent(progress.percent)} elapsed
             </p>
             <Link
               href="/analytics"
@@ -115,15 +116,13 @@ export default async function DashboardPage() {
         />
       </div>
 
-      <DashboardStats />
+      <OnboardingChecklist items={onboardingItems} />
 
       <div className="grid grid-cols-1 gap-x-10 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="min-w-0">
-          <DashboardToday />
-          <DashboardHabits />
+          <DashboardGoals />
         </div>
         <div className="min-w-0">
-          <DashboardGoals />
           <GymLevelCard />
           <FinanceThisMonthSection />
           <CalendarSection date={today} title="Today's calendar" />

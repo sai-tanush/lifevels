@@ -11,7 +11,8 @@ import {
   type BodyMetricKey,
   type BodyTargets,
 } from "./metrics";
-import { formatMetric, shortDate } from "./format";
+import { formatMetric } from "./format";
+import { formatDayMonth as shortDate } from "@/lib/dates";
 
 function chartDomain(values: number[], target?: number): [number, number] {
   const all = target != null ? [...values, target] : values;

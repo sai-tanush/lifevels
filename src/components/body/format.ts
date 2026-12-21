@@ -9,13 +9,4 @@ export function formatDelta(value: number, unit: string): string {
   return `${sign}${abs}${unit && unit !== "%" ? ` ${unit}` : unit}`;
 }
 
-export function shortDate(date: string): string {
-  const [year, month, day] = date.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "UTC",
-    day: "numeric",
-    month: "short",
-  })
-    .format(new Date(Date.UTC(year, month - 1, day)))
-    .replace(".", "");
-}
+

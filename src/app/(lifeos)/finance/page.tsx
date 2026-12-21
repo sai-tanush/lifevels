@@ -17,6 +17,7 @@ import { entityColors } from "@/components/charts/entity-colors";
 import { Button } from "@/components/ui/button";
 import { currentMonth, formatMonth, todayISO } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
+import { formatPercent } from "@/lib/format";
 import { getFinanceOverview, materializeRecurring } from "@/server/services/finance";
 import { getAppSettings } from "@/server/settings";
 import { cn } from "@/lib/utils";
@@ -61,13 +62,13 @@ export default async function FinancePage({
   const netDiff = summary.net - previous.net;
   const savingsRateDiff =
     summary.savingsRate !== null && previous.savingsRate !== null
-      ? Math.round((summary.savingsRate - previous.savingsRate) * 10) / 10
+      ? Math.round(summary.savingsRate - previous.savingsRate)
       : null;
 
   const hasAnything = monthlyTotals.some((row) => row.income > 0 || row.expense > 0);
   const topCategory = categoryBreakdown[0];
   const donutTakeaway = topCategory
-    ? `${topCategory.name} is the biggest expense at ${Math.round((topCategory.total / Math.max(1, summary.expense)) * 100)}% of the month.`
+    ? `${topCategory.name} is the biggest expense at ${formatPercent((topCategory.total / Math.max(1, summary.expense)) * 100)} of the month.`
     : "No expenses logged for this month yet.";
   const barTakeaway =
     summary.income === 0 && summary.expense === 0
@@ -161,7 +162,7 @@ export default async function FinancePage({
           />
           <StatTile
             label="Savings rate"
-            value={summary.savingsRate === null ? "—" : `${summary.savingsRate}%`}
+            value={summary.savingsRate === null ? "—" : formatPercent(summary.savingsRate)}
             delta={
               savingsRateDiff === null
                 ? previous.savingsRate === null
@@ -260,7 +261,7 @@ export default async function FinancePage({
                                 : "text-text-muted"
                           }
                         >
-                          {Math.round(row.pct)}%
+                          {formatPercent(row.pct)}
                         </span>
                       </span>
                     </div>

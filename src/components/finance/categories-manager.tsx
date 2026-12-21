@@ -218,7 +218,7 @@ function CategoryRow({ category }: { category: CategoryItem }) {
             maxLength={60}
             required
             disabled={pending}
-            className="max-w-[240px]"
+            className="@min-[640px]:max-w-[240px]"
           />
         </div>
         <div className="flex flex-wrap items-center gap-2 pl-[46px] @min-[640px]:pl-0">

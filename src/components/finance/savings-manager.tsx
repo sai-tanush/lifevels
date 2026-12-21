@@ -17,8 +17,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { EmptyState } from "@/components/lifeos/empty-state";
-import { formatDate } from "@/lib/dates";
+import { formatDate, formatDayMonth } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
+import { formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   addSavingsEntryAction,
@@ -32,10 +33,6 @@ import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { useToast } from "@/components/lifeos/toast";
 import { MoneyInput } from "./money-input";
 import { paiseToInput, parseAmountToPaise } from "./utils";
-
-function shortDate(date: string): string {
-  return formatDate(date).replace(/\s\d{4}$/, "");
-}
 
 function withEntries(
   item: SavingsGoalProgressItem,
@@ -168,7 +165,7 @@ function ContributionRow({
   return (
     <li className="flex items-center gap-2 py-1.5 text-[12px]">
       <span className="w-[52px] shrink-0 tabular-nums text-text-muted">
-        {shortDate(entry.date)}
+        {formatDayMonth(entry.date)}
       </span>
       <span className="min-w-0 flex-1 truncate text-text-muted">{entry.note || "—"}</span>
       <span className="shrink-0 font-medium tabular-nums text-text">
@@ -432,16 +429,16 @@ function SavingsGoalCard({
               <h3 className="text-[16px] font-semibold tracking-[-0.01em] text-text">
                 {goal.name}
               </h3>
-              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-text-muted">
-                {goal.deadline ? (
-                  <span className="inline-flex items-center gap-1">
-                    <Calendar className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    {formatDate(goal.deadline)}
-                  </span>
-                ) : (
-                  <span>No deadline</span>
-                )}
-                {goal.note ? <span>· {goal.note}</span> : null}
+              <p className="mt-0.5 flex items-start gap-1 text-[12px] text-text-muted">
+                <Calendar
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span className="min-w-0">
+                  {goal.deadline ? formatDate(goal.deadline) : "No deadline"}
+                  {goal.note ? ` · ${goal.note}` : ""}
+                </span>
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-0.5">
@@ -506,7 +503,7 @@ function SavingsGoalCard({
                 <span className="text-text-muted">of {formatINR(goal.targetPaise)}</span>
               </span>
               <span className={complete ? "text-success" : "text-text-muted"}>
-                {Math.round(item.pct)}%{complete ? " · reached" : ""}
+                {formatPercent(item.pct)}{complete ? " · reached" : ""}
               </span>
             </div>
             <ProgressBar
@@ -524,7 +521,7 @@ function SavingsGoalCard({
                     {complete
                       ? "Done"
                       : item.requiredMonthlyPaise === 0
-                        ? "₹0 / month"
+                        ? `${formatINR(0)} / month`
                         : `${formatINR(item.requiredMonthlyPaise)}/mo`}
                   </dd>
                 </div>

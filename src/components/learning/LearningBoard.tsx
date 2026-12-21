@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatDate } from "@/lib/dates";
+import { formatPercent } from "@/lib/format";
 import {
   BOARD_STATUSES,
   ITEM_STATUS_FORM_OPTIONS,
@@ -232,7 +233,7 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
           />
         </div>
         <span className="shrink-0 text-[11px] tabular-nums text-text-muted">
-          {item.progressPct}%
+          {formatPercent(item.progressPct)}
         </span>
       </div>
 

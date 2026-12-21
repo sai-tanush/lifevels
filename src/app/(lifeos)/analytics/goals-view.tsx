@@ -6,6 +6,7 @@ import { LifeBalanceRadar } from "@/components/charts/lazy";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { Section } from "@/components/lifeos/section";
 import { formatDate } from "@/lib/dates";
+import { formatPercent } from "@/lib/format";
 import type { AnalyticsRange, GoalsAnalytics } from "@/server/services/analytics";
 import { analyticsHref, type QueryState } from "./query";
 import { NOT_ENOUGH_DATA } from "./shared";
@@ -59,7 +60,7 @@ export function GoalsView({
   const topArea = [...goals.areas].sort((a, b) => b.pct - a.pct)[0];
   const barsTakeaway =
     goals.areas.length > 0 && topArea
-      ? `${topArea.name} leads at ${topArea.pct}% · ${goals.totals.completed} of ${goals.totals.total} goals completed in ${range.label}.`
+      ? `${topArea.name} leads at ${formatPercent(topArea.pct)} · ${goals.totals.completed} of ${goals.totals.total} goals completed in ${range.label}.`
       : `No goals overlap ${range.label} yet.`;
   const scored = [...goals.radar].sort((a, b) => b.score - a.score);
   const strongest = scored[0];
@@ -92,7 +93,7 @@ export function GoalsView({
                 label: area.name,
                 color: area.color,
                 pct: area.pct,
-                valueLabel: `${area.pct}% · ${area.count} ${area.count === 1 ? "goal" : "goals"}`,
+                valueLabel: `${formatPercent(area.pct)} · ${area.count} ${area.count === 1 ? "goal" : "goals"}`,
                 hint: area.completed > 0 ? `${area.completed} completed` : undefined,
               }))}
             />
@@ -167,8 +168,8 @@ export function GoalsView({
                       {goal.title}
                     </Link>
                     <span className="shrink-0 text-[12px] tabular-nums text-text-muted">
-                      <span className="text-text">{goal.pct}%</span> done vs{" "}
-                      {Math.round(goal.elapsedPct)}% elapsed
+                      <span className="text-text">{formatPercent(goal.pct)}</span> done vs{" "}
+                      {formatPercent(goal.elapsedPct)} elapsed
                     </span>
                   </div>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-text-muted">

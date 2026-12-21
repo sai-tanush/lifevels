@@ -8,6 +8,7 @@ import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import { Button } from "@/components/ui/button";
 import { addDays, addMonths, formatDate, formatInTimeZone, isValidISODate } from "@/lib/dates";
+import { formatPercent } from "@/lib/format";
 import {
   REVIEW_TEMPLATES,
   getReview,
@@ -127,7 +128,7 @@ export default async function ReviewDetailPage({
             />
             <StatTile
               label="Goals progress"
-              value={`${stats.goalsAvgProgress}%`}
+              value={formatPercent(stats.goalsAvgProgress)}
               delta={stats.goalsProgressDelta !== 0 ? `${signedDelta} vs start` : undefined}
               deltaTone={
                 stats.goalsProgressDelta > 0

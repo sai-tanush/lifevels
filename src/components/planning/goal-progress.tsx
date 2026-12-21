@@ -1,5 +1,6 @@
 import * as React from "react";
 import { formatINR } from "@/lib/money";
+import { formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Goal, GoalLevel } from "@/server/db/schema";
 import type { GoalProgress, ProgressPoint } from "@/server/services/goals";
@@ -93,7 +94,7 @@ export function progressValueLabel(goal: Goal, progress: GoalProgress): string {
       progress.target,
     )}`;
   }
-  return `${progress.pct}%`;
+  return formatPercent(progress.pct);
 }
 
 export function progressSourceLabel(source: GoalProgress["source"]): string {

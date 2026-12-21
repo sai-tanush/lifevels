@@ -12,11 +12,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { addMonthsToMonth, formatMonth } from "@/lib/dates";
+import { addMonthsToMonth, formatMonth, formatMonthShort } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { CategoryOption, FinType } from "./types";
 import { CategoryIcon } from "./category-icon";
-import { shortMonthLabel } from "./utils";
 
 export type TransactionFilterValues = {
   month: string; // "all" or "YYYY-MM"
@@ -31,7 +30,7 @@ const CHIP =
 function monthChipLabel(month: string, currentMonth: string): string {
   if (month === "all") return "All months";
   const sameYear = month.slice(0, 4) === currentMonth.slice(0, 4);
-  return sameYear ? shortMonthLabel(month) : formatMonth(month, "short");
+  return sameYear ? formatMonthShort(month) : formatMonth(month, "short");
 }
 
 export function TransactionFilters({

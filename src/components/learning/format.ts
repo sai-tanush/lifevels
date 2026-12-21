@@ -43,13 +43,4 @@ export function formatMinutesHours(minutes: number): string {
   return `${hours} h ${mins} min`;
 }
 
-export function shortDateLabel(date: string): string {
-  const [year, month, day] = date.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "UTC",
-    day: "numeric",
-    month: "short",
-  })
-    .format(new Date(Date.UTC(year, month - 1, day)))
-    .replace(".", "");
-}
+

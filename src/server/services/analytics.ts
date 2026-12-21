@@ -1,12 +1,15 @@
 import { and, eq, gte, isNotNull, lt, lte, or, sql } from "drizzle-orm";
 import { areaColorVar, type AreaColor } from "@/lib/area-colors";
 import { formatINR } from "@/lib/money";
+import { formatPercent } from "@/lib/format";
 import {
   addDays,
   addMonthsToMonth,
   diffDays,
   formatDate,
+  formatDayMonth,
   formatMonth,
+  formatMonthShort,
   isValidISODate,
   monthKeyPeriod,
   monthPeriod,
@@ -133,19 +136,9 @@ export function parseAnalyticsTab(value: string | undefined): AnalyticsTab {
   return ANALYTICS_TABS.includes(value as AnalyticsTab) ? (value as AnalyticsTab) : "overview";
 }
 
-function shortDayMonth(date: ISODate): string {
-  const [, m, d] = date.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", day: "numeric", month: "short" })
-    .format(new Date(Date.UTC(2020, m - 1, d)))
-    .replace(".", "");
-}
 
-function shortMonthKey(month: ISOMonth): string {
-  const [y, m] = month.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", month: "short" })
-    .format(new Date(Date.UTC(y, m - 1, 1)))
-    .replace(".", "");
-}
+
+
 
 function clampPct(value: number): number {
   return Math.max(0, Math.min(100, value));
@@ -284,7 +277,7 @@ function buildBuckets_for(range: Pick<AnalyticsRange, "start" | "end">, kind: Bu
     for (let date = range.start; date <= range.end; date = addDays(date, 1)) {
       buckets.push({
         key: date,
-        label: shortDayMonth(date),
+        label: formatDayMonth(date),
         full: formatDate(date),
         start: date,
         end: date,
@@ -298,7 +291,7 @@ function buildBuckets_for(range: Pick<AnalyticsRange, "start" | "end">, kind: Bu
       const weekEnd = addDays(cursor, 6);
       buckets.push({
         key: cursor,
-        label: shortDayMonth(cursor),
+        label: formatDayMonth(cursor),
         full: `Week of ${formatDate(cursor)}`,
         start: cursor,
         end: weekEnd,
@@ -313,7 +306,7 @@ function buildBuckets_for(range: Pick<AnalyticsRange, "start" | "end">, kind: Bu
     const period = monthKeyPeriod(month);
     buckets.push({
       key: month,
-      label: shortMonthKey(month),
+      label: formatMonthShort(month),
       full: formatMonth(month),
       start: period.start,
       end: period.end,
@@ -1126,10 +1119,10 @@ async function getOverview(
     status === "noGoals"
       ? `No ${yearInfo.year} yearly goals yet — add goals to track progress against the calendar.`
       : status === "ahead"
-        ? `${yearInfo.percent}% of ${yearInfo.year} has elapsed and your yearly goals are ${goalsPct}% done — ${Math.abs(diff).toFixed(0)} points ahead of schedule.`
+        ? `${formatPercent(yearInfo.percent)} of ${yearInfo.year} has elapsed and your yearly goals are ${formatPercent(goalsPct)} done — ${Math.abs(Math.round(diff))} points ahead of schedule.`
         : status === "behind"
-          ? `${yearInfo.percent}% of ${yearInfo.year} has elapsed but your yearly goals are ${goalsPct}% done — ${Math.abs(diff).toFixed(0)} points behind schedule.`
-          : `${yearInfo.percent}% of ${yearInfo.year} has elapsed and your yearly goals are ${goalsPct}% done — right on schedule.`;
+          ? `${formatPercent(yearInfo.percent)} of ${yearInfo.year} has elapsed but your yearly goals are ${formatPercent(goalsPct)} done — ${Math.abs(Math.round(diff))} points behind schedule.`
+          : `${formatPercent(yearInfo.percent)} of ${yearInfo.year} has elapsed and your yearly goals are ${formatPercent(goalsPct)} done — right on schedule.`;
 
   const insights = await buildInsights({
     range,
@@ -1350,14 +1343,14 @@ async function buildInsights(input: InsightInput): Promise<string[]> {
       (a, b) => b.spentPaise - b.limitPaise - (a.spentPaise - a.limitPaise),
     )[0];
     insights.push(
-      `${worst.name} is over budget by ${formatIndianRupees(worst.spentPaise - worst.limitPaise)} in ${formatMonth(budgetMonth)} (${Math.round(worst.pct)}% of ${formatIndianRupees(worst.limitPaise)}).`,
+      `${worst.name} is over budget by ${formatIndianRupees(worst.spentPaise - worst.limitPaise)} in ${formatMonth(budgetMonth)} (${formatPercent(worst.pct)} of ${formatIndianRupees(worst.limitPaise)}).`,
     );
   } else if (categories.length > 0) {
     const top = categories[0];
     const total = input.expenseCurrent || categories.reduce((sum, row) => sum + row.total, 0);
     const share = total > 0 ? Math.round((top.total / total) * 100) : 0;
     insights.push(
-      `${top.name} is your biggest expense at ${share}% of spending (${formatIndianRupees(top.total)}) in ${range.label}.`,
+      `${top.name} is your biggest expense at ${formatPercent(share)} of spending (${formatIndianRupees(top.total)}) in ${range.label}.`,
     );
   }
 
@@ -1386,10 +1379,10 @@ async function buildInsights(input: InsightInput): Promise<string[]> {
     if (input.previousSavingsRate != null && input.previousSavingsRate !== input.savingsRate) {
       const direction = input.savingsRate > input.previousSavingsRate ? "up from" : "down from";
       insights.push(
-        `You saved ${input.savingsRate}% of income in ${range.label}, ${direction} ${input.previousSavingsRate}% ${range.previousShort}.`,
+        `You saved ${formatPercent(input.savingsRate)} of income in ${range.label}, ${direction} ${formatPercent(input.previousSavingsRate)} ${range.previousShort}.`,
       );
     } else {
-      insights.push(`You saved ${input.savingsRate}% of income in ${range.label}.`);
+      insights.push(`You saved ${formatPercent(input.savingsRate)} of income in ${range.label}.`);
     }
   } else if (input.totalXp > 0) {
     insights.push(
@@ -1774,7 +1767,7 @@ async function getBodyAnalytics(range: AnalyticsRange): Promise<BodyAnalytics> {
     .filter((point) => point.date >= range.start && point.date <= range.end)
     .map((point) => {
       return {
-        label: shortDayMonth(point.date),
+        label: formatDayMonth(point.date),
         full: formatDate(point.date, "short"),
         date: point.date,
         weight: point.weight,
@@ -1795,7 +1788,7 @@ async function getBodyAnalytics(range: AnalyticsRange): Promise<BodyAnalytics> {
       if (row.date < range.start || row.date > range.end) continue;
       const raw = row[config.column];
       if (typeof raw !== "number" || !Number.isFinite(raw)) continue;
-      points.push({ label: shortDayMonth(row.date), full: formatDate(row.date), value: raw });
+      points.push({ label: formatDayMonth(row.date), full: formatDate(row.date), value: raw });
     }
     const latest = points.length > 0 ? points[points.length - 1].value : null;
     const change =
