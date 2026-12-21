@@ -8,6 +8,12 @@ function quoteIdent(name: string): string {
   return `"${name.replace(/"/g, '""')}"`;
 }
 
+/** Credentials that stay in the database/backups and never go into shared exports. */
+const SECRET_COLUMNS: Record<string, readonly string[]> = {
+  integrations: ["tokens_encrypted"],
+  push_subscriptions: ["p256dh", "auth"],
+};
+
 export function listExportTables(): string[] {
   const rows = sqlite
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
@@ -21,11 +27,15 @@ export function exportTableColumns(table: string): string[] {
   const rows = sqlite.prepare(`PRAGMA table_info(${quoteIdent(table)})`).all() as Array<{
     name: string;
   }>;
-  return rows.map((row) => row.name);
+  const secret = new Set(SECRET_COLUMNS[table] ?? []);
+  return rows.map((row) => row.name).filter((name) => !secret.has(name));
 }
 
 export function exportTableRows(table: string): ExportRow[] {
-  return sqlite.prepare(`SELECT * FROM ${quoteIdent(table)}`).all() as ExportRow[];
+  const columns = exportTableColumns(table);
+  if (columns.length === 0) return [];
+  const select = columns.map(quoteIdent).join(", ");
+  return sqlite.prepare(`SELECT ${select} FROM ${quoteIdent(table)}`).all() as ExportRow[];
 }
 
 export function exportAllTables(): {
