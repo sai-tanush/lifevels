@@ -78,7 +78,7 @@ function RankUpContent({
         }
       >
         <motion.p
-          className="hunter-mono text-[10px] tracking-[0.34em] uppercase"
+          className="hunter-mono text-[11px] tracking-[0.14em] uppercase"
           style={{ color }}
           initial={animate ? { opacity: 0, y: -8 } : false}
           animate={{ opacity: 1, y: 0 }}
@@ -129,22 +129,22 @@ function RankUpContent({
           transition={{ duration: 0.34, delay: animate ? 0.7 : 0 }}
         >
           <p
-            className="hunter-display mt-6 text-[17px] font-bold tracking-[0.2em] uppercase sm:text-[20px]"
+            className="hunter-display mt-6 text-[17px] font-bold tracking-[0.14em] uppercase sm:text-[20px]"
             style={{ color, textShadow: `0 0 18px color-mix(in srgb, ${color} 55%, transparent)` }}
           >
             Rank {rank} · {title}
           </p>
           {level ? (
-            <p className="hunter-mono mt-1.5 text-[11px] tracking-[0.2em] text-[#DCEBFF] uppercase">
+            <p className="hunter-mono mt-1.5 text-[11px] tracking-[0.14em] text-[#DCEBFF] uppercase">
               Level {level}
             </p>
           ) : null}
-          <p className="hunter-mono mt-1.5 text-[10.5px] text-[#8FA9CC]">
+          <p className="hunter-mono mt-1.5 text-[11px] text-[#8FA9CC]">
             [New title unlocked. Equip it in the Status window.]
           </p>
         </motion.div>
 
-        <p className="hunter-mono mt-7 text-[9.5px] tracking-[0.16em] text-[#8FA9CC] uppercase">
+        <p className="hunter-mono mt-7 text-[11px] tracking-[0.14em] text-[#8FA9CC] uppercase">
           Tap to continue
         </p>
       </motion.div>

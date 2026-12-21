@@ -40,7 +40,7 @@ export function StatusTag({
   return (
     <span
       className={cn(
-        "hunter-mono inline-flex h-7 shrink-0 items-center border px-2 text-[9.5px] tracking-[0.14em] uppercase",
+        "hunter-mono inline-flex h-7 shrink-0 items-center border px-2 text-[11px] tracking-[0.14em] uppercase",
         className,
       )}
       style={{

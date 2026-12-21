@@ -67,7 +67,7 @@ export function TitlePicker({
         ))}
       </select>
       {error ? (
-        <span role="alert" className="hunter-mono block text-[10px] text-[#FF8A95]">
+        <span role="alert" className="hunter-mono block text-[11px] text-[#FF8A95]">
           {error}
         </span>
       ) : null}

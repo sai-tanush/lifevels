@@ -92,7 +92,7 @@ export default async function GymStatusPage() {
                 </div>
                 <div className="status-field">
                   <span className="status-field-label">Job</span>
-                  <span className="status-field-value">Hunter</span>
+                  <span className="status-field-value">Player</span>
                 </div>
                 <div className="status-field">
                   <span className="status-field-label">Title</span>
@@ -130,7 +130,7 @@ export default async function GymStatusPage() {
                   height={7}
                   className="mt-1 w-full"
                 />
-                <p className="hunter-mono text-[9.5px] tracking-[0.08em] text-[#8FA9CC] uppercase">
+                <p className="hunter-mono text-[11px] tracking-[0.14em] text-[#8FA9CC] uppercase">
                   {data.trainedToday ? "Trained today" : "Not trained today"} ·{" "}
                   <CountUp value={player.xpTotal} /> total XP
                 </p>
@@ -150,7 +150,7 @@ export default async function GymStatusPage() {
                     color="#FF4D5E"
                     height={11}
                   />
-                  <p className="hunter-mono mt-1.5 text-[10px] text-[#8FA9CC]">
+                  <p className="hunter-mono mt-1.5 text-[11px] text-[#8FA9CC]">
                     {streak.best > 0 ? `Best ${streak.best}-day streak · ` : "No streak yet · "}
                     {streak.activeToday
                       ? "cleared today"
@@ -171,7 +171,7 @@ export default async function GymStatusPage() {
                     color="#3FA9FF"
                     height={11}
                   />
-                  <p className="hunter-mono mt-1.5 text-[10px] text-[#8FA9CC]">
+                  <p className="hunter-mono mt-1.5 text-[11px] text-[#8FA9CC]">
                     {week.sessions === 0
                       ? "No sessions yet this week"
                       : `${week.sessions} session${week.sessions === 1 ? "" : "s"} this week`}
@@ -198,7 +198,7 @@ export default async function GymStatusPage() {
                       ))}
                     </span>
                     <span
-                      className="hunter-mono text-[11px] font-bold tracking-[0.08em] uppercase"
+                      className="hunter-mono text-[11px] font-bold tracking-[0.14em] uppercase"
                       style={{
                         color: fatigue.color,
                         textShadow: `0 0 10px ${fatigue.color}55`,
@@ -266,7 +266,7 @@ export default async function GymStatusPage() {
 
               <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                 <span
-                  className="hunter-mono text-[10px] tracking-[0.16em] uppercase"
+                  className="hunter-mono text-[11px] tracking-[0.14em] uppercase"
                   style={{
                     color:
                       questStatus === "cleared"
@@ -318,7 +318,7 @@ export default async function GymStatusPage() {
               </ul>
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <p className="hunter-mono text-[10.5px] text-[#8FA9CC]">
+                <p className="hunter-mono text-[11px] text-[#8FA9CC]">
                   {questStatus === "cleared"
                     ? `Reward +${quest.quest.rewardXp} XP banked · Streak protected`
                     : questStatus === "failed"
@@ -371,7 +371,7 @@ export default async function GymStatusPage() {
                       <p className="hunter-display truncate text-[14px] font-semibold text-[#DCEBFF]">
                         {workout.type} · {formatDate(workout.date)}
                       </p>
-                      <p className="hunter-mono text-[10.5px] text-[#8FA9CC]">
+                      <p className="hunter-mono text-[11px] text-[#8FA9CC]">
                         {workout.durationMin ?? 0} min · {workout.setCount} set
                         {workout.setCount === 1 ? "" : "s"} ·{" "}
                         {workout.volumeKg > 0
