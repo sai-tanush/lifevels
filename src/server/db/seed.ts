@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { db } from "./client";
+import { db as legacyDb, type AppDatabase } from "./client";
 import {
   areas,
   exercises,
@@ -116,28 +116,30 @@ const DEFAULT_SETTINGS: Array<{ key: string; value: string }> = [
   { key: "currency", value: "INR" },
 ];
 
-export async function seedDefaults(): Promise<void> {
+export function seedDefaults(targetDb: AppDatabase = legacyDb): void {
   // Areas
   for (const [index, area] of SEED_AREAS.entries()) {
-    await db
+    targetDb
       .insert(areas)
       .values({ ...area, sortOrder: index + 1 })
-      .onConflictDoNothing();
+      .onConflictDoNothing()
+      .run();
   }
 
-  const areaRows = await db.select().from(areas);
+  const areaRows = targetDb.select().from(areas).all();
   const areaByName = new Map(areaRows.map((area) => [area.name, area]));
 
   // Finance categories
   for (const [index, category] of SEED_CATEGORIES.entries()) {
-    await db
+    targetDb
       .insert(finCategories)
       .values({ ...category, sortOrder: index + 1 })
-      .onConflictDoNothing();
+      .onConflictDoNothing()
+      .run();
   }
 
   // Exercises
-  await db.insert(exercises).values(SEED_EXERCISES).onConflictDoNothing();
+  targetDb.insert(exercises).values(SEED_EXERCISES).onConflictDoNothing().run();
 
   // Trackers
   const seedTrackers = [
@@ -174,37 +176,41 @@ export async function seedDefaults(): Promise<void> {
   ];
 
   for (const tracker of seedTrackers) {
-    await db.insert(trackers).values(tracker).onConflictDoNothing();
+    targetDb.insert(trackers).values(tracker).onConflictDoNothing().run();
   }
 
   // Default daily quest template
-  const existingTemplates = await db
+  const existingTemplates = targetDb
     .select()
     .from(questTemplates)
-    .where(eq(questTemplates.title, "Daily Quest"));
+    .where(eq(questTemplates.title, "Daily Quest"))
+    .all();
   if (existingTemplates.length === 0) {
-    await db.insert(questTemplates).values({
-      kind: "daily",
-      title: "Daily Quest",
-      requirements: DAILY_QUEST_REQUIREMENTS,
-      rewardXp: 150,
-      active: true,
-      sortOrder: 1,
-    });
+    targetDb
+      .insert(questTemplates)
+      .values({
+        kind: "daily",
+        title: "Daily Quest",
+        requirements: DAILY_QUEST_REQUIREMENTS,
+        rewardXp: 150,
+        active: true,
+        sortOrder: 1,
+      })
+      .run();
   }
 
   // Default settings
   for (const setting of DEFAULT_SETTINGS) {
-    await db.insert(settings).values(setting).onConflictDoNothing();
+    targetDb.insert(settings).values(setting).onConflictDoNothing().run();
   }
 
   const counts = {
-    areas: (await db.select().from(areas)).length,
-    financeCategories: (await db.select().from(finCategories)).length,
-    exercises: (await db.select().from(exercises)).length,
-    trackers: (await db.select().from(trackers)).length,
-    questTemplates: (await db.select().from(questTemplates)).length,
-    settings: (await db.select().from(settings)).length,
+    areas: targetDb.select().from(areas).all().length,
+    financeCategories: targetDb.select().from(finCategories).all().length,
+    exercises: targetDb.select().from(exercises).all().length,
+    trackers: targetDb.select().from(trackers).all().length,
+    questTemplates: targetDb.select().from(questTemplates).all().length,
+    settings: targetDb.select().from(settings).all().length,
   };
   console.log("Seed complete:", counts);
 }
@@ -216,20 +222,21 @@ const SEEDED_KEY = "system.seeded_at";
  * Seeds defaults once per database. The flag keeps a user who later deletes
  * every area from getting the defaults back on the next restart.
  */
-export async function seedDefaultsOnFirstBoot(): Promise<boolean> {
-  const flag = await db
+export function seedDefaultsOnFirstBoot(targetDb: AppDatabase = legacyDb): boolean {
+  const flag = targetDb
     .select({ key: settings.key })
     .from(settings)
     .where(eq(settings.key, SEEDED_KEY))
-    .limit(1);
+    .all();
   if (flag.length > 0) return false;
 
-  const existing = await db.select({ id: areas.id }).from(areas).limit(1);
+  const existing = targetDb.select({ id: areas.id }).from(areas).all();
   const seeded = existing.length === 0;
-  if (seeded) await seedDefaults();
-  await db
+  if (seeded) seedDefaults(targetDb);
+  targetDb
     .insert(settings)
     .values({ key: SEEDED_KEY, value: new Date().toISOString() })
-    .onConflictDoNothing();
+    .onConflictDoNothing()
+    .run();
   return seeded;
 }
