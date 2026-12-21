@@ -3,7 +3,6 @@ import { google } from "googleapis";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   GOOGLE_SIGNIN_STATE_COOKIE,
-  isEmailAllowed,
   isGoogleSignInConfigured,
   resolveAppUrl,
   safeNextPath,
@@ -12,6 +11,7 @@ import {
 } from "@/lib/auth/google-signin";
 import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from "@/lib/auth/session";
 import { getRequestOrigin, isSecureRequest } from "@/server/integrations/google/request";
+import { upsertUserOnSignIn } from "@/server/system/users";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -64,6 +64,8 @@ export async function GET(request: NextRequest) {
   );
 
   let email: string | undefined;
+  let name: string | null = null;
+  let image: string | null = null;
   let emailVerified = false;
   try {
     const { tokens } = await client.getToken({ code, codeVerifier: stored.codeVerifier });
@@ -72,6 +74,8 @@ export async function GET(request: NextRequest) {
     const payload = ticket.getPayload();
     email = payload?.email?.toLowerCase();
     emailVerified = payload?.email_verified === true;
+    name = payload?.name?.trim() || null;
+    image = payload?.picture ?? null;
   } catch (error) {
     console.error("[auth] Google sign-in failed:", error instanceof Error ? error.message : error);
     return fail("failed");
@@ -79,12 +83,14 @@ export async function GET(request: NextRequest) {
 
   if (!email) return fail("failed");
   if (!emailVerified) return fail("unverified");
-  if (!isEmailAllowed(email)) {
-    console.warn(`[auth] Google sign-in refused for ${email} (not in ALLOWED_EMAILS).`);
+
+  const result = upsertUserOnSignIn({ email, name, image });
+  if (!result.ok) {
+    console.warn(`[auth] Google sign-in refused for ${email} (${result.reason}).`);
     return fail("not_allowed");
   }
 
-  const token = await createSessionToken(email);
+  const token = await createSessionToken({ userId: result.user.id, email: result.user.email });
   const response = NextResponse.redirect(new URL(safeNextPath(stored.next), appUrl));
   response.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,

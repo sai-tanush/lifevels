@@ -11,6 +11,21 @@ import { BrandMark } from "./brand";
 import { NAV_GROUPS } from "./nav-items";
 import { ThemeMenu } from "./theme-menu";
 
+type SidebarUser = {
+  id: string;
+  email: string;
+  name: string | null;
+  image: string | null;
+  role: "owner" | "member";
+};
+
+function userInitials(name: string | null, email: string): string {
+  const source = name?.trim() || email;
+  const parts = source.split(/[\s@._-]+/).filter(Boolean);
+  const raw = parts.length >= 2 ? `${parts[0][0]}${parts[1][0]}` : (parts[0] ?? source).slice(0, 2);
+  return raw.toUpperCase() || "?";
+}
+
 export function SidebarNav({
   collapsed = false,
   onNavigate,
@@ -22,6 +37,22 @@ export function SidebarNav({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [user, setUser] = React.useState<SidebarUser | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" })
+      .then((response) => (response.ok ? (response.json() as Promise<SidebarUser>) : null))
+      .then((value) => {
+        if (active) setUser(value);
+      })
+      .catch(() => {
+        if (active) setUser(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const prefetch = (href: string) => {
     router.prefetch(href);
@@ -131,36 +162,74 @@ export function SidebarNav({
 
       <div
         className={cn(
-          "flex shrink-0 items-center gap-1 border-t border-border p-2",
-          collapsed ? "flex-col" : "justify-between",
+          "shrink-0 border-t border-border p-2",
+          collapsed ? "flex flex-col items-center gap-2" : "space-y-2",
         )}
       >
-        <ThemeMenu />
-        <form action={logoutAction} className="flex">
-          <button
-            type="submit"
-            title="Sign out"
-            aria-label="Sign out"
-            className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text"
+        {user ? (
+          <div
+            title={user.email}
+            className={cn("flex min-w-0 items-center gap-2", collapsed ? "justify-center" : "px-1")}
           >
-            <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-          </button>
-        </form>
-        {onToggleCollapse ? (
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text"
-          >
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-bg-muted text-[11px] font-medium text-text-muted">
+              {user.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={user.image}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span aria-hidden="true">{userInitials(user.name, user.email)}</span>
+              )}
+            </span>
             {collapsed ? (
-              <PanelLeftOpen className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="sr-only">{user.email}</span>
             ) : (
-              <PanelLeftClose className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate text-[12px] text-text-muted">
+                {user.email}
+              </span>
             )}
-          </button>
+          </div>
         ) : null}
+        <div
+          className={cn(
+            "flex items-center gap-1",
+            collapsed ? "flex-col" : "w-full justify-between",
+          )}
+        >
+          <ThemeMenu />
+          <form action={logoutAction} className="flex">
+            <button
+              type="submit"
+              title="Sign out"
+              aria-label="Sign out"
+              className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text"
+            >
+              <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </form>
+          {onToggleCollapse ? (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text"
+            >
+              {collapsed ? (
+                <PanelLeftOpen className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <PanelLeftClose
+                  className="h-4 w-4 shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          ) : null}
+        </div>
       </div>
     </div>
   );

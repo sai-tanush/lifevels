@@ -34,11 +34,18 @@ export function isEmailAllowed(email: string | null | undefined, raw = process.e
   return parseAllowedEmails(raw).has(email.trim().toLowerCase());
 }
 
+export type SignupMode = "allowlist" | "open";
+
+export function resolveSignupMode(raw = process.env.SIGNUP_MODE): SignupMode {
+  return raw?.trim().toLowerCase() === "open" ? "open" : "allowlist";
+}
+
 export function isGoogleSignInConfigured(): boolean {
+  const allowed = parseAllowedEmails(process.env.ALLOWED_EMAILS).size > 0;
   return Boolean(
     process.env.GOOGLE_CLIENT_ID?.trim() &&
     process.env.GOOGLE_CLIENT_SECRET?.trim() &&
-    parseAllowedEmails(process.env.ALLOWED_EMAILS).size > 0,
+    (allowed || resolveSignupMode() === "open"),
   );
 }
 

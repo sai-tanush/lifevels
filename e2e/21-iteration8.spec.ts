@@ -376,9 +376,24 @@ test("backup round trip preserves counts/totals and serves the restored DB on a 
 
       await waitForServer(baseUrl, child, () => serverLogs);
 
-      const token = await new SignJWT({ role: "owner" })
+      // Multi-user: the restored server needs an owner account in its system
+      // database, and the session token carries that user's id.
+      const ownerId = "e2e-restored-owner";
+      const systemDbPath = path.join(tmpDir, "restored.system.db");
+      const systemDb = new Database(systemDbPath);
+      try {
+        systemDb
+          .prepare(
+            "INSERT INTO users (id, email, db_path, role, status) VALUES (?, ?, ?, 'owner', 'active')",
+          )
+          .run(ownerId, "owner@localhost", freshPath);
+      } finally {
+        systemDb.close();
+      }
+
+      const token = await new SignJWT({ email: "owner@localhost" })
         .setProtectedHeader({ alg: "HS256" })
-        .setSubject("owner")
+        .setSubject(ownerId)
         .setIssuedAt()
         .setExpirationTime("1h")
         .sign(new TextEncoder().encode(E2E_SESSION_SECRET));
