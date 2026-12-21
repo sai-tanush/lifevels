@@ -90,7 +90,7 @@ export default async function DashboardPage() {
     <Page width="dashboard">
       <PageHeader icon={LayoutDashboard} title="Dashboard" description={description} />
 
-      <div className="grid grid-cols-1 gap-x-10 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="mb-8 grid grid-cols-1 gap-x-10 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:mb-12">
         <div className="min-w-0">
           <DashboardToday />
         </div>

@@ -86,7 +86,7 @@ export function savingsRateDelta(
   const diff = Math.round(current - previous);
   if (diff === 0) return { text: `Same as ${previousShort}`, tone: "muted" };
   return {
-    text: `${diff > 0 ? "+" : ""}${formatPercent(diff)} vs ${previousShort}`,
+    text: `${diff > 0 ? "+" : ""}${diff} pp vs ${previousShort}`,
     tone: diff > 0 ? "positive" : "negative",
   };
 }

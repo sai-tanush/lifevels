@@ -168,7 +168,7 @@ export default async function FinancePage({
                 ? previous.savingsRate === null
                   ? "No income last month"
                   : "Same as last month"
-                : `${savingsRateDiff > 0 ? "+" : ""}${formatPercent(savingsRateDiff)} vs last month`
+                : `${savingsRateDiff > 0 ? "+" : ""}${savingsRateDiff} pp vs last month`
             }
             deltaTone={
               savingsRateDiff === null ? "muted" : savingsRateDiff >= 0 ? "positive" : "negative"
