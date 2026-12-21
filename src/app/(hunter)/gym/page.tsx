@@ -15,6 +15,7 @@ import { formatNumber } from "@/components/hunter/format";
 import { CountUp } from "@/components/hunter/count-up";
 import { questNoticeForState, questNoticeKey } from "@/components/hunter/notices";
 import { HUNTER_NAME_KEY, getSettingValue } from "@/server/gamification/hunterSettings";
+import { PageTour } from "@/components/onboarding/tours/page-tour";
 import type { StatKey } from "@/components/hunter/types";
 
 export const metadata: Metadata = { title: "Status" };
@@ -69,6 +70,7 @@ export default async function GymStatusPage() {
 
   return (
     <div className="w-full">
+      <PageTour tourId="gym" />
       <h1 className="sr-only">Status</h1>
       <NotificationTrigger
         items={notifications}
@@ -77,6 +79,7 @@ export default async function GymStatusPage() {
 
       <div className="grid gap-6 min-[1100px]:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] min-[1100px]:items-start">
         <SystemPanel
+          data-tour="gym-status"
           eyebrow="Status Window"
           title="Status"
           className="status-window min-w-0 min-[1100px]:col-start-1 min-[1100px]:row-start-1 min-[1100px]:row-span-2"
@@ -234,6 +237,7 @@ export default async function GymStatusPage() {
         </SystemPanel>
 
         <SystemPanel
+          data-tour="gym-quest"
           eyebrow="Daily Quest"
           title={quest ? `Daily Quest: ${questLabel(quest.quest.title)}` : "No Daily Quest today"}
           tone={
@@ -339,11 +343,12 @@ export default async function GymStatusPage() {
         </SystemPanel>
 
         <SystemPanel
+          data-tour="gym-activity"
           eyebrow="Activity Log"
           title="Last Workouts"
           className="min-w-0 min-[1100px]:col-start-2 min-[1100px]:row-start-2"
           headerRight={
-            <Link href="/gym/log" className="hp-btn hp-btn-gold hp-btn-sm">
+            <Link href="/gym/log" className="hp-btn hp-btn-gold hp-btn-sm" data-tour="gym-log">
               <Plus className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
               Log workout
             </Link>

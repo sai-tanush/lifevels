@@ -17,6 +17,7 @@ import {
   trackerMetricSources,
 } from "@/server/services/goals";
 import { GoalFormCollapsible } from "@/components/planning/goal-form";
+import { PageTour } from "@/components/onboarding/tours/page-tour";
 import { GoalTree } from "@/components/planning/goal-tree";
 import { buildGoalTree } from "@/components/planning/goal-tree-data";
 import {
@@ -83,42 +84,48 @@ export default async function GoalsPage({
 
   return (
     <Page>
-      <PageHeader
-        icon={Target}
-        title="Goals"
-        description={`What ${year} is for.`}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button asChild variant="outline" size="sm">
-              <Link href="/goals/week">Weekly planning</Link>
-            </Button>
-            <GoalFormCollapsible
-              triggerLabel="New goal"
-              triggerVariant="default"
-              areas={areaOptions}
-              parents={parentOptions}
-              metricSources={metricSources}
-              defaultLevel={activeLevel}
-              defaultPeriod={defaultPeriodForLevel(activeLevel, `${year}-01-01`)}
-              submitLabel="Add goal"
-              sheetDescription="Name the goal, pick its period and choose how progress is tracked."
-            />
-          </div>
-        }
-      />
+      <PageTour tourId="goals" />
+      <div data-tour="goals-header">
+        <PageHeader
+          icon={Target}
+          title="Goals"
+          description={`What ${year} is for.`}
+          actions={
+            <div className="flex flex-wrap items-center gap-2" data-tour="goals-add">
+              <Button asChild variant="outline" size="sm">
+                <Link href="/goals/week">Weekly planning</Link>
+              </Button>
+              <GoalFormCollapsible
+                triggerLabel="New goal"
+                triggerVariant="default"
+                areas={areaOptions}
+                parents={parentOptions}
+                metricSources={metricSources}
+                defaultLevel={activeLevel}
+                defaultPeriod={defaultPeriodForLevel(activeLevel, `${year}-01-01`)}
+                submitLabel="Add goal"
+                sheetDescription="Name the goal, pick its period and choose how progress is tracked."
+              />
+            </div>
+          }
+        />
+      </div>
 
-      <ScrollTabs
-        ariaLabel="Goal levels"
-        activeKey={activeLevel}
-        className="mb-6"
-        items={GOAL_LEVEL_ORDER.map((level) => ({
-          key: level,
-          label: `${GOAL_LEVEL_LABELS[level]} goals`,
-          href: level === "year" ? "/goals" : `/goals?level=${level}`,
-          meta: counts[level] > 0 ? counts[level] : undefined,
-        }))}
-      />
+      <div data-tour="goals-levels">
+        <ScrollTabs
+          ariaLabel="Goal levels"
+          activeKey={activeLevel}
+          className="mb-6"
+          items={GOAL_LEVEL_ORDER.map((level) => ({
+            key: level,
+            label: `${GOAL_LEVEL_LABELS[level]} goals`,
+            href: level === "year" ? "/goals" : `/goals?level=${level}`,
+            meta: counts[level] > 0 ? counts[level] : undefined,
+          }))}
+        />
+      </div>
 
+      <div data-tour="goals-list">
       {snapshot.goals.length === 0 ? (
         <EmptyState
           icon={Target}
@@ -193,6 +200,7 @@ export default async function GoalsPage({
           })}
         </div>
       )}
+      </div>
     </Page>
   );
 }

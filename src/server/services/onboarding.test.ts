@@ -15,6 +15,7 @@ let catalog: typeof import("@/lib/onboarding-catalog");
 let goalsService: typeof import("@/server/services/goals");
 let hunterSettings: typeof import("@/server/gamification/hunterSettings");
 let settingsMod: typeof import("@/server/settings");
+let changelog: typeof import("@/lib/changelog");
 
 const TABLES = [
   "external_activities",
@@ -74,6 +75,7 @@ beforeAll(async () => {
   goalsService = await import("@/server/services/goals");
   hunterSettings = await import("@/server/gamification/hunterSettings");
   settingsMod = await import("@/server/settings");
+  changelog = await import("@/lib/changelog");
   closeDb = () => {
     try {
       dbMod.sqlite.close();
@@ -495,5 +497,23 @@ describe("loadSampleData", () => {
     expect(result.error).toMatch(/empty planner/i);
     expect(await settingsMod.getSetting(catalog.ONBOARDING_KEYS.sampleData)).toBeNull();
     expect((await dbMod.db.select().from(schemaMod.goals)).length).toBe(0);
+  });
+});
+
+describe("setup completion hides What's new", () => {
+  it("stores the current changelog version when completing the wizard", async () => {
+    await onboardingMod.completeOnboarding();
+    expect(await settingsMod.getSetting(catalog.ONBOARDING_KEYS.status)).toBe("completed");
+    expect(await settingsMod.getSetting(catalog.ONBOARDING_KEYS.whatsnewSeenVersion)).toBe(
+      changelog.CHANGELOG_VERSION,
+    );
+  });
+
+  it("stores the current changelog version when skipping the wizard", async () => {
+    await onboardingMod.skipOnboarding();
+    expect(await settingsMod.getSetting(catalog.ONBOARDING_KEYS.status)).toBe("skipped");
+    expect(await settingsMod.getSetting(catalog.ONBOARDING_KEYS.whatsnewSeenVersion)).toBe(
+      changelog.CHANGELOG_VERSION,
+    );
   });
 });

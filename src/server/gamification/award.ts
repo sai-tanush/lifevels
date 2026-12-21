@@ -12,7 +12,8 @@ export type XpModule =
   | "learning"
   | "finance"
   | "daily"
-  | "reviews";
+  | "reviews"
+  | "onboarding";
 
 export type GymStat = "STR" | "AGI" | "VIT" | "END";
 
@@ -44,6 +45,8 @@ export const XP_RULES: Record<string, number> = {
   "transaction.log": 2,
   "budget.month_kept": 200,
   "focus.day_under_limit": 15,
+  "onboarding.step": 25,
+  "onboarding.complete": 100,
 };
 
 export const DEFAULT_XP = 10;

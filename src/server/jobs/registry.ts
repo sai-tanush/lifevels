@@ -154,7 +154,7 @@ registerJob(
 registerJob(
   "reminders",
   "* * * * *",
-  async (context) => runReminders(context?.now),
+  async (context) => runReminders(context?.now, context),
   SCHEDULER_TIMEZONE,
   { perUser: true },
 );

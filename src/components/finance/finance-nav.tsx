@@ -33,6 +33,7 @@ export function FinanceNav() {
     <nav
       ref={navRef}
       aria-label="Finance"
+      data-tour="finance-nav"
       style={{ maskImage, WebkitMaskImage: maskImage }}
       className="-mx-4 -mt-2 mb-8 flex flex-nowrap items-center gap-x-4 overflow-x-auto border-b border-border px-4 [scroll-padding-left:16px] [scroll-snap-type:x_proximity] [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden md:-mx-1 md:mb-10 md:px-1"
     >
