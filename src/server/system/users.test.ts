@@ -195,6 +195,46 @@ describe("owner and user management helpers", () => {
     expect(fs.existsSync(active.user.dbPath)).toBe(false);
   });
 
+  it("deletes a member along with the database and WAL/SHM files", () => {
+    process.env.SIGNUP_MODE = "open";
+    const created = usersMod.upsertUserOnSignIn({ email: "gone@example.com" });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const { id, dbPath } = created.user;
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+    for (const suffix of ["", "-wal", "-shm"]) {
+      fs.writeFileSync(`${dbPath}${suffix}`, "");
+    }
+
+    const result = usersMod.deleteUserAccount(id);
+    expect(result.ok).toBe(true);
+    expect(usersMod.findUserById(id)).toBeNull();
+    for (const suffix of ["", "-wal", "-shm"]) {
+      expect(fs.existsSync(`${dbPath}${suffix}`)).toBe(false);
+    }
+  });
+
+  it("refuses to delete the owner while other users exist", () => {
+    process.env.SIGNUP_MODE = "open";
+    const owner = usersMod.ensureOwner();
+    const member = usersMod.upsertUserOnSignIn({ email: "friend@example.com" });
+    expect(member.ok).toBe(true);
+    if (!member.ok) return;
+    fs.mkdirSync(path.dirname(owner.dbPath), { recursive: true });
+    fs.writeFileSync(owner.dbPath, "");
+
+    const refused = usersMod.deleteUserAccount(owner.id);
+    expect(refused).toEqual({ ok: false, reason: "owner_has_other_users" });
+    expect(usersMod.findUserById(owner.id)).not.toBeNull();
+    expect(fs.existsSync(owner.dbPath)).toBe(true);
+
+    expect(usersMod.deleteUserAccount(member.user.id).ok).toBe(true);
+    expect(usersMod.deleteUserAccount("missing-user")).toEqual({
+      ok: false,
+      reason: "not_found",
+    });
+  });
+
   it("updates last login time", () => {
     process.env.SIGNUP_MODE = "open";
     const created = usersMod.upsertUserOnSignIn({ email: "friend@example.com" });
