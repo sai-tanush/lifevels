@@ -117,7 +117,6 @@ const DEFAULT_SETTINGS: Array<{ key: string; value: string }> = [
 ];
 
 export async function seedDefaults(): Promise<void> {
-
   // Areas
   for (const [index, area] of SEED_AREAS.entries()) {
     await db
@@ -211,9 +210,26 @@ export async function seedDefaults(): Promise<void> {
 }
 
 /** Seeds defaults only on a fresh database; restarts leave user edits alone. */
+const SEEDED_KEY = "system.seeded_at";
+
+/**
+ * Seeds defaults once per database. The flag keeps a user who later deletes
+ * every area from getting the defaults back on the next restart.
+ */
 export async function seedDefaultsOnFirstBoot(): Promise<boolean> {
+  const flag = await db
+    .select({ key: settings.key })
+    .from(settings)
+    .where(eq(settings.key, SEEDED_KEY))
+    .limit(1);
+  if (flag.length > 0) return false;
+
   const existing = await db.select({ id: areas.id }).from(areas).limit(1);
-  if (existing.length > 0) return false;
-  await seedDefaults();
-  return true;
+  const seeded = existing.length === 0;
+  if (seeded) await seedDefaults();
+  await db
+    .insert(settings)
+    .values({ key: SEEDED_KEY, value: new Date().toISOString() })
+    .onConflictDoNothing();
+  return seeded;
 }
