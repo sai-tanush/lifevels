@@ -37,6 +37,7 @@ export type AccountView = {
   name: string;
   type: AccountType;
   institution: string | null;
+  last4?: string | null;
   openingBalancePaise: number;
   openingDate: string;
   color: string;

@@ -61,7 +61,9 @@ function AccountRow({ row, compact = false }: { row: AccountBalanceView; compact
             ) : null}
           </div>
           <p className="mt-0.5 truncate text-[12px] text-text-muted">
-            {[account.institution, accountTypeLabel(account.type)].filter(Boolean).join(" · ")}
+            {[account.institution, accountTypeLabel(account.type), account.last4 ? `ending ${account.last4}` : null]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
           {hasPockets && !compact ? (
             <PocketBar row={row} className="mt-2 max-w-[260px]" />

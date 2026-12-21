@@ -212,6 +212,7 @@ export async function listTransactions(
       pocketId: transactions.pocketId,
       note: transactions.note,
       recurringId: transactions.recurringId,
+      importKey: transactions.importKey,
       createdAt: transactions.createdAt,
       updatedAt: transactions.updatedAt,
       categoryName: finCategories.name,
@@ -241,6 +242,7 @@ export async function getTransaction(id: string): Promise<TransactionWithCategor
       pocketId: transactions.pocketId,
       note: transactions.note,
       recurringId: transactions.recurringId,
+      importKey: transactions.importKey,
       createdAt: transactions.createdAt,
       updatedAt: transactions.updatedAt,
       categoryName: finCategories.name,
@@ -359,6 +361,7 @@ export async function restoreTransaction(row: Transaction): Promise<void> {
       pocketId: row.pocketId,
       note: row.note,
       recurringId: row.recurringId,
+      importKey: row.importKey,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     })

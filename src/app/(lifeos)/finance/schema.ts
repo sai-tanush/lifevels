@@ -75,6 +75,13 @@ export const accountInputSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(60, "Keep it under 60 characters"),
   type: accountTypeSchema,
   institution: nullableText(80),
+  last4: z
+    .string()
+    .trim()
+    .max(4, "Use the last 4 digits")
+    .nullish()
+    .transform((value) => (value ? value : null))
+    .refine((value) => value === null || /^\d{4}$/.test(value), "Use the last 4 digits"),
   openingBalancePaise: z.number().int(),
   openingDate: isoDateSchema,
   color: areaColorSchema.default("gray"),

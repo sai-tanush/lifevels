@@ -54,6 +54,7 @@ export const FIN_ACCOUNT_TYPES = [
   "other",
 ] as const;
 export const POCKET_OWNERSHIPS = ["mine", "others"] as const;
+export const CATEGORIZE_MATCHES = ["contains", "starts_with"] as const;
 export const MUSCLE_GROUPS = [
   "chest",
   "back",
@@ -81,6 +82,7 @@ export type TrackerDirection = (typeof TRACKER_DIRECTIONS)[number];
 export type FinType = (typeof FIN_TYPES)[number];
 export type FinAccountType = (typeof FIN_ACCOUNT_TYPES)[number];
 export type PocketOwnership = (typeof POCKET_OWNERSHIPS)[number];
+export type CategorizeMatch = (typeof CATEGORIZE_MATCHES)[number];
 export type MuscleGroup = (typeof MUSCLE_GROUPS)[number];
 export type GymStat = (typeof GYM_STATS)[number];
 export type QuestKind = (typeof QUEST_KINDS)[number];
@@ -404,6 +406,24 @@ export const finCategories = sqliteTable(
   ],
 );
 
+export const categorizeRules = sqliteTable(
+  "categorize_rules",
+  {
+    id: id(),
+    pattern: text("pattern").notNull(),
+    match: text("match", { enum: CATEGORIZE_MATCHES }).notNull().default("contains"),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => finCategories.id, { onDelete: "cascade" }),
+    priority: integer("priority").notNull().default(100),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("categorize_rules_category_idx").on(t.categoryId),
+    index("categorize_rules_priority_idx").on(t.priority),
+  ],
+);
+
 export const recurringTransactions = sqliteTable(
   "recurring_transactions",
   {
@@ -460,6 +480,7 @@ export const transactions = sqliteTable(
     recurringId: text("recurring_id").references(() => recurringTransactions.id, {
       onDelete: "set null",
     }),
+    importKey: text("import_key"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -470,6 +491,7 @@ export const transactions = sqliteTable(
     index("transactions_recurring_idx").on(t.recurringId),
     index("transactions_account_idx").on(t.accountId),
     index("transactions_pocket_idx").on(t.pocketId),
+    uniqueIndex("transactions_import_key_unique").on(t.importKey),
   ],
 );
 
@@ -508,6 +530,7 @@ export const finAccounts = sqliteTable(
     name: text("name").notNull(),
     type: text("type", { enum: FIN_ACCOUNT_TYPES }).notNull().default("savings"),
     institution: text("institution"),
+    last4: text("last4"),
     openingBalancePaise: integer("opening_balance_paise").notNull().default(0),
     /** Balance is counted from this date; earlier activity is in the opening balance. */
     openingDate: text("opening_date").notNull(),
@@ -969,6 +992,7 @@ export type LearningItem = typeof learningItems.$inferSelect;
 export type LearningSession = typeof learningSessions.$inferSelect;
 export type LearningNote = typeof learningNotes.$inferSelect;
 export type FinCategory = typeof finCategories.$inferSelect;
+export type CategorizeRuleRow = typeof categorizeRules.$inferSelect;
 export type RecurringTransaction = typeof recurringTransactions.$inferSelect;
 export type Transaction = typeof transactions.$inferSelect;
 export type Budget = typeof budgets.$inferSelect;

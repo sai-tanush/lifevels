@@ -249,6 +249,39 @@ The optional daily AMFI NAV refresh is off by default; turn it on with the switc
 page. The per-user `mf-nav-refresh` job downloads AMFI's public NAV file (`AMFI_NAV_URL`, default
 `https://www.amfiindia.com/spages/NAVAll.txt`) and values holdings with an AMFI code using the units
 saved from their statements × the latest NAV.
+## Bank statement PDF import
+
+Import bank spending, income and UPI payments from a bank statement PDF in **Finance → Import →
+Bank statement PDF**. Statements are parsed in memory with `pdfjs-dist` and never written to
+disk; a PDF password is used once in memory and never stored. There are no new environment
+variables for this feature.
+
+Parsers cover HDFC, SBI, ICICI, Axis and Kotak savings/current statements, with a generic
+date / narration / debit / credit / balance table parser as fallback. Bank and account ending
+are detected from the header, and the running balance is used to verify each row (mismatched
+rows are flagged). CSV statements still keep their column mapping but go through the same
+preview, categorisation, transfer detection and duplicate checks.
+
+### How to set up
+
+1. Add each bank or card under **Finance → Accounts** with its opening balance and, optionally,
+   the last 4 digits of the account or card number. The last 4 digits are used to spot transfers
+   between your own accounts and credit-card bill payments.
+2. Open **Finance → Import → Bank statement PDF**, choose the target account, upload the PDF
+   (enter the password if it is locked) and choose **Read statement**.
+3. Review the preview: category and type per row, New / Duplicate / Possible duplicate /
+   Transfer chips, bulk actions (**Skip duplicates**, **Set category…**, **Always categorise like
+   this**) and the balance check against Planvell's balance on the statement date.
+4. Confirm to import everything in one database transaction. Transfer candidates become
+   transfers between accounts instead of spending; re-importing an overlapping statement shows
+   already-imported rows as duplicates.
+
+Auto-categorisation uses built-in merchant keywords (Swiggy → Food, Uber → Transport, and so on)
+plus your own rules on **Finance → Categories → Auto-categorise rules** (contains or starts
+with). Your rules win over the built-in defaults. Imported rows store a stable key in
+`transactions.import_key` / `fin_transfers.import_key` for deduplication; a manual transaction on
+the same account, date, amount and type is shown as a possible duplicate, unchecked by default.
+
 ## Strava integration
 
 Imports your Strava activities into Gym and Hobbies: runs, walks, rides, swims and hikes become
