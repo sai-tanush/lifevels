@@ -44,8 +44,6 @@ export function LearningSessionsProvider({
   );
 
   return (
-    <LearningSessionsContext.Provider value={value}>
-      {children}
-    </LearningSessionsContext.Provider>
+    <LearningSessionsContext.Provider value={value}>{children}</LearningSessionsContext.Provider>
   );
 }

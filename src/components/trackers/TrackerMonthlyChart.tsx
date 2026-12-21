@@ -74,42 +74,48 @@ export function TrackerMonthlyChart({
       </div>
       {hasData ? (
         <>
-        <div
-          role="img"
-          aria-label="Monthly totals bar chart"
-          className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={data}
-              margin={{ top: 8, right: 4, left: -6, bottom: 0 }}
-              barCategoryGap="28%"
-            >
-              <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
-              <XAxis
-                dataKey="label"
-                tickLine={false}
-                axisLine={false}
-                tick={AXIS_TICK}
-                tickMargin={8}
-                interval="preserveStartEnd"
-              />
-              <YAxis
-                tickLine={false}
-                axisLine={false}
-                tick={AXIS_TICK}
-                width={44}
-                tickFormatter={(value) => compactNumber(Number(value))}
-              />
-              <Tooltip
-                cursor={{ fill: "var(--bg-subtle)", stroke: "none" }}
-                content={(props) => <MonthlyTooltip {...props} unit={unit} />}
-              />
-              <Bar dataKey="value" fill={color} radius={[2, 2, 0, 0]} maxBarSize={28} {...motion} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-        <p className="sr-only">{summary}</p>
+          <div
+            role="img"
+            aria-label="Monthly totals bar chart"
+            className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={data}
+                margin={{ top: 8, right: 4, left: -6, bottom: 0 }}
+                barCategoryGap="28%"
+              >
+                <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={AXIS_TICK}
+                  tickMargin={8}
+                  interval="preserveStartEnd"
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  tick={AXIS_TICK}
+                  width={44}
+                  tickFormatter={(value) => compactNumber(Number(value))}
+                />
+                <Tooltip
+                  cursor={{ fill: "var(--bg-subtle)", stroke: "none" }}
+                  content={(props) => <MonthlyTooltip {...props} unit={unit} />}
+                />
+                <Bar
+                  dataKey="value"
+                  fill={color}
+                  radius={[2, 2, 0, 0]}
+                  maxBarSize={28}
+                  {...motion}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <p className="sr-only">{summary}</p>
         </>
       ) : (
         <p className="text-[13px] text-text-muted">Log an entry above to start the chart.</p>

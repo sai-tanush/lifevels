@@ -50,6 +50,7 @@ export function BodyLogForm({
   onOptimisticFailed?: (draft: BodyLogDraft) => void;
   notify?: (input: { message: string; tone?: "default" | "error" }) => void;
 }) {
+  const uid = React.useId();
   const [state, formAction, pending] = React.useActionState(
     async (prev: Parameters<typeof saveBodyMetricAction>[0], formData: FormData) => {
       try {
@@ -105,7 +106,8 @@ export function BodyLogForm({
       const num = Number(raw);
       if (!Number.isFinite(num) || num < config.min || num > config.max) {
         const suffix = config.unit === "%" ? "%" : config.unit ? ` ${config.unit}` : "";
-        next[metric] = `${config.label} should be between ${config.min}${suffix} and ${config.max}${suffix}.`;
+        next[metric] =
+          `${config.label} should be between ${config.min}${suffix} and ${config.max}${suffix}.`;
         continue;
       }
       if (config.integer && !Number.isInteger(num)) {
@@ -158,22 +160,26 @@ export function BodyLogForm({
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <div className="col-span-2 space-y-1.5 md:col-span-1">
-          <Label htmlFor="body-date">Date</Label>
+          <Label htmlFor={`${uid}-body-date`}>Date</Label>
           <Input
-            id="body-date"
+            id={`${uid}-body-date`}
             name="date"
             type="date"
             required
             defaultValue={initial?.date ?? today}
             disabled={pending}
             aria-invalid={errors.date ? true : undefined}
-            aria-describedby={errors.date ? "body-date-error" : undefined}
+            aria-describedby={errors.date ? `${uid}-body-date-error` : undefined}
             onChange={() => {
               if (errors.date) setErrors((prev) => ({ ...prev, date: "" }));
             }}
           />
           {errors.date ? (
-            <p id="body-date-error" role="alert" className="text-[12px] leading-snug text-danger">
+            <p
+              id={`${uid}-body-date-error`}
+              role="alert"
+              className="text-[12px] leading-snug text-danger"
+            >
               {errors.date}
             </p>
           ) : null}
@@ -183,12 +189,12 @@ export function BodyLogForm({
           const value = initial?.[metric];
           return (
             <div key={metric} className="space-y-1.5">
-              <Label htmlFor={`body-${metric}`}>
+              <Label htmlFor={`${uid}-body-${metric}`}>
                 {config.label}
                 {config.unit === "%" ? " (%)" : ` (${config.unit})`}
               </Label>
               <Input
-                id={`body-${metric}`}
+                id={`${uid}-body-${metric}`}
                 name={metric}
                 type="number"
                 inputMode={config.integer ? "numeric" : "decimal"}
@@ -201,14 +207,13 @@ export function BodyLogForm({
                 aria-invalid={errors[metric] ? true : undefined}
                 aria-describedby={errors[metric] ? `body-${metric}-error` : undefined}
                 onChange={() => {
-                  if (errors[metric])
-                    setErrors((prev) => ({ ...prev, [metric]: "", general: "" }));
+                  if (errors[metric]) setErrors((prev) => ({ ...prev, [metric]: "", general: "" }));
                 }}
                 className="tabular-nums"
               />
               {errors[metric] ? (
                 <p
-                  id={`body-${metric}-error`}
+                  id={`${uid}-body-${metric}-error`}
                   role="alert"
                   className="text-[12px] leading-snug text-danger"
                 >
@@ -219,9 +224,9 @@ export function BodyLogForm({
           );
         })}
         <div className="col-span-2 space-y-1.5 md:col-span-4">
-          <Label htmlFor="body-note">Note (optional)</Label>
+          <Label htmlFor={`${uid}-body-note`}>Note (optional)</Label>
           <Textarea
-            id="body-note"
+            id={`${uid}-body-note`}
             name="note"
             placeholder="How you slept, a workout, anything worth remembering…"
             maxLength={500}

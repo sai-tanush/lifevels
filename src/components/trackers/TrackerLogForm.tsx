@@ -20,6 +20,7 @@ export function TrackerLogForm({
   badminton: boolean;
   today: string;
 }) {
+  const uid = React.useId();
   const router = useRouter();
   const toast = useToast();
   const activity = useTrackerActivity();
@@ -82,9 +83,9 @@ export function TrackerLogForm({
       <input type="hidden" name="trackerId" value={tracker.id} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1.5">
-          <Label htmlFor="log-date">Date</Label>
+          <Label htmlFor={`${uid}-log-date`}>Date</Label>
           <Input
-            id="log-date"
+            id={`${uid}-log-date`}
             name="date"
             type="date"
             defaultValue={today}
@@ -101,11 +102,11 @@ export function TrackerLogForm({
           </div>
         ) : (
           <div className="space-y-1.5">
-            <Label htmlFor="log-value">
+            <Label htmlFor={`${uid}-log-value`}>
               {badminton ? "Duration (min)" : `Value${tracker.unit ? ` (${tracker.unit})` : ""}`}
             </Label>
             <Input
-              id="log-value"
+              id={`${uid}-log-value`}
               name="value"
               type="number"
               inputMode="decimal"
@@ -122,9 +123,9 @@ export function TrackerLogForm({
         {badminton ? (
           <>
             <div className="space-y-1.5">
-              <Label htmlFor="log-played">Matches played</Label>
+              <Label htmlFor={`${uid}-log-played`}>Matches played</Label>
               <Input
-                id="log-played"
+                id={`${uid}-log-played`}
                 name="matchesPlayed"
                 type="number"
                 inputMode="numeric"
@@ -137,9 +138,9 @@ export function TrackerLogForm({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="log-won">Matches won</Label>
+              <Label htmlFor={`${uid}-log-won`}>Matches won</Label>
               <Input
-                id="log-won"
+                id={`${uid}-log-won`}
                 name="matchesWon"
                 type="number"
                 inputMode="numeric"
@@ -152,8 +153,13 @@ export function TrackerLogForm({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="log-intensity">Intensity</Label>
-              <NativeSelect id="log-intensity" name="intensity" defaultValue="" disabled={pending}>
+              <Label htmlFor={`${uid}-log-intensity`}>Intensity</Label>
+              <NativeSelect
+                id={`${uid}-log-intensity`}
+                name="intensity"
+                defaultValue=""
+                disabled={pending}
+              >
                 <option value="">Not set</option>
                 <option value="1">1 · Light</option>
                 <option value="2">2 · Easy</option>
@@ -167,9 +173,9 @@ export function TrackerLogForm({
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="log-note">Note</Label>
+        <Label htmlFor={`${uid}-log-note`}>Note</Label>
         <Textarea
-          id="log-note"
+          id={`${uid}-log-note`}
           name="note"
           placeholder="Optional — opponent, pages read, how it felt…"
           maxLength={500}

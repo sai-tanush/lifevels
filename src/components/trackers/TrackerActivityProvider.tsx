@@ -38,10 +38,7 @@ export function TrackerActivityProvider({
     return [...optimistic, ...initialLogs].sort((a, b) => b.date.localeCompare(a.date));
   }, [optimistic, initialLogs]);
 
-  const value = React.useMemo(
-    () => ({ logs, addOptimisticLog }),
-    [logs, addOptimisticLog],
-  );
+  const value = React.useMemo(() => ({ logs, addOptimisticLog }), [logs, addOptimisticLog]);
 
   return (
     <TrackerActivityContext.Provider value={value}>{children}</TrackerActivityContext.Provider>

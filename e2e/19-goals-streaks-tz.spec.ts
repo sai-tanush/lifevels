@@ -132,7 +132,7 @@ test("learning hours goal matches the learning page", async ({ page }) => {
   await expect(page.getByRole("heading", { name: fieldName, level: 1 })).toBeVisible();
   const logger = await openLearningLogger(page);
   await logger.getByText("Log manually", { exact: true }).click();
-  await logger.locator("#session-minutes").fill("90");
+  await logger.getByLabel("Minutes", { exact: true }).fill("90");
   await logger.getByRole("button", { name: "Save session" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Logged 90 min." })).toBeVisible();
 

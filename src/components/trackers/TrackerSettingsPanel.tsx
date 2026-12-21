@@ -25,6 +25,7 @@ export function TrackerSettingsPanel({
   /** Presets that back other features (Badminton) stay around. */
   canDelete: boolean;
 }) {
+  const uid = React.useId();
   const [state, formAction, pending] = React.useActionState(updateTrackerAction, undefined);
   const [kind, setKind] = React.useState<string>(tracker.kind);
   const [confirming, setConfirming] = React.useState(false);
@@ -35,9 +36,9 @@ export function TrackerSettingsPanel({
         <input type="hidden" name="id" value={tracker.id} />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="edit-tracker-name">Name</Label>
+            <Label htmlFor={`${uid}-edit-tracker-name`}>Name</Label>
             <Input
-              id="edit-tracker-name"
+              id={`${uid}-edit-tracker-name`}
               name="name"
               defaultValue={tracker.name}
               required
@@ -46,9 +47,9 @@ export function TrackerSettingsPanel({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="edit-tracker-kind">Kind</Label>
+            <Label htmlFor={`${uid}-edit-tracker-kind`}>Kind</Label>
             <NativeSelect
-              id="edit-tracker-kind"
+              id={`${uid}-edit-tracker-kind`}
               name="kind"
               value={kind}
               onChange={(event) => setKind(event.target.value)}
@@ -62,9 +63,9 @@ export function TrackerSettingsPanel({
             </NativeSelect>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="edit-tracker-icon">Icon</Label>
+            <Label htmlFor={`${uid}-edit-tracker-icon`}>Icon</Label>
             <NativeSelect
-              id="edit-tracker-icon"
+              id={`${uid}-edit-tracker-icon`}
               name="icon"
               defaultValue={tracker.icon}
               disabled={pending}
@@ -77,9 +78,9 @@ export function TrackerSettingsPanel({
             </NativeSelect>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="edit-tracker-area">Area</Label>
+            <Label htmlFor={`${uid}-edit-tracker-area`}>Area</Label>
             <NativeSelect
-              id="edit-tracker-area"
+              id={`${uid}-edit-tracker-area`}
               name="areaId"
               defaultValue={tracker.areaId ?? ""}
               disabled={pending}
@@ -106,9 +107,9 @@ export function TrackerSettingsPanel({
           ) : (
             <>
               <div className="space-y-1.5">
-                <Label htmlFor="edit-tracker-unit">Unit</Label>
+                <Label htmlFor={`${uid}-edit-tracker-unit`}>Unit</Label>
                 <Input
-                  id="edit-tracker-unit"
+                  id={`${uid}-edit-tracker-unit`}
                   name="unit"
                   defaultValue={tracker.unit}
                   placeholder="min, pages, km"
@@ -117,9 +118,9 @@ export function TrackerSettingsPanel({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="edit-tracker-target">Target</Label>
+                <Label htmlFor={`${uid}-edit-tracker-target`}>Target</Label>
                 <Input
-                  id="edit-tracker-target"
+                  id={`${uid}-edit-tracker-target`}
                   name="targetValue"
                   type="number"
                   inputMode="decimal"
@@ -131,9 +132,9 @@ export function TrackerSettingsPanel({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="edit-tracker-period">Per</Label>
+                <Label htmlFor={`${uid}-edit-tracker-period`}>Per</Label>
                 <NativeSelect
-                  id="edit-tracker-period"
+                  id={`${uid}-edit-tracker-period`}
                   name="targetPeriod"
                   defaultValue={tracker.targetPeriod}
                   disabled={pending}

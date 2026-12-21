@@ -98,6 +98,7 @@ export function LearningNotesFeed({
   todayNotes: FeedNote[];
   recentNotes: FeedNote[];
 }) {
+  const uid = React.useId();
   const [state, formAction, pending] = React.useActionState(createNoteAction, undefined);
   const formRef = React.useRef<HTMLFormElement>(null);
 
@@ -110,9 +111,9 @@ export function LearningNotesFeed({
       <form ref={formRef} action={formAction} className="space-y-2.5">
         <input type="hidden" name="date" value={today} />
         <div className="space-y-1.5">
-          <Label htmlFor="note-text">One thing you learned today</Label>
+          <Label htmlFor={`${uid}-note-text`}>One thing you learned today</Label>
           <Input
-            id="note-text"
+            id={`${uid}-note-text`}
             name="text"
             placeholder="e.g. Compound interest is the eighth wonder of the world."
             required

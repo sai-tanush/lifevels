@@ -26,6 +26,7 @@ export function TrackerCreateForm({
   hasBadminton: boolean;
   onDone?: () => void;
 }) {
+  const uid = React.useId();
   const [state, formAction, pending] = React.useActionState(createTrackerAction, undefined);
   const [kind, setKind] = React.useState("duration");
   const [fieldError, setFieldError] = React.useState<{
@@ -83,31 +84,37 @@ export function TrackerCreateForm({
       >
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2 space-y-1.5">
-            <Label htmlFor="tracker-name">Name</Label>
+            <Label htmlFor={`${uid}-tracker-name`}>Name</Label>
             <Input
               ref={nameRef}
-              id="tracker-name"
+              id={`${uid}-tracker-name`}
               name="name"
               placeholder="e.g. Reading, Guitar, Water"
               required
               maxLength={60}
               disabled={pending}
               aria-invalid={fieldError?.field === "name" ? true : undefined}
-              aria-describedby={fieldError?.field === "name" ? "tracker-name-error" : undefined}
+              aria-describedby={
+                fieldError?.field === "name" ? `${uid}-tracker-name-error` : undefined
+              }
               onChange={() => {
                 if (fieldError?.field === "name") setFieldError(null);
               }}
             />
             {fieldError?.field === "name" ? (
-              <p id="tracker-name-error" role="alert" className="text-[12px] leading-snug text-danger">
+              <p
+                id={`${uid}-tracker-name-error`}
+                role="alert"
+                className="text-[12px] leading-snug text-danger"
+              >
                 {fieldError.message}
               </p>
             ) : null}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="tracker-kind">Kind</Label>
+            <Label htmlFor={`${uid}-tracker-kind`}>Kind</Label>
             <NativeSelect
-              id="tracker-kind"
+              id={`${uid}-tracker-kind`}
               name="kind"
               value={kind}
               onChange={(event) => {
@@ -124,8 +131,13 @@ export function TrackerCreateForm({
             </NativeSelect>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="tracker-icon">Icon</Label>
-            <NativeSelect id="tracker-icon" name="icon" defaultValue="activity" disabled={pending}>
+            <Label htmlFor={`${uid}-tracker-icon`}>Icon</Label>
+            <NativeSelect
+              id={`${uid}-tracker-icon`}
+              name="icon"
+              defaultValue="activity"
+              disabled={pending}
+            >
               {ICON_OPTIONS.map((option) => (
                 <option key={option.name} value={option.name}>
                   {option.label}
@@ -134,8 +146,13 @@ export function TrackerCreateForm({
             </NativeSelect>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="tracker-area">Area</Label>
-            <NativeSelect id="tracker-area" name="areaId" defaultValue="" disabled={pending}>
+            <Label htmlFor={`${uid}-tracker-area`}>Area</Label>
+            <NativeSelect
+              id={`${uid}-tracker-area`}
+              name="areaId"
+              defaultValue=""
+              disabled={pending}
+            >
               <option value="">No area</option>
               {areas.map((area) => (
                 <option key={area.id} value={area.id}>
@@ -153,9 +170,9 @@ export function TrackerCreateForm({
           ) : (
             <>
               <div className="space-y-1.5">
-                <Label htmlFor="tracker-unit">Unit</Label>
+                <Label htmlFor={`${uid}-tracker-unit`}>Unit</Label>
                 <Input
-                  id="tracker-unit"
+                  id={`${uid}-tracker-unit`}
                   name="unit"
                   placeholder="min, pages, km"
                   maxLength={24}
@@ -163,10 +180,10 @@ export function TrackerCreateForm({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="tracker-target">Target</Label>
+                <Label htmlFor={`${uid}-tracker-target`}>Target</Label>
                 <Input
                   ref={targetRef}
-                  id="tracker-target"
+                  id={`${uid}-tracker-target`}
                   name="targetValue"
                   type="number"
                   inputMode="decimal"
@@ -176,7 +193,7 @@ export function TrackerCreateForm({
                   disabled={pending}
                   aria-invalid={fieldError?.field === "targetValue" ? true : undefined}
                   aria-describedby={
-                    fieldError?.field === "targetValue" ? "tracker-target-error" : undefined
+                    fieldError?.field === "targetValue" ? `${uid}-tracker-target-error` : undefined
                   }
                   onChange={() => {
                     if (fieldError?.field === "targetValue") setFieldError(null);
@@ -184,7 +201,7 @@ export function TrackerCreateForm({
                 />
                 {fieldError?.field === "targetValue" ? (
                   <p
-                    id="tracker-target-error"
+                    id={`${uid}-tracker-target-error`}
                     role="alert"
                     className="text-[12px] leading-snug text-danger"
                   >
@@ -193,9 +210,9 @@ export function TrackerCreateForm({
                 ) : null}
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="tracker-period">Per</Label>
+                <Label htmlFor={`${uid}-tracker-period`}>Per</Label>
                 <NativeSelect
-                  id="tracker-period"
+                  id={`${uid}-tracker-period`}
                   name="targetPeriod"
                   defaultValue="week"
                   disabled={pending}

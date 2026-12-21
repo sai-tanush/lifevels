@@ -183,8 +183,8 @@ test("deleting a learning field cascades items and sessions and leaves every pag
 
   const logger = await openLearningLogger(page);
   await logger.getByText("Log manually", { exact: true }).click();
-  await logger.locator("#session-item").selectOption({ label: itemTitle });
-  await logger.locator("#session-minutes").fill("45");
+  await logger.getByLabel("Item (optional)", { exact: true }).selectOption({ label: itemTitle });
+  await logger.getByLabel("Minutes", { exact: true }).fill("45");
   await logger.getByRole("button", { name: "Save session" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Logged 45 min." })).toBeVisible();
 

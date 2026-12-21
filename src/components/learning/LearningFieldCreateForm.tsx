@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { createFieldAction } from "./actions";
 
 export function LearningFieldCreateForm({ onDone }: { onDone?: () => void }) {
+  const uid = React.useId();
   const [state, formAction, pending] = React.useActionState(createFieldAction, undefined);
   const [nameError, setNameError] = React.useState<string | null>(null);
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -35,33 +36,48 @@ export function LearningFieldCreateForm({ onDone }: { onDone?: () => void }) {
   }
 
   return (
-    <form ref={formRef} action={formAction} onSubmit={handleSubmit} noValidate className="space-y-3">
+    <form
+      ref={formRef}
+      action={formAction}
+      onSubmit={handleSubmit}
+      noValidate
+      className="space-y-3"
+    >
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2 space-y-1.5">
-          <Label htmlFor="field-name">Name</Label>
+          <Label htmlFor={`${uid}-field-name`}>Name</Label>
           <Input
             ref={nameRef}
-            id="field-name"
+            id={`${uid}-field-name`}
             name="name"
             placeholder="e.g. AI/ML, System Design, Spanish"
             required
             maxLength={60}
             disabled={pending}
             aria-invalid={nameError ? true : undefined}
-            aria-describedby={nameError ? "field-name-error" : undefined}
+            aria-describedby={nameError ? `${uid}-field-name-error` : undefined}
             onChange={() => {
               if (nameError) setNameError(null);
             }}
           />
           {nameError ? (
-            <p id="field-name-error" role="alert" className="text-[12px] leading-snug text-danger">
+            <p
+              id={`${uid}-field-name-error`}
+              role="alert"
+              className="text-[12px] leading-snug text-danger"
+            >
               {nameError}
             </p>
           ) : null}
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="field-icon">Icon</Label>
-          <NativeSelect id="field-icon" name="icon" defaultValue="book-open" disabled={pending}>
+          <Label htmlFor={`${uid}-field-icon`}>Icon</Label>
+          <NativeSelect
+            id={`${uid}-field-icon`}
+            name="icon"
+            defaultValue="book-open"
+            disabled={pending}
+          >
             {ICON_OPTIONS.map((option) => (
               <option key={option.name} value={option.name}>
                 {option.label}
@@ -70,8 +86,13 @@ export function LearningFieldCreateForm({ onDone }: { onDone?: () => void }) {
           </NativeSelect>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="field-color">Color</Label>
-          <NativeSelect id="field-color" name="color" defaultValue="blue" disabled={pending}>
+          <Label htmlFor={`${uid}-field-color`}>Color</Label>
+          <NativeSelect
+            id={`${uid}-field-color`}
+            name="color"
+            defaultValue="blue"
+            disabled={pending}
+          >
             {AREA_COLOR_NAMES.map((name) => (
               <option key={name} value={name}>
                 {AREA_COLORS[name].label}

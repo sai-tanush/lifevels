@@ -42,5 +42,3 @@ export function formatMinutesHours(minutes: number): string {
   if (mins === 0) return `${hours} h`;
   return `${hours} h ${mins} min`;
 }
-
-

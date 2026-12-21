@@ -63,7 +63,7 @@ build (each run rebuilds, resets/seeds `data/e2e.db`, and serves on port 4800).
 | 2 | Vision area statements showed stale values after Save until reload | 1 (carried in 2) | Fixed | `04c3d40` |
 | 3 | Budget-kept XP awarded 10 instead of 200; finance transaction log XP used wrong reason key | 2 | Fixed | `a095c66`, `a35f56b` |
 | 4 | CSV import accepted non-CSV files (`.txt` with `text/plain`) | 2 | Fixed | `a095c66` |
-| 5 | Mobile sheet forms share duplicate field ids with hidden desktop form (`/body`, `/learning/[fieldId]`) | 2 (observation) | **Open** — test workaround by scoping selectors | — |
+| 5 | Mobile sheet forms share duplicate field ids with hidden desktop form (`/body`, `/learning/[fieldId]`) | 2 (observation) | **Fixed** — per-instance ids via `React.useId()` in 10 form components; tests now select by label | post-iteration 10 |
 | 6 | Goals bound to a deleted tracker showed silent 0% with no warning or repoint path | 6 | Fixed | `e85e93c` |
 | 7 | Command palette swallowed Enter inside inline New task/win forms | 7 | Fixed | `620b4c2` |
 | 8 | Finishing a zero-set workout awarded full workout XP | 7 | Fixed | `620b4c2` |
@@ -182,9 +182,8 @@ Issues fixed are bugs #10–#15 above.
 
 ## Recommended follow-ups
 
-1. Fix duplicate ids in mobile sheets (`BodyLogForm`, `LearningSessionLogger`,
-   `ResponsiveSheet` callers) with a shared `idPrefix`/`React.useId()`, then tighten mobile
-   tests to use `getByLabel` inside the sheet.
+1. ~~Fix duplicate ids in mobile sheets~~ Done after iteration 10: form ids are now unique per
+   instance (`React.useId()`), and the learning specs select fields by label (19/19 affected tests pass).
 2. Add a dedicated test for `seedDefaultsOnFirstBoot` (seed once, restart no-op, deleted
    area not restored) so the iteration 10 manual verification is automated.
 3. Add the full Playwright suite (or at least the route sweep + smoke) to CI in

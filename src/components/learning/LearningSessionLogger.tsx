@@ -30,6 +30,7 @@ export function LearningSessionLogger({
   today: string;
   autoStart?: boolean;
 }) {
+  const uid = React.useId();
   const router = useRouter();
   const toast = useToast();
   const sessionsCtx = useLearningSessions();
@@ -77,7 +78,9 @@ export function LearningSessionLogger({
     if (next.date || next.minutes) {
       event.preventDefault();
       setManualErrors(next);
-      document.getElementById(next.date ? "session-date" : "session-minutes")?.focus();
+      document
+        .getElementById(next.date ? `${uid}-session-date` : `${uid}-session-minutes`)
+        ?.focus();
       return;
     }
     setManualErrors({});
@@ -189,9 +192,9 @@ export function LearningSessionLogger({
   return (
     <div className="space-y-6">
       <div className="max-w-full space-y-1.5 sm:max-w-[360px]">
-        <Label htmlFor="session-item">Item (optional)</Label>
+        <Label htmlFor={`${uid}-session-item`}>Item (optional)</Label>
         <NativeSelect
-          id="session-item"
+          id={`${uid}-session-item`}
           value={itemId}
           onChange={(event) => setItemId(event.target.value)}
           disabled={savingTimer}
@@ -229,11 +232,11 @@ export function LearningSessionLogger({
             </p>
           </div>
           <div className="max-w-[360px]">
-            <Label htmlFor="timer-note" className="sr-only">
+            <Label htmlFor={`${uid}-timer-note`} className="sr-only">
               Note for this session
             </Label>
             <Input
-              id="timer-note"
+              id={`${uid}-timer-note`}
               value={timerNote}
               onChange={(event) => setTimerNote(event.target.value)}
               placeholder="Optional note — what you covered"
@@ -298,23 +301,23 @@ export function LearningSessionLogger({
           <input type="hidden" name="itemId" value={itemId} />
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="session-date">Date</Label>
+              <Label htmlFor={`${uid}-session-date`}>Date</Label>
               <Input
-                id="session-date"
+                id={`${uid}-session-date`}
                 name="date"
                 type="date"
                 defaultValue={today}
                 required
                 disabled={manualPending}
                 aria-invalid={manualErrors.date ? true : undefined}
-                aria-describedby={manualErrors.date ? "session-date-error" : undefined}
+                aria-describedby={manualErrors.date ? `${uid}-session-date-error` : undefined}
                 onChange={() => {
                   if (manualErrors.date) setManualErrors((prev) => ({ ...prev, date: undefined }));
                 }}
               />
               {manualErrors.date ? (
                 <p
-                  id="session-date-error"
+                  id={`${uid}-session-date-error`}
                   role="alert"
                   className="text-[12px] leading-snug text-danger"
                 >
@@ -323,9 +326,9 @@ export function LearningSessionLogger({
               ) : null}
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="session-minutes">Minutes</Label>
+              <Label htmlFor={`${uid}-session-minutes`}>Minutes</Label>
               <Input
-                id="session-minutes"
+                id={`${uid}-session-minutes`}
                 name="minutes"
                 type="number"
                 inputMode="numeric"
@@ -336,7 +339,7 @@ export function LearningSessionLogger({
                 placeholder="e.g. 45"
                 disabled={manualPending}
                 aria-invalid={manualErrors.minutes ? true : undefined}
-                aria-describedby={manualErrors.minutes ? "session-minutes-error" : undefined}
+                aria-describedby={manualErrors.minutes ? `${uid}-session-minutes-error` : undefined}
                 onChange={() => {
                   if (manualErrors.minutes)
                     setManualErrors((prev) => ({ ...prev, minutes: undefined }));
@@ -345,7 +348,7 @@ export function LearningSessionLogger({
               />
               {manualErrors.minutes ? (
                 <p
-                  id="session-minutes-error"
+                  id={`${uid}-session-minutes-error`}
                   role="alert"
                   className="text-[12px] leading-snug text-danger"
                 >
@@ -354,9 +357,9 @@ export function LearningSessionLogger({
               ) : null}
             </div>
             <div className="space-y-1.5 sm:col-span-3">
-              <Label htmlFor="session-notes">Notes</Label>
+              <Label htmlFor={`${uid}-session-notes`}>Notes</Label>
               <Textarea
-                id="session-notes"
+                id={`${uid}-session-notes`}
                 name="notes"
                 placeholder="Optional — chapter, problems solved, takeaways"
                 maxLength={500}
