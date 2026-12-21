@@ -135,6 +135,23 @@ registerJob(
 );
 
 registerJob(
+  "gmail-alerts-sync",
+  "*/10 * * * *",
+  async () => {
+    const { isGmailAlertsEnabled } = await import("@/server/integrations/gmail/config");
+    if (!isGmailAlertsEnabled()) return "skipped: Gmail alerts are off";
+    const { syncGmailAlerts } = await import("@/server/integrations/gmail/sync");
+    const result = await syncGmailAlerts();
+    if (!result.ok && !result.skipped) {
+      throw new Error(result.message);
+    }
+    return result.message;
+  },
+  SCHEDULER_TIMEZONE,
+  { perUser: true },
+);
+
+registerJob(
   "reminders",
   "* * * * *",
   async (context) => runReminders(context?.now),
