@@ -60,6 +60,33 @@ describe("checkEnv", () => {
     expect(messages(env).join()).toMatch(/^error: APP_PASSWORD is still the example/);
   });
 
+  it("validates signup mode, owner email and max users", () => {
+    expect(messages({ SESSION_SECRET: secret, ...google, SIGNUP_MODE: "weird" }).join()).toMatch(
+      /SIGNUP_MODE must be/,
+    );
+    expect(messages({ SESSION_SECRET: secret, ...google, OWNER_EMAIL: "nope" }).join()).toMatch(
+      /OWNER_EMAIL is not a valid email/,
+    );
+    expect(messages({ SESSION_SECRET: secret, ...google, MAX_USERS: "lots" }).join()).toMatch(
+      /MAX_USERS must be a positive whole number/,
+    );
+    expect(
+      messages({ SESSION_SECRET: secret, ...google, OWNER_EMAIL: "me@gmail.com", MAX_USERS: "5" }),
+    ).toEqual([]);
+  });
+
+  it("allows open signup with no allowlist", () => {
+    expect(
+      messages({
+        SESSION_SECRET: secret,
+        GOOGLE_CLIENT_ID: google.GOOGLE_CLIENT_ID,
+        GOOGLE_CLIENT_SECRET: google.GOOGLE_CLIENT_SECRET,
+        ALLOWED_EMAILS: "",
+        SIGNUP_MODE: "open",
+      }),
+    ).toEqual([]);
+  });
+
   it("checks APP_URL", () => {
     expect(messages({ SESSION_SECRET: secret, ...google, APP_URL: "not a url" }).join()).toMatch(
       /APP_URL is not a valid URL/,
