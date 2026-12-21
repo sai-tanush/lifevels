@@ -6,11 +6,16 @@ import { Section } from "@/components/lifeos/section";
 import { Button } from "@/components/ui/button";
 import { getGoogleConnectionStatus } from "@/server/integrations/google";
 import {
+  getStravaConnectionStatus,
+  resolveStravaRedirectUri,
+} from "@/server/integrations/strava";
+import {
   disconnectGoogleAction,
   refreshCalendarsAction,
   saveCalendarsAction,
   syncGoogleAction,
 } from "./actions";
+import { StravaSection } from "./strava-section";
 import { SettingsFrame } from "../settings-frame";
 
 export const metadata: Metadata = { title: "Integrations" };
@@ -30,6 +35,15 @@ const ERROR_MESSAGES: Record<string, string> = {
   sync: "Calendar sync failed. Check the error below and try again.",
   not_connected: "Connect Google Calendar first.",
   refresh: "Could not load the calendar list. Try again.",
+  strava_not_configured:
+    "Strava is not set up. Add STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET to .env and restart the app.",
+  strava_denied: "Connection was cancelled in Strava.",
+  strava_state: "The Strava sign-in session expired. Try connecting again.",
+  strava_missing_code: "Strava did not return a code. Try connecting again.",
+  strava_oauth: "Strava refused the connection. Try again.",
+  strava_exchange_failed: "Could not finish connecting Strava. Try again.",
+  strava_sync: "Strava sync failed. Check the error below and try again.",
+  strava_merge: "Could not merge that duplicate. It may already be gone.",
 };
 
 function firstParam(value: string | string[] | undefined): string | undefined {
@@ -53,19 +67,27 @@ export default async function IntegrationsSettingsPage({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
-  const status = await getGoogleConnectionStatus();
+  const [status, stravaStatus] = await Promise.all([
+    getGoogleConnectionStatus(),
+    getStravaConnectionStatus(),
+  ]);
   const headerList = await headers();
   const host = headerList.get("x-forwarded-host") || headerList.get("host") || "localhost:3000";
   const proto =
     headerList.get("x-forwarded-proto")?.split(",")[0]?.trim() ||
     (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
+  const origin = `${proto}://${host}`;
   const redirectUri =
-    status.redirectUri ?? `${proto}://${host}/api/integrations/google/callback`;
+    status.redirectUri ?? `${origin}/api/integrations/google/callback`;
+  const stravaRedirectUri = resolveStravaRedirectUri(origin);
 
   const errorKey = firstParam(params.error);
   const success = firstParam(params.success);
   const connectedJustNow = firstParam(params.connected) === "1";
   const syncedCount = firstParam(params.count);
+  const stravaImported = firstParam(params.imported);
+  const stravaUpdated = firstParam(params.updated);
+  const stravaRemoved = firstParam(params.removed);
 
   const errorMessage = errorKey ? ERROR_MESSAGES[errorKey] ?? "Something went wrong." : null;
   const successMessage = connectedJustNow
@@ -78,13 +100,23 @@ export default async function IntegrationsSettingsPage({
           ? "Calendar list refreshed."
           : success === "disconnected"
             ? "Google Calendar disconnected and cached events cleared."
-            : null;
+            : success === "strava_connected"
+              ? "Strava connected and recent activities imported."
+              : success === "strava_synced"
+                ? `Strava synced (${stravaImported ?? "0"} new, ${stravaUpdated ?? "0"} updated).`
+                : success === "strava_disconnected"
+                  ? stravaRemoved
+                    ? `Strava disconnected and ${stravaRemoved} imported activit${stravaRemoved === "1" ? "y" : "ies"} removed.`
+                    : "Strava disconnected. Imported workouts were kept."
+                  : success === "strava_merged"
+                    ? "Duplicate merged. Kept your manual workout."
+                    : null;
 
   return (
     <SettingsFrame
       active="integrations"
       title="Integrations"
-      description="Connect Google Calendar."
+      description="Connect Google Calendar and Strava."
     >
 
       {successMessage ? (
@@ -271,6 +303,10 @@ export default async function IntegrationsSettingsPage({
           )}
         </div>
       </Section>
+
+      <div className="mt-10">
+        <StravaSection status={stravaStatus} redirectUri={stravaRedirectUri} />
+      </div>
     </SettingsFrame>
   );
 }

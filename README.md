@@ -70,6 +70,11 @@ that file. `npm run setup` fills the secrets, and the app validates the rest at 
 | `BACKUP_DIR`           | Optional backup directory, default `<DATABASE_PATH dir>/backups`               |
 | `COOKIE_SECURE`        | Optional `true` to force `Secure` cookies (auto-set behind HTTPS)              |
 | `GOOGLE_REDIRECT_URI`  | Optional Calendar redirect override; default `<APP_URL>/api/integrations/google/callback` |
+| `STRAVA_CLIENT_ID`     | Optional Strava API app client ID (see Strava integration)                     |
+| `STRAVA_CLIENT_SECRET` | Optional Strava API app client secret                                          |
+| `STRAVA_WEBHOOK_VERIFY_TOKEN` | Optional verify token for the Strava webhook subscription             |
+| `STRAVA_API_BASE`      | Optional Strava API base override (default `https://www.strava.com/api/v3`)     |
+| `STRAVA_OAUTH_BASE`    | Optional Strava OAuth base override (default `https://www.strava.com`)         |
 
 ## Sign in with Google
 
@@ -196,6 +201,44 @@ Helpers for other modules (`src/components/platform/calendar.ts`):
   or dashboard.
 - `createCalendarEvent({ title, start, end })` — push a planned gym/study block to the first
   selected calendar.
+
+## Strava integration
+
+Imports your Strava activities into Gym and Hobbies: runs, walks, rides, swims and hikes become
+cardio workouts; weight training and yoga become strength/mobility sessions; racket and ball
+sports log to the matching hobby tracker (for example Badminton) or a generic sport workout.
+duration, distance, heart rate and calories are kept. XP is awarded once per Strava activity,
+active quests progress from imported workouts, and a possible duplicate with a manual workout
+shows a **Merge** option in **Settings → Integrations**. Tokens are encrypted at rest with
+`SESSION_SECRET`.
+
+### How to set up
+
+1. Go to [strava.com/settings/api](https://www.strava.com/settings/api), create an API
+   application, and set **Authorization Callback Domain** to your domain (use `localhost` for
+   local development; no path or scheme).
+2. Add the redirect URI shown in **Settings → Integrations**:
+   `https://<your-domain>/api/integrations/strava/callback`
+   (or `http://localhost:3000/api/integrations/strava/callback` locally).
+3. Put the client ID, client secret and a random verify token in `.env`:
+   `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `STRAVA_WEBHOOK_VERIFY_TOKEN`.
+4. Set `STRAVA_WEBHOOK_VERIFY_TOKEN` to any long random string. When `APP_URL` is a public
+   `https://` URL, connecting Strava creates the app-wide webhook subscription automatically at
+   `<APP_URL>/api/integrations/strava/webhook`; updates and deletes are then pushed by Strava.
+   Without webhooks (or without a public URL) a per-user `strava-sync` job polls every 30
+   minutes, and **Sync now** is always available.
+5. Restart the app, open **Settings → Integrations**, and click **Connect Strava**. The first
+   import covers the last 30 days.
+
+New Strava API apps start in **Single Player Mode**, so only the developer's own account can
+connect. To let more people connect, self-upgrade to 10 athletes from the API dashboard, or ask
+Strava for a review (approval can take time). Disconnecting removes the stored tokens and you
+can choose whether to keep or remove the imported workouts. Deauthorizing Planvell inside
+Strava removes the tokens and the athlete mapping on the next webhook event.
+
+Optional overrides: `STRAVA_API_BASE` (default `https://www.strava.com/api/v3`) and
+`STRAVA_OAUTH_BASE` (default `https://www.strava.com`) point the integration at a local fake
+server in tests.
 
 ## Deploy to VM
 
