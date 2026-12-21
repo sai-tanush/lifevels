@@ -126,3 +126,16 @@ registerJob(
   SCHEDULER_TIMEZONE,
   { perUser: true },
 );
+
+registerJob(
+  "mf-nav-refresh",
+  "0 8 * * *",
+  async () => {
+    const { refreshMutualFundNavs } = await import("@/server/services/cas/nav");
+    const result = await refreshMutualFundNavs();
+    if (!result.enabled) return "skipped: NAV refresh is off";
+    return result.message;
+  },
+  SCHEDULER_TIMEZONE,
+  { perUser: true },
+);

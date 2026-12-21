@@ -555,6 +555,8 @@ export const invHoldings = sqliteTable(
     platform: text("platform"),
     startDate: text("start_date"),
     note: text("note"),
+    /** AMFI scheme code from a CAS statement; used by the optional daily NAV refresh. */
+    amfiCode: text("amfi_code"),
     archived: integer("archived", { mode: "boolean" }).notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: createdAt(),
@@ -605,6 +607,8 @@ export const finTransfers = sqliteTable(
     toPocketId: text("to_pocket_id").references(() => finPockets.id, { onDelete: "set null" }),
     toHoldingId: text("to_holding_id").references(() => invHoldings.id, { onDelete: "cascade" }),
     note: text("note"),
+    /** CAS dedupe key (folio + date + amount + units); null for ordinary transfers. */
+    importKey: text("import_key"),
     recurringId: text("recurring_id").references(() => recurringTransactions.id, {
       onDelete: "set null",
     }),
@@ -618,6 +622,7 @@ export const finTransfers = sqliteTable(
     index("fin_transfers_from_holding_idx").on(t.fromHoldingId),
     index("fin_transfers_to_holding_idx").on(t.toHoldingId),
     index("fin_transfers_recurring_idx").on(t.recurringId),
+    uniqueIndex("fin_transfers_import_key_unique").on(t.importKey),
   ],
 );
 
