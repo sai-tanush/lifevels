@@ -25,7 +25,7 @@ export function StatChip({
         className,
       )}
     >
-      <span className="hp-label block text-[9.5px]">{label}</span>
+      <span className="hp-label block text-[11px]">{label}</span>
       <span
         className={cn(
           "hunter-mono mt-1 block truncate font-bold text-[#DCEBFF]",

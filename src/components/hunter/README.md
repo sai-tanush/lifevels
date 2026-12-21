@@ -74,9 +74,9 @@ Screenshot and verify every state at 390px and 1280px (no horizontal overflow at
 - **Workout summary** — XP breakdown, stat gains, PRs, quest/dungeon/achievement lines,
   plus Level Up / Rank Up overlays when the session crosses a threshold.
 - **Level up / Rank up / Quest cleared overlays** — see preview params below.
-- **Records** — archive totals, 30-day XP chart, muscle load chart, best lifts, grouped
-  workout history, titles (with active state) and locked/unlocked achievements; also
-  their empty states on a fresh player.
+- **Records** — archive totals, 12-week weekly XP chart (ISO weeks, gold ◆ = level up),
+  muscle load chart, best lifts, grouped workout history, titles (with active state) and
+  locked/unlocked achievements; also their empty states on a fresh player.
 - **Dungeons** — active and cleared weekly dungeon cards in the quest board.
 - **Loading** — `HunterLoading` skeletons in each route's `loading.tsx`.
 
@@ -93,6 +93,25 @@ Hunter route and dismiss with click/Esc/Enter (which also clears the param):
 | `?preview=penalty`    | Penalty Zone root tint and banner with 50 XP debt                      |
 
 Example: `http://localhost:4583/gym?preview=levelup`.
+
+## Final state (UI iteration 10)
+
+- **XP chart:** the Records chart shows XP per ISO week for the last 12 weeks
+  (`aggregateXpByWeek` in `xp-daily.ts`, unit-tested). Each bar is one Monday–Sunday
+  week; axis labels are `W48`-style, level-up diamonds mark weeks where the level rose,
+  and the tooltip reads `Week 51 · +1,240 XP · 3 sessions` plus the level.
+- **Identity copy:** the Status job is **Player** everywhere. "Hunter" is reserved for
+  the system/product name (`Hunter System`, `Hunter Archive`) and for the daily greeting
+  fallback when the player has not set a name; a saved name is used in the greeting.
+- **Visual QA:** every state (awakening, active/cleared/penalty quest, active workout,
+  summary, level-up, rank-up, records, titles, dungeons) was checked at 360, 390, 768 and
+  1280px with no horizontal overflow. The tablet header fits both sound/haptics controls.
+- **Polish floor:** no text below 11px anywhere in Hunter UI (including chart labels),
+  small-caps labels share 0.14em tracking, numeric values use tabular figures and align
+  right in columns, and quest `− / +10 / +25 / ⋯` controls are 40px-high full-width tap
+  targets on mobile (`≤640px`, wrapped to a second row under the objective).
+- **Accessibility:** axe serious/critical violations = 0 on `/gym`, `/gym/quest`,
+  `/gym/log` and `/gym/records` at 390 and 1280px.
 
 ## XP rules
 

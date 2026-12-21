@@ -72,10 +72,10 @@ export function WorkoutHistory({ history }: { history: HistoryWorkout[] }) {
         {groups.map((group) => (
           <section key={group.key} aria-label={`Week ${group.week}`}>
             <div className="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span className="hunter-mono text-[10px] font-bold tracking-[0.18em] text-[#7CC7FF] uppercase">
+              <span className="hunter-mono text-[11px] font-bold tracking-[0.14em] text-[#7CC7FF] uppercase">
                 Week {group.week}
               </span>
-              <span className="hunter-mono text-[10px] text-[#8FA9CC]">
+              <span className="hunter-mono text-[11px] text-[#8FA9CC]">
                 · {group.workouts.length} {group.workouts.length === 1 ? "session" : "sessions"} ·{" "}
                 {formatNumber(group.volumeKg)} kg
               </span>
@@ -100,7 +100,7 @@ export function WorkoutHistory({ history }: { history: HistoryWorkout[] }) {
                       <p className="hunter-display truncate text-[13.5px] font-semibold text-[#DCEBFF]">
                         {workout.type} · {formatDate(workout.date)}
                       </p>
-                      <p className="hunter-mono text-[10px] text-[#8FA9CC]">
+                      <p className="hunter-mono text-[11px] text-[#8FA9CC]">
                         {workout.durationMin ?? 0} min · {workout.setCount} set
                         {workout.setCount === 1 ? "" : "s"} ·{" "}
                         {workout.volumeKg > 0 ? `${formatNumber(workout.volumeKg)} kg` : "bodyweight"}
@@ -131,7 +131,7 @@ export function WorkoutHistory({ history }: { history: HistoryWorkout[] }) {
               <ChevronDown className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
             )}
             {expanded ? "Show less" : "Show all"}
-            <span className="hunter-mono text-[9.5px] tracking-[0.08em] text-[#8FA9CC] normal-case">
+            <span className="hunter-mono text-[11px] tracking-[0.08em] text-[#8FA9CC] normal-case">
               {expanded ? `${history.length} sessions` : `${history.length - COLLAPSED_COUNT} more`}
             </span>
           </button>

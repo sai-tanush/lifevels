@@ -12,7 +12,7 @@ const AWAKENED_KEY = "hunter-awakened:v1";
 
 const INTRO_LINES = [
   "[System link established.]",
-  "[You are registered as a Hunter.]",
+  "[You are registered as a Player.]",
   "[Your first Daily Quest is waiting.]",
 ];
 
@@ -192,7 +192,7 @@ export function AwakeningOverlay({
               className="awakening-panel w-full"
             >
               <div className="flex items-center justify-between gap-3">
-                <span className="hunter-mono inline-flex items-center gap-2 text-[9.5px] tracking-[0.24em] text-[#7CC7FF] uppercase">
+                <span className="hunter-mono inline-flex items-center gap-2 text-[11px] tracking-[0.14em] text-[#7CC7FF] uppercase">
                   <span
                     className="sys-toast-glyph inline-flex h-5 w-5 items-center justify-center text-[11px] font-bold"
                     style={{
@@ -225,13 +225,13 @@ export function AwakeningOverlay({
                     exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
                     transition={{ duration: reduceMotion ? 0.12 : 0.22 }}
                   >
-                    <p className="hunter-orbital mt-6 text-[10px] tracking-[0.34em] text-[#7CC7FF] uppercase">
+                    <p className="hunter-orbital mt-6 text-[11px] tracking-[0.14em] text-[#7CC7FF] uppercase">
                       Awakening
                     </p>
                     <h2 className="hunter-display mt-2 text-[clamp(30px,8vw,46px)] leading-[1.02] font-bold tracking-[0.06em] text-[#DCEBFF]">
                       You have been registered
                       <span className="block text-[#F5C451] drop-shadow-[0_0_18px_rgba(245,196,81,0.35)]">
-                        as a Hunter
+                        as a Player
                       </span>
                     </h2>
 
@@ -264,19 +264,19 @@ export function AwakeningOverlay({
 
                     <div className="awakening-meta mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
                       <span>
-                        <span className="hp-label block text-[9px]">Initial rank</span>
+                        <span className="hp-label block text-[11px]">Initial rank</span>
                         <span className="hunter-mono text-[11px] font-bold text-[#DCEBFF]">
                           E · Initiate
                         </span>
                       </span>
                       <span>
-                        <span className="hp-label block text-[9px]">Status</span>
+                        <span className="hp-label block text-[11px]">Status</span>
                         <span className="hunter-mono text-[11px] font-bold text-[#F5C451]">
                           LV 1 · 0 / 100 XP
                         </span>
                       </span>
                       <span>
-                        <span className="hp-label block text-[9px]">First quest</span>
+                        <span className="hp-label block text-[11px]">First quest</span>
                         <span className="hunter-mono text-[11px] font-bold text-[#7CC7FF]">
                           Ready
                         </span>
@@ -284,7 +284,7 @@ export function AwakeningOverlay({
                     </div>
 
                     <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-                      <p className="hunter-mono text-[10px] tracking-[0.1em] text-[#8FA9CC] uppercase">
+                      <p className="hunter-mono text-[11px] tracking-[0.14em] text-[#8FA9CC] uppercase">
                         {introDone || reduceMotion ? "Press Enter to continue" : "Typing…"}
                       </p>
                       <button
@@ -308,8 +308,8 @@ export function AwakeningOverlay({
                     exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
                     transition={{ duration: reduceMotion ? 0.12 : 0.22 }}
                   >
-                    <p className="hunter-orbital mt-6 text-[10px] tracking-[0.34em] text-[#7CC7FF] uppercase">
-                      Hunter Registration
+                    <p className="hunter-orbital mt-6 text-[11px] tracking-[0.14em] text-[#7CC7FF] uppercase">
+                      Player Registration
                     </p>
                     <h2 className="hunter-display mt-2 text-[clamp(28px,7.5vw,42px)] leading-[1.04] font-bold tracking-[0.06em] text-[#DCEBFF]">
                       What should the System
@@ -358,7 +358,7 @@ export function AwakeningOverlay({
                           {error}
                         </p>
                       ) : null}
-                      <p className="hunter-mono mt-3 text-[10px] leading-relaxed text-[#8FA9CC]">
+                      <p className="hunter-mono mt-3 text-[11px] leading-relaxed text-[#8FA9CC]">
                         You can change this anytime in the Status window. Name stays on this device.
                       </p>
                     </form>
@@ -372,29 +372,29 @@ export function AwakeningOverlay({
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: reduceMotion ? 0.12 : 0.3 }}
                   >
-                    <p className="hunter-orbital mt-6 text-[10px] tracking-[0.34em] text-[#F5C451] uppercase">
+                    <p className="hunter-orbital mt-6 text-[11px] tracking-[0.14em] text-[#F5C451] uppercase">
                       Awakened
                     </p>
                     <h2 className="hunter-display mt-2 text-[clamp(34px,9vw,54px)] leading-[1.02] font-bold tracking-[0.08em] text-[#F5C451] drop-shadow-[0_0_20px_rgba(245,196,81,0.35)]">
-                      Hunter Registered
+                      Player Registered
                     </h2>
                     <div className="awakening-lines mt-5">
                       <p className="awakening-line">[Welcome, {savedName || initialName}.]</p>
                       <p className="awakening-line">[Your first Daily Quest is waiting.]</p>
                     </div>
                     <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-                      <span className="hunter-mono border border-[#F5C451]/40 bg-[#F5C451]/8 px-2 py-1 text-[10px] font-bold tracking-[0.12em] text-[#F5C451] uppercase">
+                      <span className="hunter-mono border border-[#F5C451]/40 bg-[#F5C451]/8 px-2 py-1 text-[11px] font-bold tracking-[0.14em] text-[#F5C451] uppercase">
                         LV 1
                       </span>
-                      <span className="hunter-mono border border-[#3FA9FF]/30 bg-[#3FA9FF]/8 px-2 py-1 text-[10px] font-bold tracking-[0.12em] text-[#7CC7FF] uppercase">
+                      <span className="hunter-mono border border-[#3FA9FF]/30 bg-[#3FA9FF]/8 px-2 py-1 text-[11px] font-bold tracking-[0.14em] text-[#7CC7FF] uppercase">
                         Rank E · Initiate
                       </span>
-                      <span className="hunter-mono text-[10px] text-[#8FA9CC]">
+                      <span className="hunter-mono text-[11px] text-[#8FA9CC]">
                         4 objectives · +150 XP reward
                       </span>
                     </div>
                     <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-                      <p className="hunter-mono text-[10px] tracking-[0.1em] text-[#8FA9CC] uppercase">
+                      <p className="hunter-mono text-[11px] tracking-[0.14em] text-[#8FA9CC] uppercase">
                         Registration complete
                       </p>
                       <button

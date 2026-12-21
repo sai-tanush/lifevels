@@ -130,7 +130,7 @@ export function HunterShell({
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="hunter-topbar sticky top-0 z-40 pt-[env(safe-area-inset-top)] backdrop-blur-none md:backdrop-blur-md">
-        <div className="mx-auto flex h-16 w-full max-w-[1120px] items-center gap-2 px-3 sm:px-4 md:gap-4 md:px-6">
+        <div className="mx-auto flex h-16 w-full max-w-[1120px] items-center gap-2 px-3 sm:px-4 md:gap-2.5 md:px-4 lg:gap-4 lg:px-6">
           <Link
             href="/dashboard"
             className="hp-btn hp-btn-ghost shrink-0 !gap-1.5 !px-2 !text-[12px] md:!px-3"
@@ -141,7 +141,7 @@ export function HunterShell({
           </Link>
 
           <span className="hunter-display hidden items-center gap-1.5 text-[13px] font-bold tracking-[0.18em] text-[#DCEBFF]/80 xl:inline-flex">
-            <span className="text-[8px] text-[#3FA9FF]" aria-hidden="true">
+            <span className="text-[11px] text-[#3FA9FF]" aria-hidden="true">
               ◆
             </span>
             Hunter System
@@ -182,7 +182,7 @@ export function HunterShell({
               height={8}
               hideLabels
               tooltip={`${formatNumber(player.xpInto)} / ${formatNumber(player.xpNext)} XP`}
-              className="min-w-[36px] max-w-[200px] flex-1 md:w-[140px] md:flex-none lg:w-[180px]"
+              className="min-w-[36px] max-w-[200px] flex-1 md:w-[88px] md:flex-none lg:w-[140px] xl:w-[180px]"
             />
             <button
               type="button"
@@ -217,7 +217,7 @@ export function HunterShell({
       </header>
 
       <main className="mx-auto w-full max-w-[1120px] flex-1 px-3 pt-5 pb-28 sm:px-4 md:px-6 md:pt-8 md:pb-14">
-        <DailyWelcome today={today} silent={isNewPlayer} />
+        <DailyWelcome today={today} name={hunterName} silent={isNewPlayer} />
         {showPenalty ? <PenaltyBanner debt={penaltyDebt ?? 50} className="mb-5" /> : null}
         {children}
       </main>
@@ -244,7 +244,7 @@ export function HunterShell({
               href={item.href}
               aria-current={active ? "page" : undefined}
               data-active={active}
-              className="sys-bottom-link relative flex min-h-[58px] flex-col items-center justify-center gap-1 text-[10px] font-semibold tracking-[0.14em] uppercase"
+              className="sys-bottom-link relative flex min-h-[58px] flex-col items-center justify-center gap-1 text-[11px] font-semibold tracking-[0.14em] uppercase"
             >
               <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
               <span className="hunter-display">{item.label}</span>

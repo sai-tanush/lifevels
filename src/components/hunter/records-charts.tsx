@@ -16,7 +16,7 @@ import {
 } from "recharts";
 import { useReducedMotion } from "framer-motion";
 import { formatNumber } from "./format";
-import { mergeDailyXpPoints } from "./xp-daily";
+import type { WeeklyXpPoint } from "./xp-daily";
 
 const TOOLTIP_CONTENT_STYLE: React.CSSProperties = {
   backgroundColor: "rgba(10, 18, 36, 0.96)",
@@ -30,8 +30,8 @@ const TOOLTIP_CONTENT_STYLE: React.CSSProperties = {
 
 const TOOLTIP_LABEL_STYLE: React.CSSProperties = {
   color: "#8FA9CC",
-  fontSize: 10,
-  letterSpacing: "0.08em",
+  fontSize: 11,
+  letterSpacing: "0.14em",
   textTransform: "uppercase",
   marginBottom: 4,
 };
@@ -42,30 +42,11 @@ const TOOLTIP_ITEM_STYLE: React.CSSProperties = {
   fontSize: 11,
 };
 
-function shortDate(value: string): string {
-  const [, month, day] = value.split("-");
-  return `${day}/${month}`;
-}
-
 function compactAxis(value: number): string {
   if (value >= 100_000) return `${Math.round(value / 10_000) / 100}M`;
   if (value >= 1000) return `${Math.round(value / 100) / 10}k`;
   return String(value);
 }
-
-/** e.g. "21 Dec" for chart tooltips. */
-function tooltipDate(value: string): string {
-  const [year, month, day] = value.split("-").map(Number);
-  if (!year || !month || !day) return value;
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: "UTC",
-    day: "numeric",
-    month: "short",
-  }).format(new Date(Date.UTC(year, month - 1, day)));
-}
-
-type XpPoint = { date: string; xp: number; total: number; level: number };
-type XpChartPoint = XpPoint & { levelUp: boolean; levelsGained: number };
 
 function XpBarShape({ x, y, width, height }: BarShapeProps) {
   if (!Number.isFinite(height) || height <= 0 || width <= 0) return <g />;
@@ -99,18 +80,22 @@ function XPChartTooltip({
   payload,
 }: {
   active?: boolean;
-  payload?: Array<{ payload?: XpChartPoint }>;
+  payload?: Array<{ payload?: WeeklyXpPoint }>;
 }) {
   const point = payload?.[0]?.payload;
   if (!active || !point) return null;
   return (
     <div style={TOOLTIP_CONTENT_STYLE}>
       <div style={{ ...TOOLTIP_ITEM_STYLE, color: "#DCEBFF", fontWeight: 700 }}>
-        <span style={{ color: "#8FA9CC", fontWeight: 400 }}>{tooltipDate(point.date)}</span>
+        <span style={{ color: "#8FA9CC", fontWeight: 400 }}>Week {point.week}</span>
         <span style={{ color: "#8FA9CC" }}> · </span>
         <span style={{ color: "#7CC7FF" }}>+{formatNumber(point.xp)} XP</span>
+        <span style={{ color: "#8FA9CC" }}> · </span>
+        <span style={{ color: "#8FA9CC", fontWeight: 400 }}>
+          {point.sessions} session{point.sessions === 1 ? "" : "s"}
+        </span>
       </div>
-      <div style={{ ...TOOLTIP_ITEM_STYLE, color: "#F5C451", marginTop: 3, fontSize: 10 }}>
+      <div style={{ ...TOOLTIP_ITEM_STYLE, color: "#F5C451", marginTop: 3 }}>
         Level {formatNumber(point.level)}
         {point.levelUp
           ? ` · Level up${point.levelsGained > 1 ? ` +${point.levelsGained}` : ""}`
@@ -120,25 +105,17 @@ function XPChartTooltip({
   );
 }
 
-export function XPLevelChart({ data }: { data: XpPoint[] }) {
+export function XPLevelChart({ data }: { data: WeeklyXpPoint[] }) {
   const reduceMotion = useReducedMotion();
-  const points = React.useMemo<XpChartPoint[]>(() => {
-    const daily = mergeDailyXpPoints(data);
-    return daily.map((point, index, list) => {
-      const previousLevel = index > 0 ? list[index - 1]!.level : point.level;
-      const levelsGained = Math.max(0, point.level - previousLevel);
-      return { ...point, levelUp: index > 0 && levelsGained > 0, levelsGained };
-    });
-  }, [data]);
-  const levelUps = React.useMemo(() => points.filter((point) => point.levelUp), [points]);
+  const levelUps = React.useMemo(() => data.filter((point) => point.levelUp), [data]);
 
   return (
-    <div className="h-[250px] w-full min-w-0">
+    <div className="h-[260px] w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart
-          data={points}
-          barCategoryGap="14%"
-          margin={{ top: 14, right: 4, left: -8, bottom: 2 }}
+          data={data}
+          barCategoryGap="24%"
+          margin={{ top: 16, right: 0, left: -4, bottom: 2 }}
         >
           <defs>
             <linearGradient id="hunter-xp-bar-grad" x1="0" y1="0" x2="0" y2="1">
@@ -156,19 +133,26 @@ export function XPLevelChart({ data }: { data: XpPoint[] }) {
           </defs>
           <CartesianGrid strokeDasharray="3 3" stroke="rgba(63,169,255,0.14)" vertical={false} />
           <XAxis
-            dataKey="date"
-            tickFormatter={shortDate}
-            tick={{ fill: "#8FA9CC", fontSize: 10 }}
+            dataKey="label"
+            tick={{
+              fill: "#8FA9CC",
+              fontFamily: "var(--h-mono)",
+              fontSize: 11,
+            }}
             tickLine={false}
             axisLine={false}
-            interval="preserveStartEnd"
-            minTickGap={24}
+            interval={0}
+            tickMargin={7}
           />
           <YAxis
-            tick={{ fill: "#8FA9CC", fontSize: 10 }}
+            tick={{
+              fill: "#8FA9CC",
+              fontFamily: "var(--h-mono)",
+              fontSize: 11,
+            }}
             tickLine={false}
             axisLine={false}
-            width={44}
+            width={42}
             domain={[0, "auto"]}
             allowDecimals={false}
             tickCount={4}
@@ -180,14 +164,14 @@ export function XPLevelChart({ data }: { data: XpPoint[] }) {
             dataKey="xp"
             name="XP gained"
             shape={XpBarShape}
-            maxBarSize={16}
+            maxBarSize={22}
             isAnimationActive={!reduceMotion}
             animationDuration={500}
           />
           {levelUps.map((point) => (
             <ReferenceDot
-              key={point.date}
-              x={point.date}
+              key={point.label}
+              x={point.label}
               y={point.xp}
               r={5.5}
               shape={DiamondMarker}
@@ -242,7 +226,11 @@ export function MuscleVolumeChart({
           <CartesianGrid strokeDasharray="3 3" stroke="rgba(63,169,255,0.14)" horizontal={false} />
           <XAxis
             type="number"
-            tick={{ fill: "#8FA9CC", fontSize: 10 }}
+            tick={{
+              fill: "#8FA9CC",
+              fontFamily: "var(--h-mono)",
+              fontSize: 11,
+            }}
             tickLine={false}
             axisLine={false}
             domain={[0, (dataMax: number) => Math.max(1, Math.ceil(dataMax * 1.14))]}
@@ -253,7 +241,7 @@ export function MuscleVolumeChart({
             type="category"
             dataKey="label"
             width={72}
-            tick={{ fill: "#8FA9CC", fontSize: 10 }}
+            tick={{ fill: "#8FA9CC", fontFamily: "var(--h-mono)", fontSize: 11 }}
             tickLine={false}
             axisLine={false}
           />
@@ -290,7 +278,7 @@ export function MuscleVolumeChart({
               style={{
                 fill: "#7CC7FF",
                 fontFamily: "var(--h-mono)",
-                fontSize: 10,
+                fontSize: 11,
                 fontWeight: 700,
               }}
             />

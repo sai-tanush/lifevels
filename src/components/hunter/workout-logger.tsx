@@ -168,7 +168,7 @@ function RestTimerRing({
       </div>
       <div className="min-w-0 flex-1">
         <span className="hp-label block">Rest timer</span>
-        <p className="hunter-mono mt-1 text-[10.5px] text-[#8FA9CC]">
+        <p className="hunter-mono mt-1 text-[11px] text-[#8FA9CC]">
           Recover before the next set.
         </p>
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -734,7 +734,7 @@ export function WorkoutLogger({
                   />
                 ))}
               </div>
-              <p className="hunter-mono mt-2 text-[10px] text-[#8FA9CC]">
+              <p className="hunter-mono mt-2 text-[11px] text-[#8FA9CC]">
                 Level {summary.levelBefore} → {summary.levelAfter}
                 {summary.rankBefore !== summary.rankAfter
                   ? ` · Rank ${summary.rankBefore} → ${summary.rankAfter}`
@@ -895,11 +895,11 @@ export function WorkoutLogger({
                   <span className="hunter-mono block truncate text-[12px] text-[#DCEBFF]">
                     {exercise.name}
                   </span>
-                  <span className="hunter-mono block text-[9.5px] uppercase tracking-[0.08em] text-[#8FA9CC]">
+                  <span className="hunter-mono block text-[11px] uppercase tracking-[0.14em] text-[#8FA9CC]">
                     {muscleLabels[exercise.muscleGroup] ?? exercise.muscleGroup}
                   </span>
                 </span>
-                <span className="hunter-mono shrink-0 border border-[#3FA9FF]/25 px-1.5 py-0.5 text-[9.5px] text-[#5CB8FF]">
+                <span className="hunter-mono shrink-0 border border-[#3FA9FF]/25 px-1.5 py-0.5 text-[11px] text-[#5CB8FF]">
                   {exercise.stat}
                 </span>
               </button>
@@ -923,7 +923,7 @@ export function WorkoutLogger({
               title={`${active.workout.type} session`}
               tone="gold"
               headerRight={
-                <span className="hunter-mono inline-flex items-center gap-1.5 text-[9.5px] tracking-[0.16em] text-[#F5C451] uppercase">
+                <span className="hunter-mono inline-flex items-center gap-1.5 text-[11px] tracking-[0.14em] text-[#F5C451] uppercase">
                   <span
                     className="hp-notif-pulse inline-block h-1.5 w-1.5 bg-[#F5C451] shadow-[0_0_8px_rgba(245,196,81,0.9)]"
                     aria-hidden="true"
@@ -1002,11 +1002,11 @@ export function WorkoutLogger({
                     <h3 className="hunter-display text-[22px] leading-none font-bold text-[#DCEBFF] md:text-[26px]">
                       {selectedExercise.name}
                     </h3>
-                    <p className="hunter-mono mt-1.5 text-[10px] tracking-[0.1em] text-[#8FA9CC] uppercase">
+                    <p className="hunter-mono mt-1.5 text-[11px] tracking-[0.14em] text-[#8FA9CC] uppercase">
                       {muscleLabels[selectedExercise.muscleGroup] ?? selectedExercise.muscleGroup}
                     </p>
                   </div>
-                  <span className="hunter-mono shrink-0 border border-[#3FA9FF]/40 bg-[#3FA9FF]/8 px-2 py-1 text-[10px] font-bold text-[#7CC7FF]">
+                  <span className="hunter-mono shrink-0 border border-[#3FA9FF]/40 bg-[#3FA9FF]/8 px-2 py-1 text-[11px] font-bold text-[#7CC7FF]">
                     {selectedExercise.stat}
                   </span>
                 </div>
@@ -1033,7 +1033,7 @@ export function WorkoutLogger({
                 ) : null}
 
                 {lastSetForSelected ? (
-                  <p className="hunter-mono mb-3 text-[10px] text-[#8FA9CC]">
+                  <p className="hunter-mono mb-3 text-[11px] text-[#8FA9CC]">
                     Prefilled from your last set ({formatSetSummary(lastSetForSelected)}). Adjust to
                     change.
                   </p>
@@ -1172,7 +1172,7 @@ export function WorkoutLogger({
                 eyebrow="Session"
                 title="Logged sets"
                 headerRight={
-                  <span className="hunter-mono text-[10.5px] text-[#8FA9CC]">
+                  <span className="hunter-mono text-[11px] text-[#8FA9CC]">
                     {active.sets.length} total
                   </span>
                 }
@@ -1184,7 +1184,7 @@ export function WorkoutLogger({
                         <span className="hunter-display text-[14px] font-semibold text-[#DCEBFF]">
                           {group.exerciseName}
                         </span>
-                        <span className="hunter-mono text-[10px] text-[#8FA9CC]">
+                        <span className="hunter-mono text-[11px] text-[#8FA9CC]">
                           {group.sets.length} set{group.sets.length === 1 ? "" : "s"}
                         </span>
                       </div>
@@ -1195,14 +1195,14 @@ export function WorkoutLogger({
                             className="set-row border-t border-[#3FA9FF]/10 first:border-t-0"
                           >
                             <div className="flex min-w-0 items-center gap-2.5">
-                              <span className="hunter-mono flex h-8 w-8 shrink-0 items-center justify-center border border-[#3FA9FF]/20 bg-[#05070F]/70 text-[10px] text-[#8FA9CC]">
+                              <span className="hunter-mono flex h-8 w-8 shrink-0 items-center justify-center border border-[#3FA9FF]/20 bg-[#05070F]/70 text-[11px] text-[#8FA9CC]">
                                 #{set.setNo}
                               </span>
                               <span className="hunter-mono truncate text-[13px] text-[#DCEBFF]">
                                 {formatSetSummary(set)}
                               </span>
                               {prSetIds.includes(set.id) ? (
-                                <span className="hunter-mono shrink-0 border border-[#F5C451]/60 bg-[#F5C451]/12 px-1.5 py-0.5 text-[9px] font-bold text-[#F5C451] shadow-[0_0_8px_rgba(245,196,81,0.3)]">
+                                <span className="hunter-mono shrink-0 border border-[#F5C451]/60 bg-[#F5C451]/12 px-1.5 py-0.5 text-[11px] font-bold text-[#F5C451] shadow-[0_0_8px_rgba(245,196,81,0.3)]">
                                   PR
                                 </span>
                               ) : null}
@@ -1245,12 +1245,12 @@ export function WorkoutLogger({
           {error ? (
             <p
               role="alert"
-              className="hunter-mono hidden min-w-0 flex-1 truncate text-[10.5px] text-[#FF8A95] sm:block"
+              className="hunter-mono hidden min-w-0 flex-1 truncate text-[11px] text-[#FF8A95] sm:block"
             >
               {error}
             </p>
           ) : (
-            <span className="hunter-mono hidden min-w-0 flex-1 text-[10px] tracking-[0.1em] text-[#8FA9CC] uppercase sm:block">
+            <span className="hunter-mono hidden min-w-0 flex-1 text-[11px] tracking-[0.14em] text-[#8FA9CC] uppercase sm:block">
               {active.sets.length} set{active.sets.length === 1 ? "" : "s"} ·{" "}
               {active.sets.length > 0 && sessionVolume === 0
                 ? "bodyweight"
@@ -1259,7 +1259,7 @@ export function WorkoutLogger({
           )}
           {discardConfirm ? (
             <>
-              <span className="hunter-mono text-[10.5px] text-[#FF8A95]">Discard session?</span>
+              <span className="hunter-mono text-[11px] text-[#FF8A95]">Discard session?</span>
               <button
                 type="button"
                 onClick={handleDiscard}
@@ -1355,7 +1355,7 @@ export function WorkoutLogger({
             <h2 className="hunter-display text-[20px] leading-tight font-bold text-[#DCEBFF]">
               Templates
             </h2>
-            <p className="hunter-mono mt-1 text-[10.5px] text-[#8FA9CC]">
+            <p className="hunter-mono mt-1 text-[11px] text-[#8FA9CC]">
               Start a routine with suggested exercises ready to pick.
             </p>
           </div>
@@ -1377,7 +1377,7 @@ export function WorkoutLogger({
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 items-baseline gap-1.5">
-                    <span className="hunter-mono shrink-0 text-[8.5px] tracking-[0.12em] text-[#7CC7FF] uppercase">
+                    <span className="hunter-mono shrink-0 text-[11px] tracking-[0.14em] text-[#7CC7FF] uppercase">
                       {template.type}
                     </span>
                     <span className="hunter-display truncate text-[14px] leading-tight font-semibold text-[#DCEBFF]">
@@ -1388,14 +1388,14 @@ export function WorkoutLogger({
                     {visibleExercises.map((exercise) => (
                       <li
                         key={exercise}
-                        className="hunter-mono border border-[#3FA9FF]/16 bg-[#05070F]/50 px-1.5 py-0.5 text-[9.5px] leading-tight text-[#8FA9CC]"
+                        className="hunter-mono border border-[#3FA9FF]/16 bg-[#05070F]/50 px-1.5 py-0.5 text-[11px] leading-tight text-[#8FA9CC]"
                       >
                         {exercise}
                       </li>
                     ))}
                     {extraCount > 0 ? (
                       <li
-                        className="hunter-mono border border-[#3FA9FF]/25 px-1.5 py-0.5 text-[9.5px] leading-tight text-[#7CC7FF]"
+                        className="hunter-mono border border-[#3FA9FF]/25 px-1.5 py-0.5 text-[11px] leading-tight text-[#7CC7FF]"
                         aria-label={`${extraCount} more exercise${extraCount === 1 ? "" : "s"}`}
                       >
                         +{extraCount}
@@ -1451,7 +1451,7 @@ export function WorkoutLogger({
                     <p className="hunter-display truncate text-[14px] font-semibold text-[#DCEBFF]">
                       {workout.type} · {formatDate(workout.date)}
                     </p>
-                    <p className="hunter-mono text-[10.5px] text-[#8FA9CC]">
+                    <p className="hunter-mono text-[11px] text-[#8FA9CC]">
                       {workout.durationMin ?? 0} min · {workout.setCount} set
                       {workout.setCount === 1 ? "" : "s"} ·{" "}
                       {workout.volumeKg > 0 ? `${formatNumber(workout.volumeKg)} kg` : "bodyweight"}
