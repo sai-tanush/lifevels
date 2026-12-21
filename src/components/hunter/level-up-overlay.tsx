@@ -50,7 +50,7 @@ function StatCounter({
         boxShadow: active ? "inset 0 0 16px rgba(245,196,81,0.08)" : undefined,
       }}
     >
-      <span className="hunter-mono block text-[9.5px] tracking-[0.16em] text-[#8FA9CC] uppercase">
+      <span className="hunter-mono block text-[11px] tracking-[0.14em] text-[#8FA9CC] uppercase">
         {stat}
       </span>
       <span
@@ -134,7 +134,7 @@ function LevelUpContent({
         }
       >
         <motion.p
-          className="hunter-mono text-[10px] tracking-[0.34em] text-[#7CC7FF] uppercase"
+          className="hunter-mono text-[11px] tracking-[0.14em] text-[#7CC7FF] uppercase"
           initial={animate ? { opacity: 0, y: -8 } : false}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, delay: 0.05 }}
@@ -167,7 +167,7 @@ function LevelUpContent({
           <RankBadge rank={rank} size="md" />
         </div>
         {rankUp ? (
-          <p className="hunter-mono mt-2 text-[11px] tracking-[0.24em] text-[#F5C451] uppercase drop-shadow-[0_0_10px_rgba(245,196,81,0.5)]">
+          <p className="hunter-mono mt-2 text-[11px] tracking-[0.14em] text-[#F5C451] uppercase drop-shadow-[0_0_10px_rgba(245,196,81,0.5)]">
             ◆ Rank Up ◆
           </p>
         ) : null}
@@ -184,7 +184,7 @@ function LevelUpContent({
           ))}
         </div>
 
-        <p className="hunter-mono mt-6 text-[9.5px] tracking-[0.16em] text-[#8FA9CC] uppercase">
+        <p className="hunter-mono mt-6 text-[11px] tracking-[0.14em] text-[#8FA9CC] uppercase">
           Tap to continue
         </p>
       </motion.div>

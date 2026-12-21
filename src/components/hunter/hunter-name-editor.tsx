@@ -68,12 +68,12 @@ export function HunterNameEditor({ name, unset = false }: { name: string; unset?
             aria-label="Hunter name"
             placeholder="Enter your name"
             autoComplete="off"
-            className="hp-input hunter-display !min-h-[36px] w-[170px] max-w-full !py-0 text-[15px] font-bold tracking-[0.08em] uppercase"
+            className="hp-input hunter-display !min-h-[36px] !w-[170px] max-w-full !py-0 text-[15px] font-bold tracking-[0.08em] uppercase"
           />
           <button
             type="submit"
             disabled={pending}
-            className="hp-btn hp-btn-gold !min-h-[36px] h-9 w-9 px-0"
+            className="hp-btn hp-btn-gold !h-9 !w-9 !min-h-[36px] !px-0"
             aria-label="Save name"
           >
             <Check className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
@@ -82,7 +82,7 @@ export function HunterNameEditor({ name, unset = false }: { name: string; unset?
             type="button"
             onClick={cancel}
             disabled={pending}
-            className="hp-btn hp-btn-ghost !min-h-[36px] h-9 w-9 px-0"
+            className="hp-btn hp-btn-ghost !h-9 !w-9 !min-h-[36px] !px-0"
             aria-label="Cancel name edit"
           >
             <X className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />

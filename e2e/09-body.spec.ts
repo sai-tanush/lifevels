@@ -1,15 +1,21 @@
 import { test, expect } from "@playwright/test";
-import { addDays, todayISO } from "./helpers";
+import { addDays, isMobilePage, openBodyLogForm, resetBodyMetrics, todayISO } from "./helpers";
 
 test("body metrics log, upsert same day, targets and latest values", async ({ page }) => {
+  resetBodyMetrics();
   const today = todayISO();
   await page.goto("/body");
   await expect(page.getByRole("heading", { name: "Body", level: 1 })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Log metrics" })).toBeVisible();
+  if (isMobilePage(page)) {
+    await expect(page.getByRole("button", { name: "Log metrics" }).first()).toBeVisible();
+  } else {
+    await expect(page.getByRole("heading", { name: "Log metrics" })).toBeVisible();
+  }
 
-  const logForm = page.locator("section", { has: page.getByRole("heading", { name: "Log metrics" }) }).locator("form").first();
-  await logForm.getByLabel("Weight (kg)").fill("72.5");
-  await logForm.getByLabel("Sleep (h)").fill("7.5");
+  let logForm = await openBodyLogForm(page);
+  // The mobile sheet and hidden desktop form share field ids, so select by name.
+  await logForm.locator('input[name="weight"]').fill("72.5");
+  await logForm.locator('input[name="sleepHours"]').fill("7.5");
   await logForm.getByRole("button", { name: "Save entry" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Entry saved" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Latest values" })).toBeVisible();
@@ -17,7 +23,8 @@ test("body metrics log, upsert same day, targets and latest values", async ({ pa
   await expect(page.getByText("1 day logged, newest first.")).toBeVisible();
 
   // Upsert the same date: still one entry, latest weight updates.
-  await logForm.getByLabel("Weight (kg)").fill("71");
+  logForm = await openBodyLogForm(page);
+  await logForm.locator('input[name="weight"]').fill("71");
   await logForm.getByRole("button", { name: "Save entry" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Entry saved" })).toBeVisible();
   await expect(page.getByText("1 day logged, newest first.")).toBeVisible();
@@ -25,8 +32,9 @@ test("body metrics log, upsert same day, targets and latest values", async ({ pa
   await expect(page.getByText("72.5 kg", { exact: true })).toHaveCount(0);
 
   // Log an earlier day; latest value should stay today's.
-  await logForm.getByLabel("Date").fill(addDays(today, -10));
-  await logForm.getByLabel("Weight (kg)").fill("74");
+  logForm = await openBodyLogForm(page);
+  await logForm.locator('input[name="date"]').fill(addDays(today, -10));
+  await logForm.locator('input[name="weight"]').fill("74");
   await logForm.getByRole("button", { name: "Save entry" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Entry saved" })).toBeVisible();
   await expect(page.getByText("2 days logged, newest first.")).toBeVisible();

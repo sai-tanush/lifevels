@@ -6,13 +6,14 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check } from "lucide-react";
 import { renameHunterAction } from "@/app/(hunter)/gym/actions";
 import { useHunterSystem } from "./system-provider";
+import { SystemPanel } from "./system-panel";
 
 const AWAKENED_KEY = "hunter-awakened:v1";
 
 const INTRO_LINES = [
-  "[System boot complete.]",
-  "[You have been chosen as a Player.]",
-  "[The Hunter System awaits your first quest.]",
+  "[System link established.]",
+  "[You are registered as a Player.]",
+  "[Your first Daily Quest is waiting.]",
 ];
 
 function wasAwakened(): boolean {
@@ -177,236 +178,238 @@ export function AwakeningOverlay({
           <div className="awakening-ring" aria-hidden="true" />
 
           <motion.div
-            className={`hp-panel sys-window awakening-panel relative w-full max-w-[520px] ${
-              phase === "ready" ? "hp-panel-gold" : ""
-            }`}
-            initial={
-              reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 12 }
-            }
+            className="relative w-full max-w-[520px]"
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{
               duration: reduceMotion ? 0.12 : 0.32,
               ease: [0.22, 1, 0.36, 1],
             }}
           >
-            {phase === "ready" ? <span className="hp-shimmer" aria-hidden="true" /> : null}
-
-            <div className="flex items-center justify-between gap-3">
-              <span className="hunter-mono inline-flex items-center gap-2 text-[9.5px] tracking-[0.24em] text-[#7CC7FF] uppercase">
-                <span
-                  className="sys-toast-glyph inline-flex h-5 w-5 items-center justify-center text-[11px] font-bold"
-                  style={{
-                    color: "#05070F",
-                    backgroundColor: phase === "ready" ? "#F5C451" : "#3FA9FF",
-                  }}
-                  aria-hidden="true"
-                >
-                  !
+            <SystemPanel
+              tone={phase === "ready" ? "gold" : "default"}
+              shimmer={phase === "ready"}
+              className="awakening-panel w-full"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <span className="hunter-mono inline-flex items-center gap-2 text-[11px] tracking-[0.14em] text-[#7CC7FF] uppercase">
+                  <span
+                    className="sys-toast-glyph inline-flex h-5 w-5 items-center justify-center text-[11px] font-bold"
+                    style={{
+                      color: "#05070F",
+                      backgroundColor: phase === "ready" ? "#F5C451" : "#3FA9FF",
+                    }}
+                    aria-hidden="true"
+                  >
+                    !
+                  </span>
+                  System Notification
                 </span>
-                System Notification
-              </span>
-              {phase !== "ready" ? (
-                <button
-                  type="button"
-                  onClick={() => finish(true)}
-                  className="hp-btn hp-btn-ghost hp-btn-sm min-h-11"
-                >
-                  {phase === "intro" ? "Skip intro" : "Skip for now"}
-                </button>
-              ) : null}
-            </div>
+                {phase !== "ready" ? (
+                  <button
+                    type="button"
+                    onClick={() => finish(true)}
+                    className="hp-btn hp-btn-ghost hp-btn-sm min-h-11"
+                  >
+                    {phase === "intro" ? "Skip intro" : "Skip for now"}
+                  </button>
+                ) : null}
+              </div>
 
-            <AnimatePresence mode="wait" initial={false}>
-              {phase === "intro" ? (
-                <motion.div
-                  key="intro"
-                  initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                  transition={{ duration: reduceMotion ? 0.12 : 0.22 }}
-                >
-                  <p className="hunter-orbital mt-6 text-[10px] tracking-[0.34em] text-[#7CC7FF] uppercase">
-                    Awakening
-                  </p>
-                  <h2 className="hunter-display mt-2 text-[clamp(30px,8vw,46px)] leading-[1.02] font-bold tracking-[0.06em] text-[#DCEBFF]">
-                    You have been chosen
-                    <span className="block text-[#F5C451] drop-shadow-[0_0_18px_rgba(245,196,81,0.35)]">
-                      as a Player
-                    </span>
-                  </h2>
-
-                  <div className="awakening-lines mt-6" aria-live="polite">
-                    {INTRO_LINES.map((line, index) => {
-                      const text = reduceMotion
-                        ? line
-                        : index < lineIndex
-                          ? line
-                          : index === lineIndex
-                            ? line.slice(0, charCount)
-                            : "";
-                      if (!reduceMotion && index > lineIndex) return null;
-                      const typing =
-                        !reduceMotion && index === lineIndex && charCount < line.length;
-                      return (
-                        <p
-                          key={line}
-                          className="awakening-line"
-                          data-current={index === lineIndex ? "true" : undefined}
-                        >
-                          {text}
-                          {typing ? <span className="awakening-cursor" aria-hidden="true" /> : null}
-                        </p>
-                      );
-                    })}
-                  </div>
-
-                  <div className="awakening-meta mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
-                    <span>
-                      <span className="hp-label block text-[9px]">Initial rank</span>
-                      <span className="hunter-mono text-[11px] font-bold text-[#DCEBFF]">
-                        E · Initiate
-                      </span>
-                    </span>
-                    <span>
-                      <span className="hp-label block text-[9px]">Status</span>
-                      <span className="hunter-mono text-[11px] font-bold text-[#F5C451]">
-                        LV 1 · 0 / 100 XP
-                      </span>
-                    </span>
-                    <span>
-                      <span className="hp-label block text-[9px]">First quest</span>
-                      <span className="hunter-mono text-[11px] font-bold text-[#7CC7FF]">
-                        Ready
-                      </span>
-                    </span>
-                  </div>
-
-                  <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-                    <p className="hunter-mono text-[10px] tracking-[0.1em] text-[#8FA9CC] uppercase">
-                      {introDone || reduceMotion ? "Press Enter to continue" : "Typing…"}
+              <AnimatePresence mode="wait" initial={false}>
+                {phase === "intro" ? (
+                  <motion.div
+                    key="intro"
+                    initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                    transition={{ duration: reduceMotion ? 0.12 : 0.22 }}
+                  >
+                    <p className="hunter-orbital mt-6 text-[11px] tracking-[0.14em] text-[#7CC7FF] uppercase">
+                      Awakening
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => setPhase("name")}
-                      disabled={!introDone && !reduceMotion}
-                      className="hp-btn hp-btn-gold min-h-11 w-full sm:w-auto"
-                    >
-                      Continue
-                      <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                    </button>
-                  </div>
-                </motion.div>
-              ) : null}
+                    <h2 className="hunter-display mt-2 text-[clamp(30px,8vw,46px)] leading-[1.02] font-bold tracking-[0.06em] text-[#DCEBFF]">
+                      You have been registered
+                      <span className="block text-[#F5C451] drop-shadow-[0_0_18px_rgba(245,196,81,0.35)]">
+                        as a Player
+                      </span>
+                    </h2>
 
-              {phase === "name" ? (
-                <motion.div
-                  key="name"
-                  initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                  transition={{ duration: reduceMotion ? 0.12 : 0.22 }}
-                >
-                  <p className="hunter-orbital mt-6 text-[10px] tracking-[0.34em] text-[#7CC7FF] uppercase">
-                    Player Registration
-                  </p>
-                  <h2 className="hunter-display mt-2 text-[clamp(28px,7.5vw,42px)] leading-[1.04] font-bold tracking-[0.06em] text-[#DCEBFF]">
-                    What should the System
-                    <span className="block text-[#F5C451]">call you?</span>
-                  </h2>
-                  <p className="sys-msg mt-4 text-[12px]" data-tone="cyan">
-                    [Register your name, Player.]
-                  </p>
+                    <div className="awakening-lines mt-6" aria-live="polite">
+                      {INTRO_LINES.map((line, index) => {
+                        const text = reduceMotion
+                          ? line
+                          : index < lineIndex
+                            ? line
+                            : index === lineIndex
+                              ? line.slice(0, charCount)
+                              : "";
+                        if (!reduceMotion && index > lineIndex) return null;
+                        const typing =
+                          !reduceMotion && index === lineIndex && charCount < line.length;
+                        return (
+                          <p
+                            key={line}
+                            className="awakening-line"
+                            data-current={index === lineIndex ? "true" : undefined}
+                          >
+                            {text}
+                            {typing ? (
+                              <span className="awakening-cursor" aria-hidden="true" />
+                            ) : null}
+                          </p>
+                        );
+                      })}
+                    </div>
 
-                  <form onSubmit={handleNameSubmit} className="mt-5">
-                    <label htmlFor="awakening-name" className="hp-label mb-2 block">
-                      Hunter name
-                    </label>
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                      <input
-                        ref={inputRef}
-                        id="awakening-name"
-                        value={name}
-                        onChange={(event) => {
-                          setName(event.target.value);
-                          if (error) setError(null);
-                        }}
-                        maxLength={40}
-                        disabled={pending}
-                        autoComplete="off"
-                        placeholder="Type your name"
-                        aria-invalid={error ? true : undefined}
-                        aria-describedby={error ? "awakening-name-error" : undefined}
-                        className="hp-input hunter-display min-h-11 flex-1 !py-0 text-[16px] font-bold tracking-[0.08em] uppercase"
-                      />
+                    <div className="awakening-meta mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
+                      <span>
+                        <span className="hp-label block text-[11px]">Initial rank</span>
+                        <span className="hunter-mono text-[11px] font-bold text-[#DCEBFF]">
+                          E · Initiate
+                        </span>
+                      </span>
+                      <span>
+                        <span className="hp-label block text-[11px]">Status</span>
+                        <span className="hunter-mono text-[11px] font-bold text-[#F5C451]">
+                          LV 1 · 0 / 100 XP
+                        </span>
+                      </span>
+                      <span>
+                        <span className="hp-label block text-[11px]">First quest</span>
+                        <span className="hunter-mono text-[11px] font-bold text-[#7CC7FF]">
+                          Ready
+                        </span>
+                      </span>
+                    </div>
+
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+                      <p className="hunter-mono text-[11px] tracking-[0.14em] text-[#8FA9CC] uppercase">
+                        {introDone || reduceMotion ? "Press Enter to continue" : "Typing…"}
+                      </p>
                       <button
-                        type="submit"
-                        disabled={pending || name.trim().length === 0}
-                        className="hp-btn hp-btn-gold min-h-11 shrink-0"
+                        type="button"
+                        onClick={() => setPhase("name")}
+                        disabled={!introDone && !reduceMotion}
+                        className="hp-btn hp-btn-gold min-h-11 w-full sm:w-auto"
                       >
-                        <Check className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
-                        {pending ? "Registering…" : "Begin"}
+                        Continue
+                        <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                       </button>
                     </div>
-                    {error ? (
-                      <p
-                        id="awakening-name-error"
-                        role="alert"
-                        className="hunter-mono mt-2 text-[11px] text-[#FF8A95]"
-                      >
-                        {error}
-                      </p>
-                    ) : null}
-                    <p className="hunter-mono mt-3 text-[10px] leading-relaxed text-[#8FA9CC]">
-                      You can change this anytime in the Status window. Name stays on this device.
-                    </p>
-                  </form>
-                </motion.div>
-              ) : null}
+                  </motion.div>
+                ) : null}
 
-              {phase === "ready" ? (
-                <motion.div
-                  key="ready"
-                  initial={reduceMotion ? false : { opacity: 0, scale: 0.97 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: reduceMotion ? 0.12 : 0.3 }}
-                >
-                  <p className="hunter-orbital mt-6 text-[10px] tracking-[0.34em] text-[#F5C451] uppercase">
-                    Awakened
-                  </p>
-                  <h2 className="hunter-display mt-2 text-[clamp(34px,9vw,54px)] leading-[1.02] font-bold tracking-[0.08em] text-[#F5C451] drop-shadow-[0_0_20px_rgba(245,196,81,0.35)]">
-                    Player Registered
-                  </h2>
-                  <div className="awakening-lines mt-5">
-                    <p className="awakening-line">[Welcome, {savedName || initialName}.]</p>
-                    <p className="awakening-line">[Your first Daily Quest is waiting.]</p>
-                  </div>
-                  <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <span className="hunter-mono border border-[#F5C451]/40 bg-[#F5C451]/8 px-2 py-1 text-[10px] font-bold tracking-[0.12em] text-[#F5C451] uppercase">
-                      LV 1
-                    </span>
-                    <span className="hunter-mono border border-[#3FA9FF]/30 bg-[#3FA9FF]/8 px-2 py-1 text-[10px] font-bold tracking-[0.12em] text-[#7CC7FF] uppercase">
-                      Rank E · Initiate
-                    </span>
-                    <span className="hunter-mono text-[10px] text-[#8FA9CC]">
-                      4 objectives · +150 XP reward
-                    </span>
-                  </div>
-                  <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-                    <p className="hunter-mono text-[10px] tracking-[0.1em] text-[#8FA9CC] uppercase">
-                      The System is listening
+                {phase === "name" ? (
+                  <motion.div
+                    key="name"
+                    initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                    transition={{ duration: reduceMotion ? 0.12 : 0.22 }}
+                  >
+                    <p className="hunter-orbital mt-6 text-[11px] tracking-[0.14em] text-[#7CC7FF] uppercase">
+                      Player Registration
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => finish(false, savedName)}
-                      className="hp-btn hp-btn-gold min-h-11 w-full sm:w-auto"
-                    >
-                      Enter the System
-                      <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                    </button>
-                  </div>
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
+                    <h2 className="hunter-display mt-2 text-[clamp(28px,7.5vw,42px)] leading-[1.04] font-bold tracking-[0.06em] text-[#DCEBFF]">
+                      What should the System
+                      <span className="block text-[#F5C451]">call you?</span>
+                    </h2>
+                    <p className="sys-msg mt-4 text-[12px]" data-tone="cyan">
+                      [Register your name, Hunter.]
+                    </p>
+
+                    <form onSubmit={handleNameSubmit} className="mt-5">
+                      <label htmlFor="awakening-name" className="hp-label mb-2 block">
+                        Hunter name
+                      </label>
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <input
+                          ref={inputRef}
+                          id="awakening-name"
+                          value={name}
+                          onChange={(event) => {
+                            setName(event.target.value);
+                            if (error) setError(null);
+                          }}
+                          maxLength={40}
+                          disabled={pending}
+                          autoComplete="off"
+                          placeholder="Type your name"
+                          aria-invalid={error ? true : undefined}
+                          aria-describedby={error ? "awakening-name-error" : undefined}
+                          className="hp-input hunter-display min-h-11 flex-1 !py-0 text-[16px] font-bold tracking-[0.08em] uppercase"
+                        />
+                        <button
+                          type="submit"
+                          disabled={pending || name.trim().length === 0}
+                          className="hp-btn hp-btn-gold min-h-11 shrink-0"
+                        >
+                          <Check className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
+                          {pending ? "Registering…" : "Begin"}
+                        </button>
+                      </div>
+                      {error ? (
+                        <p
+                          id="awakening-name-error"
+                          role="alert"
+                          className="hunter-mono mt-2 text-[11px] text-[#FF8A95]"
+                        >
+                          {error}
+                        </p>
+                      ) : null}
+                      <p className="hunter-mono mt-3 text-[11px] leading-relaxed text-[#8FA9CC]">
+                        You can change this anytime in the Status window. Name stays on this device.
+                      </p>
+                    </form>
+                  </motion.div>
+                ) : null}
+
+                {phase === "ready" ? (
+                  <motion.div
+                    key="ready"
+                    initial={reduceMotion ? false : { opacity: 0, scale: 0.97 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: reduceMotion ? 0.12 : 0.3 }}
+                  >
+                    <p className="hunter-orbital mt-6 text-[11px] tracking-[0.14em] text-[#F5C451] uppercase">
+                      Awakened
+                    </p>
+                    <h2 className="hunter-display mt-2 text-[clamp(34px,9vw,54px)] leading-[1.02] font-bold tracking-[0.08em] text-[#F5C451] drop-shadow-[0_0_20px_rgba(245,196,81,0.35)]">
+                      Player Registered
+                    </h2>
+                    <div className="awakening-lines mt-5">
+                      <p className="awakening-line">[Welcome, {savedName || initialName}.]</p>
+                      <p className="awakening-line">[Your first Daily Quest is waiting.]</p>
+                    </div>
+                    <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+                      <span className="hunter-mono border border-[#F5C451]/40 bg-[#F5C451]/8 px-2 py-1 text-[11px] font-bold tracking-[0.14em] text-[#F5C451] uppercase">
+                        LV 1
+                      </span>
+                      <span className="hunter-mono border border-[#3FA9FF]/30 bg-[#3FA9FF]/8 px-2 py-1 text-[11px] font-bold tracking-[0.14em] text-[#7CC7FF] uppercase">
+                        Rank E · Initiate
+                      </span>
+                      <span className="hunter-mono text-[11px] text-[#8FA9CC]">
+                        4 objectives · +150 XP reward
+                      </span>
+                    </div>
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+                      <p className="hunter-mono text-[11px] tracking-[0.14em] text-[#8FA9CC] uppercase">
+                        Registration complete
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => finish(false, savedName)}
+                        className="hp-btn hp-btn-gold min-h-11 w-full sm:w-auto"
+                      >
+                        Enter the System
+                        <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+            </SystemPanel>
           </motion.div>
         </motion.div>
       ) : null}

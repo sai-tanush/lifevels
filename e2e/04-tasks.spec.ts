@@ -1,5 +1,15 @@
 import { test, expect, type Page } from "@playwright/test";
-import { uniqueName } from "./helpers";
+import { isMobilePage, uniqueName } from "./helpers";
+
+async function deleteTask(page: Page, title: string): Promise<void> {
+  if (isMobilePage(page)) {
+    await page.getByRole("button", { name: `Task actions for ${title}` }).click();
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+  } else {
+    await page.getByRole("button", { name: `Delete ${title}` }).click();
+  }
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+}
 
 async function expandCompleted(page: Page, title: string): Promise<void> {
   const toggle = page.getByRole("button", { name: /^Completed \(\d+\)$/ });
@@ -71,8 +81,7 @@ test("deleting a task supports undo", async ({ page }) => {
   await page.getByLabel("Quick add task").press("Enter");
   await expect(page.getByText(title, { exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: `Delete ${title}` }).click();
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await deleteTask(page, title);
   await expect(page.getByText(title, { exact: true })).toHaveCount(0);
 
   // Expected: deleting a task offers an Undo toast that restores it.

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 4700;
+const PORT = Number(process.env.E2E_PORT ?? 4710);
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 
 const E2E_ENV = {
@@ -49,7 +49,19 @@ export default defineConfig({
     },
     {
       name: "mobile",
-      testMatch: /responsive\.spec\.ts/,
+      // Core flows run on mobile with sheet-aware helpers; desktop-only cases
+      // are skipped inside the shared specs. 15-responsive is mobile-only.
+      testMatch: [
+        /04-tasks\.spec\.ts/,
+        /05-daily\.spec\.ts/,
+        /08-hobbies\.spec\.ts/,
+        /09-body\.spec\.ts/,
+        /10-learning\.spec\.ts/,
+        /11-finance\.spec\.ts/,
+        /13-gym\.spec\.ts/,
+        /14-platform\.spec\.ts/,
+        /15-responsive\.spec\.ts/,
+      ],
       dependencies: ["setup"],
       use: {
         ...devices["Pixel 7"],

@@ -40,7 +40,7 @@ export function XPBar({
     >
       {!hideLabels && (label || valueLabel) ? (
         <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-          <span className="hunter-mono truncate text-[10.5px] tracking-[0.14em] text-[#8FA9CC] uppercase">
+          <span className="hunter-mono truncate text-[11px] tracking-[0.14em] text-[#8FA9CC] uppercase">
             {label}
           </span>
           <span className="hunter-mono shrink-0 text-[11px] text-[#DCEBFF]">

@@ -1,5 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
-import { uniqueName } from "./helpers";
+import {
+  isMobilePage,
+  resetGymPrs,
+  resetTodayGymProgress,
+  uniqueName,
+} from "./helpers";
 
 async function readGymTotalXp(page: Page): Promise<number> {
   const xpLine = page.getByText(/total XP/i).first();
@@ -10,6 +15,7 @@ async function readGymTotalXp(page: Page): Promise<number> {
 }
 
 test("first-run awakening can be skipped and hunter name can be set", async ({ page }) => {
+  test.skip(isMobilePage(page), "Desktop-only: first-run state is consumed by the desktop project");
   await page.goto("/gym");
   const overlay = page.getByRole("dialog", { name: "Hunter System awakening" });
   await expect(overlay).toBeVisible();
@@ -24,6 +30,7 @@ test("first-run awakening can be skipped and hunter name can be set", async ({ p
 });
 
 test("quest increments update progress and clearing shows rewards", async ({ page }) => {
+  resetTodayGymProgress();
   await page.goto("/gym/quest");
   await expect(page.getByRole("heading", { name: "Daily Quest", level: 1 })).toBeVisible();
 
@@ -59,6 +66,7 @@ test("quest increments update progress and clearing shows rewards", async ({ pag
 test("workout from template, add sets, finish summary, XP increase and PR records", async ({
   page,
 }) => {
+  resetGymPrs();
   await page.goto("/gym");
   const xpBefore = await readGymTotalXp(page);
 
@@ -67,10 +75,12 @@ test("workout from template, add sets, finish summary, XP increase and PR record
   await expect(page.getByRole("button", { name: "Finish" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Push-ups" })).toBeVisible();
 
+  // Use a distinct weight per project so each project records a fresh PR against the shared DB.
+  const weight = isMobilePage(page) ? "140" : "40";
   await page.locator("#set-reps").fill("10");
-  await page.locator("#set-weight").fill("40");
+  await page.locator("#set-weight").fill(weight);
   await page.getByRole("button", { name: "Set", exact: true }).click();
-  await expect(page.getByText("10 × 40 kg").first()).toBeVisible();
+  await expect(page.getByText(`10 × ${weight} kg`).first()).toBeVisible();
 
   await page.getByRole("button", { name: "Finish" }).click();
   await expect(page.getByRole("heading", { name: "Session Summary" })).toBeVisible();
@@ -85,16 +95,38 @@ test("workout from template, add sets, finish summary, XP increase and PR record
   await expect(page.getByRole("heading", { name: "Records", level: 1 })).toBeVisible();
   await expect(page.getByText("Push-ups").first()).toBeVisible();
   await expect(page.getByText("Max weight").first()).toBeVisible();
-  await expect(page.getByText("40 kg").first()).toBeVisible();
+  await expect(page.getByText(`${weight} kg`).first()).toBeVisible();
+});
+
+test("opening the gym twice on the same day does not duplicate quests or XP", async ({ page }) => {
+  await page.goto("/gym");
+  const xpBefore = await readGymTotalXp(page);
+
+  await page.goto("/gym/quest");
+  await expect(page.getByRole("heading", { name: "Daily Quest", level: 1 })).toBeVisible();
+
+  await page.goto("/gym");
+  const xpAfter = await readGymTotalXp(page);
+  expect(xpAfter).toBe(xpBefore);
+
+  await page.reload();
+  expect(await readGymTotalXp(page)).toBe(xpBefore);
 });
 
 test("allocate stat point and sound/haptics toggles persist", async ({ page }) => {
   await page.goto("/gym");
-  await expect(page.getByRole("button", { name: "Add one stat point to STR" })).toBeEnabled();
-  await page.getByRole("button", { name: "Add one stat point to STR" }).click();
-  await expect(page.getByText(/\+ 1 pts/).first()).toBeVisible();
+  const addStr = page.getByRole("button", { name: "Add one stat point to STR" });
+  await expect(addStr).toBeEnabled();
+  const strStat = addStr.locator("xpath=ancestor::div[@class='status-stat']");
+  const before = await strStat.innerText();
+  const alreadyAllocated = Number(/\+ (\d+) pts/.exec(before)?.[1] ?? "0");
+  await addStr.click();
+  await expect(strStat).toContainText(`+ ${alreadyAllocated + 1} pts`);
   await page.reload();
-  await expect(page.getByText(/\+ 1 pts/).first()).toBeVisible();
+  const reloadedStat = page
+    .getByRole("button", { name: "Add one stat point to STR" })
+    .locator("xpath=ancestor::div[@class='status-stat']");
+  await expect(reloadedStat).toContainText(`+ ${alreadyAllocated + 1} pts`);
 
   const haptics = page.getByRole("button", { name: "Turn off haptics" });
   const sound = page.getByRole("button", { name: "Mute system sounds" });
