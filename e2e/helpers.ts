@@ -77,6 +77,32 @@ export function resetCurrentMonthFinance(): void {
   });
 }
 
+/** Clears savings goals and contributions so a goal's savings total matches the page exactly. */
+export function resetSavings(): void {
+  withE2eDb((sqlite) => {
+    sqlite.prepare("delete from savings_entries").run();
+    sqlite.prepare("delete from savings_goals").run();
+  });
+}
+
+/** Clears learning sessions so month/week study totals start from zero. */
+export function resetLearningSessions(): void {
+  withE2eDb((sqlite) => {
+    sqlite.prepare("delete from learning_sessions").run();
+  });
+}
+
+/** Returns the database id of a goal by its unique title. */
+export function getGoalIdByTitle(title: string): string {
+  return withE2eDb((sqlite) => {
+    const row = sqlite.prepare("select id from goals where title = ? limit 1").get(title) as
+      | { id: string }
+      | undefined;
+    if (!row) throw new Error(`Goal not found: ${title}`);
+    return row.id;
+  });
+}
+
 /** True when the current Playwright project uses the mobile (Pixel 7) viewport. */
 export function isMobilePage(page: Page): boolean {
   return (page.viewportSize()?.width ?? 1280) < 768;
