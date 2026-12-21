@@ -369,7 +369,7 @@ export async function handleTransactionLogged(
     const logged = await award({
       module: "finance",
       sourceId: `log:${date}`,
-      reason: "finance.transaction_logged",
+      reason: "transaction.log",
     });
     if (logged.created) awarded += logged.xp;
     const streak = await getTransactionDayStreak(anchor);
@@ -716,7 +716,7 @@ export async function checkMonthBudgetXP(
     const result = await award({
       module: "finance",
       sourceId: month,
-      reason: "finance.month_within_budget",
+      reason: "budget.month_kept",
     });
     return { awarded: result.created, underBudget: true, xp: result.created ? result.xp : 0, month };
   } catch {

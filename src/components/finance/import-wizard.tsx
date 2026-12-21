@@ -486,6 +486,13 @@ export function ImportWizard({ categories }: { categories: CategoryOption[] }) {
     setImportError(null);
     setImportResult(null);
     if (!file) return;
+    const isCsv =
+      file.name.toLowerCase().endsWith(".csv") ||
+      ["text/csv", "application/csv", "application/vnd.ms-excel"].includes(file.type);
+    if (!isCsv) {
+      setFileError("Choose a .csv file exported from your bank or card.");
+      return;
+    }
     if (file.size > 5 * 1024 * 1024) {
       setFileError("File is larger than 5 MB. Split it into smaller statements.");
       return;
