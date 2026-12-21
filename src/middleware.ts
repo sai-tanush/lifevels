@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth/session";
+import { isTestLoginEnabled } from "@/lib/auth/test-login";
 
 const USER_HEADER = "x-planvell-user";
 
@@ -18,8 +19,10 @@ export async function middleware(request: NextRequest) {
   const isLogin = pathname === "/login";
   // Google sign-in must be reachable before there is a session.
   const isSignInFlow = pathname === "/api/auth/google" || pathname.startsWith("/api/auth/google/");
+  const isSessionExpired = pathname === "/api/auth/session-expired";
+  const isTestLogin = pathname === "/api/auth/test-login" && isTestLoginEnabled();
 
-  if (!authed && !isLogin && !isSignInFlow) {
+  if (!authed && !isLogin && !isSignInFlow && !isSessionExpired && !isTestLogin) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

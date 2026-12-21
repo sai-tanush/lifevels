@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { UnauthorizedError } from "@/server/db/context";
 import {
   createOAuthClient,
   exchangeCode,
@@ -88,6 +89,9 @@ export async function GET(request: Request) {
     await syncGoogleCalendar().catch(() => undefined);
     return redirectToSettings(origin, { connected: "1" });
   } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+    }
     console.error("[google] OAuth callback failed:", error);
     return redirectToSettings(origin, { error: "exchange_failed" });
   }

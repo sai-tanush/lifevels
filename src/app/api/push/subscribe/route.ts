@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { UnauthorizedError } from "@/server/db/context";
 import {
   removePushSubscription,
   savePushSubscription,
@@ -28,16 +29,23 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "Invalid subscription." }, { status: 400 });
   }
   const userAgent = request.headers.get("user-agent");
-  await savePushSubscription({
-    endpoint: parsed.data.endpoint,
-    keys: parsed.data.keys,
-    userAgent,
-  });
-  if (
-    parsed.data.previousEndpoint &&
-    parsed.data.previousEndpoint !== parsed.data.endpoint
-  ) {
-    await removePushSubscription(parsed.data.previousEndpoint);
+  try {
+    await savePushSubscription({
+      endpoint: parsed.data.endpoint,
+      keys: parsed.data.keys,
+      userAgent,
+    });
+    if (
+      parsed.data.previousEndpoint &&
+      parsed.data.previousEndpoint !== parsed.data.endpoint
+    ) {
+      await removePushSubscription(parsed.data.previousEndpoint);
+    }
+  } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      return NextResponse.json({ ok: false, error: "Not signed in." }, { status: 401 });
+    }
+    throw error;
   }
   return NextResponse.json({ ok: true });
 }
@@ -57,6 +65,13 @@ export async function DELETE(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: "Invalid endpoint." }, { status: 400 });
   }
-  await removePushSubscription(parsed.data.endpoint);
+  try {
+    await removePushSubscription(parsed.data.endpoint);
+  } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      return NextResponse.json({ ok: false, error: "Not signed in." }, { status: 401 });
+    }
+    throw error;
+  }
   return NextResponse.json({ ok: true });
 }

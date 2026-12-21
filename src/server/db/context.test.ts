@@ -232,6 +232,33 @@ describe("openUserDb", () => {
   });
 });
 
+describe("closeUserDb", () => {
+  it("closes the cached handle and rejects the deleted user afterwards", async () => {
+    const created = usersMod.upsertUserOnSignIn({ email: "deleted@example.com" });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const userId = created.user.id;
+
+    headerState.mode = "request";
+    headerState.userId = userId;
+    const opened = await context.getUserDb();
+    expect(opened.userId).toBe(userId);
+    expect(fs.existsSync(opened.path)).toBe(true);
+
+    context.closeUserDb(userId);
+    expect((opened.sqlite as unknown as { open: boolean }).open).toBe(false);
+
+    const result = usersMod.deleteUserAccount(userId);
+    expect(result.ok).toBe(true);
+    expect(fs.existsSync(opened.path)).toBe(false);
+    await expect(context.getUserDb()).rejects.toBeInstanceOf(context.UnauthorizedError);
+  });
+
+  it("does nothing for a user without an open handle", () => {
+    expect(() => context.closeUserDb("never-opened")).not.toThrow();
+  });
+});
+
 describe("forEachUserDb", () => {
   it("runs for each active user in isolation and continues after a failure", async () => {
     insertMember("job-a", "a@example.com");

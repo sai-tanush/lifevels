@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { count, eq } from "drizzle-orm";
+import { count, eq, ne } from "drizzle-orm";
 import { isEmailAllowed, parseAllowedEmails, resolveSignupMode } from "@/lib/auth/google-signin";
 import { systemDb } from "./client";
 import { appDatabasePath, memberDatabasePath } from "./paths";
@@ -80,6 +80,30 @@ function removeDatabaseFiles(dbPath: string): void {
       // best effort: the system row is already gone
     }
   }
+}
+
+export type DeleteUserAccountResult =
+  | { ok: true; user: User }
+  | { ok: false; reason: "not_found" | "owner_has_other_users" };
+
+/**
+ * Deletes a user's account: removes their system row and database files.
+ * The owner cannot delete themselves while other users exist. Callers must
+ * close any cached database handle for the user first.
+ */
+export function deleteUserAccount(userId: string): DeleteUserAccountResult {
+  const user = findUserById(userId);
+  if (!user) return { ok: false, reason: "not_found" };
+  if (user.role === "owner") {
+    const others =
+      systemDb.select({ value: count() }).from(users).where(ne(users.id, userId)).get()?.value ??
+      0;
+    if (others > 0) return { ok: false, reason: "owner_has_other_users" };
+  }
+  systemDb.delete(users).where(eq(users.id, userId)).run();
+  clearUserCache(userId);
+  removeDatabaseFiles(user.dbPath);
+  return { ok: true, user };
 }
 
 export function deleteUser(id: string): boolean {

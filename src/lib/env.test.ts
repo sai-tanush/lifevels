@@ -87,6 +87,25 @@ describe("checkEnv", () => {
     ).toEqual([]);
   });
 
+  it("flags the test-login secret alongside an https APP_URL", () => {
+    expect(
+      messages({
+        SESSION_SECRET: secret,
+        ...google,
+        E2E_TEST_LOGIN_SECRET: "e2e-secret",
+        APP_URL: "https://planvell.example.com",
+      }).join(),
+    ).toMatch(/^error: E2E_TEST_LOGIN_SECRET is set while APP_URL is https/);
+    expect(
+      messages({
+        SESSION_SECRET: secret,
+        ...google,
+        E2E_TEST_LOGIN_SECRET: "e2e-secret",
+        APP_URL: "http://localhost:3000",
+      }),
+    ).toEqual([]);
+  });
+
   it("checks APP_URL", () => {
     expect(messages({ SESSION_SECRET: secret, ...google, APP_URL: "not a url" }).join()).toMatch(
       /APP_URL is not a valid URL/,

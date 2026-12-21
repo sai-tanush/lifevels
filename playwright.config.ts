@@ -10,6 +10,8 @@ const E2E_ENV = {
   APP_PASSWORD: "e2e",
   SESSION_SECRET: "e2e-session-secret-please-change-0123456789abcdef",
   NEXT_TELEMETRY_DISABLED: "1",
+  E2E_TEST_LOGIN_SECRET: "e2e-test-login-secret-please-change-0123456789",
+  E2E_ALLOW_TEST_LOGIN: "1",
 };
 
 export default defineConfig({

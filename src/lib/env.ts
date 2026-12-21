@@ -98,6 +98,13 @@ export function checkEnv(env: EnvSource = process.env): EnvIssue[] {
     );
   }
 
+  const testLoginSecret = value(env, "E2E_TEST_LOGIN_SECRET");
+  if (testLoginSecret && /^https:/i.test(appUrl)) {
+    error(
+      "E2E_TEST_LOGIN_SECRET is set while APP_URL is https. Remove the test-login secret from production.",
+    );
+  }
+
   // Push reminders
   const vapid = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"].map((name) =>
     value(env, name),
