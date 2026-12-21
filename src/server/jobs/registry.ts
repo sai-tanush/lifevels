@@ -1,6 +1,7 @@
 import { todayISO } from "@/lib/dates";
 import type { UserDb } from "@/server/db/context";
 import { syncGoogleCalendar } from "@/server/integrations/google/sync";
+import { syncStrava } from "@/server/integrations/strava";
 import { formatBytes, runBackup } from "./backups";
 import { runHooks } from "./hooks";
 import { runReminders } from "./reminders";
@@ -110,6 +111,20 @@ registerJob(
   "*/15 * * * *",
   async () => {
     const result = await syncGoogleCalendar();
+    if (!result.ok && !result.skipped) {
+      throw new Error(result.message);
+    }
+    return result.message;
+  },
+  SCHEDULER_TIMEZONE,
+  { perUser: true },
+);
+
+registerJob(
+  "strava-sync",
+  "*/30 * * * *",
+  async () => {
+    const result = await syncStrava();
     if (!result.ok && !result.skipped) {
       throw new Error(result.message);
     }

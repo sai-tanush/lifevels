@@ -23,6 +23,7 @@ import { LevelUpOverlay } from "./level-up-overlay";
 import { RankUpOverlay } from "./rank-up-overlay";
 import { useHunterSystem } from "./system-provider";
 import { METRIC_LABELS, formatMetricValue, formatNumber, formatSetSummary } from "./format";
+import { FromStravaBadge, useStravaImportMarks } from "./strava-badge";
 import { STAT_KEYS, type SetRowClient, type StatKey, type WorkoutClient } from "./types";
 
 type ExerciseProp = {
@@ -214,6 +215,8 @@ export function WorkoutLogger({
 }) {
   const router = useRouter();
   const { notify, haptic } = useHunterSystem();
+  const recentIds = React.useMemo(() => recent.map((workout) => workout.id), [recent]);
+  const stravaMarks = useStravaImportMarks(recentIds);
 
   const [active, setActive] = React.useState<ActiveState | null>(initialActive);
   const [suggested, setSuggested] = React.useState<string[]>([]);
@@ -1456,6 +1459,11 @@ export function WorkoutLogger({
                       {workout.setCount === 1 ? "" : "s"} ·{" "}
                       {workout.volumeKg > 0 ? `${formatNumber(workout.volumeKg)} kg` : "bodyweight"}
                     </p>
+                    {stravaMarks[workout.id]?.imported ? (
+                      <span className="mt-1 block">
+                        <FromStravaBadge duplicate={stravaMarks[workout.id]?.duplicate} />
+                      </span>
+                    ) : null}
                   </div>
                 </div>
                 <span className="hunter-mono shrink-0 text-[11px] font-bold text-[#F5C451]">

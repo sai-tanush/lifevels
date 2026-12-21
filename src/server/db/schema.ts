@@ -920,6 +920,38 @@ export const reminderSettings = sqliteTable("reminder_settings", {
 });
 
 /* -------------------------------------------------------------------------- */
+/* Integrations: Strava imported activities                                  */
+/* -------------------------------------------------------------------------- */
+
+export const externalActivities = sqliteTable(
+  "external_activities",
+  {
+    id: id(),
+    provider: text("provider").notNull(),
+    externalId: text("external_id").notNull(),
+    kind: text("kind").notNull(),
+    startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
+    durationSec: integer("duration_sec").notNull(),
+    distanceM: real("distance_m"),
+    calories: real("calories"),
+    avgHr: real("avg_hr"),
+    title: text("title"),
+    rawType: text("raw_type"),
+    workoutId: text("workout_id").references(() => workouts.id, { onDelete: "set null" }),
+    trackerLogId: text("tracker_log_id").references(() => trackerLogs.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("external_activities_provider_external_unique").on(t.provider, t.externalId),
+    index("external_activities_provider_started_idx").on(t.provider, t.startedAt),
+    index("external_activities_workout_idx").on(t.workoutId),
+    index("external_activities_tracker_log_idx").on(t.trackerLogId),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
 /* Inferred row types                                                         */
 /* -------------------------------------------------------------------------- */
 
@@ -962,3 +994,4 @@ export type Vision = typeof vision.$inferSelect;
 export type JobRun = typeof jobRuns.$inferSelect;
 export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
 export type ReminderSetting = typeof reminderSettings.$inferSelect;
+export type ExternalActivity = typeof externalActivities.$inferSelect;

@@ -4,6 +4,7 @@ import * as React from "react";
 import { ChevronDown, ChevronUp, Dumbbell } from "lucide-react";
 import { formatDate } from "@/lib/dates";
 import { formatNumber } from "./format";
+import { FromStravaBadge, useStravaImportMarks } from "./strava-badge";
 
 type HistoryWorkout = {
   id: string;
@@ -65,6 +66,8 @@ export function WorkoutHistory({ history }: { history: HistoryWorkout[] }) {
     return result;
   }, [visible]);
   const hasMore = history.length > COLLAPSED_COUNT;
+  const visibleIds = React.useMemo(() => visible.map((workout) => workout.id), [visible]);
+  const stravaMarks = useStravaImportMarks(visibleIds);
 
   return (
     <div>
@@ -105,6 +108,11 @@ export function WorkoutHistory({ history }: { history: HistoryWorkout[] }) {
                         {workout.setCount === 1 ? "" : "s"} ·{" "}
                         {workout.volumeKg > 0 ? `${formatNumber(workout.volumeKg)} kg` : "bodyweight"}
                       </p>
+                      {stravaMarks[workout.id]?.imported ? (
+                        <span className="mt-1 block">
+                          <FromStravaBadge duplicate={stravaMarks[workout.id]?.duplicate} />
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                   <span className="hunter-mono shrink-0 text-[11px] font-bold text-[#F5C451]">

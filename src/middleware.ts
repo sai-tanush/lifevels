@@ -21,8 +21,17 @@ export async function middleware(request: NextRequest) {
   const isSignInFlow = pathname === "/api/auth/google" || pathname.startsWith("/api/auth/google/");
   const isSessionExpired = pathname === "/api/auth/session-expired";
   const isTestLogin = pathname === "/api/auth/test-login" && isTestLoginEnabled();
+  // Strava posts app-wide webhook events without a user session.
+  const isStravaWebhook = pathname === "/api/integrations/strava/webhook";
 
-  if (!authed && !isLogin && !isSignInFlow && !isSessionExpired && !isTestLogin) {
+  if (
+    !authed &&
+    !isLogin &&
+    !isSignInFlow &&
+    !isSessionExpired &&
+    !isTestLogin &&
+    !isStravaWebhook
+  ) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
