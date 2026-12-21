@@ -195,3 +195,53 @@ Run: `E2E_PORT=4740 npx playwright test e2e/18-consistency.spec.ts --project=des
 
 None found in the finance or gym XP consistency flows covered above — all values matched across
 views.
+
+---
+
+## Iteration 4 — goals, streaks, timezone
+
+### Tests added
+
+- `e2e/19-goals-streaks-tz.spec.ts` (desktop):
+  - **Tracker sum goal** — creates a count tracker, logs 3 entries (4 + 5 + 6 pages across
+    consecutive days), binds a yearly goal to `tracker.<id>.sum`, and asserts the goal shows
+    `15 pages / 100 pages` matching the tracker page's `Total in <year>` tile (`15 pages`).
+  - **Savings total goal** — resets savings, logs ₹1,200 + ₹800 into a savings goal, binds a goal to
+    the built-in `Savings` metric, and asserts `₹2,000 / ₹10,000` matches the savings card's
+    `₹2,000 of ₹10,000` on `/finance/savings`.
+  - **Learning hours goal** — resets learning sessions, logs a 90-minute study session, asserts
+    `/learning` shows `1.5 h this month`, and asserts a month goal bound to `Study hours` (unit `h`)
+    shows `1.5 h / 10 h`.
+  - **Parent roll-up** — creates a year goal with two quarter sub-goals at 50% and 100%, asserts the
+    parent shows `75%`, `Roll-up`, and `Averaged from 2 sub-goals.` (average of 2 child percentages).
+  - **Streaks** — creates a daily count tracker, logs 3 consecutive days, and asserts a `3-day`
+    streak on `/hobbies` (`3 day streak`), on the tracker page (`Current streak` / `Best streak`
+    `3 days` and `3 days in a row.`), and in the Analytics Habits tab streaks table (`Tracker streaks`
+    row Current = `3d`, Best = `3d`).
+- `src/app/(lifeos)/tasks/page.timezone.test.ts` (Vitest):
+  - Sets `process.env.TZ = "America/Los_Angeles"`, fakes system time to `2026-12-21T18:30:00Z`
+    (LA local date `2026-12-21`, Kolkata `2026-12-22`), and asserts `todayISO()` returns
+    `2026-12-22` while `todayISO("America/Los_Angeles")` returns `2026-12-21`.
+  - Invokes the real `/tasks` page server component against a seeded temp DB and asserts only the
+    task due `2026-12-22` appears under **Due today** (headed `Tue, 22 Dec 2026`), while the task
+    due `2026-12-21` is classified as Overdue.
+- `e2e/helpers.ts`: added `resetSavings()`, `resetLearningSessions()` and `getGoalIdByTitle()`.
+
+### Results
+
+Run: `E2E_PORT=4750 npx playwright test e2e/19-goals-streaks-tz.spec.ts --project=desktop --reporter=line`
+
+| Project | Passed | Failed |
+| --- | --- | --- |
+| setup | 1 | 0 |
+| desktop (1280×900) | 5 | 0 |
+
+Unit test: `npx vitest run 'src/app/(lifeos)/tasks/page.timezone.test.ts'` — 1 passed.
+`npm run lint` passes. `npx tsc --noEmit` reports only pre-existing errors in
+`e2e/18-consistency.spec.ts` (passing a `Page` where a `Locator` is expected); the new files typecheck.
+
+### App bugs
+
+None found in the goals, streaks or timezone flows covered above — metric values, roll-up math and
+streaks matched across views, and IST-local date handling behaved correctly under a Los Angeles
+process timezone.
