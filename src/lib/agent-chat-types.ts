@@ -52,12 +52,12 @@ export type AgentChatState =
       ok: true;
       settings: AgentChatSettingsView;
       conversation: AgentConversationSnapshot;
+      pendingProposals: AgentProposalView[];
     }
   | { ok: false; error: string };
 
 export type AgentActionResult =
-  | { ok: true; action: AgentProposalView }
-  | { ok: false; error: string };
+  { ok: true; action: AgentProposalView } | { ok: false; error: string };
 
 export type AgentApplyAllResult =
   | { ok: true; applied: string[]; errors: Array<{ id: string; error: string }> }
