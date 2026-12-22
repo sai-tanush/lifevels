@@ -1,6 +1,6 @@
 import { ALL_AGENT_SCOPES } from "./registry";
 import { getToolContext } from "./context";
-import { executeToolRequest } from "./actions";
+import { executeToolRequest, getAgentActionRow, PROPOSED_EXPIRY_MS } from "./actions";
 import { shouldAutoApplyInApp } from "./auto-apply";
 import {
   getAgentModelRuntime,
@@ -14,8 +14,16 @@ import {
   loadAgentMessages,
   AGENT_CONVERSATION_HISTORY,
   isValidConversationId,
+  type AgentAsk,
   type AgentConversationView,
 } from "./messages";
+import {
+  asksMeta,
+  formatAsksMessage,
+  mergeAsks,
+  parseAskUserArgs,
+  updateProposalForConversation,
+} from "./chat-tools";
 import { buildAgentSystemPrompt, wrapUntrustedData } from "./system-prompt";
 import { toolJsonSchema, type RegisteredTool } from "./registry";
 import { AGENT_TOOL_NAMES, listTools } from "./tools";
@@ -77,6 +85,7 @@ export type AgentTurnResult =
       conversationId: string;
       text: string;
       proposalIds: string[];
+      asks: AgentAsk[];
       conversation: AgentConversationView;
     }
   | {
@@ -98,11 +107,63 @@ export function modelVisibleTools(): RegisteredTool[] {
   return listTools().filter((tool) => ALLOWED_TOOL_NAMES.has(tool.name));
 }
 
+/** Strips validation-only constraints so the model sees compact, easy-to-call schemas. */
+function compactSchemaValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(compactSchemaValue);
+  if (!value || typeof value !== "object") return value;
+  const input = value as Record<string, unknown>;
+  if (Array.isArray(input.anyOf)) {
+    const nonNull = input.anyOf.filter(
+      (part) =>
+        !(
+          part &&
+          typeof part === "object" &&
+          (part as Record<string, unknown>).type === "null"
+        ),
+    );
+    if (nonNull.length === 1) return compactSchemaValue(nonNull[0]);
+  }
+  const out: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(input)) {
+    if (
+      [
+        "$schema",
+        "additionalProperties",
+        "default",
+        "description",
+        "exclusiveMaximum",
+        "exclusiveMinimum",
+        "maxItems",
+        "maxLength",
+        "maximum",
+        "minItems",
+        "minLength",
+        "minimum",
+        "multipleOf",
+        "propertyNames",
+      ].includes(key)
+    ) {
+      continue;
+    }
+    if (key === "properties" && val && typeof val === "object") {
+      const props: Record<string, unknown> = {};
+      for (const [prop, propSchema] of Object.entries(val as Record<string, unknown>)) {
+        props[prop] = compactSchemaValue(propSchema);
+      }
+      out.properties = props;
+    } else {
+      out[key] = compactSchemaValue(val);
+    }
+  }
+  if (Object.keys(out).length === 0) return { type: "object" };
+  return out;
+}
+
 export function buildModelToolSpecs() {
   return modelVisibleTools().map((tool) => ({
     name: tool.name,
     description: tool.description,
-    inputSchema: toolJsonSchema(tool),
+    inputSchema: compactSchemaValue(toolJsonSchema(tool)) as Record<string, unknown>,
   }));
 }
 
@@ -154,11 +215,57 @@ async function callProvider(
   }
 }
 
-type ToolCallOutcome = { content: string; proposalId?: string };
+type ToolErrorGuidance = "ask_user" | "no_tools" | "follow_error";
+
+type ToolCallOutcome = { content: string; proposalId?: string; guidance?: ToolErrorGuidance };
+
+function guidanceForError(message: string): ToolErrorGuidance {
+  if (/call no tools/i.test(message)) return "no_tools";
+  if (
+    /ask_user|ask the user|did not name|did not give|not in the user's message|not clear from|more than one amount|non-inr|no .* matches|ambiguous|already exists|1 or 0|future|not a number|could not read/i.test(
+      message,
+    )
+  ) {
+    return "ask_user";
+  }
+  return "follow_error";
+}
+
+function withToolErrorGuidance(system: string, guidance: ToolErrorGuidance | null): string {
+  if (!guidance) return system;
+  const line =
+    guidance === "ask_user"
+      ? "CRITICAL: A required detail is missing, unclear or unknown. Your next response MUST contain a real tool_calls entry calling ask_user with ONE short question and 2 to 5 short options chosen from the user's data (accounts, categories, habits, tasks). Your message text must be empty. Never reply with a prose question."
+      : guidance === "no_tools"
+        ? "CRITICAL: The request is unsupported from chat. Your next response MUST call no tools and answer the user plainly, saying where in the app to do it."
+        : "CRITICAL: Follow the previous tool error: fix the arguments and call the tool again, or call ask_user if a needed detail is missing. Never guess.";
+  return `${system}\n\n${line}`;
+}
+
+function toolErrorContent(payload: Record<string, unknown>, message: string): string {
+  const wrapped = wrapUntrustedData("tool error", payload);
+  if (/call no tools/i.test(message)) {
+    return `Follow this tool error: call no tools and answer the user plainly.\n${wrapped}`;
+  }
+  if (guidanceForError(message) === "ask_user") {
+    return `The tool call was rejected. Do not retry with invented values. Your next action is a tool call to ask_user with ONE short question (use any listed candidates as options).\n${wrapped}`;
+  }
+  return `The tool call was rejected. Fix the arguments and retry, or call ask_user if a required detail is missing.\n${wrapped}`;
+}
+
+type ModelToolCallInput = {
+  userText: string;
+  now: Date;
+  scopes: readonly string[];
+  conversationId: string;
+  turnProposalIds: Set<string>;
+  stepAsks: AgentAsk[];
+  chatContextText: string;
+};
 
 async function runModelToolCall(
   call: { id: string; name: string; args: Record<string, unknown> },
-  input: { userText: string; now: Date; scopes: readonly string[] },
+  input: ModelToolCallInput,
 ): Promise<ToolCallOutcome> {
   if (!ALLOWED_TOOL_NAMES.has(call.name)) {
     return {
@@ -167,14 +274,56 @@ async function runModelToolCall(
       }),
     };
   }
+  const args = call.args ?? {};
+  if (call.name === "ask_user") {
+    const parsed = parseAskUserArgs(args);
+    if (!parsed.ok) {
+      return {
+        content: toolErrorContent({ error: parsed.error }, parsed.error),
+        guidance: guidanceForError(parsed.error),
+      };
+    }
+    input.stepAsks.push(parsed.ask);
+    return {
+      content: wrapUntrustedData("ask_user", {
+        recorded: true,
+        message: "question asked; stop now and wait for the user's answer",
+      }),
+    };
+  }
+  if (call.name === "update_proposal") {
+    const updated = await updateProposalForConversation({
+      id: args.id,
+      changes: args.changes,
+      conversationId: input.conversationId,
+      now: input.now,
+      turnProposalIds: [...input.turnProposalIds],
+    });
+    if (!updated.ok) {
+      return {
+        content: toolErrorContent({ error: updated.error }, updated.error),
+        guidance: guidanceForError(updated.error),
+      };
+    }
+    return {
+      content: wrapUntrustedData(`updated proposal ${updated.tool}`, {
+        message: "proposal updated, still waiting for the user's confirmation",
+        proposalId: updated.id,
+        input: updated.input,
+        preview: updated.preview,
+      }),
+      proposalId: updated.id,
+    };
+  }
   try {
     const autoApply = await shouldAutoApplyInApp(call.name);
     const outcome = await executeToolRequest({
       toolName: call.name,
-      rawInput: call.args ?? {},
+      rawInput: args,
       scopes: input.scopes,
       source: "chat",
       requestText: input.userText,
+      chatContextText: input.chatContextText,
       tokenId: null,
       autoApply,
       now: input.now,
@@ -196,9 +345,12 @@ async function runModelToolCall(
       };
     }
     if (outcome.kind === "proposed") {
+      input.turnProposalIds.add(outcome.action.id);
       return {
         content: wrapUntrustedData(`proposal ${call.name}`, {
           message: "proposal created, waiting for the user's confirmation",
+          proposalId: outcome.action.id,
+          tool: call.name,
           preview: outcome.action.preview,
         }),
         proposalId: outcome.action.id,
@@ -206,9 +358,12 @@ async function runModelToolCall(
     }
     const status = outcome.action.status;
     if (status === "proposed" || status === "applying") {
+      input.turnProposalIds.add(outcome.action.id);
       return {
         content: wrapUntrustedData(`proposal ${call.name}`, {
           message: "proposal already exists, waiting for the user's confirmation",
+          proposalId: outcome.action.id,
+          tool: call.name,
           preview: outcome.action.preview,
         }),
         proposalId: outcome.action.id,
@@ -230,19 +385,72 @@ async function runModelToolCall(
         query?: string;
         candidates?: unknown;
       };
+      const ambiguousMessage = ambiguous.message ?? "More than one match.";
       return {
-        content: wrapUntrustedData("tool error", {
-          error: ambiguous.message ?? "More than one match.",
-          field: ambiguous.field,
-          query: ambiguous.query,
-          candidates: ambiguous.candidates,
-        }),
+        content: toolErrorContent(
+          {
+            error: ambiguousMessage,
+            field: ambiguous.field,
+            query: ambiguous.query,
+            candidates: ambiguous.candidates,
+            hint: "Ask the user with ask_user and offer the candidates as options.",
+          },
+          ambiguousMessage,
+        ),
+        guidance: "ask_user",
       };
     }
     const message =
       error instanceof Error && error.message ? error.message : "The tool could not run.";
-    return { content: wrapUntrustedData("tool error", { error: message }) };
+    return { content: toolErrorContent({ error: message }, message), guidance: guidanceForError(message) };
   }
+}
+
+/** Lists this conversation's proposals that are still waiting for confirmation. */
+async function pendingProposalsContext(
+  messages: Array<{ proposalIdsJson: string[] }>,
+  now: Date,
+): Promise<string | null> {
+  const ids: string[] = [];
+  for (const message of messages) {
+    for (const id of message.proposalIdsJson) {
+      if (!ids.includes(id)) ids.push(id);
+    }
+  }
+  if (ids.length === 0) return null;
+  const pending: Array<Record<string, unknown>> = [];
+  for (const id of ids) {
+    const row = await getAgentActionRow(id);
+    if (!row) continue;
+    if (row.status !== "proposed" || row.source !== "chat" || row.tokenId) continue;
+    if (now.getTime() - row.createdAt.getTime() > PROPOSED_EXPIRY_MS) continue;
+    pending.push({
+      id: row.id,
+      tool: row.tool,
+      input: row.inputJson,
+      preview: row.previewJson,
+    });
+  }
+  if (pending.length === 0) return null;
+  return [
+    "Pending proposals in this chat (not saved yet; use update_proposal with one of these ids for corrections):",
+    wrapUntrustedData("pending proposals", pending),
+    "CRITICAL: If the user's latest message corrects a pending proposal — including 'no, make it 500', 'actually yesterday', 'change the weight to 45 kg', 'use HDFC Current' or a new title — your next response MUST contain a real tool_calls entry for update_proposal with that proposal's id and only the changed fields (for a workout pass changes.sets with all sets). Your message text must be empty. Never create a second proposal, never write the tool name or arguments in prose, and never ask for confirmation.",
+  ].join("\n");
+}
+
+function looksLikeClarifyingQuestion(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed) return false;
+  if (/\b(cannot|can't|can not|not able|unsupported|only help|can help with)\b/i.test(trimmed)) {
+    return false;
+  }
+  return (
+    trimmed.includes("?") ||
+    /^(which|what|when|how much|how many|did you|do you|would you|could you|please (confirm|provide|specify|choose|tell))/i.test(
+      trimmed,
+    )
+  );
 }
 
 function capMessage(cap: number): string {
@@ -323,9 +531,27 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
     await appendAgentMessage({ conversationId, role: "user", content: userText, now });
 
     const context = await getToolContext(now, ALL_AGENT_SCOPES);
-    const system = await buildAgentSystemPrompt(context);
+    const baseSystem = await buildAgentSystemPrompt(context);
     const tools = buildModelToolSpecs();
     const historyRows = await loadAgentMessages(conversationId, AGENT_CONVERSATION_HISTORY);
+    const pendingContext = await pendingProposalsContext(historyRows, now);
+    const lastAssistant = [...historyRows].reverse().find((row) => row.role === "assistant");
+    const lastRowIsUser = historyRows[historyRows.length - 1]?.role === "user";
+    const answeredQuestion =
+      lastRowIsUser && Boolean(lastAssistant?.metaJson?.asks?.length);
+    const system = [
+      baseSystem,
+      pendingContext,
+      answeredQuestion
+        ? "CRITICAL: The user's latest message answers your previous ask_user question. Use their answer and make the real tool call(s) now to create the proposal; do not reply with prose or a proposal summary. If another required detail is still missing, make a real ask_user tool call for it."
+        : null,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+    const chatContextText = historyRows
+      .filter((row) => row.role === "user")
+      .map((row) => row.content)
+      .join("\n");
     const messages: ChatMessage[] = historyRows
       .filter((row) => row.content.trim().length > 0)
       .map((row) =>
@@ -337,10 +563,14 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
     const maxSteps = Math.max(1, options.maxSteps ?? AGENT_MAX_STEPS);
     const tokenBudget = options.tokenBudget ?? AGENT_TURN_TOKEN_BUDGET;
     const proposalIds: string[] = [];
+    const turnProposalIds = new Set<string>();
+    let mergedAsks: AgentAsk[] = [];
     let finalText = "";
     let tokensUsed = 0;
     let steps = 0;
     let capReached = false;
+    let pendingGuidance: ToolErrorGuidance | null = null;
+    let retriedClarification = false;
 
     try {
       while (steps < maxSteps) {
@@ -356,7 +586,7 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
         }
         steps += 1;
         const response = await callProvider(
-          { system, messages, tools },
+          { system: withToolErrorGuidance(system, pendingGuidance), messages, tools },
           runtime,
           options.provider,
           turnController.signal,
@@ -365,6 +595,16 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
         if (response.text.trim()) finalText = response.text.trim();
         const toolCalls = response.toolCalls ?? [];
         if (toolCalls.length === 0) {
+          if (
+            steps === 1 &&
+            !retriedClarification &&
+            !pendingGuidance &&
+            looksLikeClarifyingQuestion(response.text)
+          ) {
+            retriedClarification = true;
+            pendingGuidance = "ask_user";
+            continue;
+          }
           if (!finalText) finalText = "Done.";
           break;
         }
@@ -373,13 +613,20 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
           content: response.text,
           toolCalls,
         });
+        pendingGuidance = null;
+        const stepAsks: AgentAsk[] = [];
         for (const call of toolCalls) {
           if (turnController.signal.aborted) throw externalAbortError();
           const outcome = await runModelToolCall(call, {
             userText,
             now,
             scopes: ALL_AGENT_SCOPES,
+            conversationId,
+            turnProposalIds,
+            stepAsks,
+            chatContextText,
           });
+          if (outcome.guidance) pendingGuidance = outcome.guidance;
           if (outcome.proposalId && !proposalIds.includes(outcome.proposalId)) {
             proposalIds.push(outcome.proposalId);
           }
@@ -391,6 +638,11 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
           });
         }
         if (turnController.signal.aborted) throw externalAbortError();
+        if (stepAsks.length > 0) {
+          mergedAsks = mergeAsks(stepAsks).asks;
+          finalText = formatAsksMessage(mergedAsks);
+          break;
+        }
         if (steps >= maxSteps) {
           finalText =
             "I stopped after the step limit. Ask me to continue if you want more done in this turn.";
@@ -421,10 +673,11 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
       role: "assistant",
       content: finalText,
       proposalIds,
+      meta: mergedAsks.length > 0 ? asksMeta(mergedAsks) : null,
       now: new Date(now.getTime() + 1),
     });
     const conversation = await getAgentConversation(conversationId, now);
-    return { ok: true, conversationId, text: finalText, proposalIds, conversation };
+    return { ok: true, conversationId, text: finalText, proposalIds, asks: mergedAsks, conversation };
   } finally {
     clearTimeout(wallTimer);
     options.signal?.removeEventListener("abort", onCallerAbort);

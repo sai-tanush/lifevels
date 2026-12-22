@@ -48,6 +48,8 @@ export type ToolDefinition<I> = {
   description: string;
   scope: AgentScope | AgentScope[];
   risk: ToolRisk;
+  /** Chat-only helper tools (ask_user, update_proposal) are never exposed over /api/v1 or MCP. */
+  chatOnly?: boolean;
   input: z.ZodType<I>;
   preview?: (input: I, context: ToolContext) => Promise<ToolPreview>;
   run: (input: I, context: ToolContext) => Promise<ToolRunResult>;
@@ -101,7 +103,9 @@ export function toolAllowsScopes(
 
 export function toolJsonSchema(tool: Pick<RegisteredTool, "input">): Record<string, unknown> {
   try {
-    return z.toJSONSchema(tool.input, { io: "input" }) as Record<string, unknown>;
+    const schema = { ...(z.toJSONSchema(tool.input, { io: "input" }) as Record<string, unknown>) };
+    delete schema.$schema;
+    return schema;
   } catch {
     return { type: "object" };
   }

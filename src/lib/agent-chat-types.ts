@@ -23,11 +23,22 @@ export type AgentProposalView = {
   alertId: string | null;
 };
 
+export type AgentAskView = {
+  question: string;
+  options?: string[];
+  field?: string;
+};
+
+export type AgentMessageMetaView = {
+  asks?: AgentAskView[];
+};
+
 export type AgentChatMessageView = {
   id: string;
   role: "user" | "assistant";
   content: string;
   proposalIds: string[];
+  meta?: AgentMessageMetaView | null;
   createdAt: string;
 };
 

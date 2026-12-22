@@ -40,22 +40,39 @@ function taskView(task: {
 
 async function resolveTask(query: string) {
   const tasks = await listTasks({ includeCancelled: false, limit: 1000 });
-  try {
-    return resolveNamed(tasks, query, {
-      field: "task",
-      getName: (task) => task.title,
-      getId: (task) => task.id,
-      getLabel: (task) => `${task.title} (${task.status}${task.dueDate ? `, due ${task.dueDate}` : ""})`,
-    });
-  } catch (error) {
-    throw error;
+  const open = tasks.filter((task) => task.status === "todo" || task.status === "in_progress");
+  return resolveNamed(open, query, {
+    field: "task",
+    getName: (task) => task.title,
+    getId: (task) => task.id,
+    getLabel: (task) =>
+      `${task.title} (${task.status}${task.dueDate ? `, due ${task.dueDate}` : ""})`,
+    allowFuzzy: true,
+  });
+}
+
+function normalizedTitle(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+async function assertNoDuplicateOpenTask(title: string): Promise<void> {
+  const tasks = await listTasks({ includeCancelled: false, limit: 1000 });
+  const target = normalizedTitle(title);
+  const duplicate = tasks.find(
+    (task) =>
+      (task.status === "todo" || task.status === "in_progress") &&
+      normalizedTitle(task.title) === target,
+  );
+  if (duplicate) {
+    throw new ToolError(
+      `An open task titled "${duplicate.title}" already exists. Tell the user instead of adding a duplicate.`,
+    );
   }
 }
 
 export const listTodayTool = defineTool<Record<string, never>>({
   name: "list_today",
-  description:
-    "Today's tasks due and overdue, habit check-ins, whether the journal is written, wins and today's spend. Only sections the token's read scopes allow are returned.",
+  description: "Today's tasks due and overdue, habits, journal, wins and spend (allowed scopes only).",
   scope: ["tasks:read", "habits:read", "journal:read", "money:read"],
   risk: "read",
   input: z.object({}).strict(),
@@ -125,7 +142,7 @@ export const listTasksTool = defineTool<{
   limit?: number;
 }>({
   name: "list_tasks",
-  description: "List tasks, optionally filtered by status, due date, overdue state or a title search.",
+  description: "List tasks by status, due date, overdue or title search.",
   scope: "tasks:read",
   risk: "read",
   input: z.object({
@@ -159,7 +176,7 @@ export const addTaskTool = defineTool<{
   description?: string;
 }>({
   name: "add_task",
-  description: "Add a task with an optional due date (ISO date or today, tomorrow, yesterday) and priority.",
+  description: "Propose a task: title required; optional due date and priority.",
   scope: "tasks:write",
   risk: "write",
   input: z.object({
@@ -170,6 +187,7 @@ export const addTaskTool = defineTool<{
   }),
   async preview(input, context) {
     const dueDate = resolveOptionalAgentDate(input.dueDate, context, "dueDate");
+    await assertNoDuplicateOpenTask(input.title);
     return {
       title: `Add task: ${input.title}`,
       lines: [
@@ -183,6 +201,7 @@ export const addTaskTool = defineTool<{
   },
   async run(input, context) {
     const dueDate = resolveOptionalAgentDate(input.dueDate, context, "dueDate");
+    await assertNoDuplicateOpenTask(input.title);
     const values: TaskInput = {
       title: input.title,
       description: input.description ?? null,
@@ -205,7 +224,7 @@ export const addTaskTool = defineTool<{
 
 export const completeTaskTool = defineTool<{ task: string }>({
   name: "complete_task",
-  description: "Mark a task as done by its title (fuzzy match).",
+  description: "Propose marking an open task done by fuzzy title.",
   scope: "tasks:write",
   risk: "write",
   input: z.object({
@@ -244,7 +263,7 @@ export const completeTaskTool = defineTool<{ task: string }>({
 
 export const rescheduleTaskTool = defineTool<{ task: string; dueDate: string }>({
   name: "reschedule_task",
-  description: "Change a task's due date (ISO date or today, tomorrow, yesterday).",
+  description: "Propose changing an open task's due date.",
   scope: "tasks:write",
   risk: "write",
   input: z.object({

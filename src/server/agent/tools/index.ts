@@ -21,8 +21,9 @@ import {
   listCategoriesTool,
 } from "./finance";
 import { listWorkoutsRecentTool, logWorkoutTool } from "./gym";
+import { askUserTool, updateProposalTool } from "./chat";
 
-/** The complete v1 tool allowlist. Tests fail if anything outside it is registered. */
+/** The complete tool allowlist. Tests fail if anything outside it is registered. */
 export const AGENT_TOOL_NAMES = [
   "list_today",
   "list_tasks",
@@ -40,9 +41,14 @@ export const AGENT_TOOL_NAMES = [
   "get_month_summary",
   "list_workouts_recent",
   "log_workout",
+  "ask_user",
+  "update_proposal",
 ] as const;
 
 export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];
+
+/** Model-visible chat helpers. They are never exposed over /api/v1 or MCP. */
+export const CHAT_ONLY_TOOL_NAMES = ["ask_user", "update_proposal"] as const;
 
 const TOOLS: RegisteredTool[] = [
   listTodayTool,
@@ -61,6 +67,8 @@ const TOOLS: RegisteredTool[] = [
   getMonthSummaryTool,
   listWorkoutsRecentTool,
   logWorkoutTool,
+  askUserTool,
+  updateProposalTool,
 ];
 
 const registry = new Map<string, RegisteredTool>(TOOLS.map((tool) => [tool.name, tool]));
@@ -74,7 +82,9 @@ export function listTools(): RegisteredTool[] {
 }
 
 export function listToolsForScopes(scopes: readonly string[]): RegisteredTool[] {
-  return listTools().filter((tool) => toolAllowsScopes(tool, scopes));
+  return listTools()
+    .filter((tool) => !tool.chatOnly)
+    .filter((tool) => toolAllowsScopes(tool, scopes));
 }
 
 export { ALL_AGENT_SCOPES };

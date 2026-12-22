@@ -48,7 +48,7 @@ export function buildOpenAIRequest(
       });
     }
   }
-  const body: Record<string, unknown> = { model, messages };
+  const body: Record<string, unknown> = { model, messages, temperature: 0 };
   if (request.tools.length > 0) {
     body.tools = request.tools.map((tool) => ({
       type: "function",
@@ -63,20 +63,56 @@ export function buildOpenAIRequest(
   return body;
 }
 
-function parseArguments(raw: unknown): Record<string, unknown> {
+function tryJsonObject(text: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Repairs the small JSON mistakes small models make in tool arguments. */
+export function repairToolArgumentsText(raw: string): string {
+  let text = raw.trim();
+  const fenced = text.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  if (fenced) text = fenced[1].trim();
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start > 0 || (end !== -1 && end < text.length - 1)) {
+    if (start !== -1 && end > start) text = text.slice(start, end + 1);
+  }
+  text = text
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\/\/[^\n\r]*$/gm, "")
+    .replace(/,\s*([}\]])/g, "$1");
+  // Unquoted object keys: {amount: 450, note: "lunch"}.
+  text = text.replace(/([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)\s*:/g, '$1"$2":');
+  // Simple single-quoted strings: {'amount': '450'}.
+  if (!text.includes('"') || /:\s*'[^']*'/.test(text) || /'\s*:/.test(text)) {
+    text = text.replace(/'([^']*)'/g, (_match, inner: string) =>
+      `"${inner.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`,
+    );
+  }
+  return text;
+}
+
+/** Parses OpenAI tool_calls[].function.arguments, repairing slightly malformed JSON. */
+export function parseToolArguments(raw: unknown): Record<string, unknown> {
   if (raw && typeof raw === "object" && !Array.isArray(raw)) {
     return raw as Record<string, unknown>;
   }
   if (typeof raw !== "string" || !raw.trim()) return {};
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
-  } catch {
-    return {};
-  }
+  const direct = tryJsonObject(raw.trim());
+  if (direct) return direct;
+  const repaired = tryJsonObject(repairToolArgumentsText(raw));
+  return repaired ?? {};
 }
+
+const parseArguments = parseToolArguments;
 
 /** Pure parsing of an OpenAI Chat Completions response. */
 export function parseOpenAIResponse(json: unknown): ChatResponse {

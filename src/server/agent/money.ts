@@ -8,8 +8,8 @@ export const MAX_AGENT_RUPEES = 100_000_000;
 export const rupeeAmountSchema = z
   .number()
   .finite("Enter an amount in rupees.")
-  .positive("Amount must be more than zero.")
-  .max(MAX_AGENT_RUPEES, "Amount is too large.")
+  .positive("Amount must be more than zero. Call ask_user to confirm the amount.")
+  .max(MAX_AGENT_RUPEES, "Amount is too large. Call ask_user to confirm the amount.")
   .refine(
     (value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6,
     "Use at most 2 decimal places.",

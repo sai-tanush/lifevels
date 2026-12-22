@@ -49,6 +49,7 @@ function serializeConversation(
       role: message.role,
       content: message.content,
       proposalIds: message.proposalIds,
+      meta: message.meta,
       createdAt: message.createdAt,
     })),
     proposals: conversation.proposals.map(serializeAction),

@@ -1124,6 +1124,17 @@ export type NewAgentActionRow = typeof agentActions.$inferInsert;
 export const AGENT_MESSAGE_ROLES = ["user", "assistant"] as const;
 export type AgentMessageRole = (typeof AGENT_MESSAGE_ROLES)[number];
 
+export type AgentMessageAsk = {
+  question: string;
+  options?: string[];
+  field?: string;
+};
+
+/** Structured metadata for an assistant message (e.g. questions asked with ask_user). */
+export type AgentMessageMeta = {
+  asks?: AgentMessageAsk[];
+};
+
 /** Lightweight chat history per conversation (last 50 messages, purged after 30 days). */
 export const agentMessages = sqliteTable(
   "agent_messages",
@@ -1136,6 +1147,8 @@ export const agentMessages = sqliteTable(
       .$type<string[]>()
       .notNull()
       .default(sql`'[]'`),
+    /** Nullable structured meta (e.g. `{ asks: [...] }` from ask_user). */
+    metaJson: text("meta_json", { mode: "json" }).$type<AgentMessageMeta | null>(),
     createdAt: createdAt(),
   },
   (t) => [
