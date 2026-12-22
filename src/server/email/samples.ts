@@ -12,7 +12,7 @@ export function sampleVariables(
     case "verify_email":
       return {
         name: "Ari",
-        verifyUrl: `${base}/auth/verify-email?token=sample-token`,
+        verifyUrl: `${base}/verify-email?token=sample-token`,
         expiresInHours: 24,
         appUrl: base,
       };
@@ -21,7 +21,7 @@ export function sampleVariables(
     case "password_reset":
       return {
         name: "Ari",
-        resetUrl: `${base}/auth/reset-password?token=sample-token`,
+        resetUrl: `${base}/reset-password?token=sample-token`,
         expiresInMinutes: 60,
         appUrl: base,
       };

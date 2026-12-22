@@ -4,7 +4,10 @@ const nextConfig: NextConfig = {
   output: "standalone",
   serverExternalPackages: ["better-sqlite3", "pdfjs-dist"],
   outputFileTracingIncludes: {
-    "/**/*": ["./node_modules/better-sqlite3/**/*"],
+    "/**/*": [
+      "./node_modules/better-sqlite3/**/*",
+      "./src/server/email/templates/**/*",
+    ],
   },
   outputFileTracingExcludes: {
     "*": [

@@ -4,6 +4,12 @@
  * thing needed to run or deploy is filling in `.env` (see `.env.example`).
  */
 
+import {
+  MSG91_OPTIONAL_TEMPLATES,
+  MSG91_REQUIRED_TEMPLATES,
+  MSG91_TEMPLATE_ENV_VARS,
+} from "@/server/email/providers/config";
+
 export type EnvIssue = { level: "error" | "warning" | "info"; message: string };
 
 type EnvSource = Record<string, string | undefined>;
@@ -144,20 +150,18 @@ export function checkEnv(env: EnvSource = process.env): EnvIssue[] {
   const msg91Key = value(env, "MSG91_AUTH_KEY");
   const msg91Domain = value(env, "MSG91_EMAIL_DOMAIN");
   const msg91From = value(env, "MSG91_FROM_EMAIL");
-  const msg91TemplateEnvs = [
-    "MSG91_TEMPLATE_VERIFY_EMAIL",
-    "MSG91_TEMPLATE_WELCOME",
-    "MSG91_TEMPLATE_PASSWORD_RESET",
-    "MSG91_TEMPLATE_PASSWORD_CHANGED",
-    "MSG91_TEMPLATE_ACCOUNT_DELETED",
-  ];
+  const msg91TemplateEnvs = Object.values(MSG91_TEMPLATE_ENV_VARS);
   const missingMsg91: string[] = [];
   if (!msg91Key) missingMsg91.push("MSG91_AUTH_KEY");
   if (!msg91Domain) missingMsg91.push("MSG91_EMAIL_DOMAIN");
   if (!msg91From) missingMsg91.push("MSG91_FROM_EMAIL");
-  for (const name of msg91TemplateEnvs) {
+  for (const template of MSG91_REQUIRED_TEMPLATES) {
+    const name = MSG91_TEMPLATE_ENV_VARS[template];
     if (!value(env, name)) missingMsg91.push(name);
   }
+  const missingOptionalMsg91 = MSG91_OPTIONAL_TEMPLATES.map(
+    (template) => MSG91_TEMPLATE_ENV_VARS[template],
+  ).filter((name) => !value(env, name));
   const anyMsg91Set = Boolean(
     msg91Key || msg91Domain || msg91From || msg91TemplateEnvs.some((name) => value(env, name)),
   );
@@ -181,6 +185,11 @@ export function checkEnv(env: EnvSource = process.env): EnvIssue[] {
   }
   if (!msg91Configured && (anyMsg91Set || emailProviderRaw === "msg91")) {
     warn(`MSG91 email is partially configured; missing ${missingMsg91.join(", ")}.`);
+  }
+  if (missingOptionalMsg91.length > 0 && (anyMsg91Set || emailProviderRaw === "msg91")) {
+    warn(
+      `MSG91 optional email templates are not configured; missing ${missingOptionalMsg91.join(", ")}.`,
+    );
   }
   const emailActive =
     emailSelection === "msg91"

@@ -87,11 +87,11 @@ one-line change there. The request times out after 10 seconds via `AbortSignal.t
    `{{subject}}`). Do not add tracking pixels or extra links. If you edit a template in
    `src/server/email/templates/`, run `npm run email:export` and paste the new HTML.
 5. Copy each MSG91 template id into the matching environment variable in `.env`:
-   - `MSG91_TEMPLATE_VERIFY_EMAIL`
-   - `MSG91_TEMPLATE_WELCOME`
-   - `MSG91_TEMPLATE_PASSWORD_RESET`
-   - `MSG91_TEMPLATE_PASSWORD_CHANGED`
-   - `MSG91_TEMPLATE_ACCOUNT_DELETED`
+   - `MSG91_TEMPLATE_VERIFY_EMAIL` — **mandatory** (email confirmation)
+   - `MSG91_TEMPLATE_PASSWORD_RESET` — **mandatory** (password reset)
+   - `MSG91_TEMPLATE_WELCOME` — optional (welcome email; a send fails as `dead` if unset)
+   - `MSG91_TEMPLATE_PASSWORD_CHANGED` — optional (password-changed notice; a send fails as `dead` if unset)
+   - `MSG91_TEMPLATE_ACCOUNT_DELETED` — optional (account-deleted confirmation; a send fails as `dead` if unset)
 6. Set the sender and API settings in `.env`:
    - `MSG91_AUTH_KEY` — from MSG91 → Settings → API keys (use an email-scoped key if available).
    - `MSG91_EMAIL_DOMAIN` — the verified sending domain.
@@ -153,14 +153,19 @@ links, and a shared footer explaining why the message was sent.
 | `MSG91_FROM_NAME` | From display name; default `Planvell`. |
 | `MSG91_REPLY_TO` | Optional Reply-To address. |
 | `MSG91_API_BASE` | Optional API base override for tests (default `https://control.msg91.com`). |
-| `MSG91_TEMPLATE_VERIFY_EMAIL` | MSG91 template id for `verify_email`. |
-| `MSG91_TEMPLATE_WELCOME` | MSG91 template id for `welcome`. |
-| `MSG91_TEMPLATE_PASSWORD_RESET` | MSG91 template id for `password_reset`. |
-| `MSG91_TEMPLATE_PASSWORD_CHANGED` | MSG91 template id for `password_changed`. |
-| `MSG91_TEMPLATE_ACCOUNT_DELETED` | MSG91 template id for `account_deleted`. |
+| `MSG91_TEMPLATE_VERIFY_EMAIL` | **Required.** MSG91 template id for `verify_email`. |
+| `MSG91_TEMPLATE_PASSWORD_RESET` | **Required.** MSG91 template id for `password_reset`. |
+| `MSG91_TEMPLATE_WELCOME` | Optional. MSG91 template id for `welcome`; if unset, a `welcome` send fails non-retryably (`dead`). |
+| `MSG91_TEMPLATE_PASSWORD_CHANGED` | Optional. MSG91 template id for `password_changed`; if unset, a `password_changed` send fails non-retryably (`dead`). |
+| `MSG91_TEMPLATE_ACCOUNT_DELETED` | Optional. MSG91 template id for `account_deleted`; if unset, an `account_deleted` send fails non-retryably (`dead`). |
 | `DEV_MAIL_DIR` | Output directory for the dev `log` provider; default `./data/dev-mail`. |
 
-`checkEnv()` warns when MSG91 is partially configured, naming the missing keys (never values).
+`checkEnv()` warns when MSG91 is partially configured, naming the missing required keys (never
+values): `MSG91_AUTH_KEY`, `MSG91_EMAIL_DOMAIN`, `MSG91_FROM_EMAIL`,
+`MSG91_TEMPLATE_VERIFY_EMAIL` and `MSG91_TEMPLATE_PASSWORD_RESET` are required for email to be
+on. The three optional template ids (`WELCOME`, `PASSWORD_CHANGED`, `ACCOUNT_DELETED`) are not
+required to turn email on; when they are missing, `checkEnv()` prints a warning naming them, and
+a send for that template throws a non-retryable error so the outbox row becomes `dead`.
 In production with no working provider it prints an info line:
 `Email is off: sign-up and password reset are disabled`. The `log` provider is never active in
 production, except when the e2e suite sets the same flags as the test-login route
@@ -227,5 +232,8 @@ Retryable failures (HTTP 429, HTTP 5xx, network errors, the 10-second timeout) g
   subdomain and from address instead of a free mailbox, and keep the template close to the
   plain transactional copy in this repo. Check MSG91's delivery logs for bounces or complaints.
 - **Email is off in production**: `checkEnv()` prints the info line when no provider is
-  configured. Set `MSG91_AUTH_KEY`, `MSG91_EMAIL_DOMAIN`, `MSG91_FROM_EMAIL` and all five
-  `MSG91_TEMPLATE_*` ids, or temporarily set `EMAIL_PROVIDER=log` only in local development.
+  configured. Set `MSG91_AUTH_KEY`, `MSG91_EMAIL_DOMAIN`, `MSG91_FROM_EMAIL` and the two
+  mandatory ids (`MSG91_TEMPLATE_VERIFY_EMAIL`, `MSG91_TEMPLATE_PASSWORD_RESET`); add the
+  optional `MSG91_TEMPLATE_WELCOME`, `MSG91_TEMPLATE_PASSWORD_CHANGED` and
+  `MSG91_TEMPLATE_ACCOUNT_DELETED` ids for those emails. (Or temporarily set
+  `EMAIL_PROVIDER=log` only in local development.)

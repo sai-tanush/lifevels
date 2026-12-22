@@ -54,7 +54,7 @@ describe("email templates", () => {
       expect(rendered.html).toContain("color-scheme");
       expect(rendered.html).toContain("max-width:600px");
       expect(rendered.html).toContain("Planvell");
-      expect(rendered.html).toContain("You got this email because someone used this address");
+      expect(rendered.html).toContain(EMAIL_TEMPLATE_META[template].footer);
       expect(rendered.html).not.toContain("<style");
       expect(rendered.html).not.toContain("<img");
       expect(rendered.html).not.toContain("background-image");
@@ -78,6 +78,37 @@ describe("email templates", () => {
     const deleted = renderEmail("account_deleted", sampleVariables("account_deleted")).html;
     expect(deleted).toContain("database file was deleted");
     expect(deleted).toContain("last email");
+  });
+
+  it("uses natural per-template footer wording in html and text", () => {
+    const footers: Record<EmailTemplate, string> = {
+      verify_email:
+        "You got this email because someone used this address to create a Planvell account. If that wasn't you, you can ignore it.",
+      welcome:
+        "You got this email because someone used this address to create a Planvell account. If that wasn't you, you can ignore it.",
+      password_reset:
+        "You got this email because someone used this address to ask for a Planvell password reset. If that wasn't you, you can ignore it.",
+      password_changed:
+        "Your Planvell password was just changed. If that wasn't you, reset your password now.",
+      account_deleted:
+        "You got this email because someone used this address to delete a Planvell account. If that wasn't you, you can ignore it.",
+    };
+    for (const template of EMAIL_TEMPLATES) {
+      const rendered = renderEmail(template, sampleVariables(template));
+      expect(rendered.html, `${template} html footer`).toContain(footers[template]);
+      expect(rendered.text, `${template} text footer`).toContain(footers[template]);
+      expect(rendered.html).not.toContain("@@");
+      expect(rendered.text).not.toContain("@@");
+    }
+  });
+
+  it("builds sample links for the real verify-email and reset-password routes", () => {
+    expect(sampleVariables("verify_email").verifyUrl).toBe(
+      "https://planvell.example.com/verify-email?token=sample-token",
+    );
+    expect(sampleVariables("password_reset").resetUrl).toBe(
+      "https://planvell.example.com/reset-password?token=sample-token",
+    );
   });
 
   it("escapes HTML in variables", () => {
@@ -104,9 +135,9 @@ describe("email templates", () => {
     }
     const dev = renderEmail("verify_email", {
       ...sampleVariables("verify_email"),
-      verifyUrl: "http://localhost:3000/auth/verify-email?token=abc",
+      verifyUrl: "http://localhost:3000/verify-email?token=abc",
     });
-    expect(dev.html).toContain("http://localhost:3000/auth/verify-email");
+    expect(dev.html).toContain("http://localhost:3000/verify-email");
   });
 
   it("throws a TypeError for a missing variable", () => {

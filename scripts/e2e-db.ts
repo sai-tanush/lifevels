@@ -4,6 +4,10 @@ import { spawnSync } from "node:child_process";
 
 const command = process.argv[2] ?? "reset";
 const dbPath = path.resolve(process.cwd(), process.env.DATABASE_PATH?.trim() || "./data/e2e.db");
+const devMailDir = path.resolve(
+  process.cwd(),
+  process.env.DEV_MAIL_DIR?.trim() || "./data/e2e-dev-mail",
+);
 
 function seed(env: NodeJS.ProcessEnv): void {
   const result = spawnSync("npx", ["tsx", "scripts/seed.ts"], {
@@ -18,7 +22,9 @@ if (command === "reset") {
   for (const suffix of ["", "-wal", "-shm"]) {
     fs.rmSync(`${dbPath}${suffix}`, { force: true });
   }
+  fs.rmSync(devMailDir, { recursive: true, force: true });
   console.log(`E2E database reset: ${dbPath}`);
+  console.log(`E2E dev mail cleared: ${devMailDir}`);
 } else if (command === "seed") {
   seed(process.env);
   console.log(`E2E database seeded: ${dbPath}`);

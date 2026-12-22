@@ -1,15 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { checkEnv } from "@/lib/env";
+import { isMsg91Configured, missingMsg91Keys } from "@/server/email/providers/config";
 
 const secret = "x".repeat(48);
 const base = { SESSION_SECRET: secret, APP_PASSWORD: "a-real-password" };
-const fullMsg91 = {
+const requiredMsg91 = {
   MSG91_AUTH_KEY: "super-secret-key-value",
   MSG91_EMAIL_DOMAIN: "planvell.example.com",
   MSG91_FROM_EMAIL: "no-reply@planvell.example.com",
   MSG91_TEMPLATE_VERIFY_EMAIL: "t1",
-  MSG91_TEMPLATE_WELCOME: "t2",
   MSG91_TEMPLATE_PASSWORD_RESET: "t3",
+};
+const fullMsg91 = {
+  ...requiredMsg91,
+  MSG91_TEMPLATE_WELCOME: "t2",
   MSG91_TEMPLATE_PASSWORD_CHANGED: "t4",
   MSG91_TEMPLATE_ACCOUNT_DELETED: "t5",
 };
@@ -28,6 +32,23 @@ describe("email env checks", () => {
     expect(joined).toContain("MSG91_TEMPLATE_VERIFY_EMAIL");
     expect(joined).toContain("MSG91_TEMPLATE_ACCOUNT_DELETED");
     expect(joined).not.toContain("super-secret-key-value");
+  });
+
+  it("treats only verify_email and password_reset template ids as required", () => {
+    expect(missingMsg91Keys(requiredMsg91)).toEqual([]);
+    expect(isMsg91Configured(requiredMsg91)).toBe(true);
+    expect(missingMsg91Keys({ ...requiredMsg91, MSG91_TEMPLATE_PASSWORD_RESET: "" })).toEqual([
+      "MSG91_TEMPLATE_PASSWORD_RESET",
+    ]);
+    expect(isMsg91Configured({ ...requiredMsg91, MSG91_TEMPLATE_VERIFY_EMAIL: "" })).toBe(false);
+  });
+
+  it("accepts a required msg91 setup and warns naming missing optional template ids", () => {
+    const result = messages({ ...base, ...requiredMsg91 });
+    expect(result).toEqual([
+      "warning: MSG91 optional email templates are not configured; missing MSG91_TEMPLATE_WELCOME, MSG91_TEMPLATE_PASSWORD_CHANGED, MSG91_TEMPLATE_ACCOUNT_DELETED.",
+    ]);
+    expect(result.join()).not.toContain("error:");
   });
 
   it("accepts a complete msg91 setup", () => {

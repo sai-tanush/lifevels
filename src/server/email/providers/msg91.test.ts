@@ -210,4 +210,16 @@ describe("msg91 provider", () => {
     expect(error.retryable).toBe(false);
     expect(error.message).toContain("MSG91_TEMPLATE_VERIFY_EMAIL");
   });
+
+  it("fails an optional template non-retryably when its template id is missing", async () => {
+    const { MSG91_TEMPLATE_WELCOME: _omitted, ...env } = envFor("http://127.0.0.1:1");
+    void _omitted;
+    const provider = createMsg91Provider(env);
+    const error = (await provider
+      .send(rendered("welcome"))
+      .catch((caught: unknown) => caught)) as EmailSendError;
+    expect(error).toBeInstanceOf(EmailSendError);
+    expect(error.retryable).toBe(false);
+    expect(error.message).toContain("MSG91_TEMPLATE_WELCOME");
+  });
 });

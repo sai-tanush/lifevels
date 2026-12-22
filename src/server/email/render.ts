@@ -6,38 +6,17 @@ import { isEmailTemplate, type EmailTemplate, type EmailVariables } from "./type
 
 const PREHEADER_MARKER = "<!--@@PREHEADER@@-->";
 const BODY_MARKER = "<!--@@BODY@@-->";
-const REASON_MARKER = "<!--@@REASON@@-->";
+const FOOTER_MARKER = "<!--@@FOOTER@@-->";
+const TEMPLATE_FILE_PATTERN = /^[a-z_]+(\.html|\.txt)?\.hbs$/;
+const TEMPLATES_DIR = "src/server/email/templates";
 
 const sourceCache = new Map<string, string>();
 
 function readTemplateFile(fileName: string): string {
-  const dir = "src/server/email/templates";
-  switch (fileName) {
-    case "layout.hbs":
-      return fs.readFileSync(path.join(process.cwd(), dir, "layout.hbs"), "utf8");
-    case "verify_email.html.hbs":
-      return fs.readFileSync(path.join(process.cwd(), dir, "verify_email.html.hbs"), "utf8");
-    case "verify_email.txt.hbs":
-      return fs.readFileSync(path.join(process.cwd(), dir, "verify_email.txt.hbs"), "utf8");
-    case "welcome.html.hbs":
-      return fs.readFileSync(path.join(process.cwd(), dir, "welcome.html.hbs"), "utf8");
-    case "welcome.txt.hbs":
-      return fs.readFileSync(path.join(process.cwd(), dir, "welcome.txt.hbs"), "utf8");
-    case "password_reset.html.hbs":
-      return fs.readFileSync(path.join(process.cwd(), dir, "password_reset.html.hbs"), "utf8");
-    case "password_reset.txt.hbs":
-      return fs.readFileSync(path.join(process.cwd(), dir, "password_reset.txt.hbs"), "utf8");
-    case "password_changed.html.hbs":
-      return fs.readFileSync(path.join(process.cwd(), dir, "password_changed.html.hbs"), "utf8");
-    case "password_changed.txt.hbs":
-      return fs.readFileSync(path.join(process.cwd(), dir, "password_changed.txt.hbs"), "utf8");
-    case "account_deleted.html.hbs":
-      return fs.readFileSync(path.join(process.cwd(), dir, "account_deleted.html.hbs"), "utf8");
-    case "account_deleted.txt.hbs":
-      return fs.readFileSync(path.join(process.cwd(), dir, "account_deleted.txt.hbs"), "utf8");
-    default:
-      throw new Error(`Unknown email template file "${fileName}".`);
+  if (!TEMPLATE_FILE_PATTERN.test(fileName)) {
+    throw new Error(`Unknown email template file "${fileName}".`);
   }
+  return fs.readFileSync(path.join(process.cwd(), TEMPLATES_DIR, fileName), "utf8");
 }
 
 function loadSource(fileName: string): string {
@@ -113,10 +92,6 @@ function compile(
   return render(extension === "txt.hbs" ? variables : escapeVariables(variables));
 }
 
-function escapeText(text: string): string {
-  return escapeHtml(text);
-}
-
 export function renderEmail(template: EmailTemplate, variables: EmailVariables): RenderedContent {
   if (!isEmailTemplate(template)) {
     throw new TypeError(`Unknown email template "${String(template)}".`);
@@ -125,7 +100,7 @@ export function renderEmail(template: EmailTemplate, variables: EmailVariables):
   const meta = EMAIL_TEMPLATE_META[template];
   const layout = loadSource("layout.hbs");
   const htmlBody = compile(template, "html.hbs", variables);
-  const text = compile(template, "txt.hbs", variables);
+  const text = compile(template, "txt.hbs", variables).split(FOOTER_MARKER).join(meta.footer);
   const preheaderRender = Handlebars.compile(meta.preheader, { noEscape: true });
   const preheader = preheaderRender(escapeVariables(variables));
   const html = layout
@@ -135,8 +110,8 @@ export function renderEmail(template: EmailTemplate, variables: EmailVariables):
     )
     .split(BODY_MARKER)
     .join(htmlBody)
-    .split(REASON_MARKER)
-    .join(escapeText(meta.reason));
+    .split(FOOTER_MARKER)
+    .join(meta.footer);
   return { subject: meta.subject, preheader, html, text };
 }
 
@@ -156,7 +131,7 @@ export function renderEmailForExport(template: EmailTemplate): { html: string; s
     )
     .split(BODY_MARKER)
     .join(htmlBody)
-    .split(REASON_MARKER)
-    .join(escapeText(meta.reason));
+    .split(FOOTER_MARKER)
+    .join(meta.footer);
   return { html, subject: meta.subject };
 }

@@ -17,6 +17,19 @@ export const MSG91_TEMPLATE_ENV_VARS: Record<EmailTemplate, string> = {
   account_deleted: "MSG91_TEMPLATE_ACCOUNT_DELETED",
 };
 
+/** Only the sign-up and password-reset emails are mandatory. */
+export const MSG91_REQUIRED_TEMPLATES = [
+  "verify_email",
+  "password_reset",
+] as const satisfies readonly EmailTemplate[];
+
+/** Optional templates: a send fails non-retryably (row becomes dead) when its id is missing. */
+export const MSG91_OPTIONAL_TEMPLATES = [
+  "welcome",
+  "password_changed",
+  "account_deleted",
+] as const satisfies readonly EmailTemplate[];
+
 export type Msg91Config = {
   authKey: string;
   domain: string;
@@ -53,9 +66,8 @@ export function missingMsg91Keys(env: EnvSource = process.env): string[] {
   if (!value(env, "MSG91_AUTH_KEY")) missing.push("MSG91_AUTH_KEY");
   if (!value(env, "MSG91_EMAIL_DOMAIN")) missing.push("MSG91_EMAIL_DOMAIN");
   if (!value(env, "MSG91_FROM_EMAIL")) missing.push("MSG91_FROM_EMAIL");
-  for (const envName of Object.keys(MSG91_TEMPLATE_ENV_VARS).map(
-    (template) => MSG91_TEMPLATE_ENV_VARS[template as EmailTemplate],
-  )) {
+  for (const template of MSG91_REQUIRED_TEMPLATES) {
+    const envName = MSG91_TEMPLATE_ENV_VARS[template];
     if (!value(env, envName)) missing.push(envName);
   }
   return missing;

@@ -17,6 +17,7 @@ const E2E_ENV = {
   GMAIL_ALERTS_ENABLED: "true",
   GMAIL_API_BASE: "http://127.0.0.1:4892",
   GMAIL_OAUTH_BASE: "http://127.0.0.1:4892",
+  DEV_MAIL_DIR: "./data/e2e-dev-mail",
 };
 
 export default defineConfig({
