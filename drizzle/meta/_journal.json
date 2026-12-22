@@ -71,6 +71,13 @@
       "when": 1797949033883,
       "tag": "0009_agent_action_claims",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797950078670,
+      "tag": "0010_chubby_kate_bishop",
+      "breakpoints": true
     }
   ]
 }

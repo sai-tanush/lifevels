@@ -198,6 +198,18 @@ registerJob(
 );
 
 registerJob(
+  "agent-messages-cleanup",
+  "25 3 * * *",
+  async () => {
+    const { cleanupAgentMessages } = await import("@/server/agent/messages");
+    const result = await cleanupAgentMessages();
+    return `deleted ${result.deleted} old chat message(s)`;
+  },
+  SCHEDULER_TIMEZONE,
+  { perUser: true },
+);
+
+registerJob(
   "auth-purge",
   "15 3 * * *",
   async () => {

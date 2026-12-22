@@ -27,6 +27,8 @@ import {
   type AgentArea,
 } from "@/lib/agent-scopes";
 import { cn } from "@/lib/utils";
+import { ModelSettings } from "./model-settings";
+import type { AgentChatSettingsView } from "@/lib/agent-chat-types";
 import {
   createAgentTokenAction,
   revokeAgentTokenAction,
@@ -496,16 +498,19 @@ export function AgentSettings({
   actions,
   timezone,
   nowIso,
+  modelSettings,
 }: {
   tokens: AgentTokenView[];
   actions: AgentActionSummary[];
   timezone: string;
   nowIso: string;
+  modelSettings: AgentChatSettingsView;
 }) {
   const now = new Date(nowIso);
 
   return (
     <div className="divide-y divide-border">
+      <ModelSettings settings={modelSettings} />
       <div className="pb-8 md:pb-12">
         <Section
           title="Agent access"
