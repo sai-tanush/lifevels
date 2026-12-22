@@ -15,5 +15,7 @@ export function serializeAgentAction(view: AgentActionView): AgentProposalView {
     appliedAt: view.appliedAt ? view.appliedAt.toISOString() : null,
     undoable: view.undoable,
     canUndo: view.canUndo,
+    autoApplied: view.autoApplied,
+    alertId: view.alertId,
   };
 }

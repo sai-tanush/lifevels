@@ -4,7 +4,7 @@ const PATHS_BY_AREA: Record<string, string[]> = {
   tasks: ["/tasks", "/today", "/dashboard", "/goals", "/calendar"],
   habits: ["/today", "/daily", "/hobbies", "/dashboard"],
   journal: ["/today", "/daily", "/dashboard"],
-  money: ["/finance", "/dashboard", "/analytics"],
+  money: ["/finance", "/finance/alerts", "/dashboard", "/analytics"],
   gym: ["/gym", "/gym/log", "/gym/records", "/dashboard"],
 };
 

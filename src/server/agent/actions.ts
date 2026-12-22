@@ -3,6 +3,7 @@ import { and, count, desc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle
 import { getDb } from "@/server/db/context";
 import {
   agentActions,
+  alertInbox,
   type AgentActionPreview,
   type AgentActionRow,
   type AgentActionSource,
@@ -18,6 +19,8 @@ import {
 import { getToolContext } from "./context";
 import { assertToolScopes, type RegisteredTool, type ToolRunResult } from "./registry";
 import { getTool } from "./tools";
+import { isAgentAutoApplyToolName } from "@/lib/agent-auto-apply";
+import { autoApplyCapReached } from "./auto-apply";
 
 export const REQUEST_TEXT_MAX = 500;
 export const DUPLICATE_WINDOW_MS = 10 * 60 * 1000;
@@ -37,6 +40,8 @@ export type AgentActionView = {
   preview: AgentActionPreview | null;
   result: Record<string, unknown> | null;
   tokenId: string | null;
+  alertId: string | null;
+  autoApplied: boolean;
   createdAt: Date;
   appliedAt: Date | null;
   undoable: boolean;
@@ -93,6 +98,8 @@ export function viewAgentAction(row: AgentActionRow, now: Date = new Date()): Ag
     preview: previewFromRow(row),
     result: row.resultJson ?? null,
     tokenId: row.tokenId,
+    alertId: row.alertId,
+    autoApplied: row.autoApplied,
     createdAt: row.createdAt,
     appliedAt: row.appliedAt,
     undoable,
@@ -142,6 +149,7 @@ async function insertActionRow(values: {
   fingerprint: string;
   undo: unknown;
   tokenId: string | null;
+  alertId: string | null;
   now: Date;
   appliedAt: Date | null;
 }): Promise<AgentActionRow> {
@@ -159,6 +167,8 @@ async function insertActionRow(values: {
       fingerprint: values.fingerprint,
       undoJson: values.undo ?? null,
       tokenId: values.tokenId,
+      alertId: values.alertId,
+      autoApplied: false,
       createdAt: values.now,
       appliedAt: values.appliedAt,
       claimStartedAt: null,
@@ -176,8 +186,10 @@ export type ExecuteToolRequestOptions = {
   requestText?: string | null;
   tokenId?: string | null;
   force?: boolean;
-  /** Only pass true for a token created with auto-apply; money tools never auto-apply. */
+  /** Only pass true for a token created with auto-apply or an allowed in-app auto-apply. */
   autoApply?: boolean;
+  /** Set when the proposal came from a bank alert suggestion. */
+  alertId?: string | null;
   now?: Date;
 };
 
@@ -218,6 +230,7 @@ export async function executeToolRequest(
       fingerprint,
       undo: null,
       tokenId: options.tokenId ?? null,
+      alertId: null,
       now,
       appliedAt: now,
     });
@@ -268,6 +281,8 @@ export async function executeToolRequest(
         fingerprint,
         undoJson: null,
         tokenId: options.tokenId ?? null,
+        alertId: options.alertId ?? null,
+        autoApplied: false,
         createdAt: now,
         appliedAt: null,
         claimStartedAt: null,
@@ -287,14 +302,16 @@ export async function executeToolRequest(
   }
 
   const row = prepared.created;
-  if (!(options.autoApply === true && tool.risk === "write")) {
+  const autoApplyAllowed =
+    options.autoApply === true && tool.risk === "write" && isAgentAutoApplyToolName(tool.name);
+  if (!autoApplyAllowed || (await autoApplyCapReached({ today: context.today, timezone: context.timezone }))) {
     return { kind: "proposed", action: viewAgentAction(row, now) };
   }
 
   // Auto-apply: claim the proposal atomically before running the tool.
   const claim = await db
     .update(agentActions)
-    .set({ status: "applying", claimStartedAt: now })
+    .set({ status: "applying", claimStartedAt: now, autoApplied: true })
     .where(and(eq(agentActions.id, row.id), eq(agentActions.status, "proposed")))
     .run();
   if (claim.changes !== 1) {
@@ -492,6 +509,17 @@ export async function applyAgentAction(
     throw new AgentConflictError("This proposal has expired.", "expired");
   }
 
+  if (row.alertId) {
+    const [alert] = await db
+      .select({ status: alertInbox.status })
+      .from(alertInbox)
+      .where(eq(alertInbox.id, row.alertId))
+      .limit(1);
+    if (!alert || alert.status !== "pending") {
+      throw new AgentConflictError("This alert was already handled.", "alert_handled");
+    }
+  }
+
   // Claim atomically before any tool code runs: only one apply can win.
   const [claimed] = await db
     .update(agentActions)
@@ -552,6 +580,13 @@ export async function applyAgentAction(
   if (!updated) {
     throw new AgentConflictError("This action could not be recorded as applied.", "apply_failed");
   }
+  if (updated.alertId) {
+    const transactionId = typeof run.result.id === "string" ? run.result.id : null;
+    await db
+      .update(alertInbox)
+      .set({ status: "accepted", transactionId })
+      .where(and(eq(alertInbox.id, updated.alertId), eq(alertInbox.status, "pending")));
+  }
   return viewAgentAction(updated, now);
 }
 
@@ -566,7 +601,15 @@ export async function rejectAgentAction(
     .set({ status: "rejected" })
     .where(and(eq(agentActions.id, id), eq(agentActions.status, "proposed")))
     .returning();
-  if (updated) return viewAgentAction(updated, now);
+  if (updated) {
+    if (updated.alertId) {
+      await db
+        .update(alertInbox)
+        .set({ status: "ignored" })
+        .where(and(eq(alertInbox.id, updated.alertId), eq(alertInbox.status, "pending")));
+    }
+    return viewAgentAction(updated, now);
+  }
   const current = await getAgentActionRow(id);
   if (!current) throw new AgentNotFoundError("That agent action no longer exists.");
   if (current.status === "rejected") {

@@ -1,6 +1,7 @@
 import { ALL_AGENT_SCOPES } from "./registry";
 import { getToolContext } from "./context";
 import { executeToolRequest } from "./actions";
+import { shouldAutoApplyInApp } from "./auto-apply";
 import {
   getAgentModelRuntime,
   getAgentModelSettings,
@@ -167,6 +168,7 @@ async function runModelToolCall(
     };
   }
   try {
+    const autoApply = await shouldAutoApplyInApp(call.name);
     const outcome = await executeToolRequest({
       toolName: call.name,
       rawInput: call.args ?? {},
@@ -174,13 +176,23 @@ async function runModelToolCall(
       source: "chat",
       requestText: input.userText,
       tokenId: null,
-      autoApply: false,
+      autoApply,
       now: input.now,
     });
     if (outcome.kind === "applied") {
+      const writeApplied = outcome.action.risk !== "read";
       return {
-        content: wrapUntrustedData(`tool result ${call.name}`, outcome.action.result ?? {}),
-        ...(outcome.action.risk !== "read" ? { proposalId: outcome.action.id } : {}),
+        content: wrapUntrustedData(
+          writeApplied ? `applied ${call.name}` : `tool result ${call.name}`,
+          writeApplied
+            ? {
+                applied: true,
+                message: "applied automatically; tell the user it is done and can be undone for 24 hours",
+                result: outcome.action.result ?? {},
+              }
+            : (outcome.action.result ?? {}),
+        ),
+        ...(writeApplied ? { proposalId: outcome.action.id } : {}),
       };
     }
     if (outcome.kind === "proposed") {
