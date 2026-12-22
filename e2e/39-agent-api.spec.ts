@@ -1,31 +1,11 @@
-import path from "node:path";
-import Database from "better-sqlite3";
 import { expect, test } from "@playwright/test";
-import { transactionRow, uniqueName, withE2eDb } from "./helpers";
-
-function resetAgentState(): void {
-  withE2eDb((sqlite) => {
-    sqlite.prepare("delete from agent_actions").run();
-  });
-  const dbPath = path.resolve(process.cwd(), process.env.DATABASE_PATH?.trim() || "./data/e2e.db");
-  const systemPath = process.env.SYSTEM_DATABASE_PATH?.trim()
-    ? path.resolve(process.cwd(), process.env.SYSTEM_DATABASE_PATH.trim())
-    : dbPath.replace(/\.db$/i, ".system.db");
-  const system = new Database(systemPath);
-  try {
-    system.pragma("busy_timeout = 5000");
-    system.prepare("delete from api_tokens").run();
-    system.prepare("delete from auth_attempts where key like 'agent:%'").run();
-  } finally {
-    system.close();
-  }
-}
+import { resetAgentState, transactionRow, uniqueName } from "./helpers";
 
 test("agent API tokens propose, apply in the browser, appear in the audit log and undo", async ({
   page,
   request,
 }) => {
-  resetAgentState();
+  resetAgentState({ systemTokens: true });
 
   const tokenName = uniqueName("E2E agent");
   const taskTitle = uniqueName("Agent task");

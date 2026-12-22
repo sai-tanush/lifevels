@@ -53,7 +53,14 @@ describe("email env checks", () => {
 
   it("accepts a complete msg91 setup", () => {
     expect(messages({ ...base, ...fullMsg91 })).toEqual([]);
-    expect(messages({ ...base, ...fullMsg91, NODE_ENV: "production" })).toEqual([]);
+    expect(
+      messages({
+        ...base,
+        ...fullMsg91,
+        NODE_ENV: "production",
+        APP_URL: "https://planvell.example.com",
+      }),
+    ).toEqual([]);
   });
 
   it("reports an info line when production has no email provider", () => {

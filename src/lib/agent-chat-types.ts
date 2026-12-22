@@ -19,6 +19,8 @@ export type AgentProposalView = {
   appliedAt: string | null;
   undoable: boolean;
   canUndo: boolean;
+  autoApplied: boolean;
+  alertId: string | null;
 };
 
 export type AgentChatMessageView = {
@@ -45,6 +47,9 @@ export type AgentChatSettingsView = {
   keyLast4: string | null;
   voiceLanguage: string;
   configured: boolean;
+  autoApplyEnabled: boolean;
+  autoApplyTools: string[];
+  autoApplyDailyCap: number;
 };
 
 export type AgentChatState =
@@ -53,6 +58,7 @@ export type AgentChatState =
       settings: AgentChatSettingsView;
       conversation: AgentConversationSnapshot;
       pendingProposals: AgentProposalView[];
+      suggestedProposals: AgentProposalView[];
     }
   | { ok: false; error: string };
 

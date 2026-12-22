@@ -282,7 +282,7 @@ export function ProposalCard({
             size="sm"
             onClick={() => run("apply")}
             disabled={pending !== null}
-            aria-label={`Confirm ${preview?.title ?? "proposal"}`}
+            aria-label={`${pending === "apply" ? "Applying" : "Confirm"} ${preview?.title ?? "proposal"}`}
           >
             <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             {pending === "apply" ? "Applying…" : "Confirm"}
@@ -304,7 +304,7 @@ export function ProposalCard({
             size="sm"
             onClick={() => run("reject")}
             disabled={pending !== null}
-            aria-label={`Reject ${preview?.title ?? "proposal"}`}
+            aria-label={`${pending === "reject" ? "Rejecting" : "Reject"} ${preview?.title ?? "proposal"}`}
           >
             <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             {pending === "reject" ? "Rejecting…" : "Reject"}
@@ -313,10 +313,13 @@ export function ProposalCard({
       ) : null}
 
       {proposal.status === "applied" ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div
+          className="mt-3 flex flex-wrap items-center gap-2"
+          data-testid={proposal.autoApplied ? "auto-applied-line" : undefined}
+        >
           <span role="status" className="inline-flex items-center gap-1.5 text-[12px] font-medium text-success">
             <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-            Applied.
+            {proposal.autoApplied ? "Done." : "Applied."}
           </span>
           {proposal.canUndo ? (
             <Button
@@ -325,7 +328,7 @@ export function ProposalCard({
               size="sm"
               onClick={() => run("undo")}
               disabled={pending !== null}
-              aria-label={`Undo ${preview?.title ?? "action"}`}
+              aria-label={`${pending === "undo" ? "Undoing" : "Undo"} ${preview?.title ?? "action"}`}
             >
               <Undo2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               {pending === "undo" ? "Undoing…" : "Undo"}

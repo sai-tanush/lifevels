@@ -85,7 +85,7 @@ Transactional email (address confirmation, welcome and password reset) uses the 
 
 ### Agent API
 
-- **Agent access** (Settings → Agent access): scoped, revocable bearer tokens for `/api/v1`. An agent can read and propose tasks, habits, journal entries, expenses and workouts; every write/money proposal waits for your approval in the browser, and money tools can never be auto-applied. See [docs/AGENT.md](docs/AGENT.md) for tools, scopes, flows, security rules and curl examples. Set `AGENT_ENABLED=false` to turn it off.
+- **Agent access** (Settings → Agent access): scoped, revocable bearer tokens for `/api/v1` plus the in-app Ask Planvell assistant. An agent can read and propose tasks, habits, journal entries, expenses and workouts; opt-in auto-apply can run only simple non-money tools (with an inline Done/Undo and a daily cap), money tools always ask, an optional evening check-in sends one push when habits/journal/workout/tasks are still open, and clean bank alerts become suggested entries to confirm or reject. See [docs/AGENT.md](docs/AGENT.md) for tools, scopes, flows, check-in, privacy, security rules and curl examples. Set `AGENT_ENABLED=false` to turn it off.
 
 ## First-run setup wizard
 

@@ -18,6 +18,7 @@ function createConversationId(): string {
 export function AgentLauncher() {
   const [open, setOpen] = React.useState(false);
   const [conversationId, setConversationId] = React.useState("");
+  const [checkinRequest, setCheckinRequest] = React.useState(false);
 
   React.useEffect(() => {
     let stored = "";
@@ -41,6 +42,18 @@ export function AgentLauncher() {
       window.localStorage.setItem(STORAGE_KEY, id);
     } catch {
       // storage unavailable
+    }
+  }, []);
+
+  React.useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("agent") === "checkin") {
+        setCheckinRequest(true);
+        setOpen(true);
+      }
+    } catch {
+      // ignore malformed query strings
     }
   }, []);
 
@@ -69,6 +82,8 @@ export function AgentLauncher() {
       onOpenChange={setOpen}
       conversationId={conversationId}
       onConversationIdChange={remember}
+      checkinRequest={checkinRequest}
+      onCheckinRequestHandled={() => setCheckinRequest(false)}
     />
   );
 }

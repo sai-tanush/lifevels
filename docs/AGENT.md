@@ -121,8 +121,8 @@ Create tokens in **Settings → Agent access** (`/settings/agent`).
   `read` or `write` (e.g. `tasks:read`, `money:write`). Choose only what the agent
   needs. A tool requires all scopes listed in the table above; one scope check
   (`assertToolScopes` in `src/server/agent/registry.ts`) guards every route and tool.
-- Auto-apply is **off by default**. When on, it only auto-runs `write` tools; money
-  tools always wait for your approval.
+- Auto-apply is **off by default**. When on, it only auto-runs `write` tools in the
+  simple-change allowlist (see phase 4 below); money tools always wait for your approval.
 
 ## HTTP API
 
@@ -483,14 +483,18 @@ text message and `Allow: POST`.
 |---|---|
 | Auth | `Authorization: Bearer pvl_...` only (no session cookie). Same token table, scopes, revocation, expiry, per-token request/proposal rate limits and `AGENT_ENABLED` kill switch as `/api/v1`. |
 | `AGENT_ENABLED=false` | `POST` and `GET` return `404` like `/api/v1`. |
-| Host | Must be the `APP_URL` hostname or a loopback host (`localhost`, `127.0.0.1`, `::1`). Other `Host` values return `403`. |
+| Host | Must be the `APP_URL` hostname or a loopback host (`localhost`, `127.0.0.1`, `::1`). Other `Host` values return `403`; when `APP_URL` is unset the error says `Set APP_URL to this server's address to use MCP.` |
 | Origin | When present, must be `APP_URL` or the same loopback origin; any other browser origin returns `403` (DNS-rebinding guard). Non-browser MCP clients that omit `Origin` are accepted. |
 | Body cap | 256 KB (`MCP_BODY_LIMIT_BYTES`); larger requests return `413` before JSON-RPC parsing. |
 | Caching | Every response, including errors and transport responses, sends `Cache-Control: no-store`. |
 | Errors | HTTP-level auth, host/origin, body-size and rate-limit errors use the `/api/v1` `{ error: { code, message } }` shape. Tool errors are MCP `isError: true` results with the same plain messages and never include stack traces or other users' existence. |
 
-`APP_URL` is used for the endpoint URL in Settings → Agent and links in proposal messages.
-When unset, the request origin is used instead.
+`APP_URL` is used for the endpoint URL in Settings → Agent and links in proposal messages, and
+is required for non-loopback MCP hosts. When unset, loopback (`localhost`, `127.0.0.1`, `::1`)
+still works locally, but a request with any other `Host` returns `403` with `Set APP_URL to
+this server's address to use MCP.` In production `checkEnv()` also warns when `AGENT_ENABLED`
+is not false and `APP_URL` is missing. Set it to your public address (for example
+`https://planvell.example.com`) before pointing a remote MCP client at the server.
 
 Request rate limits stay 60 requests/minute per token and 20 proposals/minute per token.
 Hitting 60 requests/minute returns HTTP `429` with `Retry-After`; hitting 20 proposals in a

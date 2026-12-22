@@ -19,6 +19,7 @@ import {
   type AgentArea,
 } from "@/lib/agent-scopes";
 import { cn } from "@/lib/utils";
+import { AutoApplySettings, type AutoApplySettingsView } from "./auto-apply-settings";
 import { McpConnect } from "./mcp-connect";
 import { ModelSettings } from "./model-settings";
 import { PendingProposals } from "./pending-proposals";
@@ -489,6 +490,8 @@ export function AgentSettings({
   nowIso,
   modelSettings,
   pendingProposals,
+  suggestedProposals = [],
+  autoApplySettings,
   appUrl,
 }: {
   tokens: AgentTokenView[];
@@ -497,6 +500,8 @@ export function AgentSettings({
   nowIso: string;
   modelSettings: AgentChatSettingsView;
   pendingProposals: AgentProposalView[];
+  suggestedProposals?: AgentProposalView[];
+  autoApplySettings: AutoApplySettingsView;
   appUrl: string;
 }) {
   const now = new Date(nowIso);
@@ -504,6 +509,7 @@ export function AgentSettings({
   return (
     <div className="divide-y divide-border">
       <ModelSettings settings={modelSettings} />
+      <AutoApplySettings settings={autoApplySettings} />
       <div className="pb-8 md:pb-12">
         <Section
           title="Agent access"
@@ -580,6 +586,31 @@ export function AgentSettings({
           <McpConnect appUrl={appUrl} />
         </Section>
       </div>
+
+      <Section
+        title="Suggested from your alerts"
+        description="Proposals built from bank alerts that parsed cleanly. Money rules still apply: confirm each one."
+      >
+        {suggestedProposals.length === 0 ? (
+          <div
+            data-testid="suggested-empty"
+            className="max-w-[640px] rounded-lg border border-dashed border-border bg-bg-subtle p-5"
+          >
+            <p className="flex items-center gap-2 text-[13px] font-medium text-text">
+              <Clock className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
+              No suggestions from alerts
+            </p>
+            <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
+              Clean bank alerts with a matched account appear here as suggestions to confirm or
+              reject.
+            </p>
+          </div>
+        ) : (
+          <div className="max-w-[720px]">
+            <PendingProposals proposals={suggestedProposals} />
+          </div>
+        )}
+      </Section>
 
       <Section
         title="Waiting for you"

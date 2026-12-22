@@ -1,21 +1,30 @@
 import type { Metadata } from "next";
 import { Section } from "@/components/lifeos/section";
 import { countPushSubscriptions, getPushSetupStatus } from "@/server/integrations/push";
-import { getReminderSettingsView } from "@/server/jobs/reminders";
+import { getQuietHours, getReminderSettingsView } from "@/server/jobs/reminders";
+import { getPlannedGymDays } from "@/server/agent/checkin";
 import { getCurrentUser } from "@/server/system/current-user";
-import { DevicePushSettings, RemindersForm } from "./notifications-settings";
+import {
+  DevicePushSettings,
+  PlannedGymDaysForm,
+  QuietHoursForm,
+  RemindersForm,
+} from "./notifications-settings";
 import { SettingsFrame } from "../settings-frame";
 
 export const metadata: Metadata = { title: "Notifications" };
 export const dynamic = "force-dynamic";
 
 export default async function NotificationsSettingsPage() {
-  const [pushStatus, deviceCount, reminders, user] = await Promise.all([
-    Promise.resolve(getPushSetupStatus()),
-    countPushSubscriptions(),
-    getReminderSettingsView(),
-    getCurrentUser(),
-  ]);
+  const [pushStatus, deviceCount, reminders, user, quietHours, plannedGymDays] =
+    await Promise.all([
+      Promise.resolve(getPushSetupStatus()),
+      countPushSubscriptions(),
+      getReminderSettingsView(),
+      getCurrentUser(),
+      getQuietHours(),
+      getPlannedGymDays(),
+    ]);
   const isOwner = user?.role === "owner";
 
   return (
@@ -41,7 +50,11 @@ export default async function NotificationsSettingsPage() {
           </Section>
         </div>
         <Section title="Reminders" description="Choose what fires, and when.">
-          <RemindersForm reminders={reminders} />
+          <div className="space-y-6">
+            <RemindersForm reminders={reminders} />
+            <QuietHoursForm start={quietHours.start} end={quietHours.end} />
+            <PlannedGymDaysForm days={plannedGymDays} />
+          </div>
         </Section>
       </div>
     </SettingsFrame>

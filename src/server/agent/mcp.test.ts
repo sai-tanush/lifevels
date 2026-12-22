@@ -315,6 +315,12 @@ describe("/api/mcp transport and auth", () => {
 
     const badHost = await postRaw(body, token, { host: "evil.example" });
     expect(badHost.status).toBe(403);
+    expect(await badHost.json()).toMatchObject({
+      error: {
+        code: "forbidden",
+        message: "Set APP_URL to this server's address to use MCP.",
+      },
+    });
 
     process.env.APP_URL = "https://planvell.example.com";
     try {
@@ -324,6 +330,11 @@ describe("/api/mcp transport and auth", () => {
       expect(appHost.status).toBe(200);
       const wrongOrigin = await postRaw(body, token, { origin: "http://planvell.example.com" });
       expect(wrongOrigin.status).toBe(403);
+      const otherHost = await postRaw(body, token, { host: "evil.example" });
+      expect(otherHost.status).toBe(403);
+      expect(await otherHost.json()).toMatchObject({
+        error: { message: "Invalid host." },
+      });
       const localOrigin = await postRaw(body, token, { origin: "http://localhost" });
       expect(localOrigin.status).toBe(403);
     } finally {

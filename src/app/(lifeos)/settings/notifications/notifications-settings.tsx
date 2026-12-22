@@ -7,7 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { SetupDetails } from "@/components/lifeos/setup-details";
 import type { ReminderSettingView } from "@/server/jobs/reminders";
-import { saveReminderSettingAction } from "./actions";
+import {
+  saveGymPlannedDaysAction,
+  saveQuietHoursAction,
+  saveReminderSettingAction,
+} from "./actions";
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -386,6 +390,127 @@ export function RemindersForm({ reminders }: { reminders: ReminderSettingView[] 
       <p className="mt-3 text-[12px] text-text-muted">
         Times are in Asia/Kolkata. Budget alerts fire when a budget crosses its warning or limit.
       </p>
+    </div>
+  );
+}
+
+
+export function QuietHoursForm({ start, end }: { start: string; end: string }) {
+  const [from, setFrom] = React.useState(start);
+  const [to, setTo] = React.useState(end);
+  const [error, setError] = React.useState<string | null>(null);
+  const [saved, setSaved] = React.useState(false);
+
+  async function save(nextFrom: string, nextTo: string) {
+    setError(null);
+    setSaved(false);
+    const result = await saveQuietHoursAction({ start: nextFrom, end: nextTo });
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setSaved(true);
+    window.setTimeout(() => setSaved(false), 1800);
+  }
+
+  return (
+    <div className="max-w-[680px] space-y-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="text-[13px] font-medium text-text">Quiet hours</span>
+        <input
+          aria-label="Quiet hours start"
+          type="time"
+          value={from}
+          onChange={(event) => {
+            setFrom(event.target.value);
+            if (/^([01]\d|2[0-3]):[0-5]\d$/.test(event.target.value)) void save(event.target.value, to);
+          }}
+          className="h-10 rounded-md border border-border bg-bg px-2.5 text-[13px] tabular-nums text-text focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20"
+        />
+        <span className="text-[12px] text-text-muted">to</span>
+        <input
+          aria-label="Quiet hours end"
+          type="time"
+          value={to}
+          onChange={(event) => {
+            setTo(event.target.value);
+            if (/^([01]\d|2[0-3]):[0-5]\d$/.test(event.target.value)) void save(from, event.target.value);
+          }}
+          className="h-10 rounded-md border border-border bg-bg px-2.5 text-[13px] tabular-nums text-text focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20"
+        />
+        {saved ? (
+          <span role="status" className="text-[11px] text-success">
+            Saved
+          </span>
+        ) : null}
+      </div>
+      <p className="text-[12px] text-text-muted">
+        The evening check-in is not sent during quiet hours (default 22:00 to 07:00).
+      </p>
+      {error ? (
+        <p role="alert" className="text-[12px] text-danger">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+const GYM_DAY_OPTIONS = [
+  { day: 1, label: "Mon" },
+  { day: 2, label: "Tue" },
+  { day: 3, label: "Wed" },
+  { day: 4, label: "Thu" },
+  { day: 5, label: "Fri" },
+  { day: 6, label: "Sat" },
+  { day: 7, label: "Sun" },
+] as const;
+
+export function PlannedGymDaysForm({ days }: { days: number[] }) {
+  const [selected, setSelected] = React.useState(days);
+  const [error, setError] = React.useState<string | null>(null);
+
+  async function toggle(day: number) {
+    const next = selected.includes(day)
+      ? selected.filter((item) => item !== day)
+      : [...selected, day].sort((a, b) => a - b);
+    setSelected(next);
+    setError(null);
+    const result = await saveGymPlannedDaysAction(next);
+    if (!result.ok) setError(result.error);
+  }
+
+  return (
+    <div className="max-w-[680px] space-y-2">
+      <p className="text-[13px] font-medium text-text">Planned gym days</p>
+      <div className="flex flex-wrap gap-1.5">
+        {GYM_DAY_OPTIONS.map((option) => {
+          const active = selected.includes(option.day);
+          return (
+            <button
+              key={option.day}
+              type="button"
+              aria-pressed={active}
+              onClick={() => void toggle(option.day)}
+              className={`min-h-9 rounded-md border px-2.5 text-[12px] transition-colors duration-150 ease-out ${
+                active
+                  ? "border-accent bg-accent/10 font-medium text-accent-text"
+                  : "border-border text-text-muted hover:bg-bg-subtle hover:text-text"
+              }`}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-[12px] text-text-muted">
+        The evening check-in mentions a workout only on these days.
+      </p>
+      {error ? (
+        <p role="alert" className="text-[12px] text-danger">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

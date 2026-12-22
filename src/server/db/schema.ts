@@ -1099,6 +1099,10 @@ export const agentActions = sqliteTable(
     fingerprint: text("fingerprint").notNull(),
     undoJson: text("undo_json", { mode: "json" }).$type<unknown>(),
     tokenId: text("token_id"),
+    /** Set for a proposal created from a bank alert (suggested entry). */
+    alertId: text("alert_id"),
+    /** True when the action was run automatically instead of waiting for confirmation. */
+    autoApplied: integer("auto_applied", { mode: "boolean" }).notNull().default(false),
     createdAt: createdAt(),
     appliedAt: integer("applied_at", { mode: "timestamp_ms" }),
     claimStartedAt: integer("claim_started_at", { mode: "timestamp_ms" }),
@@ -1106,6 +1110,7 @@ export const agentActions = sqliteTable(
   (t) => [
     index("agent_actions_status_created_idx").on(t.status, t.createdAt),
     index("agent_actions_fingerprint_idx").on(t.fingerprint),
+    index("agent_actions_alert_idx").on(t.alertId),
   ],
 );
 

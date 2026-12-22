@@ -16,6 +16,10 @@ import {
 } from "@/server/agent/actions";
 import { serializeAgentAction as serializeAction } from "@/server/agent/serialize";
 import { getAgentModelSettings } from "@/server/agent/model-settings";
+import { getAgentAutoApplySettings } from "@/server/agent/auto-apply";
+import { syncAlertSuggestions } from "@/server/agent/suggestions";
+import { getTodayCheckinGaps } from "@/server/agent/checkin";
+import { AGENT_CHECKIN_PREFILL, type CheckinGap } from "@/lib/agent-checkin";
 import {
   clearAgentConversation,
   getAgentConversation,
@@ -89,7 +93,12 @@ export async function getAgentChatState(conversationId?: string | null): Promise
   const conversation = isValidConversationId(id)
     ? await getAgentConversation(id)
     : { conversationId: id, messages: [], proposals: [] };
-  const pendingProposals = (await listPendingAgentActions({ limit: 20 })).map(serializeAction);
+  await syncAlertSuggestions().catch(() => undefined);
+  const [pendingAll, autoApply] = await Promise.all([
+    listPendingAgentActions({ limit: 30 }),
+    getAgentAutoApplySettings(),
+  ]);
+  const serializedPending = pendingAll.map(serializeAction);
   return {
     ok: true,
     settings: {
@@ -102,9 +111,13 @@ export async function getAgentChatState(conversationId?: string | null): Promise
       keyLast4: settings.keyLast4,
       voiceLanguage: settings.voiceLanguage,
       configured: settings.configured,
+      autoApplyEnabled: autoApply.enabled,
+      autoApplyTools: autoApply.tools,
+      autoApplyDailyCap: autoApply.dailyCap,
     },
     conversation: serializeConversation(conversation),
-    pendingProposals,
+    pendingProposals: serializedPending.filter((proposal) => !proposal.alertId),
+    suggestedProposals: serializedPending.filter((proposal) => Boolean(proposal.alertId)),
   };
 }
 
@@ -212,6 +225,7 @@ export async function rejectProposal(id: string): Promise<AgentActionResult> {
   if (!id) return { ok: false, error: "Missing proposal." };
   try {
     const rejected = await rejectAgentAction(id);
+    if (rejected.alertId) safeRevalidate("/finance/alerts");
     revalidateAgentPages();
     return { ok: true, action: serializeAction(rejected) };
   } catch (error) {
@@ -304,4 +318,19 @@ export async function updateProposalInput(input: {
   if (!updated) return { ok: false, error: "That proposal can no longer be edited." };
   revalidateAgentPages();
   return { ok: true, action: serializeAction(viewAgentAction(updated, now)) };
+}
+
+
+export async function getAgentCheckinPrefill(): Promise<
+  { ok: true; prefill: string; chips: CheckinGap[] } | { ok: false; error: string }
+> {
+  const user = await signedInUser();
+  if (!user) return { ok: false, error: "Sign in again to use the assistant." };
+  try {
+    const context = await getToolContext();
+    const { gaps } = await getTodayCheckinGaps(context.today);
+    return { ok: true, prefill: AGENT_CHECKIN_PREFILL, chips: gaps };
+  } catch {
+    return { ok: false, error: "Could not load today's gaps." };
+  }
 }

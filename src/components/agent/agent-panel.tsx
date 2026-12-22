@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Bot, Check, Mic, Send, Square, Trash2, X } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -19,9 +20,12 @@ import {
   applyAll,
   clearAgentChat,
   getAgentChatState,
+  getAgentCheckinPrefill,
   loadAgentConversation,
   sendAgentMessage,
 } from "@/server/actions/agent";
+import { setAgentAutoApplyEnabledAction } from "@/app/(lifeos)/settings/agent/actions";
+import type { CheckinGap } from "@/lib/agent-checkin";
 import { PendingProposals } from "./pending-proposals";
 import { ProposalCard } from "./proposal-card";
 import { useSpeechRecognition } from "./use-speech-recognition";
@@ -77,11 +81,15 @@ export function AgentPanel({
   onOpenChange,
   conversationId,
   onConversationIdChange,
+  checkinRequest = false,
+  onCheckinRequestHandled,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   conversationId: string;
   onConversationIdChange: (id: string) => void;
+  checkinRequest?: boolean;
+  onCheckinRequestHandled?: () => void;
 }) {
   const isMobile = useIsMobile();
   const viewport = useVisualViewport();
@@ -89,6 +97,9 @@ export function AgentPanel({
   const [settings, setSettings] = React.useState<AgentChatSettingsView | null>(null);
   const [conversation, setConversation] = React.useState<AgentConversationSnapshot | null>(null);
   const [pendingProposals, setPendingProposals] = React.useState<AgentProposalView[]>([]);
+  const [suggestedProposals, setSuggestedProposals] = React.useState<AgentProposalView[]>([]);
+  const [checkinChips, setCheckinChips] = React.useState<CheckinGap[]>([]);
+  const [pausePending, setPausePending] = React.useState(false);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [input, setInput] = React.useState("");
   const [sending, setSending] = React.useState(false);
@@ -124,6 +135,7 @@ export function AgentPanel({
         setSettings(result.settings);
         setConversation(result.conversation);
         setPendingProposals(result.pendingProposals);
+        setSuggestedProposals(result.suggestedProposals ?? []);
       })
       .catch(() => {
         if (!cancelled) setLoadError("Could not load the assistant. Try again.");
@@ -135,6 +147,38 @@ export function AgentPanel({
       cancelled = true;
     };
   }, [open, conversationId]);
+
+  React.useEffect(() => {
+    if (!open || !checkinRequest) return;
+    let cancelled = false;
+    getAgentCheckinPrefill()
+      .then((result) => {
+        if (cancelled) return;
+        if (result.ok) {
+          setInput(result.prefill);
+          setCheckinChips(result.chips);
+        }
+        onCheckinRequestHandled?.();
+      })
+      .catch(() => onCheckinRequestHandled?.());
+    return () => {
+      cancelled = true;
+    };
+  }, [open, checkinRequest, onCheckinRequestHandled]);
+
+  async function togglePause() {
+    if (!settings || pausePending) return;
+    const nextEnabled = !settings.autoApplyEnabled;
+    setPausePending(true);
+    setActionError(null);
+    const result = await setAgentAutoApplyEnabledAction(nextEnabled);
+    setPausePending(false);
+    if (!result.ok) {
+      setActionError(result.error);
+      return;
+    }
+    setSettings((current) => (current ? { ...current, autoApplyEnabled: nextEnabled } : current));
+  }
 
   React.useEffect(() => {
     if (!open) return;
@@ -333,6 +377,18 @@ export function AgentPanel({
             <div className="min-w-0 flex-1">
               <p className="text-[14px] font-semibold leading-none text-text">Ask Planvell</p>
             </div>
+            {settings ? (
+              <div className="flex items-center gap-1">
+                <span className="hidden text-[11px] text-text-muted sm:inline">Pause</span>
+                <Switch
+                  checked={!settings.autoApplyEnabled}
+                  onCheckedChange={() => void togglePause()}
+                  ariaLabel="Pause agent"
+                  disabled={pausePending}
+                  className="h-9 w-10"
+                />
+              </div>
+            ) : null}
             <button
               type="button"
               onClick={clearChat}
@@ -367,6 +423,14 @@ export function AgentPanel({
               </p>
             ) : (
               <div className="space-y-4">
+                {suggestedProposals.length > 0 ? (
+                  <div className="space-y-2" data-testid="panel-suggested">
+                    <p className="text-[12px] font-semibold uppercase tracking-wide text-text-muted">
+                      Suggested from your alerts
+                    </p>
+                    <PendingProposals proposals={suggestedProposals} />
+                  </div>
+                ) : null}
                 {panelPending.length > 0 ? (
                   <div className="space-y-2" data-testid="panel-pending">
                     <p className="text-[12px] font-semibold uppercase tracking-wide text-text-muted">
@@ -498,6 +562,26 @@ export function AgentPanel({
                       Stop
                     </button>
                   </p>
+                ) : null}
+                {checkinChips.length > 0 ? (
+                  <div className="mb-2 flex flex-wrap gap-1.5" data-testid="checkin-chips">
+                    {checkinChips.map((chip) => (
+                      <button
+                        key={chip.kind}
+                        type="button"
+                        onClick={() =>
+                          setInput((current) =>
+                            current.trim().length > 0
+                              ? `${current.replace(/\s+$/, "")}\n- ${chip.label}`
+                              : `- ${chip.label}`,
+                          )
+                        }
+                        className="rounded-full border border-border bg-bg-subtle px-2 py-1 text-[11px] text-text transition-colors duration-150 ease-out hover:bg-bg-muted"
+                      >
+                        {chip.label}
+                      </button>
+                    ))}
+                  </div>
                 ) : null}
                 <div className="flex items-end gap-2">
                   {speech.supported ? (

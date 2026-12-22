@@ -1,6 +1,6 @@
 import http from "node:http";
 import { expect, test, type Page } from "@playwright/test";
-import { transactionRow, uniqueName, withE2eDb } from "./helpers";
+import { resetAgentState, transactionRow, uniqueName, withE2eDb } from "./helpers";
 
 type Scenario = "two" | "ambiguous" | "text";
 
@@ -128,17 +128,6 @@ test.afterAll(async () => {
   await new Promise<void>((resolve) => providerServer.close(() => resolve()));
 });
 
-function resetAgentChatState(options: { resetSettings?: boolean } = {}): void {
-  withE2eDb((sqlite) => {
-    sqlite.prepare("delete from agent_actions").run();
-    sqlite.prepare("delete from agent_messages").run();
-    sqlite.prepare("delete from agent_usage").run();
-    if (options.resetSettings) {
-      sqlite.prepare("delete from settings where key like 'agent.%'").run();
-    }
-  });
-}
-
 function expenseCategoryFromDb(): string {
   return withE2eDb((sqlite) => {
     const row = sqlite
@@ -164,9 +153,16 @@ async function createAccount(page: Page, name: string): Promise<void> {
 async function configureModelForm(page: Page, key = "sk-e2e-secret-key-1234"): Promise<void> {
   await page.goto("/settings/agent");
   await expect(page.getByRole("heading", { name: "Agent access", level: 1 })).toBeVisible();
-  await page.getByLabel("Provider").selectOption("openai_compatible");
+  const provider = page.getByLabel("Provider");
+  await expect(async () => {
+    await provider.selectOption("openai_compatible");
+    await expect(page.getByLabel("Base URL")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(provider).toHaveValue("openai_compatible");
+  const baseUrl = page.getByLabel("Base URL");
+  await expect(baseUrl).toBeVisible();
   await page.getByLabel("Model").fill("fake-model");
-  await page.getByLabel("Base URL").fill(`${providerUrl}/v1`);
+  await baseUrl.fill(`${providerUrl}/v1`);
   await page.getByLabel("API key").fill(key);
   await page.getByLabel("Daily call cap").fill("50");
   await page.getByRole("button", { name: "Save model settings" }).click();
@@ -174,17 +170,10 @@ async function configureModelForm(page: Page, key = "sk-e2e-secret-key-1234"): P
   await expect(page.getByLabel("API key")).toHaveValue("");
 }
 
-async function ensureModelConfigured(page: Page): Promise<void> {
-  await page.goto("/settings/agent");
-  await expect(page.getByRole("heading", { name: "Agent access", level: 1 })).toBeVisible();
-  if ((await page.getByTestId("agent-key-status").count()) > 0) return;
-  await configureModelForm(page);
-}
-
 test("configures a model, proposes a task and expense, confirms and undoes one", async ({
   page,
 }) => {
-  resetAgentChatState({ resetSettings: true });
+  resetAgentState();
   scenario = "two";
   activeCategory = expenseCategoryFromDb();
   activeAccount = uniqueName("Agent Account");
@@ -252,7 +241,7 @@ test("configures a model, proposes a task and expense, confirms and undoes one",
 test("asks one question when an account is ambiguous, then proposes after the answer", async ({
   page,
 }) => {
-  resetAgentChatState();
+  resetAgentState();
   scenario = "ambiguous";
   activeCategory = expenseCategoryFromDb();
   const stem = uniqueName("Agent Bank");
@@ -260,7 +249,7 @@ test("asks one question when an account is ambiguous, then proposes after the an
   ambiguityQuery = stem;
   await createAccount(page, exactAccount);
   await createAccount(page, `${stem} Two`);
-  await ensureModelConfigured(page);
+  await configureModelForm(page);
 
   await page.goto("/dashboard");
   await page.waitForLoadState("networkidle");
@@ -296,7 +285,7 @@ test("asks one question when an account is ambiguous, then proposes after the an
 test("mobile panel opens from quick add at 390 and hides voice when unsupported", async ({
   page,
 }) => {
-  resetAgentChatState();
+  resetAgentState();
   scenario = "text";
   await page.addInitScript(() => {
     Object.defineProperty(window, "SpeechRecognition", { value: undefined, configurable: true });
@@ -305,8 +294,8 @@ test("mobile panel opens from quick add at 390 and hides voice when unsupported"
       configurable: true,
     });
   });
+  await configureModelForm(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await ensureModelConfigured(page);
   await page.goto("/dashboard");
 
   await page.getByRole("button", { name: "Quick add" }).click();
@@ -334,7 +323,7 @@ test("mobile panel opens from quick add at 390 and hides voice when unsupported"
 test("voice button appears with a speech stub, streams text and never auto-sends", async ({
   page,
 }) => {
-  resetAgentChatState();
+  resetAgentState();
   scenario = "text";
   const requestsBefore = providerRequests;
   await page.addInitScript(() => {
@@ -382,8 +371,8 @@ test("voice button appears with a speech stub, streams text and never auto-sends
       configurable: true,
     });
   });
+  await configureModelForm(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await ensureModelConfigured(page);
   await page.goto("/dashboard");
   await page.getByRole("button", { name: "Ask Planvell" }).click();
   const panel = page.getByTestId("agent-panel");
@@ -451,7 +440,7 @@ test("voice button appears with a speech stub, streams text and never auto-sends
 });
 
 test("shows a plain setup card when no model is configured", async ({ page }) => {
-  resetAgentChatState({ resetSettings: true });
+  resetAgentState();
   await page.goto("/dashboard");
   await page.getByRole("button", { name: "Ask Planvell" }).click();
   const panel = page.getByTestId("agent-panel");
