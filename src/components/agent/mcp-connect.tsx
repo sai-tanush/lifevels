@@ -64,11 +64,11 @@ export function McpConnect({ appUrl }: { appUrl: string }) {
     <div className="max-w-[720px] space-y-3">
       <p className="text-[13px] leading-relaxed text-text-muted">
         Create a token above and replace <code className="font-mono text-text">&lt;token&gt;</code>{" "}
-        in these snippets. Write and money tools propose changes that wait for your confirmation
+        in these snippets. Write and money tools create changes that wait for your confirmation
         here; money tools never run automatically.
       </p>
       <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-bg-subtle p-3">
-        <span className="mr-auto text-[12px] font-medium text-text-muted">Endpoint</span>
+        <span className="me-auto text-[12px] font-medium text-text-muted">Endpoint</span>
         <code
           data-testid="mcp-endpoint"
           className="order-3 min-w-0 flex-1 basis-full break-all font-mono text-[12px] text-text sm:order-2 sm:basis-0"
