@@ -5,6 +5,15 @@ import { z } from "zod";
 import { AGENT_SCOPES } from "@/lib/agent-scopes";
 import { AGENT_AUTO_APPLY_MAX_CAP } from "@/lib/agent-auto-apply";
 import {
+  isVoiceEngine,
+  isVoiceLanguage,
+  isVoiceModelId,
+  VOICE_ENGINES,
+  VOICE_LANGUAGES,
+  VOICE_MODEL_IDS,
+  type VoiceSettings,
+} from "@/lib/voice/models";
+import {
   applyAgentAction,
   rejectAgentAction,
   undoAgentAction,
@@ -302,6 +311,48 @@ export async function setAgentAutoApplyEnabledAction(
     await setAgentAutoApplyEnabled(enabled);
   } catch {
     return { ok: false, error: "Could not pause the agent. Try again." };
+  }
+  safeRevalidateAgent();
+  return { ok: true };
+}
+
+const voiceSettingsSchema = z.object({
+  engine: z.enum(VOICE_ENGINES as unknown as [string, ...string[]]),
+  model: z.enum(VOICE_MODEL_IDS as unknown as [string, ...string[]]),
+  language: z.enum(VOICE_LANGUAGES as unknown as [string, ...string[]]),
+  autoSend: z.boolean(),
+});
+
+export async function saveVoiceSettingsAction(
+  input: VoiceSettings,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "Sign in again to save the voice settings." };
+  const parsed = voiceSettingsSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the voice settings." };
+  }
+  if (
+    !isVoiceEngine(parsed.data.engine) ||
+    !isVoiceModelId(parsed.data.model) ||
+    !isVoiceLanguage(parsed.data.language)
+  ) {
+    return { ok: false, error: "Check the voice settings." };
+  }
+  try {
+    const { saveVoiceSettings } = await import("@/server/voice/settings");
+    await saveVoiceSettings({
+      engine: parsed.data.engine,
+      model: parsed.data.model,
+      language: parsed.data.language,
+      autoSend: parsed.data.autoSend,
+    });
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error && error.message ? error.message : "Could not save the voice settings.",
+    };
   }
   safeRevalidateAgent();
   return { ok: true };

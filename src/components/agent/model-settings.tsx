@@ -13,7 +13,6 @@ import {
   AGENT_MODEL_SUGGESTIONS,
   AGENT_PROVIDER_LABELS,
   AGENT_PROVIDERS,
-  AGENT_VOICE_PRIVACY_NOTE,
   isAgentProviderId,
   type AgentProviderId,
 } from "@/lib/agent-models";
@@ -32,7 +31,6 @@ export function ModelSettings({ settings }: { settings: AgentChatSettingsView })
   const [baseUrl, setBaseUrl] = React.useState(settings.baseUrl);
   const [dailyCap, setDailyCap] = React.useState(String(settings.dailyCap));
   const [enabled, setEnabled] = React.useState(settings.enabled);
-  const [voiceLanguage, setVoiceLanguage] = React.useState(settings.voiceLanguage);
   const [apiKey, setApiKey] = React.useState("");
   const [pending, setPending] = React.useState(false);
   const [removing, setRemoving] = React.useState(false);
@@ -47,14 +45,12 @@ export function ModelSettings({ settings }: { settings: AgentChatSettingsView })
     setBaseUrl(settings.baseUrl);
     setDailyCap(String(settings.dailyCap));
     setEnabled(settings.enabled);
-    setVoiceLanguage(settings.voiceLanguage);
   }, [
     settings.provider,
     settings.model,
     settings.baseUrl,
     settings.dailyCap,
     settings.enabled,
-    settings.voiceLanguage,
   ]);
 
   const suggestions = AGENT_MODEL_SUGGESTIONS[provider] ?? [];
@@ -78,7 +74,7 @@ export function ModelSettings({ settings }: { settings: AgentChatSettingsView })
       dailyCap: capNumber,
       enabled,
       apiKey,
-      voiceLanguage,
+      voiceLanguage: settings.voiceLanguage,
     });
     setPending(false);
     if (!result.ok) {
@@ -263,24 +259,7 @@ export function ModelSettings({ settings }: { settings: AgentChatSettingsView })
               Model calls allowed per day (default 100, max {AGENT_DAILY_CAP_MAX}).
             </p>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="agent-voice-language">Voice language</Label>
-            <Input
-              id="agent-voice-language"
-              value={voiceLanguage}
-              onChange={(event) => setVoiceLanguage(event.target.value)}
-              placeholder="Use browser language (e.g. en-IN)"
-              autoComplete="off"
-              maxLength={35}
-              disabled={pending}
-            />
-            <p className="text-[12px] leading-snug text-text-muted">
-              Leave empty to use your browser language.
-            </p>
-          </div>
         </div>
-
-        <p className="text-[12px] leading-relaxed text-text-muted">{AGENT_VOICE_PRIVACY_NOTE}</p>
 
         {error ? (
           <p role="alert" className="text-[13px] leading-snug text-danger">
