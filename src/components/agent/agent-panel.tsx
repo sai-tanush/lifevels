@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Bot, Check, Mic, Send, Square, Trash2, X } from "lucide-react";
+import { Bot, Check, Loader2, Mic, Send, Square, Trash2, X } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,6 +16,19 @@ import type {
 } from "@/lib/agent-chat-types";
 import { AGENT_VOICE_PRIVACY_NOTE } from "@/lib/agent-models";
 import {
+  approximateMegabytes,
+  DEFAULT_VOICE_ENGINE,
+  DEFAULT_VOICE_LANGUAGE,
+  DEFAULT_VOICE_MODEL,
+  VOICE_MODELS,
+} from "@/lib/voice/models";
+import {
+  captureInsertContext,
+  insertTranscriptAtContext,
+  type InsertContext,
+} from "@/lib/voice/text";
+import { useVoiceInput } from "@/lib/voice/use-voice-input";
+import {
   abortAgentTurn,
   applyAll,
   clearAgentChat,
@@ -24,13 +37,18 @@ import {
   loadAgentConversation,
   sendAgentMessage,
 } from "@/server/actions/agent";
-import { setAgentAutoApplyEnabledAction } from "@/app/(lifeos)/settings/agent/actions";
+import {
+  saveVoiceSettingsAction,
+  setAgentAutoApplyEnabledAction,
+} from "@/app/(lifeos)/settings/agent/actions";
 import type { CheckinGap } from "@/lib/agent-checkin";
 import { PendingProposals } from "./pending-proposals";
 import { ProposalCard } from "./proposal-card";
-import { useSpeechRecognition } from "./use-speech-recognition";
 
 const SUGGESTIONS = ["Log today's habits", "Add an expense", "What's left today?"] as const;
+const LEVEL_BARS = [0.5, 0.85, 1, 0.72, 0.45] as const;
+const ON_DEVICE_PRIVACY_NOTE =
+  "Voice runs on this device. Your audio is not uploaded; the speech model downloads once.";
 
 function newConversationId(): string {
   try {
@@ -106,21 +124,64 @@ export function AgentPanel({
   const [sending, setSending] = React.useState(false);
   const [stopping, setStopping] = React.useState(false);
   const [actionError, setActionError] = React.useState<string | null>(null);
-  const [voiceError, setVoiceError] = React.useState<string | null>(null);
   const [bulkPending, setBulkPending] = React.useState(false);
   const [clearing, setClearing] = React.useState(false);
+  const [fallbackPending, setFallbackPending] = React.useState(false);
   const inputRef = React.useRef<HTMLTextAreaElement | null>(null);
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
   const lastFocusedRef = React.useRef<HTMLElement | null>(null);
-  const basePrefixRef = React.useRef("");
+  const insertContextRef = React.useRef<InsertContext | null>(null);
 
-  const speech = useSpeechRecognition({
+  const configured = Boolean(settings?.configured);
+  const enabled = settings?.enabled !== false;
+  const configuredRef = React.useRef(configured);
+  configuredRef.current = configured;
+  const enabledRef = React.useRef(enabled);
+  enabledRef.current = enabled;
+  const sendRef = React.useRef<(text: string) => Promise<void>>(async () => undefined);
+
+  function captureVoiceCursor() {
+    const element = inputRef.current;
+    const value = element ? element.value : "";
+    insertContextRef.current = captureInsertContext(
+      value,
+      element?.selectionStart ?? value.length,
+      element?.selectionEnd ?? value.length,
+    );
+  }
+
+  const voice = useVoiceInput({
+    engine: settings?.voiceEngine ?? DEFAULT_VOICE_ENGINE,
+    model: settings?.voiceModel ?? DEFAULT_VOICE_MODEL,
+    language: settings?.voiceInputLanguage ?? DEFAULT_VOICE_LANGUAGE,
+    browserLanguageOverride: settings?.voiceLanguage ?? "",
     onTranscript: (finalText, interimText) => {
-      setInput(`${basePrefixRef.current}${finalText}${interimText}`);
+      if (!insertContextRef.current) captureVoiceCursor();
+      const combined = `${finalText}${interimText}`;
+      if (!combined.trim()) return;
+      setInput(insertTranscriptAtContext(insertContextRef.current, combined));
     },
-    onError: (message) => setVoiceError(message || null),
-    onEnd: () => undefined,
+    onEnd: (finalText) => {
+      const context = insertContextRef.current;
+      insertContextRef.current = null;
+      if (!finalText.trim()) return;
+      const next = insertTranscriptAtContext(context, finalText);
+      setInput(next);
+      if (settings?.voiceAutoSend && configuredRef.current && enabledRef.current && next.trim()) {
+        void sendRef.current(next);
+      }
+    },
   });
+
+  const cancelVoiceRef = React.useRef(voice.cancel);
+  cancelVoiceRef.current = voice.cancel;
+  const voicePhase = voice.state.phase;
+  const voiceActive =
+    voicePhase === "consent" ||
+    voicePhase === "loading" ||
+    voicePhase === "requesting" ||
+    voicePhase === "listening" ||
+    voicePhase === "transcribing";
 
   React.useEffect(() => {
     if (!open) return;
@@ -195,13 +256,24 @@ export function AgentPanel({
     input.focus({ preventScroll: true });
   }, [open, loading]);
 
-  const stopSpeech = speech.stop;
   React.useEffect(() => {
     if (!open) {
-      stopSpeech();
-      setVoiceError(null);
+      cancelVoiceRef.current();
+      insertContextRef.current = null;
     }
-  }, [open, stopSpeech]);
+  }, [open]);
+
+  React.useEffect(() => {
+    if (!open || !voiceActive) return;
+    const handler = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      cancelVoiceRef.current();
+    };
+    window.addEventListener("keydown", handler, true);
+    return () => window.removeEventListener("keydown", handler, true);
+  }, [open, voiceActive]);
 
   const messages = conversation?.messages ?? [];
   const proposals = React.useMemo(() => conversation?.proposals ?? [], [conversation]);
@@ -217,8 +289,6 @@ export function AgentPanel({
       ),
     [pendingProposals, proposalsById],
   );
-  const configured = Boolean(settings?.configured);
-  const enabled = settings?.enabled !== false;
 
   function updateProposal(action: AgentConversationSnapshot["proposals"][number]) {
     setConversation((current) => {
@@ -235,8 +305,9 @@ export function AgentPanel({
 
   async function send(textOverride?: string) {
     const text = (textOverride ?? input).trim();
-    if (!text || sending || !conversationId || !configured || !enabled) return;
-    if (speech.listening) speech.stop();
+    if (!text || sending || !conversationId || !configuredRef.current || !enabledRef.current) return;
+    if (voiceActive) voice.cancel();
+    insertContextRef.current = null;
     setSending(true);
     setStopping(false);
     setActionError(null);
@@ -252,6 +323,7 @@ export function AgentPanel({
     setStopping(false);
     inputRef.current?.focus();
   }
+  sendRef.current = send;
 
   async function stopTurn() {
     if (!sending || stopping) return;
@@ -287,6 +359,7 @@ export function AgentPanel({
 
   async function clearChat() {
     if (clearing) return;
+    if (voiceActive) voice.cancel();
     setClearing(true);
     setActionError(null);
     await clearAgentChat(conversationId);
@@ -298,14 +371,26 @@ export function AgentPanel({
   }
 
   function toggleMic() {
-    setVoiceError(null);
-    if (speech.listening) {
-      speech.stop();
-      return;
+    if (voicePhase === "idle" || voicePhase === "error") captureVoiceCursor();
+    voice.press();
+  }
+
+  async function switchToBrowserSpeech() {
+    if (fallbackPending) return;
+    setFallbackPending(true);
+    const current = settings;
+    if (current) {
+      const result = await saveVoiceSettingsAction({
+        engine: "browser",
+        model: current.voiceModel,
+        language: current.voiceInputLanguage,
+        autoSend: current.voiceAutoSend,
+      });
+      if (result.ok) setSettings({ ...current, voiceEngine: "browser" });
     }
-    const current = input;
-    basePrefixRef.current = current.trim().length > 0 ? `${current.replace(/\s*$/, "")} ` : "";
-    speech.start(settings?.voiceLanguage);
+    setFallbackPending(false);
+    captureVoiceCursor();
+    voice.startBrowser();
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -354,6 +439,21 @@ export function AgentPanel({
         bottom: "auto",
       }
     : undefined;
+
+  const voiceEngine = settings?.voiceEngine ?? DEFAULT_VOICE_ENGINE;
+  const voiceModel = settings?.voiceModel ?? DEFAULT_VOICE_MODEL;
+  const voiceModelDefinition = VOICE_MODELS[voiceModel];
+  const consentVisible =
+    voicePhase === "consent" || (voicePhase === "loading" && voice.state.consent);
+  const consentLoading = voicePhase === "loading" && voice.state.consent;
+  const consentPercent = Math.round(voice.state.progress?.percent ?? 0);
+  const micActive = voiceActive;
+  const micListening = voicePhase === "listening";
+  const micBusy =
+    voicePhase === "loading" ||
+    voicePhase === "requesting" ||
+    voicePhase === "transcribing";
+  const showStatus = !consentVisible && voicePhase !== "error";
 
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
@@ -576,10 +676,140 @@ export function AgentPanel({
                 </div>
               ) : null}
               <div className="shrink-0 border-t border-border px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
-                {speech.listening ? (
+                {consentVisible ? (
+                  <div
+                    data-testid="voice-consent-card"
+                    className="mb-3 rounded-lg border border-border bg-bg-subtle p-3"
+                  >
+                    <p className="text-[13px] font-medium text-text">
+                      Download the speech model once (about{" "}
+                      {approximateMegabytes(voiceModelDefinition.downloadBytes)} MB)?
+                    </p>
+                    <p className="mt-1 text-[12px] leading-relaxed text-text-muted">
+                      It runs on your device; your audio is not uploaded.
+                    </p>
+                    {voice.state.partialFiles > 0 && !consentLoading ? (
+                      <p className="mt-1 text-[12px] leading-relaxed text-text-muted">
+                        Some files are already saved on this device; the download continues where it
+                        left off.
+                      </p>
+                    ) : null}
+                    {voice.capabilities.saveData && !consentLoading ? (
+                      <p className="mt-1 text-[12px] leading-relaxed text-text-muted">
+                        You&apos;re on a metered connection. It uses about{" "}
+                        {approximateMegabytes(voiceModelDefinition.downloadBytes)} MB and only
+                        downloads when you tap Download.
+                      </p>
+                    ) : null}
+                    {consentLoading ? (
+                      <div className="mt-3 space-y-1.5">
+                        <div
+                          role="progressbar"
+                          aria-label="Downloading voice model"
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={consentPercent}
+                          data-testid="voice-progress"
+                          className="h-2 w-full overflow-hidden rounded-full bg-bg-muted"
+                        >
+                          <div
+                            className="h-full rounded-full bg-accent transition-[width] duration-150 ease-out"
+                            style={{ width: `${Math.max(2, consentPercent)}%` }}
+                          />
+                        </div>
+                        <p role="status" aria-live="polite" className="text-[12px] text-text-muted">
+                          {consentPercent >= 100
+                            ? "Finishing download…"
+                            : `Downloading voice model… ${consentPercent}%`}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => voice.declineConsent()}
+                          className="mt-1 inline-flex min-h-11 items-center rounded-md border border-border px-3 text-[12px] text-text hover:bg-bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:min-h-8"
+                        >
+                          Cancel download
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Button type="button" size="sm" onClick={() => voice.acceptConsent()}>
+                          Download
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => voice.declineConsent()}
+                        >
+                          Not now
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+
+                {voicePhase === "error" && voice.state.errorMessage ? (
+                  <div
+                    role="alert"
+                    data-testid="voice-error"
+                    className="mb-2 rounded-md border border-danger/30 bg-bg-subtle p-3"
+                  >
+                    <p className="text-[12px] leading-relaxed text-danger">
+                      {voice.state.errorMessage}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {voice.state.errorStage === "load" ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => voice.retryLoad()}
+                        >
+                          Try again
+                        </Button>
+                      ) : null}
+                      {voiceEngine === "on-device" && voice.browserSupported ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void switchToBrowserSpeech()}
+                          disabled={fallbackPending}
+                        >
+                          {fallbackPending ? "Switching…" : "Use browser speech service"}
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : null}
+
+                {showStatus && voicePhase === "loading" ? (
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    data-testid="voice-loading"
+                    className="mb-2 flex items-center gap-2 text-[12px] font-medium text-text-muted"
+                  >
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    Loading voice model…
+                  </p>
+                ) : null}
+                {showStatus && voicePhase === "requesting" ? (
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    data-testid="voice-requesting"
+                    className="mb-2 flex items-center gap-2 text-[12px] font-medium text-text-muted"
+                  >
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    Waiting for microphone permission…
+                  </p>
+                ) : null}
+                {showStatus && voicePhase === "listening" ? (
                   <div className="mb-2 flex flex-wrap items-center gap-2 text-[12px]">
                     <p
                       role="status"
+                      aria-live="polite"
                       className="flex items-center gap-2 font-medium text-accent-text"
                     >
                       <span className="relative flex h-2 w-2" aria-hidden="true">
@@ -588,9 +818,26 @@ export function AgentPanel({
                       </span>
                       Listening…
                     </p>
+                    {voiceEngine === "on-device" ? (
+                      <span
+                        aria-hidden="true"
+                        data-testid="voice-level-meter"
+                        className="flex h-4 items-end gap-0.5"
+                      >
+                        {LEVEL_BARS.map((weight, index) => (
+                          <span
+                            key={index}
+                            className="w-1 rounded-sm bg-accent transition-[height] duration-75 ease-out"
+                            style={{
+                              height: `${Math.round(3 + Math.max(0, Math.min(1, voice.level)) * 13 * weight)}px`,
+                            }}
+                          />
+                        ))}
+                      </span>
+                    ) : null}
                     <button
                       type="button"
-                      onClick={() => speech.stop()}
+                      onClick={() => voice.press()}
                       className="ms-auto inline-flex min-h-11 items-center gap-1 rounded-md border border-border px-3 text-[12px] text-text hover:bg-bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:min-h-8"
                     >
                       <Square className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
@@ -598,6 +845,18 @@ export function AgentPanel({
                     </button>
                   </div>
                 ) : null}
+                {showStatus && voicePhase === "transcribing" ? (
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    data-testid="voice-transcribing"
+                    className="mb-2 flex items-center gap-2 text-[12px] font-medium text-text-muted"
+                  >
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    Transcribing…{voice.state.slow ? " Slower on this device." : ""}
+                  </p>
+                ) : null}
+
                 {checkinChips.length > 0 ? (
                   <div className="mb-2 flex flex-wrap gap-1.5" data-testid="checkin-chips">
                     {checkinChips.map((chip) => (
@@ -619,22 +878,38 @@ export function AgentPanel({
                   </div>
                 ) : null}
                 <div className="flex items-end gap-2">
-                  {speech.supported ? (
+                  {voice.available ? (
                     <button
                       type="button"
                       onClick={toggleMic}
-                      aria-label={speech.listening ? "Stop voice input" : "Voice input"}
-                      aria-pressed={speech.listening}
+                      aria-label={
+                        micListening
+                          ? "Stop voice input"
+                          : micActive
+                            ? "Cancel voice input"
+                            : "Voice input"
+                      }
+                      aria-pressed={micActive}
                       data-testid="agent-mic-button"
+                      data-voice-phase={voicePhase}
+                      data-voice-device={voice.state.device ?? ""}
                       className={cn(
-                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-md border text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                        speech.listening
+                        "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-md border text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                        micActive
                           ? "border-accent bg-accent/10 text-accent-text ring-2 ring-accent/30"
                           : "border-border",
                       )}
                     >
-                      {speech.listening ? (
+                      {micListening ? (
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 rounded-md ring-2 ring-accent/40 motion-safe:animate-ping"
+                        />
+                      ) : null}
+                      {micListening ? (
                         <Square className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                      ) : micBusy ? (
+                        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
                       ) : (
                         <Mic className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                       )}
@@ -665,14 +940,9 @@ export function AgentPanel({
                     <span className="hidden sm:inline">{sending ? "Sending…" : "Send"}</span>
                   </Button>
                 </div>
-                {voiceError ? (
-                  <p role="alert" className="mt-2 text-[12px] leading-relaxed text-danger">
-                    {voiceError}
-                  </p>
-                ) : null}
-                {speech.supported ? (
+                {voice.available && voiceEngine !== "off" ? (
                   <p className="mt-2 text-[11px] leading-snug text-text-muted">
-                    {AGENT_VOICE_PRIVACY_NOTE}
+                    {voiceEngine === "browser" ? AGENT_VOICE_PRIVACY_NOTE : ON_DEVICE_PRIVACY_NOTE}
                   </p>
                 ) : null}
               </div>

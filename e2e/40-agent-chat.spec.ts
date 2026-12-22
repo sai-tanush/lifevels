@@ -159,7 +159,7 @@ async function configureModelForm(page: Page, key = "sk-e2e-secret-key-1234"): P
   await expect(provider).toHaveValue("openai_compatible");
   const baseUrl = page.getByLabel("Base URL");
   await expect(baseUrl).toBeVisible();
-  await page.getByLabel("Model").fill("fake-model");
+  await page.getByLabel("Model", { exact: true }).fill("fake-model");
   await baseUrl.fill(`${providerUrl}/v1`);
   await page.getByLabel("API key").fill(key);
   await page.getByLabel("Daily call cap").fill("50");
@@ -290,6 +290,13 @@ test("mobile panel opens from quick add at 390 and hides voice when unsupported"
   page,
 }) => {
   resetAgentState();
+  withE2eDb((sqlite) => {
+    sqlite
+      .prepare(
+        "insert into settings (key, value) values ('voice.engine', 'browser') on conflict(key) do update set value = excluded.value",
+      )
+      .run();
+  });
   scenario = "text";
   await page.addInitScript(() => {
     Object.defineProperty(window, "SpeechRecognition", { value: undefined, configurable: true });
@@ -332,6 +339,13 @@ test("voice button appears with a speech stub, streams text and never auto-sends
   page,
 }) => {
   resetAgentState();
+  withE2eDb((sqlite) => {
+    sqlite
+      .prepare(
+        "insert into settings (key, value) values ('voice.engine', 'browser') on conflict(key) do update set value = excluded.value",
+      )
+      .run();
+  });
   scenario = "text";
   const requestsBefore = providerRequests;
   await page.addInitScript(() => {

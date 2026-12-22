@@ -86,6 +86,7 @@ Transactional email (address confirmation, welcome and password reset) uses the 
 ### Agent API
 
 - **Agent access** (Settings → Agent access): scoped, revocable bearer tokens for `/api/v1` plus the in-app Ask Planvell assistant. An agent can read and propose tasks, habits, journal entries, expenses and workouts; opt-in auto-apply can run only simple non-money tools (with an inline Done/Undo and a daily cap), money tools always ask, an optional evening check-in sends one push when habits/journal/workout/tasks are still open, and clean bank alerts become suggested entries to confirm or reject. See [docs/AGENT.md](docs/AGENT.md) for tools, scopes, flows, check-in, privacy, security rules and curl examples. Set `AGENT_ENABLED=false` to turn it off.
+- **Voice input** (Settings → Agent → Voice): free on-device speech-to-text using open-source Whisper via Transformers.js in a Web Worker (WebGPU when available, WASM fallback), with a one-time model download, English/Hindi/Hinglish, an optional English-only Moonshine model, and the browser speech service kept as an option. Audio never leaves the device on the on-device engine; see [docs/AGENT.md](docs/AGENT.md), [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) and [docs/agent/VOICE_REPORT.md](docs/agent/VOICE_REPORT.md).
 
 ## First-run setup wizard
 

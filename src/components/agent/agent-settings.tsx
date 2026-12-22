@@ -23,6 +23,8 @@ import { AutoApplySettings, type AutoApplySettingsView } from "./auto-apply-sett
 import { McpConnect } from "./mcp-connect";
 import { ModelSettings } from "./model-settings";
 import { PendingProposals } from "./pending-proposals";
+import { VoiceSettings } from "./voice-settings";
+import type { VoiceSettings as VoiceSettingsModel } from "@/lib/voice/models";
 import type { AgentChatSettingsView, AgentProposalView } from "@/lib/agent-chat-types";
 import {
   createAgentTokenAction,
@@ -57,6 +59,7 @@ export type AgentActionSummary = {
 
 const AGENT_SECTIONS = [
   { id: "agent-section-model", label: "Model" },
+  { id: "agent-section-voice", label: "Voice" },
   { id: "agent-section-waiting", label: "Waiting for you" },
   { id: "agent-section-auto-apply", label: "Auto-apply" },
   { id: "agent-section-suggested", label: "Suggested from alerts" },
@@ -552,6 +555,7 @@ export function AgentSettings({
   pendingProposals,
   suggestedProposals = [],
   autoApplySettings,
+  voiceSettings,
   appUrl,
 }: {
   tokens: AgentTokenView[];
@@ -559,6 +563,7 @@ export function AgentSettings({
   timezone: string;
   nowIso: string;
   modelSettings: AgentChatSettingsView;
+  voiceSettings: VoiceSettingsModel;
   pendingProposals: AgentProposalView[];
   suggestedProposals?: AgentProposalView[];
   autoApplySettings: AutoApplySettingsView;
@@ -571,6 +576,8 @@ export function AgentSettings({
       <AgentSectionNav />
 
       <ModelSettings settings={modelSettings} />
+
+      <VoiceSettings settings={voiceSettings} />
 
       <AgentSection
         id="agent-section-waiting"

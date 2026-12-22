@@ -108,6 +108,7 @@ test("Settings -> Agent has ordered sections, a section list and no overflow at 
   const headings = await page.locator("main h2").allTextContents();
   expect(headings).toEqual([
     "Model",
+    "Voice",
     "Waiting for you",
     "Apply simple changes without asking",
     "Suggested from your alerts",
@@ -118,6 +119,7 @@ test("Settings -> Agent has ordered sections, a section list and no overflow at 
   await expect(nav).toBeVisible();
   for (const label of [
     "Model",
+    "Voice",
     "Waiting for you",
     "Auto-apply",
     "Suggested from alerts",
@@ -252,9 +254,9 @@ test("mobile panel tracks visualViewport resizes so the composer stays above a k
   const provider = page.getByLabel("Provider");
   await expect(async () => {
     await provider.selectOption("openai");
-    await expect(page.getByLabel("Model")).toBeVisible({ timeout: 1000 });
+    await expect(page.getByLabel("Model", { exact: true })).toBeVisible({ timeout: 1000 });
   }).toPass();
-  await page.getByLabel("Model").fill("fake-model");
+  await page.getByLabel("Model", { exact: true }).fill("fake-model");
   await page.getByLabel("API key").fill("sk-e2e-ui-key-1234");
   await page.getByRole("button", { name: "Save model settings" }).click();
   await expect(page.getByTestId("agent-key-status")).toContainText("•••• 1234");

@@ -17,6 +17,7 @@ import {
 import { serializeAgentAction as serializeAction } from "@/server/agent/serialize";
 import { getAgentModelSettings } from "@/server/agent/model-settings";
 import { getAgentAutoApplySettings } from "@/server/agent/auto-apply";
+import { getVoiceSettings } from "@/server/voice/settings";
 import { syncAlertSuggestions } from "@/server/agent/suggestions";
 import { getTodayCheckinGaps } from "@/server/agent/checkin";
 import { AGENT_CHECKIN_PREFILL, type CheckinGap } from "@/lib/agent-checkin";
@@ -94,9 +95,10 @@ export async function getAgentChatState(conversationId?: string | null): Promise
     ? await getAgentConversation(id)
     : { conversationId: id, messages: [], proposals: [] };
   await syncAlertSuggestions().catch(() => undefined);
-  const [pendingAll, autoApply] = await Promise.all([
+  const [pendingAll, autoApply, voice] = await Promise.all([
     listPendingAgentActions({ limit: 30 }),
     getAgentAutoApplySettings(),
+    getVoiceSettings(),
   ]);
   const serializedPending = pendingAll.map(serializeAction);
   return {
@@ -110,6 +112,10 @@ export async function getAgentChatState(conversationId?: string | null): Promise
       hasKey: settings.hasKey,
       keyLast4: settings.keyLast4,
       voiceLanguage: settings.voiceLanguage,
+      voiceEngine: voice.engine,
+      voiceModel: voice.model,
+      voiceInputLanguage: voice.language,
+      voiceAutoSend: voice.autoSend,
       configured: settings.configured,
       autoApplyEnabled: autoApply.enabled,
       autoApplyTools: autoApply.tools,
