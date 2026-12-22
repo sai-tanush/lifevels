@@ -123,6 +123,15 @@ account doesn't have access". Password sign-in stays available if `APP_PASSWORD`
 
 Use a separate client for development and production if you like; only `.env` changes.
 
+### Email and password
+
+Planvell also supports email + password accounts: sign up at `/signup` (following the same
+`SIGNUP_MODE` / `ALLOWED_EMAILS` / `MAX_USERS` rules), confirm the address from the email, then
+sign in. Forgot password, verification resend and Settings → Account password changes are all
+included. Transactional mail goes through the outbox (`docs/EMAIL.md`); if email is not
+configured, sign-up and forgot-password links are hidden and Google / owner password keep
+working. See [docs/AUTH.md](docs/AUTH.md) for flows, tables, sessions and rate limits.
+
 ## Docker
 
 ```bash
