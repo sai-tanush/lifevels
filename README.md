@@ -46,6 +46,8 @@ Migrations and first-boot default seeding also run automatically at server start
 | `npm run db:seed`             | Idempotent seed (`scripts/seed.ts`)                                  |
 | `npm run db:studio`           | Drizzle Studio                                                       |
 | `npm run icons`               | Regenerate PWA PNG icons from `scripts/generate-icons.mjs` (sharp)   |
+| `npm run ui:audit`            | UI audit: screenshots, DOM checks, axe and contact sheets            |
+| `npm run ui:gallery`          | Rebuild `docs/reports/screenshots/` and `SCREENSHOTS.md` from audits  |
 | `scripts/backup.sh`           | Host-side SQLite backup into `data/backups/`, keeps 30              |
 
 ### Environment
@@ -412,6 +414,37 @@ environment variables are needed; `driver.js` (MIT) is bundled for the tours.
    accounts older than 14 days and legacy users with no onboarding status are skipped. Turn it
    off or change the time in **Settings → Notifications → Comeback nudge** (uses the same
    `VAPID_*` keys as other push reminders).
+
+## UI audit tooling
+
+Playwright-based visual and DOM audit (`scripts/ui-audit/`): full-page screenshots, horizontal
+overflow, tap targets, tiny text, missing alt/accessible names, axe-core serious/critical
+violations (injected via `page.addScriptTag`), console errors, failed requests, text truncation
+and duplicate ids. It writes `shots/`, `findings.json`, `REPORT.md` (counts per route, worst
+first) and area-named contact sheets (`sheets/<area>-<theme>-<desktop|mobile>-<n>.jpg`).
+No environment variables are needed: the tool copies the supplied database, starts its own
+production server on a free port and signs in through `POST /api/auth/test-login` with a
+temporary owner account.
+
+### How to set up
+
+1. Create the demo database: `npm run db:seed-demo` (writes `data/demo.db`; the audit always
+   copies it and never modifies the source).
+2. Run the audit: `npm run ui:audit -- --db data/demo.db --out data/ui-audit/demo`.
+3. For the empty state, create a fresh SQLite file (for example `: > data/empty.db`) and run
+   `npm run ui:audit -- --db data/empty.db --out data/ui-audit/empty`. The server applies
+   migrations and seeds defaults on first boot; onboarding is marked skipped for the run and
+   `/welcome` is still audited.
+4. Open `data/ui-audit/<name>/REPORT.md` and `data/ui-audit/<name>/sheets/`. Optional flags:
+   `--routes a,b`, `--widths 360,390,768,1280,1600` (default), `--themes light,dark` (default),
+   `--concurrency 4`, `--skip-build`, `--skip-sheets`, `--states`.
+5. Audit interactive states (wizard steps, tours, dialogs, loading, empty and error states) with
+   `npm run ui:audit -- --states --db data/demo.db --out data/ui-audit/states-demo` (and the same
+   with `data/empty.db`). State coverage defaults to 390 and 1280px in light and dark, and writes
+   `sheets/states-<area>-<theme>-<device>-<n>.jpg` plus `shots/state_*.png`.
+6. Rebuild the final screenshot gallery (pages, features and `docs/reports/SCREENSHOTS.md`) after the audits with `npm run ui:gallery`.
+7. The reduced regression guard runs in the e2e suite:
+   `E2E_PORT=4911 npx playwright test e2e/37-ui-audit-smoke.spec.ts`.
 
 ## Deploy to VM
 

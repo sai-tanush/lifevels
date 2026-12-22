@@ -34,7 +34,7 @@ export function AddInvestmentSheet({
       title="Add investment"
       description="A fund, stock, deposit or anything else you hold."
       trigger={
-        <Button type="button" variant={variant} size="sm" className={cn("h-11 md:h-9", className)}>
+        <Button type="button" variant={variant} size="sm" className={cn("h-11 lg:h-9", className)}>
           <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           Add investment
         </Button>

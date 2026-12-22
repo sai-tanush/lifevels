@@ -53,14 +53,14 @@ function DeleteRowButton({ id }: { id: string }) {
       <form action={deleteBodyMetricAction} className="inline-flex items-center gap-1">
         <input type="hidden" name="id" value={id} />
         <span className="text-[12px] text-text-muted">Delete?</span>
-        <Button type="submit" variant="ghost" size="sm" className="h-11 text-danger md:h-8">
+        <Button type="submit" variant="ghost" size="sm" className="h-11 text-danger lg:h-8">
           Yes
         </Button>
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          className="h-11 md:h-8"
+          className="h-11 lg:h-8"
           onClick={() => setConfirming(false)}
         >
           No
@@ -73,7 +73,7 @@ function DeleteRowButton({ id }: { id: string }) {
       type="button"
       variant="ghost"
       size="sm"
-      className="h-11 text-text-muted hover:text-danger md:h-8"
+      className="h-11 text-text-muted hover:text-danger lg:h-8"
       onClick={() => setConfirming(true)}
       aria-label="Delete entry"
     >
@@ -268,7 +268,7 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-11 md:h-8"
+                      className="h-11 lg:h-8"
                       onClick={() => startEditing(row)}
                     >
                       <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -324,7 +324,7 @@ export function BodyTracker({ today, rows }: { today: string; rows: BodyHistoryR
                             type="button"
                             variant="ghost"
                             size="sm"
-                            className="h-11 md:h-8"
+                            className="h-11 lg:h-8"
                             onClick={() => startEditing(row)}
                           >
                             <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />

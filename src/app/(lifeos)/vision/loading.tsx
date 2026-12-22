@@ -38,7 +38,7 @@ export default function VisionLoading() {
         </div>
 
         <div className="border-t border-border pt-6">
-          <Skeleton className="h-11 w-28 rounded-md md:h-9" />
+          <Skeleton className="h-11 w-28 rounded-md lg:h-9" />
         </div>
       </div>
     </Page>

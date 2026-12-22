@@ -130,7 +130,7 @@ export function AreaVisionList({ year, areas }: { year: number; areas: AreaVisio
                 <button
                   type="button"
                   onClick={() => startEditing(area.id)}
-                  className="-mx-2 flex min-h-11 items-center rounded-md px-2 text-left text-[13px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:min-h-[34px]"
+                  className="-mx-2 flex min-h-11 items-center rounded-md px-2 text-left text-[13px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:min-h-[34px]"
                 >
                   Write a vision for {area.name}…
                 </button>

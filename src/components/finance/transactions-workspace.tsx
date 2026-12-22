@@ -349,7 +349,7 @@ export function TransactionsWorkspace({
           />
         ) : (
           <>
-            <div className="hidden border-t border-border md:block">
+            <div className="hidden min-w-0 overflow-x-auto border-t border-border md:block">
               <table className="w-full border-collapse text-left">
                 <thead>
                   <tr className="text-[12px] text-text-muted">

@@ -114,7 +114,7 @@ export default async function TransactionsPage({
         description="Every rupee, in and out."
         actions={
           pendingAlerts > 0 ? (
-            <Button asChild variant="outline" size="sm" className="h-11 md:h-9">
+            <Button asChild variant="outline" size="sm" className="h-11 lg:h-9">
               <Link href="/finance/alerts">
                 Review {pendingAlerts} alert{pendingAlerts === 1 ? "" : "s"}
               </Link>

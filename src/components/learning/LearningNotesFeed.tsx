@@ -47,14 +47,14 @@ function NoteRow({ note, showDate }: { note: FeedNote; showDate: boolean }) {
         <form action={deleteNoteAction} className="flex shrink-0 items-center gap-1">
           <input type="hidden" name="id" value={note.id} />
           <span className="text-[12px] text-text-muted">Delete?</span>
-          <Button type="submit" variant="ghost" size="sm" className="h-11 text-danger md:h-8">
+          <Button type="submit" variant="ghost" size="sm" className="h-11 text-danger lg:h-8">
             Yes
           </Button>
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="h-11 md:h-8"
+            className="h-11 lg:h-8"
             onClick={() => setConfirming(false)}
           >
             No
@@ -65,7 +65,7 @@ function NoteRow({ note, showDate }: { note: FeedNote; showDate: boolean }) {
           type="button"
           variant="ghost"
           size="sm"
-          className="h-11 shrink-0 text-text-muted hover:text-danger md:h-8"
+          className="h-11 shrink-0 text-text-muted hover:text-danger lg:h-8"
           onClick={() => setConfirming(true)}
           aria-label="Delete note"
         >
@@ -136,7 +136,7 @@ export function LearningNotesFeed({
               </option>
             ))}
           </NativeSelect>
-          <Button type="submit" disabled={pending} className="h-11 md:h-9">
+          <Button type="submit" disabled={pending} className="h-11 lg:h-9">
             <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             {pending ? "Saving…" : "Add note"}
           </Button>

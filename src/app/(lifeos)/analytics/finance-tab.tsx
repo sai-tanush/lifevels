@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Wallet } from "lucide-react";
-import { ChartEmpty, ChartFrame } from "@/components/charts/chart-frame";
+import { ChartFrame } from "@/components/charts/chart-frame";
 import { BudgetBulletList } from "@/components/charts/budget-bullet";
 import { entityColors } from "@/components/charts/entity-colors";
 import {
@@ -20,7 +20,7 @@ import { formatDate, formatMonth } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
 import { formatPercent } from "@/lib/format";
 import type { AnalyticsPageData, FinanceAnalytics } from "@/server/services/analytics";
-import { NOT_ENOUGH_DATA, deltaText, savingsRateDelta } from "./shared";
+import { deltaText, savingsRateDelta } from "./shared";
 
 type CategoryRow = FinanceAnalytics["categories"]["rows"][number];
 
@@ -40,25 +40,18 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
     cashflow.points.some((point) => point.incomePaise > 0 || point.expensePaise > 0);
   if (!hasAnyFinance) {
     return (
-      <div>
-        <EmptyState
-          icon={Wallet}
-          title={`No transactions logged in ${range.label} yet.`}
-          action={
-            <Link
-              href="/finance/transactions?new=1"
-              className="text-[13px] font-medium text-accent hover:underline"
-            >
-              Add a transaction
-            </Link>
-          }
-        />
-        <FinanceInsightsSection
-          start={range.start}
-          end={range.end}
-          rangeLabel={range.label}
-        />
-      </div>
+      <EmptyState
+        icon={Wallet}
+        title={`No transactions logged in ${range.label} yet.`}
+        action={
+          <Link
+            href="/finance/transactions?new=1"
+            className="text-[13px] font-medium text-accent-text hover:underline"
+          >
+            Add a transaction
+          </Link>
+        }
+      />
     );
   }
 
@@ -184,100 +177,56 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
         />
       </div>
 
-      <Section title="Cash flow" description="Money in and out.">
-        <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
-          <ChartFrame title="Income vs expense" takeaway={cashflowTakeaway}>
+      {hasCashflow || donutData.length > 0 ? (
+        <Section title="Cash flow" description="Money in and out.">
+          <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
             {hasCashflow ? (
-              <CashflowBarChart data={cashflow.points} height={250} />
-            ) : (
-              <ChartEmpty
-                message={NOT_ENOUGH_DATA}
-                action={
-                  <Link
-                    href="/finance"
-                    className="text-[13px] font-medium text-accent hover:underline"
-                  >
-                    Add a transaction
-                  </Link>
-                }
-              />
-            )}
-          </ChartFrame>
-
-          <ChartFrame title="Category donut" takeaway={donutTakeaway}>
+              <ChartFrame title="Income vs expense" takeaway={cashflowTakeaway}>
+                <CashflowBarChart data={cashflow.points} height={250} />
+              </ChartFrame>
+            ) : null}
             {donutData.length > 0 ? (
-              <CategoryDonutChart data={donutData} />
-            ) : (
-              <ChartEmpty
-                message={NOT_ENOUGH_DATA}
-                action={
-                  <Link
-                    href="/finance"
-                    className="text-[13px] font-medium text-accent hover:underline"
-                  >
-                    Add a transaction
-                  </Link>
-                }
-              />
-            )}
-          </ChartFrame>
-        </div>
-      </Section>
+              <ChartFrame title="Category donut" takeaway={donutTakeaway}>
+                <CategoryDonutChart data={donutData} />
+              </ChartFrame>
+            ) : null}
+          </div>
+        </Section>
+      ) : null}
 
-      <Section title="Wealth" description="Net saved and savings rate.">
-        <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
-          <ChartFrame title="Net worth and savings" takeaway={netWorthTakeaway}>
+      {hasNetWorth || hasRateTrend ? (
+        <Section title="Wealth" description="Net saved and savings rate.">
+          <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
             {hasNetWorth ? (
-              <NetWorthChart data={netWorth.points} height={250} />
-            ) : (
-              <ChartEmpty
-                message={NOT_ENOUGH_DATA}
-                action={
-                  <Link
-                    href="/finance"
-                    className="text-[13px] font-medium text-accent hover:underline"
-                  >
-                    Open finance
-                  </Link>
-                }
-              />
-            )}
-          </ChartFrame>
-
-          <ChartFrame title="Savings rate trend" takeaway={rateTakeaway}>
+              <ChartFrame title="Net worth and savings" takeaway={netWorthTakeaway}>
+                <NetWorthChart data={netWorth.points} height={250} />
+              </ChartFrame>
+            ) : null}
             {hasRateTrend ? (
-              <LineTrendChart
-                data={ratePoints.map((point) => ({
-                  label: point.label,
-                  full: point.full,
-                  rate: point.rate,
-                }))}
-                series={[{ key: "rate", name: "Savings rate", color: entityColors.savingsRate }]}
-                format="percent"
-                height={220}
-              />
-            ) : (
-              <ChartEmpty
-                message={NOT_ENOUGH_DATA}
-                action={
-                  <Link
-                    href="/finance"
-                    className="text-[13px] font-medium text-accent hover:underline"
-                  >
-                    Open finance
-                  </Link>
-                }
-              />
-            )}
-          </ChartFrame>
-        </div>
-        {hasRateTrend ? (
-          <p className="mt-3 text-[11px] text-text-muted">Periods without income are left blank.</p>
-        ) : null}
-      </Section>
+              <ChartFrame title="Savings rate trend" takeaway={rateTakeaway}>
+                <LineTrendChart
+                  data={ratePoints.map((point) => ({
+                    label: point.label,
+                    full: point.full,
+                    rate: point.rate,
+                  }))}
+                  series={[{ key: "rate", name: "Savings rate", color: entityColors.savingsRate }]}
+                  format="percent"
+                  height={220}
+                />
+              </ChartFrame>
+            ) : null}
+          </div>
+          {hasRateTrend ? (
+            <p className="mt-3 text-[11px] text-text-muted">Periods without income are left blank.</p>
+          ) : null}
+        </Section>
+      ) : null}
 
+      {categories.rows.length > 0 || budgets.rows.length > 0 ? (
       <Section title="Spending" description="Top categories and budgets.">
         <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
+          {categories.rows.length > 0 ? (
           <ChartFrame
             title="Top categories"
             takeaway={
@@ -286,60 +235,48 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
                 : `No expenses logged in ${range.label}.`
             }
           >
-            {categories.rows.length > 0 ? (
-              <DataTable<CategoryRow>
-                ariaLabel="Top spending categories"
-                rows={categories.rows.slice(0, 8)}
-                getRowKey={(row) => row.categoryId ?? row.name}
-                emptyLabel={`No expenses logged in ${range.label}.`}
-                columns={[
-                  {
-                    key: "category",
-                    header: "Category",
-                    render: (row) => (
-                      <span className="flex min-w-0 items-center gap-2">
-                        <CategoryIcon
-                          name={row.name}
-                          icon={row.icon}
-                          color={row.color}
-                          size="xs"
-                        />
-                        <span className="truncate text-text">{row.name}</span>
-                      </span>
-                    ),
-                  },
-                  {
-                    key: "amount",
-                    header: "Spent",
-                    align: "right",
-                    render: (row) => formatINR(row.total),
-                  },
-                  {
-                    key: "share",
-                    header: "Share",
-                    align: "right",
-                    render: (row) =>
-                      categories.totalPaise > 0
-                        ? formatPercent((row.total / categories.totalPaise) * 100)
-                        : "—",
-                  },
-                ]}
-              />
-            ) : (
-              <ChartEmpty
-                message={NOT_ENOUGH_DATA}
-                action={
-                  <Link
-                    href="/finance"
-                    className="text-[13px] font-medium text-accent hover:underline"
-                  >
-                    Add a transaction
-                  </Link>
-                }
-              />
-            )}
+            <DataTable<CategoryRow>
+              ariaLabel="Top spending categories"
+              rows={categories.rows.slice(0, 8)}
+              getRowKey={(row) => row.categoryId ?? row.name}
+              emptyLabel={`No expenses logged in ${range.label}.`}
+              columns={[
+                {
+                  key: "category",
+                  header: "Category",
+                  render: (row) => (
+                    <span className="flex min-w-0 items-center gap-2">
+                      <CategoryIcon
+                        name={row.name}
+                        icon={row.icon}
+                        color={row.color}
+                        size="xs"
+                      />
+                      <span className="truncate text-text">{row.name}</span>
+                    </span>
+                  ),
+                },
+                {
+                  key: "amount",
+                  header: "Spent",
+                  align: "right",
+                  render: (row) => formatINR(row.total),
+                },
+                {
+                  key: "share",
+                  header: "Share",
+                  align: "right",
+                  render: (row) =>
+                    categories.totalPaise > 0
+                      ? formatPercent((row.total / categories.totalPaise) * 100)
+                      : "—",
+                },
+              ]}
+            />
           </ChartFrame>
+          ) : null}
 
+          {budgets.rows.length > 0 ? (
           <ChartFrame
             title={`Budget vs actual · ${budgetMonthLabel}`}
             takeaway={budgetTakeaway}
@@ -352,24 +289,12 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
               </Link>
             }
           >
-            {budgets.rows.length > 0 ? (
-              <BudgetBulletList rows={budgets.rows} />
-            ) : (
-              <ChartEmpty
-                message={NOT_ENOUGH_DATA}
-                action={
-                  <Link
-                    href={`/finance/budgets?month=${budgets.month}`}
-                    className="text-[13px] font-medium text-accent hover:underline"
-                  >
-                    Set budgets
-                  </Link>
-                }
-              />
-            )}
+            <BudgetBulletList rows={budgets.rows} />
           </ChartFrame>
+          ) : null}
         </div>
       </Section>
+      ) : null}
 
       <FinanceInsightsSection
         start={range.start}

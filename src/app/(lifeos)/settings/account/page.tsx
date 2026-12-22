@@ -60,8 +60,8 @@ export default async function AccountSettingsPage() {
             )}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[15px] font-medium text-text">{displayName}</p>
-            <p className="truncate text-[13px] text-text-muted">{user.email}</p>
+            <p className="truncate text-[15px] font-medium text-text" title={displayName}>{displayName}</p>
+            <p className="truncate text-[13px] text-text-muted" title={user.email}>{user.email}</p>
           </div>
         </div>
 

@@ -112,6 +112,12 @@ export function Tour({ tourId, autoStart }: { tourId: TourId; autoStart: boolean
       onPopoverRender: (popover, opts) => {
         positionMobilePopover(popover, opts.driver);
       },
+      onHighlighted: (element) => {
+        if (!element) return;
+        element.removeAttribute("aria-haspopup");
+        element.removeAttribute("aria-expanded");
+        element.removeAttribute("aria-controls");
+      },
       onPopoverPositioned: (popover, opts) => {
         positionMobilePopover(popover, opts.driver);
       },

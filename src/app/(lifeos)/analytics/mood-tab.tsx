@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Smile } from "lucide-react";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { ChartEmpty, ChartFrame, ChartLegend } from "@/components/charts/chart-frame";
 import { entityColors } from "@/components/charts/entity-colors";
 import { LineTrendChart, SimpleBarChart } from "@/components/charts/lazy";
@@ -44,6 +46,31 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
   const weekdayTakeaway = bestWeekday
     ? `Mood peaks on ${bestWeekday.day}s at ${bestWeekday.avgMood?.toFixed(1)}/5 on average.`
     : `Log mood to see which weekdays feel best.`;
+  const hasMoodData =
+    trend.entries > 0 ||
+    activeTrendPoints > 0 ||
+    hints.length > 0 ||
+    weekdays.some((day) => day.entries > 0);
+  const hasMoodSection = trend.entries > 0 || activeTrendPoints > 0;
+  const hasWeekdayData = weekdayPoints.length >= 2;
+  const hasPatterns = hints.length > 0 || hasWeekdayData;
+
+  if (!hasMoodData) {
+    return (
+      <EmptyState
+        icon={Smile}
+        title={`No mood or energy logged in ${range.label} yet.`}
+        action={
+          <Link
+            href="/daily"
+            className="text-[13px] font-medium text-accent-text hover:underline"
+          >
+            Log today
+          </Link>
+        }
+      />
+    );
+  }
 
   return (
     <div>
@@ -72,6 +99,7 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
         </div>
       ) : null}
 
+      {hasMoodSection ? (
       <Section title="Mood & energy" description="Ratings out of 5.">
         <ChartFrame title="Mood and energy trend" takeaway={trendTakeaway}>
           {hasTrend ? (
@@ -103,7 +131,7 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
             <ChartEmpty
               message={NOT_ENOUGH_DATA}
               action={
-                <Link href="/daily" className="text-[13px] font-medium text-accent hover:underline">
+                <Link href="/daily" className="text-[13px] font-medium text-accent-text hover:underline">
                   Log today
                 </Link>
               }
@@ -111,7 +139,9 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
           )}
         </ChartFrame>
       </Section>
+      ) : null}
 
+      {hasPatterns ? (
       <Section title="Patterns" description="Patterns from the days you logged mood.">
         {hints.length > 0 ? (
           <ul className="space-y-2">
@@ -128,14 +158,10 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="text-[13px] text-text-muted">
-            Log mood alongside sleep and workouts to surface patterns here.
-          </p>
-        )}
-        <div className="mt-8">
-          <ChartFrame title="Mood by weekday" takeaway={weekdayTakeaway}>
-            {weekdayPoints.length >= 2 ? (
+        ) : null}
+        {hasWeekdayData ? (
+          <div className={hints.length > 0 ? "mt-8" : undefined}>
+            <ChartFrame title="Mood by weekday" takeaway={weekdayTakeaway}>
               <SimpleBarChart
                 data={weekdayPoints}
                 color={entityColors.mood}
@@ -147,22 +173,11 @@ export function MoodTab({ data }: { data: AnalyticsPageData }) {
                 yDomain={[0, 5]}
                 yTicks={[0, 1, 2, 3, 4, 5]}
               />
-            ) : (
-              <ChartEmpty
-                message={NOT_ENOUGH_DATA}
-                action={
-                  <Link
-                    href="/daily"
-                    className="text-[13px] font-medium text-accent hover:underline"
-                  >
-                    Log today
-                  </Link>
-                }
-              />
-            )}
-          </ChartFrame>
-        </div>
+            </ChartFrame>
+          </div>
+        ) : null}
       </Section>
+      ) : null}
     </div>
   );
 }

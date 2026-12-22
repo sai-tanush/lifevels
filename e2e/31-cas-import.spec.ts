@@ -83,7 +83,7 @@ test("CAS import previews, imports and dedupes on re-import", async ({ page }) =
   const pdf = await makeSyntheticPdf(lines, password);
 
   await page.goto("/finance/import");
-  await expect(page.getByRole("heading", { name: "Import CSV", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Import", level: 1 })).toBeVisible();
   await page.getByRole("link", { name: "Mutual fund statement" }).click();
   await expect(page).toHaveURL(/\/finance\/import\?tab=cas/);
   await expect(

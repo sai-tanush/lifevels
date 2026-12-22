@@ -87,7 +87,7 @@ function GoalTreeRow({
             onClick={() => setOpen((value) => !value)}
             aria-expanded={open}
             aria-label={open ? `Collapse ${node.title}` : `Expand ${node.title}`}
-            className="-ml-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:h-8 md:w-8"
+            className="-ml-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8 lg:w-8"
           >
             <ChevronRight
               className={cn(
@@ -99,7 +99,7 @@ function GoalTreeRow({
             />
           </button>
         ) : (
-          <span className="h-9 w-5 shrink-0 md:h-8 md:w-4" aria-hidden="true" />
+          <span className="h-11 w-5 shrink-0 lg:h-8 md:w-4" aria-hidden="true" />
         )}
 
         <Link

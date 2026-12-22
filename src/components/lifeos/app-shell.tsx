@@ -191,7 +191,7 @@ export function AppShell({ children, hunterEnabled = true }: { children: React.R
                 <button
                   type="button"
                   aria-label="Close navigation"
-                  className="absolute right-2 top-2.5 z-10 flex h-9 w-9 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text"
+                  className="absolute right-2 top-2.5 z-10 flex h-11 w-11 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text"
                 >
                   <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </button>
@@ -239,7 +239,7 @@ function TopBar({ pathname }: { pathname: string }) {
           <button
             type="button"
             onClick={openCommandPalette}
-            className="ml-auto flex h-8 items-center gap-2 rounded-md px-2 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text"
+            className="ml-auto flex h-11 items-center gap-2 rounded-md px-2 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8"
           >
             <Search className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             <span className="sr-only">Search and commands</span>

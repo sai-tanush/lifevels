@@ -2,12 +2,13 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, Plus, X } from "lucide-react";
+import { Check, Loader2, Plus, Sparkles, X } from "lucide-react";
 import { BrandMark } from "@/components/lifeos/brand";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { parseRupeesToPaise, paiseToRupees } from "@/lib/money";
 import { TIMEZONE_OPTIONS } from "@/lib/timezones";
@@ -394,7 +395,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
               <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.02em] text-text">
                 Welcome, {props.firstName}
               </h1>
-              <p className="mt-0.5 text-[13px] text-text-muted">{props.email}</p>
+              <p className="mt-0.5 truncate text-[13px] text-text-muted" title={props.email}>{props.email}</p>
             </div>
           </div>
           <p className="text-[14px] leading-relaxed text-text">
@@ -430,15 +431,18 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
 
           {props.databaseEmpty ? (
             <div className="border-t border-border pt-5">
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={startWithSample}
                 disabled={pending}
-                className="inline-flex min-h-11 items-center text-[13px] text-text-muted underline-offset-4 transition-colors duration-150 ease-out hover:text-text hover:underline disabled:opacity-50"
+                className="h-11 lg:h-9"
               >
+                <Sparkles className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 {pending ? "Loading…" : "Explore with sample data first"}
-              </button>
-              <p className="mt-1 text-[12px] text-text-muted">
+              </Button>
+              <p className="mt-2 text-[12px] text-text-muted">
                 A small invented planner you can reset anytime.
               </p>
             </div>
@@ -470,7 +474,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                   onClick={() => toggleValue(selectedAreas, name, setSelectedAreas)}
                   disabled={pending}
                   className={cn(
-                    "inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-[13px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:min-h-9",
+                    "inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-[13px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:min-h-9",
                     selected
                       ? "border-accent bg-bg-muted text-text"
                       : "border-border bg-bg text-text-muted hover:bg-bg-subtle hover:text-text",
@@ -567,7 +571,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                       toggleValue(selectedTemplates, template.id, setSelectedTemplates)
                     }
                     className={cn(
-                      "flex min-h-11 items-center justify-between gap-3 rounded-md border px-3 py-2 text-left text-[13px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 md:min-h-9",
+                      "flex min-h-11 items-center justify-between gap-3 rounded-md border px-3 py-2 text-left text-[13px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 lg:min-h-9",
                       selected
                         ? "border-accent bg-bg-muted text-text"
                         : "border-border bg-bg text-text hover:bg-bg-subtle",
@@ -591,7 +595,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                       aria-label={`Remove ${goal.title}`}
                       onClick={goal.onRemove}
                       disabled={pending}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text lg:h-9 lg:w-9"
                     >
                       <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                     </button>
@@ -669,7 +673,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                   disabled={pending}
                   onClick={() => toggleValue(selectedPresets, preset.id, setSelectedPresets)}
                   className={cn(
-                    "inline-flex min-h-11 flex-col items-start justify-center rounded-md border px-3 py-1.5 text-left transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:min-h-9",
+                    "inline-flex min-h-11 flex-col items-start justify-center rounded-md border px-3 py-1.5 text-left transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:min-h-9",
                     selected
                       ? "border-accent bg-bg-muted text-text"
                       : "border-border bg-bg text-text hover:bg-bg-subtle",
@@ -687,22 +691,19 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
             })}
           </div>
 
-          <div className="border-t border-border pt-5">
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[13px] text-text">
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-[var(--accent-solid)]"
-                checked={screenTime}
-                disabled={pending}
-                onChange={(event) => setScreenTime(event.target.checked)}
-              />
-              <span>
-                <span className="block font-medium">Screen time limits</span>
-                <span className="block text-[12px] text-text-muted">
-                  Daily caps for YouTube, Instagram and short videos.
-                </span>
-              </span>
-            </label>
+          <div className="flex items-start justify-between gap-4 border-t border-border pt-5">
+            <div className="min-w-0">
+              <p className="text-[13px] font-medium text-text">Screen time limits</p>
+              <p className="mt-0.5 text-[12px] text-text-muted">
+                Daily caps for YouTube, Instagram and short videos.
+              </p>
+            </div>
+            <Switch
+              checked={screenTime}
+              onCheckedChange={setScreenTime}
+              ariaLabel="Screen time limits"
+              disabled={pending}
+            />
           </div>
         </div>
       );
@@ -728,7 +729,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                     aria-label={`Remove account ${index + 1}`}
                     disabled={pending}
                     onClick={() => setAccounts((current) => current.filter((_, i) => i !== index))}
-                    className="flex h-9 w-9 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text"
+                    className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text lg:h-9 lg:w-9"
                   >
                     <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
@@ -828,7 +829,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                   <span>
                     <span className="block font-medium">Money held for someone else?</span>
                     <span className="block text-[12px] text-text-muted">
-                      Set it aside as a separate part inside this account.
+                      Keep it as a separate Part inside this account.
                     </span>
                   </span>
                 </label>
@@ -938,21 +939,20 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
             title="Hunter System"
             description="A light game layer for training: quests, XP and ranks."
           />
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[13px] text-text">
-            <input
-              type="checkbox"
-              className="h-4 w-4 accent-[var(--accent-solid)]"
-              checked={hunterEnabled}
-              disabled={pending}
-              onChange={(event) => setHunterEnabled(event.target.checked)}
-            />
-            <span>
-              <span className="block font-medium">Turn on Hunter System</span>
-              <span className="block text-[12px] text-text-muted">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-[13px] font-medium text-text">Turn on Hunter System</p>
+              <p className="mt-0.5 text-[12px] text-text-muted">
                 Shows Gym in navigation and on the dashboard.
-              </span>
-            </span>
-          </label>
+              </p>
+            </div>
+            <Switch
+              checked={hunterEnabled}
+              onCheckedChange={setHunterEnabled}
+              ariaLabel="Turn on Hunter System"
+              disabled={pending}
+            />
+          </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="wizard-hunter-name">Player name</Label>
@@ -1023,80 +1023,90 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="mx-auto flex w-full max-w-[640px] items-center justify-between gap-4 px-4 pb-2 pt-[calc(1.25rem+env(safe-area-inset-top))] md:px-6 md:pt-8">
-        <span className="flex items-center gap-2">
-          <BrandMark />
-          <span className="text-[13px] font-semibold tracking-[-0.01em] text-text">Planvell</span>
-        </span>
-        <button
-          type="button"
-          onClick={skip}
-          disabled={pending}
-          className="inline-flex min-h-11 items-center text-[13px] text-text-muted underline-offset-4 transition-colors duration-150 ease-out hover:text-text hover:underline disabled:opacity-50 md:min-h-9"
-        >
-          Skip setup
-        </button>
-      </header>
-
-      <div className="mx-auto w-full max-w-[640px] px-4 md:px-6">
-        <div className="flex items-baseline justify-between gap-3 text-[12px] text-text-muted">
-          <span className="tabular-nums">
-            Step {step} of {TOTAL_WIZARD_STEPS}
+      <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col px-4 md:px-6">
+        <header className="flex w-full items-center justify-between gap-4 pb-2 pt-[calc(1.25rem+env(safe-area-inset-top))] md:pt-10">
+          <span className="flex items-center gap-2">
+            <BrandMark />
+            <span className="text-[13px] font-semibold tracking-[-0.01em] text-text">Planvell</span>
           </span>
-          <span>{Math.round((step / TOTAL_WIZARD_STEPS) * 100)}%</span>
+          <button
+            type="button"
+            onClick={skip}
+            disabled={pending}
+            className="inline-flex min-h-11 items-center text-[13px] text-text-muted underline-offset-4 transition-colors duration-150 ease-out hover:text-text hover:underline disabled:opacity-50 lg:min-h-9"
+          >
+            Skip setup
+          </button>
+        </header>
+
+        <div className="w-full">
+          <div className="flex items-baseline justify-between gap-3 text-[12px] text-text-muted">
+            <span className="tabular-nums">
+              Step {step} of {TOTAL_WIZARD_STEPS}
+            </span>
+            <span>{Math.round((step / TOTAL_WIZARD_STEPS) * 100)}%</span>
+          </div>
+          <ProgressBar
+            value={step}
+            max={TOTAL_WIZARD_STEPS}
+            hideLabel
+            label={`Setup progress: step ${step} of ${TOTAL_WIZARD_STEPS}`}
+            size="thin"
+            className="mt-1.5"
+          />
         </div>
-        <ProgressBar
-          value={step}
-          max={TOTAL_WIZARD_STEPS}
-          hideLabel
-          label={`Setup progress: step ${step} of ${TOTAL_WIZARD_STEPS}`}
-          size="thin"
-          className="mt-1.5"
-        />
+
+        <main className="w-full pb-8 pt-8 md:pb-8 md:pt-10">
+          <div key={step} className="page-enter">
+            {content}
+          </div>
+          {error ? (
+            <p role="alert" className="mt-5 text-[13px] text-danger">
+              {error}
+            </p>
+          ) : null}
+        </main>
+
+        <footer className="sticky bottom-0 z-20 -mx-4 mt-auto border-t border-border bg-bg md:static md:mx-0 md:mt-0">
+          <div className="flex w-full items-center justify-between gap-3 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-0 md:py-4">
+            {step < 7 ? (
+              <>
+                {step > 1 ? (
+                  <Button type="button" variant="ghost" onClick={goBack} disabled={pending}>
+                    Back
+                  </Button>
+                ) : (
+                  <span aria-hidden="true" />
+                )}
+                <Button type="button" onClick={goNext} disabled={pending} aria-busy={pending}>
+                  {pending ? (
+                    <Loader2
+                      className="h-4 w-4 animate-spin"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  {pending ? "Saving…" : "Next"}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => finish(true)}
+                  disabled={pending}
+                >
+                  Take a quick tour
+                </Button>
+                <Button type="button" onClick={() => finish(false)} disabled={pending}>
+                  Open dashboard
+                </Button>
+              </>
+            )}
+          </div>
+        </footer>
       </div>
-
-      <main className="mx-auto w-full max-w-[640px] flex-1 px-4 pb-8 pt-8 md:px-6 md:pt-10">
-        <div key={step} className="page-enter">
-          {content}
-        </div>
-        {error ? (
-          <p role="alert" className="mt-5 text-[13px] text-danger">
-            {error}
-          </p>
-        ) : null}
-      </main>
-
-      <footer className="border-t border-border bg-bg">
-        <div className="mx-auto flex w-full max-w-[640px] items-center justify-between gap-3 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6">
-          {step < 7 ? (
-            <>
-              <Button type="button" variant="ghost" onClick={goBack} disabled={pending || step === 1}>
-                Back
-              </Button>
-              <Button type="button" onClick={goNext} disabled={pending} aria-busy={pending}>
-                {pending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
-                ) : null}
-                {pending ? "Saving…" : "Next"}
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => finish(true)}
-                disabled={pending}
-              >
-                Take a quick tour
-              </Button>
-              <Button type="button" onClick={() => finish(false)} disabled={pending}>
-                Open dashboard
-              </Button>
-            </>
-          )}
-        </div>
-      </footer>
     </div>
   );
 }

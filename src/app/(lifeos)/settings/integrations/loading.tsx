@@ -19,8 +19,8 @@ export default function IntegrationsSettingsLoading() {
           </div>
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <Skeleton className="h-9 w-28 rounded-md md:h-8" />
-              <Skeleton className="h-9 w-40 rounded-md md:h-8" />
+              <Skeleton className="h-9 w-28 rounded-md lg:h-8" />
+              <Skeleton className="h-9 w-40 rounded-md lg:h-8" />
             </div>
             <div className="divide-y divide-border border-y border-border">
               {[0, 1, 2].map((row) => (
@@ -46,7 +46,7 @@ export default function IntegrationsSettingsLoading() {
                 </div>
               ))}
             </div>
-            <Skeleton className="h-9 w-28 rounded-md md:h-8" />
+            <Skeleton className="h-9 w-28 rounded-md lg:h-8" />
           </div>
         </SectionSkeleton>
       </div>

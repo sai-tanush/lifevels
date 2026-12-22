@@ -6,7 +6,7 @@ export default function LifeOSLoading() {
     <Page>
       <div className="mb-6 md:mb-8">
         <Skeleton className="mb-3 h-7 w-7 md:h-10 md:w-10" />
-        <Skeleton className="h-7 w-56 max-w-full rounded-md md:h-8" />
+        <Skeleton className="h-7 w-56 max-w-full rounded-md lg:h-8" />
         <Skeleton className="mt-2 h-4 w-72 max-w-full" />
       </div>
       <div className="space-y-8">

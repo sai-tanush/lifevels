@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import { Button } from "@/components/ui/button";
-import { Input, NativeSelect } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { TIMEZONE_OPTIONS } from "@/lib/timezones";
 import { useRouter } from "next/navigation";
 import { updatePreferencesAction } from "./actions";
@@ -17,13 +18,14 @@ export function PreferencesForm({
 }) {
   const router = useRouter();
   const [state, formAction, pending] = React.useActionState(updatePreferencesAction, undefined);
+  const [hunter, setHunter] = React.useState(hunterEnabled);
 
   React.useEffect(() => {
     if (state?.success) router.refresh();
   }, [state?.success, router]);
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form action={formAction} className="space-y-6">
       <div className="grid gap-4 @min-[560px]:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="timezone">Timezone</Label>
@@ -40,45 +42,39 @@ export function PreferencesForm({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="weekStart">Week starts on</Label>
-          <NativeSelect id="weekStart" name="weekStart" defaultValue="1" disabled>
-            <option value="1">Monday</option>
-          </NativeSelect>
+          <p className="text-[12px] font-medium text-text-muted">Week starts on</p>
+          <p className="text-[14px] text-text">Monday</p>
           <p className="text-[12px] text-text-muted">Weeks run Monday to Sunday (ISO 8601).</p>
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="currency">Currency</Label>
-          <Input
-            id="currency"
-            name="currency"
-            value="INR (₹)"
-            readOnly
-            disabled
-            className="tabular-nums"
-          />
+          <p className="text-[12px] font-medium text-text-muted">Currency</p>
+          <p className="text-[14px] tabular-nums text-text">INR (₹)</p>
           <p className="text-[12px] text-text-muted">
             Amounts are stored in paise and shown with Indian digit grouping.
           </p>
         </div>
       </div>
 
-      <div className="border-t border-border pt-4">
-        <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[13px] text-text">
-          <input
-            type="checkbox"
-            name="hunterEnabled"
-            defaultChecked={hunterEnabled}
-            disabled={pending}
-            className="mt-0.5 h-4 w-4 accent-[var(--accent-solid)]"
-          />
-          <span>
-            <span className="block font-medium">Hunter System</span>
-            <span className="block text-[12px] text-text-muted">
+      <div className="space-y-3 border-t border-border pt-5">
+        <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.02em] text-text">
+          Modes
+        </h2>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-[13px] font-medium text-text">Hunter System</p>
+            <p className="mt-0.5 text-[12px] text-text-muted">
               Gym, quests, XP and ranks. Turn off to hide Gym from navigation and the dashboard.
-            </span>
-          </span>
-        </label>
+            </p>
+          </div>
+          <Switch
+            checked={hunter}
+            onCheckedChange={setHunter}
+            ariaLabel="Hunter System"
+            disabled={pending}
+          />
+        </div>
+        <input type="hidden" name="hunterEnabled" value={hunter ? "true" : ""} />
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

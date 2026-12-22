@@ -110,8 +110,10 @@ function SummaryStat({
       <dt className="text-[12px] text-text-muted">{label}</dt>
       <dd className="mt-0.5 text-[20px] font-semibold leading-tight tabular-nums text-text">
         {value}
+        <span className="mt-0.5 block text-[12px] font-normal leading-normal text-text-muted">
+          {hint}
+        </span>
       </dd>
-      <p className="mt-0.5 text-[12px] text-text-muted">{hint}</p>
     </div>
   );
 }
@@ -401,7 +403,7 @@ export function CasImport({ navRefreshEnabled }: { navRefreshEnabled: boolean })
 
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-md border border-border bg-bg px-3.5 text-[13px] font-medium text-text transition-colors duration-150 ease-out hover:bg-bg-subtle md:h-9">
+              <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-md border border-border bg-bg px-3.5 text-[13px] font-medium text-text transition-colors duration-150 ease-out hover:bg-bg-subtle lg:h-9">
                 <Upload className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 Choose PDF
                 <input
@@ -423,7 +425,7 @@ export function CasImport({ navRefreshEnabled }: { navRefreshEnabled: boolean })
                       if (inputRef.current) inputRef.current.value = "";
                     }}
                     aria-label="Remove file"
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text md:h-8 md:w-8"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text lg:h-8 lg:w-8"
                   >
                     <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                   </button>
@@ -488,7 +490,7 @@ export function CasImport({ navRefreshEnabled }: { navRefreshEnabled: boolean })
                   type="button"
                   onClick={() => setReportHint((value) => !value)}
                   aria-expanded={reportHint}
-                  className="ml-2 inline-flex min-h-11 items-center text-[12px] font-medium text-accent-text underline-offset-4 hover:underline md:min-h-8"
+                  className="ml-2 inline-flex min-h-11 items-center text-[12px] font-medium text-accent-text underline-offset-4 hover:underline lg:min-h-8"
                 >
                   Report a problem
                 </button>

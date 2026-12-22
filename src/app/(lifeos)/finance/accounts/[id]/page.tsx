@@ -82,7 +82,7 @@ export default async function FinanceAccountDetailPage({
     <Page>
       <Link
         href="/finance/accounts"
-        className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-[13px] text-text-muted transition-colors duration-150 ease-out hover:text-text md:min-h-8"
+        className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-[13px] text-text-muted transition-colors duration-150 ease-out hover:text-text lg:min-h-8"
       >
         <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
         Accounts
@@ -148,6 +148,10 @@ export default async function FinanceAccountDetailPage({
           <p className="mt-4 text-[13px] leading-relaxed text-text-muted">{account.note}</p>
         ) : null}
       </section>
+
+      <p className="mb-6 max-w-[680px] text-[13px] leading-relaxed text-text-muted">
+        Parts split an account&apos;s money, e.g. money held for friends.
+      </p>
 
       <PocketsSection
         accountId={account.id}

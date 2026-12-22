@@ -124,7 +124,7 @@ const THEME_ITEMS = [
 ] as const;
 
 const itemClass =
-  "group flex min-h-9 cursor-default select-none items-center gap-2.5 rounded-md px-2 text-[13px] text-text outline-none transition-colors duration-150 ease-out data-[selected=true]:bg-bg-muted data-[disabled=true]:opacity-50 [&_svg]:shrink-0";
+  "group flex min-h-11 cursor-default select-none items-center gap-2.5 rounded-md px-2 text-[13px] text-text outline-none transition-colors duration-150 ease-out data-[selected=true]:bg-bg-muted data-[disabled=true]:opacity-50 [&_svg]:shrink-0 lg:min-h-9";
 const groupClass =
   "[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:text-[12px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-text-muted";
 
@@ -430,7 +430,7 @@ export function CommandPalette({ hunterEnabled = true }: { hunterEnabled?: boole
               type="button"
               onClick={() => setMode("list")}
               aria-label="Back to commands"
-              className="-ml-1.5 flex h-8 w-8 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text"
+              className="-ml-1.5 flex h-11 w-11 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text lg:h-8 lg:w-8"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
             </button>

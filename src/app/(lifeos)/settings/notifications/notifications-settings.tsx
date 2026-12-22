@@ -4,6 +4,8 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { BellOff, BellRing, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { SetupDetails } from "@/components/lifeos/setup-details";
 import type { ReminderSettingView } from "@/server/jobs/reminders";
 import { saveReminderSettingAction } from "./actions";
 
@@ -24,10 +26,12 @@ export function DevicePushSettings({
   configured,
   publicKey,
   deviceCount,
+  isOwner,
 }: {
   configured: boolean;
   publicKey: string | null;
   deviceCount: number;
+  isOwner: boolean;
 }) {
   const router = useRouter();
   const [state, setState] = React.useState<PushState>("checking");
@@ -174,32 +178,45 @@ export function DevicePushSettings({
   return (
     <div className="max-w-[640px] space-y-4">
       {!configured ? (
-        <div className="space-y-1.5 text-[13px] leading-relaxed text-text-muted">
-          <p>
-            Push notifications need VAPID keys. Generate a pair with{" "}
-            <code className="rounded-[4px] bg-bg-muted px-1.5 py-0.5 font-mono text-[12px] text-text">
-              npx web-push generate-vapid-keys
-            </code>
-            , then set{" "}
-            <code className="rounded-[4px] bg-bg-muted px-1.5 py-0.5 font-mono text-[12px] text-text">
-              VAPID_PUBLIC_KEY
-            </code>
-            ,{" "}
-            <code className="rounded-[4px] bg-bg-muted px-1.5 py-0.5 font-mono text-[12px] text-text">
-              VAPID_PRIVATE_KEY
-            </code>{" "}
-            and{" "}
-            <code className="rounded-[4px] bg-bg-muted px-1.5 py-0.5 font-mono text-[12px] text-text">
-              VAPID_SUBJECT
-            </code>{" "}
-            in <code className="font-mono text-[12px] text-text">.env</code>, then restart the app.
-          </p>
-          <p className="text-[12px]">
-            {deviceCount === 0
-              ? "No devices are subscribed yet."
-              : `${deviceCount} device${deviceCount === 1 ? "" : "s"} already subscribed.`}
-          </p>
-        </div>
+        !isOwner ? (
+          <p className="text-[13px] text-text-muted">Not available on this server.</p>
+        ) : (
+          <div className="space-y-4">
+            <dl className="space-y-1.5 text-[13px]">
+              <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                <dt className="w-[136px] shrink-0 text-text-muted">Status</dt>
+                <dd className="text-text">Not set up</dd>
+              </div>
+            </dl>
+            <SetupDetails>
+              <p>
+                Push notifications need VAPID keys. Generate a pair with{" "}
+                <code className="rounded-[4px] bg-bg-muted px-1.5 py-0.5 font-mono text-[12px] text-text">
+                  npx web-push generate-vapid-keys
+                </code>
+                , then set{" "}
+                <code className="rounded-[4px] bg-bg-muted px-1.5 py-0.5 font-mono text-[12px] text-text">
+                  VAPID_PUBLIC_KEY
+                </code>
+                ,{" "}
+                <code className="rounded-[4px] bg-bg-muted px-1.5 py-0.5 font-mono text-[12px] text-text">
+                  VAPID_PRIVATE_KEY
+                </code>{" "}
+                and{" "}
+                <code className="rounded-[4px] bg-bg-muted px-1.5 py-0.5 font-mono text-[12px] text-text">
+                  VAPID_SUBJECT
+                </code>{" "}
+                in <code className="font-mono text-[12px] text-text">.env</code>, then restart
+                the app.
+              </p>
+              <p className="text-[12px]">
+                {deviceCount === 0
+                  ? "No devices are subscribed yet."
+                  : `${deviceCount} device${deviceCount === 1 ? "" : "s"} already subscribed.`}
+              </p>
+            </SetupDetails>
+          </div>
+        )
       ) : state === "unsupported" ? (
         <div className="space-y-1 text-[13px] text-text-muted">
           <p>This browser does not support web push notifications.</p>
@@ -346,32 +363,17 @@ export function RemindersForm({ reminders }: { reminders: ReminderSettingView[] 
                   value={row.time}
                   onChange={(event) => changeTime(row, event.target.value)}
                   disabled={pendingKey === row.key}
-                  className="h-11 rounded-md border border-border bg-bg px-2.5 text-[13px] tabular-nums text-text focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20 md:h-9"
+                  className="h-11 rounded-md border border-border bg-bg px-2.5 text-[13px] tabular-nums text-text focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20 lg:h-9"
                 />
               ) : (
                 <span className="text-[12px] text-text-muted">On event</span>
               )}
-              <button
-                type="button"
-                role="switch"
-                aria-checked={row.enabled}
-                aria-label={`${row.label} reminder`}
+              <Switch
+                checked={row.enabled}
+                onCheckedChange={() => toggle(row)}
+                ariaLabel={`${row.label} reminder`}
                 disabled={pendingKey === row.key}
-                onClick={() => toggle(row)}
-                className="flex h-11 w-12 items-center justify-center rounded-md disabled:opacity-60"
-              >
-                <span
-                  className={`relative h-6 w-10 rounded-full transition-colors duration-150 ease-out ${
-                    row.enabled ? "bg-accent" : "bg-border"
-                  }`}
-                >
-                  <span
-                    className={`absolute top-0.5 h-5 w-5 rounded-full bg-bg shadow-sm transition-transform duration-150 ease-out ${
-                      row.enabled ? "translate-x-[18px]" : "translate-x-0.5"
-                    }`}
-                  />
-                </span>
-              </button>
+              />
             </div>
           </li>
         ))}

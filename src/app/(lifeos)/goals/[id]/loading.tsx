@@ -25,7 +25,7 @@ export default function GoalDetailLoading() {
       </div>
 
       <div className="mb-8">
-        <Skeleton className="h-9 w-24 rounded-md md:h-8" />
+        <Skeleton className="h-9 w-24 rounded-md lg:h-8" />
       </div>
 
       <SectionSkeleton>
@@ -37,7 +37,7 @@ export default function GoalDetailLoading() {
 
       <SectionSkeleton>
         <div className="space-y-4">
-          <Skeleton className="h-11 w-full rounded-md md:h-9" />
+          <Skeleton className="h-11 w-full rounded-md lg:h-9" />
           <div className="divide-y divide-border">
             {[0, 1].map((row) => (
               <div key={row} className="flex items-start gap-3 py-3">

@@ -13,7 +13,7 @@ import { FOCUS_QUICK_ADD_EVENT } from "@/components/lifeos/shortcuts";
 import { useViewTransitionNavigate } from "@/components/lifeos/view-transition";
 
 const navButtonClass =
-  "inline-flex h-11 w-11 items-center justify-center rounded-md border border-border bg-bg text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-8 md:w-8";
+  "inline-flex h-11 w-11 items-center justify-center rounded-md border border-border bg-bg text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:h-8 lg:w-8";
 
 export function DateNav({ date, className }: { date: string; className?: string }) {
   const navigate = useViewTransitionNavigate();
@@ -41,7 +41,7 @@ export function DateNav({ date, className }: { date: string; className?: string 
       <button
         type="button"
         onClick={openPicker}
-        className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-bg px-2.5 text-[13px] font-medium tabular-nums text-text transition-colors duration-150 ease-out hover:bg-bg-subtle md:h-8"
+        className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-bg px-2.5 text-[13px] font-medium tabular-nums text-text transition-colors duration-150 ease-out hover:bg-bg-subtle lg:h-8"
       >
         <CalendarDays className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
         {formatDayMonthWithWeekday(date)}
@@ -64,7 +64,7 @@ export function DateNav({ date, className }: { date: string; className?: string 
       {date !== today ? (
         <Link
           href={`/daily/${today}`}
-          className="inline-flex h-11 items-center rounded-md px-2 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-8"
+          className="inline-flex h-11 items-center rounded-md px-2 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:h-8"
         >
           Today
         </Link>
@@ -138,7 +138,7 @@ export function DailyQuickAdd({ date }: { date: string }) {
                   setStatus(null);
                 }}
                 className={cn(
-                  "h-10 rounded-[4px] px-2.5 text-[12px] font-medium transition-colors duration-150 ease-out md:h-8 md:px-3",
+                  "h-11 min-w-11 rounded-[4px] px-2.5 text-[12px] font-medium transition-colors duration-150 ease-out lg:h-8 md:px-3",
                   active ? "bg-bg text-text shadow-none" : "text-text-muted hover:text-text",
                 )}
               >

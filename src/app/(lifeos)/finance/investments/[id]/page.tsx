@@ -131,7 +131,7 @@ export default async function InvestmentDetailPage({
     <Page className="@container">
       <Link
         href="/finance/investments"
-        className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-[13px] text-text-muted transition-colors duration-150 ease-out hover:text-text md:min-h-8"
+        className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-[13px] text-text-muted transition-colors duration-150 ease-out hover:text-text lg:min-h-8"
       >
         <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
         Investments

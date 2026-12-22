@@ -17,22 +17,25 @@ export const metadata: Metadata = { title: "Import · Finance" };
 
 function ImportTabs({ active }: { active: "csv" | "bank" | "cas" }) {
   const tabs = [
-    { key: "csv" as const, href: "/finance/import", label: "Bank CSV" },
     { key: "bank" as const, href: "/finance/import?tab=bank", label: "Bank statement PDF" },
+    { key: "csv" as const, href: "/finance/import", label: "Bank CSV" },
     { key: "cas" as const, href: "/finance/import?tab=cas", label: "Mutual fund statement" },
   ];
   return (
-    <nav aria-label="Import type" className="mb-8 flex items-center gap-5 overflow-x-auto border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <nav
+      aria-label="Import type"
+      className="mb-8 flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-bg-subtle p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
       {tabs.map((tab) => (
         <Link
           key={tab.key}
           href={tab.href}
           aria-current={active === tab.key ? "page" : undefined}
           className={cn(
-            "-mb-px inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-0.5 text-[13px] font-medium transition-colors duration-150 ease-out md:min-h-9",
+            "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-md px-3 text-[13px] font-medium transition-colors duration-150 ease-out lg:min-h-9",
             active === tab.key
-              ? "border-text text-text"
-              : "border-transparent text-text-muted hover:text-text",
+              ? "bg-bg text-text shadow-sm ring-1 ring-border"
+              : "text-text-muted hover:text-text",
           )}
         >
           {tab.label}
@@ -75,7 +78,7 @@ export default async function FinanceImportPage({
         <PageHeader
           icon={Upload}
           title="Import"
-          description="Import a bank statement or a mutual fund statement."
+          description="Bring in bank statements, CSVs and fund statements."
         />
         <FinanceNav />
         <ImportTabs active="cas" />
@@ -91,8 +94,8 @@ export default async function FinanceImportPage({
       <Page>
         <PageHeader
           icon={Upload}
-          title="Import bank statement"
-          description="Import a bank statement PDF into an account."
+          title="Import"
+          description="Bring in bank statements, CSVs and fund statements."
         />
         <FinanceNav />
         <ImportTabs active="bank" />
@@ -105,8 +108,8 @@ export default async function FinanceImportPage({
     <Page>
       <PageHeader
         icon={Upload}
-        title="Import CSV"
-        description="Import a bank statement CSV."
+        title="Import"
+        description="Bring in bank statements, CSVs and fund statements."
       />
       <FinanceNav />
       <ImportTabs active="csv" />

@@ -148,7 +148,7 @@ export function BodyLogForm({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-11 px-2 md:h-8"
+              className="h-11 px-2 lg:h-8"
               onClick={onClearEdit}
               disabled={pending}
             >

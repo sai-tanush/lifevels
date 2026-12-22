@@ -31,7 +31,7 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
         icon={HeartPulse}
         title={`No body metrics logged in ${range.label} yet.`}
         action={
-          <Link href="/body" className="text-[13px] font-medium text-accent hover:underline">
+          <Link href="/body" className="text-[13px] font-medium text-accent-text hover:underline">
             Log body metrics
           </Link>
         }
@@ -50,8 +50,10 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
         }${weight.target != null ? ` · target ${fmtNum(weight.target, 1)} kg` : ""}.`
       : `No weight entries in ${range.label}.`;
 
+  const hasWeightSleep = weight.points.length > 0 || sleepMood.points.length > 0;
   return (
     <div>
+      {hasWeightSleep ? (
       <Section title="Weight & sleep" description="Daily readings against targets.">
         <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
           <ChartFrame title="Weight trend" takeaway={weightTakeaway}>
@@ -96,7 +98,7 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
                 action={
                   <Link
                     href="/body"
-                    className="text-[13px] font-medium text-accent hover:underline"
+                    className="text-[13px] font-medium text-accent-text hover:underline"
                   >
                     Log weight
                   </Link>
@@ -126,7 +128,7 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
                 action={
                   <Link
                     href="/body"
-                    className="text-[13px] font-medium text-accent hover:underline"
+                    className="text-[13px] font-medium text-accent-text hover:underline"
                   >
                     Log body metrics
                   </Link>
@@ -136,7 +138,9 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
           </ChartFrame>
         </div>
       </Section>
+      ) : null}
 
+      {measurementsWithData.length > 0 ? (
       <Section title="Measurements" description="Body fat, waist, chest and arm.">
         {measurementsWithData.length > 0 ? (
           <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
@@ -184,13 +188,14 @@ export function BodyTab({ data }: { data: AnalyticsPageData }) {
           <ChartEmpty
             message={NOT_ENOUGH_DATA}
             action={
-              <Link href="/body" className="text-[13px] font-medium text-accent hover:underline">
+              <Link href="/body" className="text-[13px] font-medium text-accent-text hover:underline">
                 Log measurements
               </Link>
             }
           />
         )}
       </Section>
+      ) : null}
     </div>
   );
 }

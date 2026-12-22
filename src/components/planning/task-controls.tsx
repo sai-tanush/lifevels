@@ -360,7 +360,7 @@ export function RecurrenceField({
                 aria-pressed={active}
                 onClick={() => toggleDay(day)}
                 className={cn(
-                  "h-8 min-w-10 rounded-md px-2 text-[12px] transition-colors duration-150 ease-out",
+                  "h-11 min-w-11 rounded-md px-2 text-[12px] transition-colors duration-150 ease-out lg:h-8 lg:min-w-10",
                   active
                     ? "bg-accent-solid text-on-accent"
                     : "bg-bg-muted text-text-muted hover:text-text",
@@ -793,7 +793,7 @@ export function TaskRow({
                   }}
                   aria-expanded={editing}
                   className={cn(
-                    "line-clamp-2 w-full break-words text-left text-[14px] leading-snug transition-colors duration-150 ease-out hover:text-accent-text",
+                    "line-clamp-2 min-h-11 w-full break-words text-left text-[14px] leading-snug transition-colors duration-150 ease-out hover:text-accent-text lg:min-h-0",
                     done ? "text-text-muted line-through" : "text-text",
                   )}
                 >
@@ -844,7 +844,7 @@ export function TaskRow({
                       value={rescheduleDate}
                       onChange={(event) => setRescheduleDate(event.target.value)}
                       aria-label={`New due date for ${task.title}`}
-                      className="h-9 w-[132px] text-[12px] tabular-nums"
+                      className="h-11 w-[132px] text-[12px] tabular-nums lg:h-9"
                       disabled={scheduling}
                     />
                     <Button type="submit" size="sm" disabled={scheduling} className="px-2.5">
@@ -902,7 +902,7 @@ export function TaskRow({
                     type="button"
                     onClick={() => setConfirming(true)}
                     aria-label={`Delete ${task.title}`}
-                    className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:flex md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+                    className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:flex md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 lg:h-8 lg:w-8"
                   >
                     <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
@@ -924,7 +924,7 @@ export function TaskRow({
                             setMenuOpen(false);
                             setRescheduling(true);
                           }}
-                          className="flex min-h-10 w-full items-center gap-2 rounded-[4px] px-2 py-2 text-left text-[13px] text-text transition-colors duration-150 ease-out hover:bg-bg-subtle"
+                          className="flex min-h-11 w-full items-center gap-2 rounded-[4px] px-2 py-2 text-left text-[13px] text-text transition-colors duration-150 ease-out hover:bg-bg-subtle"
                         >
                           <CalendarDays className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                           Reschedule
@@ -935,7 +935,7 @@ export function TaskRow({
                             setMenuOpen(false);
                             setConfirming(true);
                           }}
-                          className="flex min-h-10 w-full items-center gap-2 rounded-[4px] px-2 py-2 text-left text-[13px] text-danger transition-colors duration-150 ease-out hover:bg-bg-subtle"
+                          className="flex min-h-11 w-full items-center gap-2 rounded-[4px] px-2 py-2 text-left text-[13px] text-danger transition-colors duration-150 ease-out hover:bg-bg-subtle"
                         >
                           <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                           Delete
@@ -983,7 +983,7 @@ export function TaskList({
             type="button"
             aria-expanded={showCompleted}
             onClick={() => setShowCompleted((value) => !value)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md px-1 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
+            className="inline-flex h-11 items-center gap-1.5 rounded-md px-1 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text lg:h-8"
           >
             <ChevronRight
               className={cn(
@@ -1047,7 +1047,7 @@ export function TaskStatusControls({ task }: { task: TaskItem }) {
         onClick={() => move(-1)}
         disabled={index <= 0}
         aria-label="Move to previous column"
-        className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text disabled:opacity-30"
+        className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text disabled:opacity-30 lg:h-8 lg:w-8"
       >
         <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
       </button>
@@ -1056,7 +1056,7 @@ export function TaskStatusControls({ task }: { task: TaskItem }) {
         onClick={() => move(1)}
         disabled={index >= BOARD_STATUSES.length - 1}
         aria-label="Move to next column"
-        className="flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text disabled:opacity-30"
+        className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text disabled:opacity-30 lg:h-8 lg:w-8"
       >
         <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
       </button>

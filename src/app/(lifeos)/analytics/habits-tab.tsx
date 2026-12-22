@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Activity } from "lucide-react";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { ChartEmpty, ChartFrame } from "@/components/charts/chart-frame";
 import { entityColors } from "@/components/charts/entity-colors";
 import { LineTrendChart, SimpleBarChart } from "@/components/charts/lazy";
@@ -18,9 +20,37 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
   const { range, habits } = data;
   if (!habits) return null;
   const { activityHeatmap, trackers, streaks, badminton, screenTime } = habits;
+  const hasActivityData = activityHeatmap.data.length > 0;
+  const hasTrackerData = trackers.some(
+    (tracker) => tracker.total > 0 || tracker.activeDays > 0,
+  );
+  const hasStreakData = streaks.some((row) => row.current > 0 || row.best > 0);
+  const hasBadmintonData = Boolean(badminton && badminton.totalMatches > 0);
+  const hasScreenTimeData =
+    screenTime.daysLogged > 0 || screenTime.trackers.some((tracker) => tracker.daysLogged > 0);
+  const hasAnyHabitsData =
+    hasActivityData || hasTrackerData || hasStreakData || hasBadmintonData || hasScreenTimeData;
+
+  if (!hasAnyHabitsData) {
+    return (
+      <EmptyState
+        icon={Activity}
+        title={`No activity logged in ${range.label} yet.`}
+        action={
+          <Link
+            href="/daily"
+            className="text-[13px] font-medium text-accent-text hover:underline"
+          >
+            Open Today
+          </Link>
+        }
+      />
+    );
+  }
 
   return (
     <div>
+      {hasActivityData ? (
       <Section title="Activity" description="Everything you logged this year.">
         <ChartFrame
           title={`${activityHeatmap.year} activity heatmap`}
@@ -41,7 +71,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
             <ChartEmpty
               message={NOT_ENOUGH_DATA}
               action={
-                <Link href="/daily" className="text-[13px] font-medium text-accent hover:underline">
+                <Link href="/daily" className="text-[13px] font-medium text-accent-text hover:underline">
                   Open Today
                 </Link>
               }
@@ -49,13 +79,15 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
           )}
         </ChartFrame>
       </Section>
+      ) : null}
 
+      {trackers.length > 0 ? (
       <Section title="Habits & hobbies" description={`Per-tracker totals for ${range.label}.`}>
         {trackers.length === 0 ? (
           <ChartEmpty
             message="No trackers yet. Add a hobby or habit to see it here."
             action={
-              <Link href="/hobbies" className="text-[13px] font-medium text-accent hover:underline">
+              <Link href="/hobbies" className="text-[13px] font-medium text-accent-text hover:underline">
                 Open hobbies
               </Link>
             }
@@ -115,7 +147,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
                       action={
                         <Link
                           href="/hobbies"
-                          className="text-[13px] font-medium text-accent hover:underline"
+                          className="text-[13px] font-medium text-accent-text hover:underline"
                         >
                           Log
                         </Link>
@@ -128,7 +160,9 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
           </div>
         )}
       </Section>
+      ) : null}
 
+      {hasScreenTimeData ? (
       <Section
         title="Screen time"
         description={`Daily and weekly limits for ${range.label}.`}
@@ -137,7 +171,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
           <ChartEmpty
             message="No screen-time trackers yet. Add them from Hobbies to track limits here."
             action={
-              <Link href="/hobbies" className="text-[13px] font-medium text-accent hover:underline">
+              <Link href="/hobbies" className="text-[13px] font-medium text-accent-text hover:underline">
                 Open hobbies
               </Link>
             }
@@ -227,7 +261,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
                         action={
                           <Link
                             href="/hobbies"
-                            className="text-[13px] font-medium text-accent hover:underline"
+                            className="text-[13px] font-medium text-accent-text hover:underline"
                           >
                             Log screen time
                           </Link>
@@ -241,7 +275,9 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
           </div>
         )}
       </Section>
+      ) : null}
 
+      {hasStreakData ? (
       <Section title="Streaks" description="Current and best runs that hit target.">
         <DataTable<StreakRow>
           ariaLabel="Tracker streaks"
@@ -317,7 +353,9 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
           ]}
         />
       </Section>
+      ) : null}
 
+      {hasBadmintonData ? (
       <Section title="Badminton" description="Win rate from logged matches.">
         <ChartFrame
           title="Win rate trend"
@@ -348,7 +386,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
               action={
                 <Link
                   href="/hobbies"
-                  className="text-[13px] font-medium text-accent hover:underline"
+                  className="text-[13px] font-medium text-accent-text hover:underline"
                 >
                   Open hobbies
                 </Link>
@@ -357,6 +395,7 @@ export function HabitsTab({ data }: { data: AnalyticsPageData }) {
           )}
         </ChartFrame>
       </Section>
+      ) : null}
     </div>
   );
 }

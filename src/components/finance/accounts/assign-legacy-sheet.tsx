@@ -204,7 +204,7 @@ export function AssignLegacySheet({
               {error}
             </span>
           ) : null}
-          <Button type="submit" size="sm" className="h-11 md:h-9" disabled={pending}>
+          <Button type="submit" size="sm" className="h-11 lg:h-9" disabled={pending}>
             {pending ? "Assigning…" : "Assign"}
           </Button>
         </div>

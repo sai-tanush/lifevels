@@ -313,7 +313,7 @@ export function HabitCheckins({ date, items }: { date: string; items: HabitCheck
                 type="button"
                 aria-label={`Decrease ${item.name}`}
                 onClick={() => save(item, Math.max(0, value - 1))}
-                className="flex h-11 w-11 items-center justify-center rounded-md border border-border text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-9 md:w-9"
+                className="flex h-11 w-11 items-center justify-center rounded-md border border-border text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:h-9 lg:w-9"
               >
                 <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </button>
@@ -332,13 +332,13 @@ export function HabitCheckins({ date, items }: { date: string; items: HabitCheck
                 onKeyDown={(event) => {
                   if (event.key === "Enter") event.currentTarget.blur();
                 }}
-                className="h-11 w-[76px] px-2 text-center tabular-nums md:h-9"
+                className="h-11 w-[76px] px-2 text-center tabular-nums lg:h-9"
               />
               <button
                 type="button"
                 aria-label={`Increase ${item.name}`}
                 onClick={() => save(item, value + 1)}
-                className="flex h-11 w-11 items-center justify-center rounded-md border border-border text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-9 md:w-9"
+                className="flex h-11 w-11 items-center justify-center rounded-md border border-border text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:h-9 lg:w-9"
               >
                 <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </button>
@@ -463,7 +463,7 @@ export function WinsPanel({ date, initialWins }: { date: string; initialWins: Wi
                     type="button"
                     onClick={() => remove(win.id)}
                     aria-label={`Remove win: ${win.text}`}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-danger md:h-8 md:w-8 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-danger lg:h-8 lg:w-8 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
                   >
                     <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>

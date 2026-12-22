@@ -49,7 +49,7 @@ export function AccountPicker({
 
   const usePills = activeAccounts.length <= 5;
   const pillClass =
-    "inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-[13px] transition-colors duration-150 ease-out md:min-h-8 disabled:opacity-50";
+    "inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-[13px] transition-colors duration-150 ease-out lg:min-h-8 disabled:opacity-50";
 
   return (
     <div className="min-w-0 space-y-3">

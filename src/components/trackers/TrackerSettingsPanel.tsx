@@ -185,7 +185,7 @@ export function TrackerSettingsPanel({
         </p>
         <form action={toggleTrackerActiveAction}>
           <input type="hidden" name="id" value={tracker.id} />
-          <Button type="submit" variant="outline" size="sm" className="h-11 md:h-8">
+          <Button type="submit" variant="outline" size="sm" className="h-11 lg:h-8">
             {tracker.active ? "Archive tracker" : "Restore tracker"}
           </Button>
         </form>
@@ -201,7 +201,7 @@ export function TrackerSettingsPanel({
               <span className="text-[12px] text-text-muted">Delete permanently?</span>
               <form action={deleteTrackerAction}>
                 <input type="hidden" name="id" value={tracker.id} />
-                <Button type="submit" variant="destructive" size="sm" className="h-11 md:h-8">
+                <Button type="submit" variant="destructive" size="sm" className="h-11 lg:h-8">
                   Delete tracker
                 </Button>
               </form>
@@ -209,7 +209,7 @@ export function TrackerSettingsPanel({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-11 md:h-8"
+                className="h-11 lg:h-8"
                 onClick={() => setConfirming(false)}
               >
                 Cancel
@@ -220,7 +220,7 @@ export function TrackerSettingsPanel({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-11 text-text-muted hover:text-danger md:h-8"
+              className="h-11 text-text-muted hover:text-danger lg:h-8"
               onClick={() => setConfirming(true)}
             >
               Delete tracker

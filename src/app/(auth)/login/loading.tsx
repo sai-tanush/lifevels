@@ -11,7 +11,7 @@ export default function LoginLoading() {
       <div className="mt-6 space-y-4">
         <div className="space-y-1.5">
           <Skeleton className="h-3 w-16" />
-          <Skeleton className="h-11 w-full rounded-md md:h-9" />
+          <Skeleton className="h-11 w-full rounded-md lg:h-9" />
         </div>
         <Skeleton className="h-11 w-full rounded-md" />
       </div>

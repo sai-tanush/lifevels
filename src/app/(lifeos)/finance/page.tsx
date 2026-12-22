@@ -115,7 +115,7 @@ export default async function FinancePage({
         description="Money in, money out."
         actions={
           isEmpty ? undefined : (
-            <Button asChild variant="outline" size="sm" className="h-9">
+            <Button asChild variant="outline" size="sm" className="h-11 lg:h-9">
               <Link href={addHref}>
                 <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 <span className="sm:hidden">Add</span>

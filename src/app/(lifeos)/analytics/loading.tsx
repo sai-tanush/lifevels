@@ -14,7 +14,7 @@ export default function AnalyticsLoading() {
           <Skeleton className="h-10 w-[300px] max-w-full rounded-lg" />
           <Skeleton className="h-4 w-44" />
         </div>
-        <div className="flex gap-4 border-b border-border pb-2">
+        <div className="flex flex-wrap gap-x-4 gap-y-2 border-b border-border pb-2">
           {[0, 1, 2, 3, 4, 5].map((item) => (
             <Skeleton key={item} className="h-4 w-16 shrink-0" />
           ))}

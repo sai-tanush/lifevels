@@ -14,8 +14,8 @@ export default function NotificationsSettingsLoading() {
             <Skeleton className="h-3.5 w-56 max-w-full" />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Skeleton className="h-9 w-40 rounded-md md:h-8" />
-            <Skeleton className="h-9 w-24 rounded-md md:h-8" />
+            <Skeleton className="h-9 w-40 rounded-md lg:h-8" />
+            <Skeleton className="h-9 w-24 rounded-md lg:h-8" />
           </div>
           <Skeleton className="h-3 w-full" />
         </div>
@@ -31,7 +31,7 @@ export default function NotificationsSettingsLoading() {
                   <Skeleton className="h-3 w-56 max-w-full" />
                 </div>
                 <div className="flex items-center gap-2">
-                  <Skeleton className="h-9 w-24 rounded-md md:h-8" />
+                  <Skeleton className="h-9 w-24 rounded-md lg:h-8" />
                   <Skeleton className="h-6 w-10 rounded-full" />
                 </div>
               </li>

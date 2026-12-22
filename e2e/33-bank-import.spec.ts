@@ -90,7 +90,7 @@ test("bank statement PDF imports transactions and transfers and dedupes on re-im
   const pdf = await makeSyntheticPdf(syntheticStatementLines(), password);
 
   await page.goto("/finance/import?tab=bank");
-  await expect(page.getByRole("heading", { name: "Import bank statement", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Import", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Bank statement (PDF)", level: 2 })).toBeVisible();
 
   await page.getByLabel("Account").selectOption({ label: `${hdfc.name} · ending 4321` });

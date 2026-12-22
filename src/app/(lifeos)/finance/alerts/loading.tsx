@@ -24,13 +24,13 @@ export default function FinanceAlertsLoading() {
                 <Skeleton className="h-5 w-20 shrink-0" />
               </div>
               <div className="grid gap-3 md:grid-cols-2">
-                <Skeleton className="h-11 w-full rounded-md md:h-9" />
-                <Skeleton className="h-11 w-full rounded-md md:h-9" />
+                <Skeleton className="h-11 w-full rounded-md lg:h-9" />
+                <Skeleton className="h-11 w-full rounded-md lg:h-9" />
               </div>
               <div className="flex gap-2">
-                <Skeleton className="h-11 w-20 rounded-md md:h-9" />
-                <Skeleton className="h-11 w-20 rounded-md md:h-9" />
-                <Skeleton className="h-11 w-20 rounded-md md:h-9" />
+                <Skeleton className="h-11 w-20 rounded-md lg:h-9" />
+                <Skeleton className="h-11 w-20 rounded-md lg:h-9" />
+                <Skeleton className="h-11 w-20 rounded-md lg:h-9" />
               </div>
             </div>
           ))}

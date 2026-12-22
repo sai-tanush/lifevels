@@ -142,7 +142,11 @@ test("a fresh user completes the wizard on desktop and lands on a populated dash
 
     // What to track: one extra habit and screen-time limits.
     await page.getByRole("button", { name: /Water/ }).click();
-    await page.getByLabel(/Screen time limits/).check();
+    await page.getByRole("switch", { name: "Screen time limits" }).click();
+    await expect(page.getByRole("switch", { name: "Screen time limits" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
     await clickNext(page);
     await expectStep(page, 5);
 
@@ -162,8 +166,8 @@ test("a fresh user completes the wizard on desktop and lands on a populated dash
     await expectStep(page, 6);
 
     // Hunter System.
-    const hunterSwitch = page.getByLabel(/Turn on Hunter System/);
-    await expect(hunterSwitch).toBeChecked();
+    const hunterSwitch = page.getByRole("switch", { name: "Turn on Hunter System" });
+    await expect(hunterSwitch).toHaveAttribute("aria-checked", "true");
     await page.getByLabel("Player name").fill("MiraPlayer");
     await clickNext(page);
     await expectStep(page, 7);
@@ -216,7 +220,7 @@ test("the wizard works at 390px, resumes where left off, and the tour button is 
     await expectStep(page, 5);
     await clickNext(page);
     await expectStep(page, 6);
-    await page.getByLabel(/Turn on Hunter System/).uncheck();
+    await page.getByRole("switch", { name: "Turn on Hunter System" }).click();
     await clickNext(page);
     await expectStep(page, 7);
     await page.getByRole("button", { name: "Take a quick tour" }).click();
@@ -233,9 +237,10 @@ test("the wizard works at 390px, resumes where left off, and the tour button is 
     // Settings → Preferences can turn the Hunter System back on.
     await page.goto("/settings/preferences");
     await expect(page.getByRole("heading", { name: "Preferences", level: 1 })).toBeVisible();
-    const preferenceToggle = page.getByLabel(/Hunter System/);
-    await expect(preferenceToggle).not.toBeChecked();
-    await preferenceToggle.check();
+    const preferenceToggle = page.getByRole("switch", { name: "Hunter System" });
+    await expect(preferenceToggle).toHaveAttribute("aria-checked", "false");
+    await preferenceToggle.click();
+    await expect(preferenceToggle).toHaveAttribute("aria-checked", "true");
     await page.getByRole("button", { name: "Save preferences" }).click();
     await expect(page.getByText("Preferences saved.")).toBeVisible();
     await page.goto("/dashboard");

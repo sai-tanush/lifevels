@@ -9,8 +9,8 @@ export default function DataSettingsLoading() {
 
       <SectionSkeleton titleClass="w-16">
         <div className="flex flex-wrap items-center gap-2">
-          <Skeleton className="h-9 w-36 rounded-md md:h-8" />
-          <Skeleton className="h-9 w-40 rounded-md md:h-8" />
+          <Skeleton className="h-9 w-36 rounded-md lg:h-8" />
+          <Skeleton className="h-9 w-40 rounded-md lg:h-8" />
         </div>
         <Skeleton className="mt-3 h-3 w-full max-w-[600px]" />
       </SectionSkeleton>
@@ -23,7 +23,7 @@ export default function DataSettingsLoading() {
                 <Skeleton className="h-3.5 w-56 max-w-full" />
                 <Skeleton className="h-3 w-32" />
               </div>
-              <Skeleton className="h-9 w-28 rounded-md md:h-8" />
+              <Skeleton className="h-9 w-28 rounded-md lg:h-8" />
             </div>
           ))}
         </div>

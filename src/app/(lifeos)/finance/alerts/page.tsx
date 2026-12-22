@@ -77,13 +77,13 @@ export default async function FinanceAlertsPage({
           <>
             {status.connected ? (
               <form action={checkGmailNowAction}>
-                <Button type="submit" variant="outline" size="sm" className="h-11 md:h-9">
+                <Button type="submit" variant="outline" size="sm" className="h-11 lg:h-9">
                   <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   Check now
                 </Button>
               </form>
             ) : null}
-            <Button asChild variant="ghost" size="sm" className="h-11 md:h-9">
+            <Button asChild variant="ghost" size="sm" className="h-11 lg:h-9">
               <Link href="/settings/integrations">
                 <Settings className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 Gmail settings
@@ -129,7 +129,7 @@ export default async function FinanceAlertsPage({
               ? "Gmail stopped accepting the saved access. Reconnect Gmail to keep checking for alerts."
               : "Connect Gmail in Settings → Integrations to start checking for bank alerts."}
           </p>
-          <Button asChild size="sm" className="h-11 md:h-9">
+          <Button asChild size="sm" className="h-11 lg:h-9">
             <a href="/api/integrations/gmail/connect">
               {status.needsReconnect ? "Reconnect Gmail" : "Connect Gmail"}
             </a>

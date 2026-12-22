@@ -70,7 +70,7 @@ export function AnalyticsControls({
             aria-checked={range.compare}
             aria-label="Compare to previous period"
             className={cn(
-              "group relative inline-flex h-5 w-8 shrink-0 items-center rounded-full transition-colors duration-150 ease-out after:absolute after:-inset-2.5",
+              "group relative inline-flex h-5 w-8 shrink-0 items-center rounded-full transition-colors duration-150 ease-out after:absolute after:-inset-3",
               range.compare ? "bg-accent" : "bg-border",
             )}
           >
@@ -106,7 +106,7 @@ export function AnalyticsControls({
                   prefetch={false}
                   aria-current={active ? "true" : undefined}
                   className={cn(
-                    "inline-flex h-9 w-full items-center justify-center rounded-md px-1 text-[12px] font-medium transition-colors duration-150 ease-out md:h-8 md:w-auto md:px-3 md:text-[13px]",
+                    "inline-flex h-11 w-full items-center justify-center rounded-md px-1 text-[12px] font-medium transition-colors duration-150 ease-out lg:h-8 md:w-auto md:px-3 md:text-[13px]",
                     active ? "bg-bg text-text shadow-sm" : "text-text-muted hover:text-text",
                   )}
                 >
@@ -122,7 +122,7 @@ export function AnalyticsControls({
               prefetch={false}
               aria-current={customActive ? "true" : undefined}
               className={cn(
-                "hidden h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors duration-150 ease-out md:inline-flex",
+                "hidden h-11 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors duration-150 ease-out md:inline-flex lg:h-8",
                 customActive ? "bg-bg text-text shadow-sm" : "text-text-muted hover:text-text",
               )}
             >
@@ -135,7 +135,7 @@ export function AnalyticsControls({
               onClick={() => setSheetOpen(true)}
               aria-current={customActive ? "true" : undefined}
               className={cn(
-                "inline-flex h-9 w-full items-center justify-center gap-1 rounded-md px-1 text-[12px] font-medium transition-colors duration-150 ease-out md:hidden",
+                "inline-flex h-11 w-full items-center justify-center gap-1 rounded-md px-1 text-[12px] font-medium transition-colors duration-150 ease-out md:hidden",
                 customActive ? "bg-bg text-text shadow-sm" : "text-text-muted hover:text-text",
               )}
             >
@@ -212,7 +212,7 @@ export function AnalyticsControls({
                 onFocus={() => onTabPrefetch?.(link.key)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "-mb-px inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-0.5 text-[13px] font-medium transition-colors duration-150 ease-out [scroll-snap-align:start] md:min-h-9",
+                  "-mb-px inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap border-b-2 px-0.5 text-[13px] font-medium transition-colors duration-150 ease-out [scroll-snap-align:start] lg:min-h-9",
                   active
                     ? "border-text text-text"
                     : "border-transparent text-text-muted hover:text-text",
@@ -244,7 +244,7 @@ export function AnalyticsControls({
               name="from"
               defaultValue={range.start}
               max={range.today}
-              className="h-11 rounded-md border border-border bg-bg px-3 text-[13px] text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:h-9"
+              className="h-11 rounded-md border border-border bg-bg px-3 text-[13px] text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-9"
             />
           </label>
           <label className="flex flex-col gap-1 text-[12px] font-medium text-text-muted">
@@ -254,10 +254,10 @@ export function AnalyticsControls({
               name="to"
               defaultValue={range.end}
               max={range.today}
-              className="h-11 rounded-md border border-border bg-bg px-3 text-[13px] text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:h-9"
+              className="h-11 rounded-md border border-border bg-bg px-3 text-[13px] text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-9"
             />
           </label>
-          <Button type="submit" variant="outline" size="sm" className="h-11 md:h-9">
+          <Button type="submit" variant="outline" size="sm" className="h-11 lg:h-9">
             Apply range
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           </Button>

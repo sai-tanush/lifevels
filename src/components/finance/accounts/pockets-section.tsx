@@ -166,7 +166,7 @@ function PocketSheet({
               {error}
             </span>
           ) : null}
-          <Button type="submit" size="sm" className="h-11 md:h-9" disabled={pending}>
+          <Button type="submit" size="sm" className="h-11 lg:h-9" disabled={pending}>
             {pocket ? (
               <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             ) : (
@@ -234,11 +234,11 @@ export function PocketsSection({
 
   return (
     <Section
-      title="Parts (pockets)"
+      title="Parts"
       description="Named money inside this account."
       action={
         pockets.length > 0 ? (
-          <Button type="button" variant="outline" size="sm" className="h-11 md:h-9" onClick={openAdd}>
+          <Button type="button" variant="outline" size="sm" className="h-11 lg:h-9" onClick={openAdd}>
             <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             Add part
           </Button>
@@ -251,7 +251,7 @@ export function PocketsSection({
           title="No parts yet."
           description="Split this account into named parts."
           action={
-            <Button type="button" size="sm" className="h-11 md:h-9" onClick={openAdd}>
+            <Button type="button" size="sm" className="h-11 lg:h-9" onClick={openAdd}>
               <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               Add part
             </Button>
@@ -285,7 +285,7 @@ export function PocketsSection({
                   <button
                     type="button"
                     aria-label={`Actions for ${pocket.name}`}
-                    className="-mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:h-8 md:w-8"
+                    className="-mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8 lg:w-8"
                   >
                     <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
@@ -381,7 +381,7 @@ export function PocketsSection({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-11 md:h-9"
+              className="h-11 lg:h-9"
               onClick={() => setDeleteTarget(null)}
               disabled={deleting}
             >
@@ -391,7 +391,7 @@ export function PocketsSection({
               type="button"
               variant="destructive"
               size="sm"
-              className="h-11 md:h-9"
+              className="h-11 lg:h-9"
               onClick={() => void confirmDelete()}
               disabled={deleting}
             >

@@ -116,7 +116,7 @@ export function AccountsList({
           <p className="text-[13px] text-text">
             {legacyTotal} transaction{legacyTotal === 1 ? " has" : "s have"} no account
           </p>
-          <Button type="button" variant="outline" size="sm" className="h-11 md:h-9" onClick={() => setAssignOpen(true)}>
+          <Button type="button" variant="outline" size="sm" className="h-11 lg:h-9" onClick={() => setAssignOpen(true)}>
             Assign
           </Button>
         </div>
@@ -127,7 +127,7 @@ export function AccountsList({
         description="Balances update as you log activity."
         action={
           active.length > 0 ? (
-            <Button type="button" variant="outline" size="sm" className="h-11 md:h-9" onClick={() => setAddOpen(true)}>
+            <Button type="button" variant="outline" size="sm" className="h-11 lg:h-9" onClick={() => setAddOpen(true)}>
               <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               Add account
             </Button>
@@ -140,7 +140,7 @@ export function AccountsList({
             title="No accounts yet."
             description="Add a bank, card, cash or wallet."
             action={
-              <Button type="button" size="sm" className="h-11 md:h-9" onClick={() => setAddOpen(true)}>
+              <Button type="button" size="sm" className="h-11 lg:h-9" onClick={() => setAddOpen(true)}>
                 <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 Add account
               </Button>

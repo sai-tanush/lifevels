@@ -17,7 +17,7 @@ export default function ReviewsLoading() {
               </div>
               <div className="flex shrink-0 items-center gap-3">
                 <Skeleton className="h-3 w-24" />
-                <Skeleton className="h-9 w-24 rounded-md md:h-8" />
+                <Skeleton className="h-9 w-24 rounded-md lg:h-8" />
               </div>
             </div>
           ))}
@@ -27,13 +27,13 @@ export default function ReviewsLoading() {
           <div className="flex flex-wrap items-end gap-3">
             <div className="space-y-1.5">
               <Skeleton className="h-3 w-10" />
-              <Skeleton className="h-11 w-[150px] rounded-md md:h-9" />
+              <Skeleton className="h-11 w-[150px] rounded-md lg:h-9" />
             </div>
             <div className="space-y-1.5">
               <Skeleton className="h-3 w-28" />
-              <Skeleton className="h-11 w-[170px] rounded-md md:h-9" />
+              <Skeleton className="h-11 w-[170px] rounded-md lg:h-9" />
             </div>
-            <Skeleton className="h-11 w-24 rounded-md md:h-9" />
+            <Skeleton className="h-11 w-24 rounded-md lg:h-9" />
           </div>
         </div>
       </SectionSkeleton>
@@ -47,7 +47,7 @@ export default function ReviewsLoading() {
                 <Skeleton className="h-3 w-full max-w-[400px]" />
                 <Skeleton className="h-3 w-28" />
               </div>
-              <Skeleton className="h-9 w-24 shrink-0 rounded-md md:h-8" />
+              <Skeleton className="h-9 w-24 shrink-0 rounded-md lg:h-8" />
             </div>
           ))}
         </div>

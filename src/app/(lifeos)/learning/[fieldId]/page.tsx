@@ -61,7 +61,7 @@ export default async function LearningFieldPage({ params }: { params: Params }) 
       <div className="mb-4 flex items-center gap-1.5 text-[12px] text-text-muted">
         <Link
           href="/learning"
-          className="inline-flex h-11 items-center gap-1.5 transition-colors duration-150 ease-out hover:text-text md:h-8"
+          className="inline-flex h-11 items-center gap-1.5 transition-colors duration-150 ease-out hover:text-text lg:h-8"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           Learning

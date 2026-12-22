@@ -50,7 +50,7 @@ test("finance quick-add validation and 2-decimal paise rounding", async ({ page 
 
 test("CSV import rejects files over 5 MB", async ({ page }) => {
   await page.goto("/finance/import");
-  await expect(page.getByRole("heading", { name: "Import CSV", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Import", level: 1 })).toBeVisible();
 
   const oversized = Buffer.alloc(5 * 1024 * 1024 + 1, "a");
   await page.locator('input[type="file"]').setInputFiles({
@@ -64,7 +64,7 @@ test("CSV import rejects files over 5 MB", async ({ page }) => {
 
 test("CSV import rejects non-CSV files", async ({ page }) => {
   await page.goto("/finance/import");
-  await expect(page.getByRole("heading", { name: "Import CSV", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Import", level: 1 })).toBeVisible();
 
   await page.locator('input[type="file"]').setInputFiles({
     name: "notes.txt",

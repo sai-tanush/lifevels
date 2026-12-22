@@ -47,7 +47,7 @@ export function GoalsView({
           action={
             <Link
               href="/goals"
-              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline"
+              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent-text hover:underline"
             >
               <Target className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               Plan goals
@@ -103,7 +103,7 @@ export function GoalsView({
               action={
                 <Link
                   href="/goals"
-                  className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline"
+                  className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent-text hover:underline"
                 >
                   <Target className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   Plan goals
@@ -140,7 +140,7 @@ export function GoalsView({
               action={
                 <Link
                   href="/goals"
-                  className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline"
+                  className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent-text hover:underline"
                 >
                   <Target className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   Plan goals
@@ -163,7 +163,7 @@ export function GoalsView({
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <Link
                       href={`/goals/${goal.id}`}
-                      className="min-w-0 text-[14px] font-medium text-text transition-colors duration-150 ease-out hover:text-accent"
+                      className="min-w-0 text-[14px] font-medium text-text transition-colors duration-150 ease-out hover:text-accent-text"
                     >
                       {goal.title}
                     </Link>

@@ -29,7 +29,7 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
         icon={BookOpen}
         title={`No study sessions logged in ${range.label} yet.`}
         action={
-          <Link href="/learning" className="text-[13px] font-medium text-accent hover:underline">
+          <Link href="/learning" className="text-[13px] font-medium text-accent-text hover:underline">
             Open learning
           </Link>
         }
@@ -64,6 +64,8 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
   }));
   const avgMinutes = range.days > 0 ? learning.totalMinutes / range.days : 0;
 
+  const hasStudySection = activeBuckets > 0 || finished.length > 0;
+  const hasConsistency = heatHours.length > 0;
   return (
     <div>
       <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 md:mb-12">
@@ -84,6 +86,7 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
         />
       </div>
 
+      {hasStudySection ? (
       <Section title="Study time" description="Time by field and finished items.">
         <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
           <ChartFrame title="Study time by field" takeaway={weeklyTakeaway}>
@@ -105,7 +108,7 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
                 action={
                   <Link
                     href="/learning"
-                    className="text-[13px] font-medium text-accent hover:underline"
+                    className="text-[13px] font-medium text-accent-text hover:underline"
                   >
                     Log a session
                   </Link>
@@ -139,7 +142,7 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
                 action={
                   <Link
                     href="/learning"
-                    className="text-[13px] font-medium text-accent hover:underline"
+                    className="text-[13px] font-medium text-accent-text hover:underline"
                   >
                     Open learning
                   </Link>
@@ -149,7 +152,9 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
           </ChartFrame>
         </div>
       </Section>
+      ) : null}
 
+      {hasConsistency ? (
       <Section title="Consistency" description="Daily study across the year.">
         <ChartFrame
           title={`${heatmap.year} study heatmap`}
@@ -172,7 +177,7 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
               action={
                 <Link
                   href="/learning"
-                  className="text-[13px] font-medium text-accent hover:underline"
+                  className="text-[13px] font-medium text-accent-text hover:underline"
                 >
                   Open learning
                 </Link>
@@ -181,6 +186,7 @@ export function LearningTab({ data }: { data: AnalyticsPageData }) {
           )}
         </ChartFrame>
       </Section>
+      ) : null}
     </div>
   );
 }

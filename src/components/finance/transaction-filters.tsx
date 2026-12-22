@@ -26,7 +26,7 @@ export type TransactionFilterValues = {
 };
 
 const CHIP =
-  "inline-flex h-11 items-center gap-1.5 rounded-md border px-2.5 text-[13px] font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:h-9";
+  "inline-flex h-11 items-center gap-1.5 rounded-md border px-2.5 text-[13px] font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-9";
 
 function monthChipLabel(month: string, currentMonth: string): string {
   if (month === "all") return "All months";
@@ -198,7 +198,7 @@ export function TransactionFilters({
 
   function menuItemClass(selected: boolean) {
     return cn(
-      "min-h-11 justify-between pl-2.5 pr-2 md:min-h-9",
+      "min-h-11 justify-between pl-2.5 pr-2 lg:min-h-9",
       selected && "bg-bg-subtle font-medium text-text",
     );
   }
@@ -460,13 +460,13 @@ export function TransactionFilters({
                   closeSearch();
                 }
               }}
-              className="h-11 pl-8 pr-10 text-[13px] md:h-9 [&::-webkit-search-cancel-button]:hidden"
+              className="h-11 pl-8 pr-10 text-[13px] lg:h-9 [&::-webkit-search-cancel-button]:hidden"
             />
             <button
               type="button"
               aria-label="Close search"
               onClick={closeSearch}
-              className="absolute right-0.5 flex h-10 w-10 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:h-8 md:w-8"
+              className="absolute right-0.5 flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8 lg:w-8"
             >
               <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -476,7 +476,7 @@ export function TransactionFilters({
             type="button"
             aria-label="Search transactions"
             onClick={openSearch}
-            className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border bg-bg text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-9 md:w-9"
+            className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border bg-bg text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:h-9 lg:w-9"
           >
             <Search className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -491,7 +491,7 @@ export function TransactionFilters({
               type="button"
               onClick={chip.onRemove}
               aria-label={`Remove ${chip.label} filter: ${chip.value}`}
-              className="inline-flex h-10 items-center gap-1.5 rounded-md border border-border bg-bg-subtle pl-2.5 pr-1.5 text-[12px] text-text transition-colors duration-150 ease-out hover:bg-bg-muted md:h-8"
+              className="inline-flex h-10 items-center gap-1.5 rounded-md border border-border bg-bg-subtle pl-2.5 pr-1.5 text-[12px] text-text transition-colors duration-150 ease-out hover:bg-bg-muted lg:h-8"
             >
               <span className="text-text-muted">{chip.label}</span>
               <span className="max-w-[140px] truncate font-medium">{chip.value}</span>
@@ -502,7 +502,7 @@ export function TransactionFilters({
             <button
               type="button"
               onClick={clearAll}
-              className="ml-0.5 inline-flex h-10 items-center px-1.5 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:text-text md:h-8"
+              className="ml-0.5 inline-flex h-10 items-center px-1.5 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:text-text lg:h-8"
             >
               Clear all
             </button>

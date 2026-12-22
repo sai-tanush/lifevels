@@ -14,7 +14,7 @@ export default function SettingsLoading() {
             <FieldSkeleton hint />
             <FieldSkeleton hint />
           </div>
-          <Skeleton className="h-9 w-32 rounded-md md:h-8" />
+          <Skeleton className="h-9 w-32 rounded-md lg:h-8" />
         </div>
       </SectionSkeleton>
 
@@ -24,19 +24,19 @@ export default function SettingsLoading() {
             <FieldSkeleton labelClass="w-16" hint={false} />
             <FieldSkeleton labelClass="w-10" hint={false} />
             <FieldSkeleton labelClass="w-10" hint={false} />
-            <Skeleton className="h-11 w-24 rounded-md md:h-9" />
+            <Skeleton className="h-11 w-24 rounded-md lg:h-9" />
           </div>
           <div className="divide-y divide-border border-t border-border">
             {[0, 1, 2].map((row) => (
               <div key={row} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
                 <div className="flex min-w-0 flex-1 items-center gap-2.5">
                   <Skeleton className="h-8 w-8 shrink-0 rounded-md" />
-                  <Skeleton className="h-11 w-full max-w-[240px] rounded-md md:h-9" />
+                  <Skeleton className="h-11 w-full max-w-[240px] rounded-md lg:h-9" />
                 </div>
                 <div className="flex items-center gap-2 pl-[42px] sm:pl-0">
-                  <Skeleton className="h-11 w-[128px] rounded-md md:h-9" />
-                  <Skeleton className="h-11 w-[112px] rounded-md md:h-9" />
-                  <Skeleton className="h-9 w-16 rounded-md md:h-8" />
+                  <Skeleton className="h-11 w-[128px] rounded-md lg:h-9" />
+                  <Skeleton className="h-11 w-[112px] rounded-md lg:h-9" />
+                  <Skeleton className="h-9 w-16 rounded-md lg:h-8" />
                 </div>
               </div>
             ))}

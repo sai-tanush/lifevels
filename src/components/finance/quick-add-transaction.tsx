@@ -258,8 +258,8 @@ export function QuickAddTransaction({
                 onClick={() => switchType(option)}
                 className={
                   type === option
-                    ? "inline-flex h-11 items-center rounded-[4px] bg-bg-muted px-3 text-[13px] font-medium text-text md:h-8"
-                    : "inline-flex h-11 items-center rounded-[4px] px-3 text-[13px] text-text-muted transition-colors duration-150 ease-out hover:text-text md:h-8"
+                    ? "inline-flex h-11 items-center rounded-[4px] bg-bg-muted px-3 text-[13px] font-medium text-text lg:h-8"
+                    : "inline-flex h-11 items-center rounded-[4px] px-3 text-[13px] text-text-muted transition-colors duration-150 ease-out hover:text-text lg:h-8"
                 }
               >
                 {option === "expense" ? "Expense" : "Income"}
@@ -323,8 +323,8 @@ export function QuickAddTransaction({
                 onClick={() => setCategoryId(selected ? null : category.id)}
                 className={
                   selected
-                    ? "inline-flex min-h-11 items-center gap-1.5 rounded-md border border-accent bg-accent/5 px-3 text-[13px] font-medium text-text transition-colors duration-150 ease-out md:min-h-8 md:py-1"
-                    : "inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border px-3 text-[13px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:min-h-8 md:py-1"
+                    ? "inline-flex min-h-11 items-center gap-1.5 rounded-md border border-accent bg-accent/5 px-3 text-[13px] font-medium text-text transition-colors duration-150 ease-out lg:min-h-8 md:py-1"
+                    : "inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border px-3 text-[13px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:min-h-8 md:py-1"
                 }
               >
                 <Icon

@@ -255,6 +255,7 @@ test("connects Gmail against the fake server, reviews alerts and turns them into
     });
     await expect(gmailSection).toBeVisible();
     await expect(gmailSection.getByText("Not connected", { exact: true })).toBeVisible();
+    await gmailSection.getByText("How to set this up").click();
     await expect(gmailSection.getByText(/api\/integrations\/gmail\/callback/)).toBeVisible();
 
     await gmailSection.getByRole("link", { name: "Connect Gmail" }).click();
