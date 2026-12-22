@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { PASSWORD_HINT, passwordPolicyError } from "@/lib/auth/password-policy";
 import {
   changePasswordAction,
@@ -12,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { PasswordField } from "@/components/auth/password-field";
 
 function ChangePasswordForm() {
-  const router = useRouter();
   const [state, formAction, pending] = React.useActionState(changePasswordAction, undefined);
   const [currentPassword, setCurrentPassword] = React.useState("");
   const [newPassword, setNewPassword] = React.useState("");
@@ -20,14 +18,6 @@ function ChangePasswordForm() {
   const livePolicyError = newPassword ? passwordPolicyError(newPassword) : null;
   const errorId = "change-password-error";
   const hintId = "change-password-hint";
-
-  React.useEffect(() => {
-    if (!state?.ok) return;
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    router.refresh();
-  }, [state?.ok, router]);
 
   return (
     <form action={formAction} className="max-w-[640px] space-y-4">
@@ -83,11 +73,6 @@ function ChangePasswordForm() {
           {state.error}
         </p>
       ) : null}
-      {state?.ok ? (
-        <p role="status" className="text-[13px] leading-snug text-success">
-          Password changed. Other devices were signed out.
-        </p>
-      ) : null}
       <Button type="submit" size="sm" disabled={pending}>
         {pending ? "Saving…" : "Change password"}
       </Button>
@@ -96,20 +81,12 @@ function ChangePasswordForm() {
 }
 
 function SetPasswordForm() {
-  const router = useRouter();
   const [state, formAction, pending] = React.useActionState(setPasswordAction, undefined);
   const [newPassword, setNewPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
   const livePolicyError = newPassword ? passwordPolicyError(newPassword) : null;
   const errorId = "set-password-error";
   const hintId = "set-password-hint";
-
-  React.useEffect(() => {
-    if (!state?.ok) return;
-    setNewPassword("");
-    setConfirmPassword("");
-    router.refresh();
-  }, [state?.ok, router]);
 
   return (
     <form action={formAction} className="max-w-[640px] space-y-4">
@@ -156,11 +133,6 @@ function SetPasswordForm() {
           {state.error}
         </p>
       ) : null}
-      {state?.ok ? (
-        <p role="status" className="text-[13px] leading-snug text-success">
-          Password set.
-        </p>
-      ) : null}
       <Button type="submit" size="sm" disabled={pending}>
         {pending ? "Saving…" : "Set password"}
       </Button>
@@ -169,29 +141,33 @@ function SetPasswordForm() {
 }
 
 function SignOutEverywhereForm() {
-  const [state, formAction, pending] = React.useActionState(signOutEverywhereAction, undefined);
+  const [, formAction, pending] = React.useActionState(signOutEverywhereAction, undefined);
   return (
     <form action={formAction} className="mt-6 max-w-[640px] space-y-2 border-t border-border pt-5">
       <p className="text-[12px] leading-relaxed text-text-muted">
         Sign out on every other device. This device stays signed in.
       </p>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" variant="outline" size="sm" disabled={pending}>
-          {pending ? "Signing out…" : "Sign out everywhere"}
-        </Button>
-        {state?.ok ? (
-          <p role="status" className="text-[12px] leading-snug text-success">
-            Signed out on all other devices.
-          </p>
-        ) : null}
-      </div>
+      <Button type="submit" variant="outline" size="sm" disabled={pending}>
+        {pending ? "Signing out…" : "Sign out everywhere"}
+      </Button>
     </form>
   );
 }
 
-export function PasswordSection({ hasPassword }: { hasPassword: boolean }) {
+export function PasswordSection({
+  hasPassword,
+  notice,
+}: {
+  hasPassword: boolean;
+  notice?: string | null;
+}) {
   return (
     <div>
+      {notice ? (
+        <p role="status" className="mb-3 text-[13px] leading-snug text-success">
+          {notice}
+        </p>
+      ) : null}
       {hasPassword ? <ChangePasswordForm /> : <SetPasswordForm />}
       <SignOutEverywhereForm />
     </div>

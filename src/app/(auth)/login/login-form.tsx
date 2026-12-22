@@ -25,7 +25,8 @@ export function LoginForm({
   const needsVerification = state?.error === AUTH_MESSAGES.unverifiedEmail;
 
   return (
-    <form action={formAction} className="space-y-4">
+    <div className="space-y-4">
+      <form action={formAction} className="space-y-4">
       <input type="hidden" name="next" value={next} />
       <div className="space-y-1.5">
         <Label htmlFor="login-email">Email</Label>
@@ -58,14 +59,6 @@ export function LoginForm({
           {state.error}
         </p>
       ) : null}
-      {needsVerification ? (
-        <div className="rounded-md bg-bg-subtle p-3">
-          <p className="mb-2 text-[12px] leading-snug text-text-muted">
-            We can send a new confirmation link to this address.
-          </p>
-          <ResendVerificationForm email={email.trim()} idPrefix="login-resend" />
-        </div>
-      ) : null}
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}
       </Button>
@@ -85,6 +78,15 @@ export function LoginForm({
           </Link>
         </div>
       ) : null}
-    </form>
+      </form>
+      {needsVerification ? (
+        <div className="rounded-md bg-bg-subtle p-3">
+          <p className="mb-2 text-[12px] leading-snug text-text-muted">
+            We can send a new confirmation link to this address.
+          </p>
+          <ResendVerificationForm email={email.trim()} idPrefix="login-resend" />
+        </div>
+      ) : null}
+    </div>
   );
 }

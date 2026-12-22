@@ -64,7 +64,7 @@ export async function changePasswordAction(
     email: user.email,
     sessionVersion: result.sessionVersion,
   });
-  return { ok: true };
+  redirect("/settings/account?updated=change");
 }
 
 const setPasswordSchema = z.object({
@@ -94,7 +94,7 @@ export async function setPasswordAction(
     email: user.email,
     sessionVersion: result.sessionVersion,
   });
-  return { ok: true };
+  redirect("/settings/account?updated=set");
 }
 
 export async function signOutEverywhereAction(): Promise<PasswordActionState> {
@@ -106,5 +106,5 @@ export async function signOutEverywhereAction(): Promise<PasswordActionState> {
     email: user.email,
     sessionVersion,
   });
-  return { ok: true };
+  redirect("/settings/account?signed_out=1");
 }
