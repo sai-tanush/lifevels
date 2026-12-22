@@ -122,6 +122,23 @@ export async function authenticateAgentRequest(
   };
 }
 
+/**
+ * Authenticates an MCP request with a bearer API token only (no browser
+ * session). Shares the token table, scopes, revocation and per-token rate
+ * limit with /api/v1.
+ */
+export async function authenticateAgentBearer(
+  request: AgentRequestLike,
+  now: Date = new Date(),
+): Promise<AgentAuth> {
+  const raw = bearerToken(request.headers.get("authorization"));
+  if (!raw) throw new AgentUnauthorizedError("Invalid or expired API token.");
+  const token = authenticateApiToken(raw, now);
+  if (!token) throw new AgentUnauthorizedError("Invalid or expired API token.");
+  enforceRequestLimit(`agent:token:${token.token.id}`, now);
+  return tokenToAuth(token);
+}
+
 function tokenToAuth(token: AuthenticatedApiToken): AgentAuth {
   return {
     kind: "token",

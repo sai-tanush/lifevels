@@ -186,9 +186,7 @@ export type ExecuteToolRequestResult =
   | { kind: "proposed"; action: AgentActionView }
   | { kind: "duplicate"; duplicateOf: string; action: AgentActionView };
 
-type PrepareOutcome =
-  | { duplicate: AgentActionRow }
-  | { created: AgentActionRow };
+type PrepareOutcome = { duplicate: AgentActionRow } | { created: AgentActionRow };
 
 /**
  * The single entrypoint for proposing or executing a tool call. Scope checks,
@@ -349,6 +347,40 @@ export async function executeToolRequest(
     throw new AgentConflictError("This action could not be recorded as applied.", "apply_failed");
   }
   return { kind: "applied", action: viewAgentAction(appliedRow, now) };
+}
+
+export type ListPendingAgentActionsOptions = {
+  tokenId?: string;
+  limit?: number;
+  now?: Date;
+};
+
+/** Proposals still waiting for confirmation (not older than 24 hours). */
+export async function listPendingAgentActions(
+  options: ListPendingAgentActionsOptions = {},
+): Promise<AgentActionView[]> {
+  const now = options.now ?? new Date();
+  const db = await getDb();
+  const cutoff = new Date(now.getTime() - PROPOSED_EXPIRY_MS);
+  const conditions = [eq(agentActions.status, "proposed"), gte(agentActions.createdAt, cutoff)];
+  if (options.tokenId) conditions.push(eq(agentActions.tokenId, options.tokenId));
+  const rows = await db
+    .select()
+    .from(agentActions)
+    .where(and(...conditions))
+    .orderBy(desc(agentActions.createdAt), desc(agentActions.id))
+    .limit(Math.min(100, Math.max(1, options.limit ?? 50)));
+  return rows.map((row) => viewAgentAction(row, now));
+}
+
+export async function countPendingAgentActions(now: Date = new Date()): Promise<number> {
+  const db = await getDb();
+  const cutoff = new Date(now.getTime() - PROPOSED_EXPIRY_MS);
+  const [row] = await db
+    .select({ value: count() })
+    .from(agentActions)
+    .where(and(eq(agentActions.status, "proposed"), gte(agentActions.createdAt, cutoff)));
+  return Number(row?.value ?? 0);
 }
 
 export async function getAgentActionRow(id: string): Promise<AgentActionRow | null> {
