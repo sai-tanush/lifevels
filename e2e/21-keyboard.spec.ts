@@ -135,6 +135,9 @@ test("command palette creates a task with keyboard only", async ({ page }) => {
 
   dialog = page.getByRole("dialog", { name: "Command menu" });
   await expect(dialog).toBeHidden();
+  // The dashboard previews only the first four due tasks, so verify on the full list.
+  await page.goto("/tasks?view=today");
+  await expect(page.getByRole("heading", { name: "Tasks", level: 1 })).toBeVisible();
   await expect(page.getByText(title, { exact: true })).toBeVisible();
 });
 

@@ -1,7 +1,7 @@
 import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { todayISO, uniqueName, withE2eDb } from "./helpers";
+import { resetAgentState, todayISO, uniqueName, withE2eDb } from "./helpers";
 
 type Scenario = "habit" | "expense" | "text";
 
@@ -102,18 +102,6 @@ test.afterAll(async () => {
   await new Promise<void>((resolve) => providerServer.close(() => resolve()));
 });
 
-function resetAgentState(): void {
-  withE2eDb((sqlite) => {
-    sqlite.prepare("delete from agent_actions").run();
-    sqlite.prepare("delete from agent_messages").run();
-    sqlite.prepare("delete from agent_usage").run();
-    sqlite.prepare("delete from alert_inbox").run();
-    sqlite.prepare("delete from tracker_logs").run();
-    sqlite.prepare("delete from transactions where note like ?").run("%e2e%");
-    sqlite.prepare("delete from settings where key like 'agent.%'").run();
-  });
-}
-
 function createAlertAccount(name: string): {
   id: string;
   categoryId: string;
@@ -174,9 +162,16 @@ function meditationLoggedToday(): boolean {
 async function configureModelForm(page: Page): Promise<void> {
   await page.goto("/settings/agent");
   await expect(page.getByRole("heading", { name: "Agent access", level: 1 })).toBeVisible();
-  await page.getByLabel("Provider").selectOption("openai_compatible");
+  const provider = page.getByLabel("Provider");
+  await expect(async () => {
+    await provider.selectOption("openai_compatible");
+    await expect(page.getByLabel("Base URL")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(provider).toHaveValue("openai_compatible");
+  const baseUrl = page.getByLabel("Base URL");
+  await expect(baseUrl).toBeVisible();
   await page.getByLabel("Model").fill("fake-model");
-  await page.getByLabel("Base URL").fill(`${providerUrl}/v1`);
+  await baseUrl.fill(`${providerUrl}/v1`);
   await page.getByLabel("API key").fill("sk-e2e-checkin-key-1234");
   await page.getByLabel("Daily call cap").fill("50");
   await page.getByRole("button", { name: "Save model settings" }).click();
@@ -196,7 +191,7 @@ async function setAutoApplyTool(page: Page, label: string, checked: boolean): Pr
 test("auto-apply logs a habit with Undo, asks for an expense, deep link prefills and alert suggestion confirms", async ({
   page,
 }) => {
-  resetAgentState();
+  resetAgentState({ trackerLogs: true, transactionNoteLike: "%e2e%", alertInbox: "all" });
   activeAccount = uniqueName("Checkin Account");
   const { id: accountId, categoryId, categoryName } = createAlertAccount(activeAccount);
   activeCategory = categoryName;

@@ -14,6 +14,49 @@ export function withE2eDb<T>(fn: (sqlite: Database.Database) => T): T {
   }
 }
 
+/** Clears the signed-in user's agent state so agent specs do not depend on order. */
+export function resetAgentState(
+  options: {
+    trackerLogs?: boolean;
+    transactionNoteLike?: string;
+    alertInbox?: "pending" | "all";
+    systemTokens?: boolean;
+  } = {},
+): void {
+  withE2eDb((sqlite) => {
+    sqlite.prepare("delete from agent_actions").run();
+    sqlite.prepare("delete from agent_messages").run();
+    sqlite.prepare("delete from agent_usage").run();
+    sqlite.prepare("delete from settings where key like 'agent.%'").run();
+    if (options.alertInbox === "all") {
+      sqlite.prepare("delete from alert_inbox").run();
+    } else {
+      sqlite.prepare("delete from alert_inbox where status = 'pending'").run();
+    }
+    if (options.trackerLogs) {
+      sqlite.prepare("delete from tracker_logs").run();
+    }
+    if (options.transactionNoteLike) {
+      sqlite
+        .prepare("delete from transactions where note like ?")
+        .run(options.transactionNoteLike);
+    }
+  });
+  if (!options.systemTokens) return;
+  const dbPath = path.resolve(process.cwd(), process.env.DATABASE_PATH?.trim() || "./data/e2e.db");
+  const systemPath = process.env.SYSTEM_DATABASE_PATH?.trim()
+    ? path.resolve(process.cwd(), process.env.SYSTEM_DATABASE_PATH.trim())
+    : dbPath.replace(/\.db$/i, ".system.db");
+  const system = new Database(systemPath);
+  try {
+    system.pragma("busy_timeout = 5000");
+    system.prepare("delete from api_tokens").run();
+    system.prepare("delete from auth_attempts where key like 'agent:%'").run();
+  } finally {
+    system.close();
+  }
+}
+
 /** Deletes today's daily quest row so a spec can exercise quest generation/clearing freshly. */
 export function resetTodayDailyQuest(): void {
   withE2eDb((sqlite) => {

@@ -1,26 +1,5 @@
-import path from "node:path";
-import Database from "better-sqlite3";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { uniqueName, withE2eDb } from "./helpers";
-
-function resetAgentState(): void {
-  withE2eDb((sqlite) => {
-    sqlite.prepare("delete from agent_actions").run();
-    sqlite.prepare("delete from agent_messages").run();
-  });
-  const dbPath = path.resolve(process.cwd(), process.env.DATABASE_PATH?.trim() || "./data/e2e.db");
-  const systemPath = process.env.SYSTEM_DATABASE_PATH?.trim()
-    ? path.resolve(process.cwd(), process.env.SYSTEM_DATABASE_PATH.trim())
-    : dbPath.replace(/\.db$/i, ".system.db");
-  const system = new Database(systemPath);
-  try {
-    system.pragma("busy_timeout = 5000");
-    system.prepare("delete from api_tokens").run();
-    system.prepare("delete from auth_attempts where key like 'agent:%'").run();
-  } finally {
-    system.close();
-  }
-}
+import { resetAgentState, uniqueName } from "./helpers";
 
 async function createTokenInSettings(page: Page, name: string): Promise<string> {
   await page.goto("/settings/agent");
@@ -64,7 +43,7 @@ test("MCP token proposes over JSON-RPC, shows in badge, panel and Settings, and 
   page,
   request,
 }) => {
-  resetAgentState();
+  resetAgentState({ systemTokens: true });
   const tokenName = uniqueName("E2E MCP");
   const firstTitle = uniqueName("MCP task");
   const rejectedTitle = uniqueName("MCP rejected");
