@@ -9,6 +9,8 @@ import {
 import { isAgentEnabled } from "@/lib/agent-enabled";
 import { listAgentActions, listPendingAgentActions } from "@/server/agent/actions";
 import { getAgentModelSettings } from "@/server/agent/model-settings";
+import { getAgentAutoApplySettings } from "@/server/agent/auto-apply";
+import { syncAlertSuggestions } from "@/server/agent/suggestions";
 import { serializeAgentAction } from "@/server/agent/serialize";
 import { getAppSettings } from "@/server/settings";
 import { listApiTokens } from "@/server/system/api-tokens";
@@ -24,19 +26,22 @@ export default async function AgentSettingsPage() {
   if (!user) redirect("/api/auth/session-expired");
 
   const now = new Date();
+  await syncAlertSuggestions({ now }).catch(() => undefined);
   const headerStore = await headers();
   const host = headerStore.get("host");
   const proto = headerStore.get("x-forwarded-proto")?.split(",")[0]?.trim() || "http";
   const appUrl =
     process.env.APP_URL?.trim().replace(/\/+$/, "") ||
     (host ? `${proto}://${host}` : "http://localhost:4120");
-  const [{ timezone }, tokenRows, actionResult, modelSettings, pending] = await Promise.all([
-    getAppSettings(),
-    Promise.resolve(listApiTokens(user.id)),
-    listAgentActions({ limit: 25, now }),
-    getAgentModelSettings(),
-    listPendingAgentActions({ limit: 30, now }),
-  ]);
+  const [{ timezone }, tokenRows, actionResult, modelSettings, autoApply, pending] =
+    await Promise.all([
+      getAppSettings(),
+      Promise.resolve(listApiTokens(user.id)),
+      listAgentActions({ limit: 25, now }),
+      getAgentModelSettings(),
+      getAgentAutoApplySettings(),
+      listPendingAgentActions({ limit: 30, now }),
+    ]);
 
   const tokens: AgentTokenView[] = tokenRows.map((row) => {
     const expiresAt = row.expiresAt ? row.expiresAt.toISOString() : null;
@@ -80,8 +85,19 @@ export default async function AgentSettingsPage() {
         actions={actions}
         timezone={timezone}
         nowIso={now.toISOString()}
-        modelSettings={modelSettings}
-        pendingProposals={pending.map(serializeAgentAction)}
+        modelSettings={{
+          ...modelSettings,
+          autoApplyEnabled: autoApply.enabled,
+          autoApplyTools: autoApply.tools,
+          autoApplyDailyCap: autoApply.dailyCap,
+        }}
+        autoApplySettings={autoApply}
+        pendingProposals={pending
+          .filter((action) => !action.alertId)
+          .map(serializeAgentAction)}
+        suggestedProposals={pending
+          .filter((action) => Boolean(action.alertId))
+          .map(serializeAgentAction)}
         appUrl={appUrl}
       />
     </SettingsFrame>

@@ -313,10 +313,13 @@ export function ProposalCard({
       ) : null}
 
       {proposal.status === "applied" ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div
+          className="mt-3 flex flex-wrap items-center gap-2"
+          data-testid={proposal.autoApplied ? "auto-applied-line" : undefined}
+        >
           <span role="status" className="inline-flex items-center gap-1.5 text-[12px] font-medium text-success">
             <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-            Applied.
+            {proposal.autoApplied ? "Done." : "Applied."}
           </span>
           {proposal.canUndo ? (
             <Button

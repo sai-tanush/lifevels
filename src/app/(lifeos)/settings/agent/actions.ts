@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AGENT_SCOPES } from "@/lib/agent-scopes";
+import { AGENT_AUTO_APPLY_MAX_CAP } from "@/lib/agent-auto-apply";
 import {
   applyAgentAction,
   rejectAgentAction,
@@ -254,4 +255,54 @@ export async function testAgentModelConnectionAction(): Promise<TestModelResult>
     }
     return { ok: false, message: "Couldn't reach the provider." };
   }
+}
+
+
+const autoApplySchema = z.object({
+  enabled: z.boolean(),
+  tools: z.array(z.string().trim().max(60)).max(30),
+  dailyCap: z.coerce.number().int().min(1).max(AGENT_AUTO_APPLY_MAX_CAP),
+});
+
+export async function saveAgentAutoApplySettingsAction(input: {
+  enabled: boolean;
+  tools: string[];
+  dailyCap: number;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "Sign in again to save auto-apply settings." };
+  const parsed = autoApplySchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the auto-apply settings." };
+  }
+  try {
+    const { saveAgentAutoApplySettings } = await import("@/server/agent/auto-apply");
+    await saveAgentAutoApplySettings(parsed.data);
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error && error.message
+          ? error.message
+          : "Could not save the auto-apply settings.",
+    };
+  }
+  safeRevalidateAgent();
+  return { ok: true };
+}
+
+export async function setAgentAutoApplyEnabledAction(
+  enabled: boolean,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "Sign in again to update the agent." };
+  if (typeof enabled !== "boolean") return { ok: false, error: "Choose whether the agent is paused." };
+  try {
+    const { setAgentAutoApplyEnabled } = await import("@/server/agent/auto-apply");
+    await setAgentAutoApplyEnabled(enabled);
+  } catch {
+    return { ok: false, error: "Could not pause the agent. Try again." };
+  }
+  safeRevalidateAgent();
+  return { ok: true };
 }
