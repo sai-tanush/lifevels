@@ -86,6 +86,30 @@ describe("SSRF base URL guard", () => {
     expect(isPrivateAddress("::1")).toBe(true);
   });
 
+  it("refuses mapped, unspecified, obfuscated IPs and userinfo tricks", async () => {
+    const cases = [
+      "https://[::ffff:127.0.0.1]/v1",
+      "https://[::ffff:7f00:1]/v1",
+      "https://0.0.0.0/v1",
+      "https://169.254.169.254/v1",
+      "https://2130706433/v1",
+      "https://0177.0.0.1/v1",
+      "https://0x7f.0.0.1/v1",
+      "https://0x7f000001/v1",
+      "https://good.com@127.0.0.1/",
+    ];
+    for (const raw of cases) {
+      await expect(
+        assertAgentBaseUrl(raw, { lookup: publicLookup, allowPrivate: false }),
+      ).rejects.toThrow(SsrfError);
+      await expect(
+        assertAgentBaseUrl(raw, { lookup: publicLookup, allowPrivate: true }),
+      ).rejects.toThrow(SsrfError);
+    }
+    expect(isPrivateAddress("::ffff:127.0.0.1")).toBe(true);
+    expect(isPrivateAddress("0.0.0.0")).toBe(true);
+  });
+
   it("does not read the env flag by default in production", async () => {
     const original = process.env.AGENT_ALLOW_PRIVATE_BASE_URL;
     process.env.AGENT_ALLOW_PRIVATE_BASE_URL = "0";
@@ -121,6 +145,71 @@ afterEach(async () => {
 });
 
 describe("guarded fetch limits", () => {
+  it("pins the validated address and keeps the original host header", async () => {
+    const hosts: string[] = [];
+    const server = await startServer((req, res) => {
+      hosts.push(String(req.headers.host));
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end('{"ok":true}');
+    });
+    closers.push(server.close);
+    const port = new URL(server.url).port;
+    let lookups = 0;
+    const seen: string[] = [];
+    const lookup = async (hostname: string) => {
+      lookups += 1;
+      seen.push(hostname);
+      return lookups === 1
+        ? [{ address: "127.0.0.1", family: 4 }]
+        : [{ address: "127.0.0.2", family: 4 }];
+    };
+    const result = await fetchWithLimits(
+      `http://pinned.example:${port}/v1/chat/completions`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hello: "world" }),
+      },
+      { guard: true, allowPrivate: true, lookup },
+    );
+    expect(result.status).toBe(200);
+    expect(result.ok).toBe(true);
+    expect(result.text).toBe('{"ok":true}');
+    expect(lookups).toBe(1);
+    expect(seen).toEqual(["pinned.example"]);
+    expect(hosts).toEqual([`pinned.example:${port}`]);
+  });
+
+  it("never falls back to a second lookup answer or reaches loopback after a public answer", async () => {
+    const hits: string[] = [];
+    const local = await startServer((req, res) => {
+      hits.push(req.url ?? "");
+      res.writeHead(200);
+      res.end("secret");
+    });
+    closers.push(local.close);
+    const port = new URL(local.url).port;
+    let lookups = 0;
+    const seen: string[] = [];
+    const lookup = async (hostname: string) => {
+      lookups += 1;
+      seen.push(hostname);
+      return lookups === 1
+        ? [{ address: "203.0.113.1", family: 4 }]
+        : [{ address: "127.0.0.1", family: 4 }];
+    };
+    await expect(
+      fetchWithLimits(
+        `https://rebind.example:${port}/v1`,
+        { method: "GET" },
+        { guard: true, allowPrivate: false, lookup, timeoutMs: 150 },
+      ),
+    ).rejects.toThrow();
+    expect(lookups).toBe(1);
+    expect(seen).toEqual(["rebind.example"]);
+    expect(hits).toHaveLength(0);
+  });
+
   it("rejects redirects instead of following them", async () => {
     const server = await startServer((_req, res) => {
       res.writeHead(302, { Location: "/elsewhere" });

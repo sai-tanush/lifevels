@@ -14,6 +14,7 @@ import type {
 } from "@/lib/agent-chat-types";
 import { AGENT_VOICE_PRIVACY_NOTE } from "@/lib/agent-models";
 import {
+  abortAgentTurn,
   applyAll,
   clearAgentChat,
   getAgentChatState,
@@ -88,6 +89,7 @@ export function AgentPanel({
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [input, setInput] = React.useState("");
   const [sending, setSending] = React.useState(false);
+  const [stopping, setStopping] = React.useState(false);
   const [actionError, setActionError] = React.useState<string | null>(null);
   const [voiceError, setVoiceError] = React.useState<string | null>(null);
   const [bulkPending, setBulkPending] = React.useState(false);
@@ -172,6 +174,7 @@ export function AgentPanel({
     if (!text || sending || !conversationId || !configured || !enabled) return;
     if (speech.listening) speech.stop();
     setSending(true);
+    setStopping(false);
     setActionError(null);
     setInput("");
     const result = await sendAgentMessage({ conversationId, text });
@@ -182,7 +185,23 @@ export function AgentPanel({
       setActionError(result.error);
     }
     setSending(false);
+    setStopping(false);
     inputRef.current?.focus();
+  }
+
+  async function stopTurn() {
+    if (!sending || stopping) return;
+    setStopping(true);
+    const result = await abortAgentTurn(conversationId);
+    if (!result.ok) {
+      setActionError(result.error);
+      setStopping(false);
+    }
+  }
+
+  function handleOpenChange(next: boolean) {
+    if (!next && sending) void abortAgentTurn(conversationId);
+    onOpenChange(next);
   }
 
   async function confirmAll() {
@@ -273,7 +292,7 @@ export function AgentPanel({
     : undefined;
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="overlay-panel fixed inset-0 z-50 bg-overlay/25" />
         <Dialog.Content
@@ -302,7 +321,7 @@ export function AgentPanel({
             <button
               type="button"
               onClick={clearChat}
-              disabled={clearing || messages.length === 0}
+              disabled={clearing || sending || messages.length === 0}
               aria-label="Clear chat"
               title="Clear chat"
               className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text disabled:opacity-40 lg:h-8 lg:w-8"
@@ -385,14 +404,28 @@ export function AgentPanel({
                   <div aria-live="polite" className="space-y-4">
                     {messages.map(renderMessage)}
                     {sending ? (
-                      <p role="status" className="flex items-center gap-2 text-[12px] text-text-muted">
+                      <div
+                        role="status"
+                        className="flex items-center gap-2 text-[12px] text-text-muted"
+                      >
                         <span className="inline-flex gap-1" aria-hidden="true">
                           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-text-muted" />
                           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-text-muted [animation-delay:150ms]" />
                           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-text-muted [animation-delay:300ms]" />
                         </span>
                         Thinking…
-                      </p>
+                        <button
+                          type="button"
+                          onClick={() => void stopTurn()}
+                          disabled={stopping}
+                          aria-label="Stop response"
+                          data-testid="agent-stop-button"
+                          className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-md border border-border px-2 text-[12px] text-text transition-colors duration-150 ease-out hover:bg-bg-subtle disabled:opacity-60"
+                        >
+                          <Square className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+                          {stopping ? "Stopping…" : "Stop"}
+                        </button>
+                      </div>
                     ) : null}
                   </div>
                 )}

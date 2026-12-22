@@ -189,6 +189,13 @@ describe("agent server actions", () => {
     expect(tasks[0].priority).toBe("high");
   });
 
+  it("aborts only a valid conversation turn for the signed-in user", async () => {
+    const idle = await asUser(USER_A, () => actions.abortAgentTurn("conv-abort-1"));
+    expect(idle).toEqual({ ok: true, stopped: false });
+    const invalid = await asUser(USER_A, () => actions.abortAgentTurn("bad id!"));
+    expect(invalid.ok).toBe(false);
+  });
+
   it("loads and clears a conversation and returns a setup error when no model is configured", async () => {
     const sent = await asUser(USER_A, () =>
       actions.sendAgentMessage({ conversationId: "conv-actions-1", text: "hello" }),

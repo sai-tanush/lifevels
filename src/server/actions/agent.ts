@@ -16,7 +16,7 @@ import {
   getAgentConversation,
   isValidConversationId,
 } from "@/server/agent/messages";
-import { runAgentTurn } from "@/server/agent/loop";
+import { abortRunningAgentTurn, runAgentTurn } from "@/server/agent/loop";
 import { revalidateForTool } from "@/server/agent/revalidate";
 import { getTool } from "@/server/agent/tools";
 import { getDb } from "@/server/db/context";
@@ -141,6 +141,7 @@ export async function sendAgentMessage(input: {
   const result = await runAgentTurn({
     userText: parsed.data.text,
     conversationId: parsed.data.conversationId,
+    userId: user.id,
   });
   if (!result.ok) {
     const conversation = await getAgentConversation(parsed.data.conversationId);
@@ -157,6 +158,18 @@ export async function sendAgentMessage(input: {
     conversation: serializeConversation(result.conversation),
     text: result.text,
   };
+}
+
+export async function abortAgentTurn(
+  conversationId: string,
+): Promise<{ ok: true; stopped: boolean } | { ok: false; error: string }> {
+  const user = await signedInUser();
+  if (!user) return { ok: false, error: "Sign in again to stop the assistant." };
+  if (!isValidConversationId(conversationId)) {
+    return { ok: false, error: "That conversation id isn't valid." };
+  }
+  const stopped = abortRunningAgentTurn({ userId: user.id, conversationId });
+  return { ok: true, stopped };
 }
 
 export async function loadAgentConversation(

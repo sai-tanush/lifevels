@@ -24,7 +24,31 @@ export { wrapUntrustedData };
 export const AGENT_MAX_STEPS = 6;
 export const AGENT_TURN_TOKEN_BUDGET = 30_000;
 export const AGENT_MODEL_REQUEST_TIMEOUT_MS = 45_000;
+export const AGENT_TURN_WALL_CLOCK_MS = 90_000;
 export const AGENT_USER_TEXT_MAX = 4_000;
+
+type ActiveTurn = {
+  controller: AbortController;
+  startedAt: number;
+};
+
+/** In-flight turns keyed by user id + conversation id, so users can't abort each other. */
+const activeTurns = new Map<string, ActiveTurn>();
+
+function activeTurnKey(userId: string | null | undefined, conversationId: string): string {
+  return `${userId ?? ""}\u0000${conversationId}`;
+}
+
+/** Aborts an in-flight turn only when it belongs to the given user. */
+export function abortRunningAgentTurn(options: {
+  userId?: string | null;
+  conversationId: string;
+}): boolean {
+  const entry = activeTurns.get(activeTurnKey(options.userId ?? null, options.conversationId));
+  if (!entry) return false;
+  entry.controller.abort(externalAbortError());
+  return true;
+}
 
 export type AgentTurnProvider = (
   request: ChatRequest,
@@ -38,6 +62,10 @@ export type AgentTurnOptions = {
   now?: Date;
   maxSteps?: number;
   tokenBudget?: number;
+  /** Signed-in user id used to scope abort requests; null in legacy script/test calls. */
+  userId?: string | null;
+  /** Tests may shorten the 90 s hard wall-clock limit. */
+  wallClockMs?: number;
   /** Tests inject a scripted provider; production uses the saved provider settings. */
   provider?: AgentTurnProvider;
 };
@@ -264,107 +292,132 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
     };
   }
 
-  const now = options.now ?? new Date();
-  await appendAgentMessage({ conversationId, role: "user", content: userText, now });
-
-  const context = await getToolContext(now, ALL_AGENT_SCOPES);
-  const system = await buildAgentSystemPrompt(context);
-  const tools = buildModelToolSpecs();
-  const historyRows = await loadAgentMessages(conversationId, AGENT_CONVERSATION_HISTORY);
-  const messages: ChatMessage[] = historyRows
-    .filter((row) => row.content.trim().length > 0)
-    .map((row) =>
-      row.role === "user"
-        ? { role: "user", content: row.content }
-        : { role: "assistant", content: row.content },
-    );
-
-  const maxSteps = Math.max(1, options.maxSteps ?? AGENT_MAX_STEPS);
-  const tokenBudget = options.tokenBudget ?? AGENT_TURN_TOKEN_BUDGET;
-  const proposalIds: string[] = [];
-  let finalText = "";
-  let tokensUsed = 0;
-  let steps = 0;
-  let capReached = false;
-
-  try {
-    while (steps < maxSteps) {
-      if (options.signal?.aborted) throw externalAbortError();
-      if (tokensUsed >= tokenBudget) {
-        finalText = "I stopped early to keep this turn within the token budget.";
-        break;
-      }
-      const reserved = await reserveAgentModelCall(context.today, runtime.dailyCap);
-      if (!reserved) {
-        capReached = true;
-        break;
-      }
-      steps += 1;
-      const response = await callProvider(
-        { system, messages, tools },
-        runtime,
-        options.provider,
-        options.signal,
-      );
-      tokensUsed += response.usage.totalTokens;
-      if (response.text.trim()) finalText = response.text.trim();
-      const toolCalls = response.toolCalls ?? [];
-      if (toolCalls.length === 0) {
-        if (!finalText) finalText = "Done.";
-        break;
-      }
-      messages.push({
-        role: "assistant",
-        content: response.text,
-        toolCalls,
-      });
-      for (const call of toolCalls) {
-        const outcome = await runModelToolCall(call, {
-          userText,
-          now,
-          scopes: ALL_AGENT_SCOPES,
-        });
-        if (outcome.proposalId && !proposalIds.includes(outcome.proposalId)) {
-          proposalIds.push(outcome.proposalId);
-        }
-        messages.push({
-          role: "tool",
-          toolCallId: call.id,
-          name: call.name,
-          content: outcome.content,
-        });
-      }
-      if (steps >= maxSteps) {
-        finalText =
-          "I stopped after the step limit. Ask me to continue if you want more done in this turn.";
-        break;
-      }
-    }
-    if (capReached) finalText = capMessage(runtime.dailyCap);
-  } catch (error) {
-    if (error instanceof ProviderError) {
-      return { ok: false, conversationId, code: "provider_error", error: error.message };
-    }
-    if (error instanceof Error && error.name === "AbortError") {
-      return {
-        ok: false,
-        conversationId,
-        code: "aborted",
-        error: "Stopped.",
-      };
-    }
-    const message = error instanceof Error ? error.message : "Something went wrong.";
-    return { ok: false, conversationId, code: "provider_error", error: message };
+  const turnController = new AbortController();
+  const turnKey = activeTurnKey(options.userId ?? null, conversationId);
+  const active: ActiveTurn = { controller: turnController, startedAt: Date.now() };
+  activeTurns.set(turnKey, active);
+  const wallClockMs = Math.max(1, options.wallClockMs ?? AGENT_TURN_WALL_CLOCK_MS);
+  const wallTimer = setTimeout(() => {
+    turnController.abort(externalAbortError());
+  }, wallClockMs);
+  const onCallerAbort = () => turnController.abort(options.signal?.reason ?? externalAbortError());
+  if (options.signal) {
+    if (options.signal.aborted) onCallerAbort();
+    else options.signal.addEventListener("abort", onCallerAbort, { once: true });
   }
 
-  if (!finalText) finalText = "Done.";
-  await appendAgentMessage({
-    conversationId,
-    role: "assistant",
-    content: finalText,
-    proposalIds,
-    now: new Date(now.getTime() + 1),
-  });
-  const conversation = await getAgentConversation(conversationId, now);
-  return { ok: true, conversationId, text: finalText, proposalIds, conversation };
+  try {
+    const now = options.now ?? new Date();
+    await appendAgentMessage({ conversationId, role: "user", content: userText, now });
+
+    const context = await getToolContext(now, ALL_AGENT_SCOPES);
+    const system = await buildAgentSystemPrompt(context);
+    const tools = buildModelToolSpecs();
+    const historyRows = await loadAgentMessages(conversationId, AGENT_CONVERSATION_HISTORY);
+    const messages: ChatMessage[] = historyRows
+      .filter((row) => row.content.trim().length > 0)
+      .map((row) =>
+        row.role === "user"
+          ? { role: "user", content: row.content }
+          : { role: "assistant", content: row.content },
+      );
+
+    const maxSteps = Math.max(1, options.maxSteps ?? AGENT_MAX_STEPS);
+    const tokenBudget = options.tokenBudget ?? AGENT_TURN_TOKEN_BUDGET;
+    const proposalIds: string[] = [];
+    let finalText = "";
+    let tokensUsed = 0;
+    let steps = 0;
+    let capReached = false;
+
+    try {
+      while (steps < maxSteps) {
+        if (turnController.signal.aborted) throw externalAbortError();
+        if (tokensUsed >= tokenBudget) {
+          finalText = "I stopped early to keep this turn within the token budget.";
+          break;
+        }
+        const reserved = await reserveAgentModelCall(context.today, runtime.dailyCap);
+        if (!reserved) {
+          capReached = true;
+          break;
+        }
+        steps += 1;
+        const response = await callProvider(
+          { system, messages, tools },
+          runtime,
+          options.provider,
+          turnController.signal,
+        );
+        tokensUsed += response.usage.totalTokens;
+        if (response.text.trim()) finalText = response.text.trim();
+        const toolCalls = response.toolCalls ?? [];
+        if (toolCalls.length === 0) {
+          if (!finalText) finalText = "Done.";
+          break;
+        }
+        messages.push({
+          role: "assistant",
+          content: response.text,
+          toolCalls,
+        });
+        for (const call of toolCalls) {
+          if (turnController.signal.aborted) throw externalAbortError();
+          const outcome = await runModelToolCall(call, {
+            userText,
+            now,
+            scopes: ALL_AGENT_SCOPES,
+          });
+          if (outcome.proposalId && !proposalIds.includes(outcome.proposalId)) {
+            proposalIds.push(outcome.proposalId);
+          }
+          messages.push({
+            role: "tool",
+            toolCallId: call.id,
+            name: call.name,
+            content: outcome.content,
+          });
+        }
+        if (turnController.signal.aborted) throw externalAbortError();
+        if (steps >= maxSteps) {
+          finalText =
+            "I stopped after the step limit. Ask me to continue if you want more done in this turn.";
+          break;
+        }
+      }
+      if (turnController.signal.aborted) throw externalAbortError();
+      if (capReached) finalText = capMessage(runtime.dailyCap);
+    } catch (error) {
+      if (error instanceof ProviderError) {
+        return { ok: false, conversationId, code: "provider_error", error: error.message };
+      }
+      if (error instanceof Error && error.name === "AbortError") {
+        return {
+          ok: false,
+          conversationId,
+          code: "aborted",
+          error: "Stopped.",
+        };
+      }
+      const message = error instanceof Error ? error.message : "Something went wrong.";
+      return { ok: false, conversationId, code: "provider_error", error: message };
+    }
+
+    if (!finalText) finalText = "Done.";
+    await appendAgentMessage({
+      conversationId,
+      role: "assistant",
+      content: finalText,
+      proposalIds,
+      now: new Date(now.getTime() + 1),
+    });
+    const conversation = await getAgentConversation(conversationId, now);
+    return { ok: true, conversationId, text: finalText, proposalIds, conversation };
+  } finally {
+    clearTimeout(wallTimer);
+    options.signal?.removeEventListener("abort", onCallerAbort);
+    if (activeTurns.get(turnKey)?.controller === turnController) {
+      activeTurns.delete(turnKey);
+    }
+  }
 }
