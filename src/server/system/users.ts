@@ -2,10 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { count, eq, ne } from "drizzle-orm";
 import { isEmailAllowed, parseAllowedEmails, resolveSignupMode } from "@/lib/auth/google-signin";
+import { invalidateUserTokens } from "./auth-tokens";
 import { systemDb } from "./client";
+import { deletePasswordCredential } from "./credentials";
 import { appDatabasePath, memberDatabasePath } from "./paths";
 import { clearUserCache } from "./user-cache";
-import { users, type User } from "./schema";
+import { authTokens, userCredentials, users, type User } from "./schema";
 
 export type SignInRefusal = "not_allowed" | "disabled" | "max_users";
 
@@ -21,8 +23,12 @@ export type UpsertUserInput = {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function normalizeEmail(email: string): string {
+export function normalizeUserEmail(email: string): string {
   return email.trim().toLowerCase();
+}
+
+export function isValidUserEmail(email: string): boolean {
+  return EMAIL_PATTERN.test(email);
 }
 
 /** The configured owner address (`OWNER_EMAIL`, else the first `ALLOWED_EMAILS`, else owner@localhost). */
@@ -47,7 +53,7 @@ export function findUserById(id: string): User | null {
 }
 
 export function findUserByEmail(email: string): User | null {
-  const normalized = normalizeEmail(email);
+  const normalized = normalizeUserEmail(email);
   if (!normalized) return null;
   return systemDb.select().from(users).where(eq(users.email, normalized)).get() ?? null;
 }
@@ -101,6 +107,8 @@ export function deleteUserAccount(userId: string): DeleteUserAccountResult {
     if (others > 0) return { ok: false, reason: "owner_has_other_users" };
   }
   systemDb.delete(users).where(eq(users.id, userId)).run();
+  systemDb.delete(userCredentials).where(eq(userCredentials.userId, userId)).run();
+  systemDb.delete(authTokens).where(eq(authTokens.userId, userId)).run();
   clearUserCache(userId);
   removeDatabaseFiles(user.dbPath);
   return { ok: true, user };
@@ -110,6 +118,8 @@ export function deleteUser(id: string): boolean {
   const user = findUserById(id);
   if (!user) return false;
   systemDb.delete(users).where(eq(users.id, id)).run();
+  systemDb.delete(userCredentials).where(eq(userCredentials.userId, id)).run();
+  systemDb.delete(authTokens).where(eq(authTokens.userId, id)).run();
   clearUserCache(id);
   removeDatabaseFiles(user.dbPath);
   return true;
@@ -132,12 +142,111 @@ function adoptOwnerIfEligible(user: User): User {
 }
 
 /**
+ * Resolves the sign-up policy for a new account: SIGNUP_MODE, ALLOWED_EMAILS,
+ * OWNER_EMAIL and MAX_USERS. Shared by Google sign-in and email sign-up.
+ */
+export function resolveNewAccountPolicy(
+  rawEmail: string,
+): { ok: true; email: string; isOwner: boolean } | { ok: false; reason: SignInRefusal } {
+  const email = normalizeUserEmail(rawEmail);
+  if (!email || !EMAIL_PATTERN.test(email)) return { ok: false, reason: "not_allowed" };
+
+  const ownerEmail = configuredOwnerEmail();
+  const mode = resolveSignupMode();
+  if (mode !== "open" && !isEmailAllowed(email) && email !== ownerEmail) {
+    return { ok: false, reason: "not_allowed" };
+  }
+
+  const maxUsers = configuredMaxUsers();
+  if (maxUsers !== null) {
+    const total = systemDb.select({ value: count() }).from(users).get()?.value ?? 0;
+    if (total >= maxUsers) return { ok: false, reason: "max_users" };
+  }
+
+  const existingOwner = getOwner();
+  return { ok: true, email, isOwner: email === ownerEmail && !existingOwner };
+}
+
+/**
+ * Creates a new account row using the shared sign-up policy. Does not open or
+ * create the user's database file.
+ */
+export function createUserAccount(input: {
+  email: string;
+  name?: string | null;
+  image?: string | null;
+  emailVerifiedAt?: Date | null;
+  lastLoginAt?: Date | null;
+}): UpsertUserResult {
+  const policy = resolveNewAccountPolicy(input.email);
+  if (!policy.ok) return refuse(policy.reason);
+
+  const id = crypto.randomUUID();
+  const now = new Date();
+  const dbPath = policy.isOwner ? appDatabasePath() : memberDatabasePath(id);
+  systemDb
+    .insert(users)
+    .values({
+      id,
+      email: policy.email,
+      name: input.name ?? null,
+      image: input.image ?? null,
+      dbPath,
+      role: policy.isOwner ? "owner" : "member",
+      status: "active",
+      createdAt: now,
+      lastLoginAt: input.lastLoginAt ?? null,
+      emailVerifiedAt: input.emailVerifiedAt ?? null,
+      sessionVersion: 0,
+    })
+    .run();
+  clearUserCache(id);
+  const user = findUserById(id);
+  if (!user) throw new Error("Failed to create user.");
+  return { ok: true, user, created: true, reason: null };
+}
+
+/** Marks an account's email as verified. Returns true only when it changed. */
+export function markUserEmailVerified(userId: string, verifiedAt: Date = new Date()): boolean {
+  const user = findUserById(userId);
+  if (!user) return false;
+  if (user.emailVerifiedAt) return false;
+  systemDb
+    .update(users)
+    .set({ emailVerifiedAt: verifiedAt })
+    .where(eq(users.id, userId))
+    .run();
+  clearUserCache(userId);
+  return true;
+}
+
+/**
+ * Invalidates every existing session for this user by bumping the session
+ * version. Returns the new version, or null when the user doesn't exist.
+ */
+export function bumpSessionVersion(userId: string): number | null {
+  const next = systemDb.transaction((tx) => {
+    const user = tx.select().from(users).where(eq(users.id, userId)).get();
+    if (!user) return null;
+    const version = user.sessionVersion + 1;
+    tx.update(users).set({ sessionVersion: version }).where(eq(users.id, userId)).run();
+    return version;
+  });
+  clearUserCache(userId);
+  return next;
+}
+
+/**
  * Creates or updates the account for a verified Google sign-in, applying
  * SIGNUP_MODE, ALLOWED_EMAILS, OWNER_EMAIL, MAX_USERS and disabled status.
  * Existing accounts may always sign in unless disabled.
+ *
+ * Signing in with Google proves ownership of the mailbox: an unverified
+ * password sign-up is marked verified and its password credential is removed
+ * (defence against pre-hijacking), along with any pending tokens.
  */
 export function upsertUserOnSignIn(input: UpsertUserInput): UpsertUserResult {
-  const email = normalizeEmail(input.email);
+  const email = normalizeUserEmail(input.email);
   if (!email || !EMAIL_PATTERN.test(email)) return refuse("not_allowed");
 
   const existing = findUserByEmail(email);
@@ -145,51 +254,32 @@ export function upsertUserOnSignIn(input: UpsertUserInput): UpsertUserResult {
     if (existing.status === "disabled") return refuse("disabled");
 
     const adopted = adoptOwnerIfEligible(existing);
-    const updates: Partial<typeof users.$inferInsert> = { lastLoginAt: new Date() };
+    const now = new Date();
+    const wasUnverified = !adopted.emailVerifiedAt;
+    const updates: Partial<typeof users.$inferInsert> = {
+      lastLoginAt: now,
+      emailVerifiedAt: adopted.emailVerifiedAt ?? now,
+    };
     if (input.name !== undefined) updates.name = input.name;
     if (input.image !== undefined) updates.image = input.image;
     systemDb.update(users).set(updates).where(eq(users.id, adopted.id)).run();
+    if (wasUnverified) {
+      deletePasswordCredential(adopted.id);
+      invalidateUserTokens(adopted.id, undefined, now);
+    }
     clearUserCache(adopted.id);
     const user = findUserById(adopted.id) ?? adopted;
     return { ok: true, user, created: false, reason: null };
   }
 
-  const ownerEmail = configuredOwnerEmail();
-  const mode = resolveSignupMode();
-  if (mode !== "open" && !isEmailAllowed(email) && email !== ownerEmail) {
-    return refuse("not_allowed");
-  }
-
-  const maxUsers = configuredMaxUsers();
-  if (maxUsers !== null) {
-    const total = systemDb.select({ value: count() }).from(users).get()?.value ?? 0;
-    if (total >= maxUsers) return refuse("max_users");
-  }
-
-  const existingOwner = getOwner();
-  const isOwner = email === ownerEmail && !existingOwner;
-  const id = crypto.randomUUID();
   const now = new Date();
-  const dbPath = isOwner ? appDatabasePath() : memberDatabasePath(id);
-
-  systemDb
-    .insert(users)
-    .values({
-      id,
-      email,
-      name: input.name ?? null,
-      image: input.image ?? null,
-      dbPath,
-      role: isOwner ? "owner" : "member",
-      status: "active",
-      createdAt: now,
-      lastLoginAt: now,
-    })
-    .run();
-
-  const user = findUserById(id);
-  if (!user) throw new Error("Failed to create user.");
-  return { ok: true, user, created: true, reason: null };
+  return createUserAccount({
+    email,
+    name: input.name,
+    image: input.image,
+    emailVerifiedAt: now,
+    lastLoginAt: now,
+  });
 }
 
 /**
@@ -198,16 +288,33 @@ export function upsertUserOnSignIn(input: UpsertUserInput): UpsertUserResult {
  */
 export function ensureOwner(): User {
   const current = getOwner();
-  if (current) return current;
+  if (current) {
+    if (!current.emailVerifiedAt) {
+      systemDb
+        .update(users)
+        .set({ emailVerifiedAt: new Date() })
+        .where(eq(users.id, current.id))
+        .run();
+      clearUserCache(current.id);
+      return findUserById(current.id) ?? current;
+    }
+    return current;
+  }
 
   const email = configuredOwnerEmail();
   const existing = findUserByEmail(email);
   if (existing) {
+    const now = new Date();
     systemDb
       .update(users)
-      .set({ role: "owner", dbPath: appDatabasePath() })
+      .set({
+        role: "owner",
+        dbPath: appDatabasePath(),
+        emailVerifiedAt: existing.emailVerifiedAt ?? now,
+      })
       .where(eq(users.id, existing.id))
       .run();
+    clearUserCache(existing.id);
     const adopted = findUserById(existing.id);
     if (!adopted) throw new Error("Failed to adopt owner account.");
     return adopted;
@@ -227,8 +334,10 @@ export function ensureOwner(): User {
       status: "active",
       createdAt: now,
       lastLoginAt: now,
+      emailVerifiedAt: now,
     })
     .run();
+  clearUserCache(id);
   const created = findUserById(id);
   if (!created) throw new Error("Failed to create owner account.");
   return created;

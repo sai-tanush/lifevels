@@ -16,6 +16,33 @@ describe("session tokens", () => {
     await expect(verifySessionToken(token)).resolves.toEqual({
       userId: "user-123",
       email: "me@example.com",
+      sessionVersion: 0,
+    });
+  });
+
+  it("round-trips the session version and defaults a missing sv claim to 0", async () => {
+    process.env.SESSION_SECRET = secret;
+    const token = await createSessionToken({
+      userId: "user-123",
+      email: "me@example.com",
+      sessionVersion: 4,
+    });
+    await expect(verifySessionToken(token)).resolves.toEqual({
+      userId: "user-123",
+      email: "me@example.com",
+      sessionVersion: 4,
+    });
+
+    const legacy = await new SignJWT({ email: "me@example.com" })
+      .setProtectedHeader({ alg: "HS256" })
+      .setSubject("user-123")
+      .setIssuedAt()
+      .setExpirationTime("1h")
+      .sign(new TextEncoder().encode(secret));
+    await expect(verifySessionToken(legacy)).resolves.toEqual({
+      userId: "user-123",
+      email: "me@example.com",
+      sessionVersion: 0,
     });
   });
 

@@ -1,14 +1,32 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth/session";
+import { SESSION_COOKIE, verifySessionToken, type SessionPayload } from "@/lib/auth/session";
 import { isTestLoginEnabled } from "@/lib/auth/test-login";
 
 const USER_HEADER = "x-planvell-user";
+const SESSION_VERSION_HEADER = "x-planvell-sv";
 
-function forwardedHeaders(request: NextRequest, userId: string | null): Headers {
+const AUTH_PAGES = new Set([
+  "/login",
+  "/signup",
+  "/verify-email",
+  "/forgot-password",
+  "/reset-password",
+]);
+
+function forwardedHeaders(request: NextRequest, session: SessionPayload | null): Headers {
   const headers = new Headers(request.headers);
   headers.delete(USER_HEADER);
-  if (userId) headers.set(USER_HEADER, userId);
+  headers.delete(SESSION_VERSION_HEADER);
+  if (session) {
+    headers.set(USER_HEADER, session.userId);
+    headers.set(SESSION_VERSION_HEADER, String(session.sessionVersion));
+  }
   return headers;
+}
+
+function noStore(response: NextResponse): NextResponse {
+  response.headers.set("Cache-Control", "no-store");
+  return response;
 }
 
 export async function middleware(request: NextRequest) {
@@ -16,7 +34,7 @@ export async function middleware(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const session = await verifySessionToken(token);
   const authed = Boolean(session);
-  const isLogin = pathname === "/login";
+  const isAuthPage = AUTH_PAGES.has(pathname);
   // Google sign-in must be reachable before there is a session.
   const isSignInFlow = pathname === "/api/auth/google" || pathname.startsWith("/api/auth/google/");
   const isSessionExpired = pathname === "/api/auth/session-expired";
@@ -26,7 +44,7 @@ export async function middleware(request: NextRequest) {
 
   if (
     !authed &&
-    !isLogin &&
+    !isAuthPage &&
     !isSignInFlow &&
     !isSessionExpired &&
     !isTestLogin &&
@@ -41,16 +59,24 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (authed && isLogin) {
+  if (authed && isAuthPage) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     url.search = "";
     return NextResponse.redirect(url);
   }
 
-  return NextResponse.next({
-    request: { headers: forwardedHeaders(request, session?.userId ?? null) },
+  const response = NextResponse.next({
+    request: { headers: forwardedHeaders(request, session) },
   });
+  if (
+    isAuthPage ||
+    pathname.startsWith("/api/auth/") ||
+    pathname === "/settings/account"
+  ) {
+    return noStore(response);
+  }
+  return response;
 }
 
 export const config = {
