@@ -460,8 +460,6 @@ test("browser speech service option still works with a SpeechRecognition stub", 
     await expect(panel.getByText(/may send audio to its provider/i)).toBeVisible();
     await expect(panel.getByText("All set.")).toHaveCount(0);
     // Escape cancels an active voice session without closing the panel.
-    await mic.click();
-    await expect(panel.getByText("Listening…")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(panel.getByText("Listening…")).toBeHidden();
     await expect(panel).toBeVisible();

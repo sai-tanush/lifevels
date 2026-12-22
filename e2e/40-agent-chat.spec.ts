@@ -159,7 +159,7 @@ async function configureModelForm(page: Page, key = "sk-e2e-secret-key-1234"): P
   await expect(provider).toHaveValue("openai_compatible");
   const baseUrl = page.getByLabel("Base URL");
   await expect(baseUrl).toBeVisible();
-  await page.getByLabel("Model").fill("fake-model");
+  await page.getByLabel("Model", { exact: true }).fill("fake-model");
   await baseUrl.fill(`${providerUrl}/v1`);
   await page.getByLabel("API key").fill(key);
   await page.getByLabel("Daily call cap").fill("50");

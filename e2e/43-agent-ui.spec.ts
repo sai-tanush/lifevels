@@ -254,9 +254,9 @@ test("mobile panel tracks visualViewport resizes so the composer stays above a k
   const provider = page.getByLabel("Provider");
   await expect(async () => {
     await provider.selectOption("openai");
-    await expect(page.getByLabel("Model")).toBeVisible({ timeout: 1000 });
+    await expect(page.getByLabel("Model", { exact: true })).toBeVisible({ timeout: 1000 });
   }).toPass();
-  await page.getByLabel("Model").fill("fake-model");
+  await page.getByLabel("Model", { exact: true }).fill("fake-model");
   await page.getByLabel("API key").fill("sk-e2e-ui-key-1234");
   await page.getByRole("button", { name: "Save model settings" }).click();
   await expect(page.getByTestId("agent-key-status")).toContainText("•••• 1234");
