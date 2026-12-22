@@ -4,6 +4,7 @@ export type AgentProposalPreview = {
   title: string;
   lines: string[];
   risk: "read" | "write" | "money";
+  assumed?: string[];
 };
 
 export type AgentProposalView = {

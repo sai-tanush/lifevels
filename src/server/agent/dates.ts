@@ -7,6 +7,7 @@ import {
 } from "@/lib/dates";
 import { ToolError } from "./errors";
 import type { ToolContext } from "./registry";
+import { findRelativeDayMentions, type RelativeDayResolution } from "./normalize";
 
 const RELATIVE_DAYS: Record<string, number> = {
   today: 0,
@@ -260,34 +261,56 @@ export function canonicalizeToolDates(
 }
 
 const DATE_PHRASE_PATTERN =
-  /\b(?:\d{4}-\d{2}-\d{2}|day after tomorrow|day before yesterday|(?:on\s+)?the\s+\d{1,2}(?:st|nd|rd|th)|\d{1,2}(?:st|nd|rd|th)(?:\s+of(?:\s+the\s+month)?)?|(?:this|next|last)\s+weekend|end of (?:next )?month|start of month|end of week|(?:in|after)\s+\d{1,3}\s+(?:days?|weeks?)|\d{1,3}\s+days?\s+ago|(?:next|last)\s+week|(?:(?:next|this|last|on)\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|today|tomorrow|yesterday|aaj|kal|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)(?:\s+\d{4})?|(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)\s+\d{1,2}(?:st|nd|rd|th)?(?:\s+\d{4})?)\b/gi;
+  /\b(?:\d{4}-\d{2}-\d{2}|day after tomorrow|day before yesterday|(?:on\s+)?the\s+\d{1,2}(?:st|nd|rd|th)|\d{1,2}(?:st|nd|rd|th)(?:\s+of(?:\s+the\s+month)?)?|(?:this|next|last)\s+weekend|end of (?:next )?month|start of month|end of week|(?:in|after)\s+\d{1,3}\s+(?:days?|weeks?)|\d{1,3}\s+days?\s+ago|(?:next|last)\s+week|(?:(?:next|this|last|on)\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|today|tomorrow|yesterday|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)(?:\s+\d{4})?|(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)\s+\d{1,2}(?:st|nd|rd|th)?(?:\s+\d{4})?)\b/gi;
 
 export type ExtractDatesOptions = {
-  /** In a task/reschedule intention, "kal" means tomorrow. */
+  /** Kept for call-site clarity; Hinglish day words resolve by clause tense. */
   taskIntent?: boolean;
 };
 
-/** All distinct dates expressed in user text, resolved against the pinned local date. */
-export function extractDatesFromText(
+export type DateAmbiguity = {
+  phrase: string;
+  resolution: Extract<RelativeDayResolution, { kind: "ambiguous" }>;
+};
+
+export type ExtractedDateInfo = {
+  dates: ISODate[];
+  ambiguities: DateAmbiguity[];
+};
+
+/** All date expressions in user text, including tense-aware Hinglish day words. */
+export function extractDateInfoFromText(
   text: string,
   today: ISODate,
   options: ExtractDatesOptions = {},
-): ISODate[] {
+): ExtractedDateInfo {
+  void options;
   const dates: ISODate[] = [];
+  const ambiguities: DateAmbiguity[] = [];
   const add = (value: ISODate | null) => {
     if (value && !dates.includes(value)) dates.push(value);
   };
   for (const match of text.matchAll(DATE_PHRASE_PATTERN)) {
     const phrase = match[0].trim().toLowerCase();
-    if (phrase === "aaj") {
-      add(today);
-      continue;
-    }
-    if (phrase === "kal") {
-      if (options.taskIntent) add(addDays(today, 1));
-      continue;
-    }
     add(resolveDateExpression(phrase, today));
   }
-  return dates;
+  for (const mention of findRelativeDayMentions(text, today)) {
+    if (mention.resolution.kind === "date") add(mention.resolution.date);
+    else {
+      ambiguities.push({
+        phrase: mention.phrase,
+        resolution: mention.resolution,
+      });
+    }
+  }
+  return { dates, ambiguities };
+}
+
+/** Distinct dates expressed in user text, resolved against the pinned local date. */
+export function extractDatesFromText(
+  text: string,
+  today: ISODate,
+  options: ExtractDatesOptions = {},
+): ISODate[] {
+  return extractDateInfoFromText(text, today, options).dates;
 }

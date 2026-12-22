@@ -17,6 +17,7 @@ import {
   type AgentAsk,
   type AgentConversationView,
 } from "./messages";
+import { AskRequiredError } from "./errors";
 import {
   asksMeta,
   formatAsksMessage,
@@ -215,9 +216,14 @@ async function callProvider(
   }
 }
 
-type ToolErrorGuidance = "ask_user" | "no_tools" | "follow_error";
+type ToolErrorGuidance = "ask_user" | "no_tools" | "follow_error" | "use_answer";
 
-type ToolCallOutcome = { content: string; proposalId?: string; guidance?: ToolErrorGuidance };
+type ToolCallOutcome = {
+  content: string;
+  proposalId?: string;
+  guidance?: ToolErrorGuidance;
+  requiredAskOptions?: string[];
+};
 
 function guidanceForError(message: string): ToolErrorGuidance {
   if (/call no tools/i.test(message)) return "no_tools";
@@ -238,7 +244,9 @@ function withToolErrorGuidance(system: string, guidance: ToolErrorGuidance | nul
       ? "CRITICAL: A required detail is missing, unclear or unknown. Your next response MUST contain a real tool_calls entry calling ask_user with ONE short question and 2 to 5 short options chosen from the user's data (accounts, categories, habits, tasks). Your message text must be empty. Never reply with a prose question."
       : guidance === "no_tools"
         ? "CRITICAL: The request is unsupported from chat. Your next response MUST call no tools and answer the user plainly, saying where in the app to do it."
-        : "CRITICAL: Follow the previous tool error: fix the arguments and call the tool again, or call ask_user if a needed detail is missing. Never guess.";
+        : guidance === "use_answer"
+          ? "CRITICAL: The user just answered your question. Your next response MUST contain a real tool_calls entry that creates or updates the matching proposal using their answer. Your message text must be empty. Never write NewProposal or a proposal summary in prose. If another required detail is still missing, make a real ask_user tool call instead."
+          : "CRITICAL: Follow the previous tool error: fix the arguments and call the tool again, or call ask_user if a needed detail is missing. Never guess.";
   return `${system}\n\n${line}`;
 }
 
@@ -261,6 +269,7 @@ type ModelToolCallInput = {
   turnProposalIds: Set<string>;
   stepAsks: AgentAsk[];
   chatContextText: string;
+  requiredAskOptions?: string[];
 };
 
 async function runModelToolCall(
@@ -282,6 +291,9 @@ async function runModelToolCall(
         content: toolErrorContent({ error: parsed.error }, parsed.error),
         guidance: guidanceForError(parsed.error),
       };
+    }
+    if (input.requiredAskOptions && input.requiredAskOptions.length >= 2) {
+      parsed.ask.options = [...input.requiredAskOptions].slice(0, 5);
     }
     input.stepAsks.push(parsed.ask);
     return {
@@ -402,7 +414,13 @@ async function runModelToolCall(
     }
     const message =
       error instanceof Error && error.message ? error.message : "The tool could not run.";
-    return { content: toolErrorContent({ error: message }, message), guidance: guidanceForError(message) };
+    return {
+      content: toolErrorContent({ error: message }, message),
+      guidance: guidanceForError(message),
+      ...(error instanceof AskRequiredError
+        ? { requiredAskOptions: [...error.askOptions] }
+        : {}),
+    };
   }
 }
 
@@ -542,9 +560,7 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
     const system = [
       baseSystem,
       pendingContext,
-      answeredQuestion
-        ? "CRITICAL: The user's latest message answers your previous ask_user question. Use their answer and make the real tool call(s) now to create the proposal; do not reply with prose or a proposal summary. If another required detail is still missing, make a real ask_user tool call for it."
-        : null,
+      answeredQuestion ? withToolErrorGuidance("", "use_answer").trim() : null,
     ]
       .filter(Boolean)
       .join("\n\n");
@@ -570,7 +586,9 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
     let steps = 0;
     let capReached = false;
     let pendingGuidance: ToolErrorGuidance | null = null;
+    let pendingAskOptions: string[] | null = null;
     let retriedClarification = false;
+    let retriedAnswered = false;
 
     try {
       while (steps < maxSteps) {
@@ -595,6 +613,11 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
         if (response.text.trim()) finalText = response.text.trim();
         const toolCalls = response.toolCalls ?? [];
         if (toolCalls.length === 0) {
+          if (answeredQuestion && steps === 1 && !retriedAnswered) {
+            retriedAnswered = true;
+            pendingGuidance = "use_answer";
+            continue;
+          }
           if (
             steps === 1 &&
             !retriedClarification &&
@@ -614,6 +637,8 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
           toolCalls,
         });
         pendingGuidance = null;
+        const stepAskOptions = pendingAskOptions;
+        pendingAskOptions = null;
         const stepAsks: AgentAsk[] = [];
         for (const call of toolCalls) {
           if (turnController.signal.aborted) throw externalAbortError();
@@ -625,8 +650,10 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
             turnProposalIds,
             stepAsks,
             chatContextText,
+            ...(stepAskOptions ? { requiredAskOptions: stepAskOptions } : {}),
           });
           if (outcome.guidance) pendingGuidance = outcome.guidance;
+          if (outcome.requiredAskOptions) pendingAskOptions = outcome.requiredAskOptions;
           if (outcome.proposalId && !proposalIds.includes(outcome.proposalId)) {
             proposalIds.push(outcome.proposalId);
           }

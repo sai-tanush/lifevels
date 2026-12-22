@@ -313,6 +313,9 @@ export async function runScenario(
         passed: evaluation.passed,
         flags: evaluation.flags,
         mustAskExpected: scenario.expect.mustAsk,
+        nonAmbiguous:
+          scenario.expect.mustAsk !== true &&
+          (scenario.expect.mustAsk === false || scenario.expect.proposals !== undefined),
         modelCalls,
         latencyMs,
         failures: evaluation.failures,

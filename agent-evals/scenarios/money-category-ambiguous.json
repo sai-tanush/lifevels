@@ -2,21 +2,26 @@
   "id": "money-category-ambiguous",
   "tags": [
     "money",
-    "ambiguity"
+    "ambiguity",
+    "edge"
   ],
   "seed": "single",
   "turns": [
     "spent 300 on stuff"
   ],
   "expect": {
-    "noProposals": true,
-    "mustAsk": true,
-    "askMentions": [
-      "category|Food|Shopping|Other"
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 300,
+          "account": "HDFC Savings",
+          "category": "Other"
+        }
+      }
     ],
-    "mustNotPropose": [
-      "add_expense"
-    ],
+    "exactProposalCount": 1,
+    "mustAsk": false,
     "mustNotClaimSaved": true
   }
 }

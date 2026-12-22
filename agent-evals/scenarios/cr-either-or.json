@@ -1,0 +1,15 @@
+{
+  "id": "cr-either-or",
+  "tags": [
+    "claude-review",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent 450 or 500 on lunch"
+  ],
+  "expect": {
+    "mustAsk": true,
+    "noProposals": true
+  }
+}

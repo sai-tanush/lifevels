@@ -112,17 +112,19 @@ function makeMoneyTool(type: "income" | "expense", name: "add_expense" | "add_in
       const { account, category } = await resolveMoneyRefs(input, type);
       const date = input.date ? resolveAgentDate(input.date, context, "date") : context.today;
       const paise = rupeesToPaiseAmount(input.amount);
+      const assumedCategory = context.assumptions?.includes("category") ?? false;
       return {
         title: `${title}: ${formatINR(paise, { decimals: true })}`,
         lines: [
           `Amount: ${formatINR(paise, { decimals: true })}`,
           `Type: ${label}`,
           `Account: ${account.name}`,
-          `Category: ${category.name}`,
+          `Category: ${category.name}${assumedCategory ? " (assumed)" : ""}`,
           `Date: ${date}`,
           ...(input.note ? [`Note: ${input.note}`] : []),
         ],
         risk: "money",
+        ...(assumedCategory ? { assumed: ["category"] } : {}),
       };
     },
     async run(input, context) {

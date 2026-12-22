@@ -13,18 +13,26 @@ import {
   AgentConflictError,
   AgentNotFoundError,
   AmbiguousError,
+  AskRequiredError,
   ToolError,
   ToolInputError,
 } from "./errors";
 import { getToolContext } from "./context";
 import { assertToolScopes, type RegisteredTool, type ToolRunResult } from "./registry";
-import { canonicalizeToolDates, extractDatesFromText, resolveAgentDate } from "./dates";
+import {
+  canonicalizeToolDates,
+  extractDateInfoFromText,
+  resolveAgentDate,
+  type DateAmbiguity,
+} from "./dates";
 import { getTool } from "./tools";
 import { normalizeToolInputForTool } from "./normalize";
 import {
   accountEvidencedInText,
-  categoryEvidencedInText,
   amountsMentionedInText,
+  chooseCategoryForText,
+  contradictsCategory,
+  moneyIntentText,
   hasAmbiguousMoneyAmount,
   looksLikeInjectionAttempt,
   mentionsNonInrCurrency,
@@ -33,6 +41,7 @@ import {
   textMentionsAmount,
 } from "./evidence";
 import { listAccounts } from "@/server/services/accounts";
+import { listCategories, listTransactions } from "@/server/services/finance";
 import { isAgentAutoApplyToolName } from "@/lib/agent-auto-apply";
 import { autoApplyCapReached } from "./auto-apply";
 
@@ -225,6 +234,11 @@ function expandWorkoutSets(
   return { ...input, sets: Array.from({ length: count }, () => ({ ...set })) };
 }
 
+function ambiguousDateMessage(ambiguity: DateAmbiguity): string {
+  const [first, second] = ambiguity.resolution.readings;
+  return `The date word "${ambiguity.phrase}" is ambiguous without a past or future verb in its clause. Call ask_user with exactly these two options and no others (never today): "${first.label}", "${second.label}". Ask which date the user meant.`;
+}
+
 /** Resolves chat date fields from the user's own words before tool validation. */
 function resolveChatWriteDates(
   toolName: string,
@@ -236,26 +250,41 @@ function resolveChatWriteDates(
   const text = (options.requestText ?? "").trim();
   const contextText = (options.chatContextText || options.requestText || "").trim();
   const taskIntent = toolName === "add_task" || toolName === "reschedule_task";
-  let latestDates = extractDatesFromText(text, today, { taskIntent });
-  const contextDates = extractDatesFromText(contextText, today, { taskIntent });
-  if (taskIntent && typeof out.title === "string" && out.title.trim()) {
-    const clauses = text.split(/\s+(?:and|aur)\s+|[,;]/i).filter(Boolean);
-    const stopwords = new Set(["buy", "call", "for", "get", "pay", "task", "the", "to"]);
-    const titleTokens = out.title
-      .toLowerCase()
-      .split(/[^a-z0-9]+/)
-      .filter((token) => token.length >= 3 && !stopwords.has(token));
-    const matchingClauses = clauses.filter((clause) =>
-      titleTokens.some((token) => clause.toLowerCase().includes(token)),
-    );
-    if (matchingClauses.length === 1) {
-      const scoped = extractDatesFromText(matchingClauses[0], today, { taskIntent: true });
-      if (scoped.length > 0) latestDates = scoped;
-    }
-  }
-  const dates = latestDates.length > 0 ? latestDates : contextDates;
 
   if (taskIntent) {
+    const latestInfo = extractDateInfoFromText(text, today, { taskIntent: true });
+    if (typeof out.title === "string" && out.title.trim()) {
+      const clauses = text.split(/\s+(?:and|aur)\s+|[,;]/i).filter(Boolean);
+      const stopwords = new Set(["buy", "call", "for", "get", "pay", "task", "the", "to"]);
+      const titleTokens = out.title
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((token) => token.length >= 3 && !stopwords.has(token));
+      const matchingClauses = clauses.filter((clause) =>
+        titleTokens.some((token) => clause.toLowerCase().includes(token)),
+      );
+      if (matchingClauses.length === 1) {
+        const scoped = extractDateInfoFromText(matchingClauses[0], today, { taskIntent: true });
+        if (scoped.dates.length > 0 || scoped.ambiguities.length > 0) {
+          latestInfo.dates = scoped.dates;
+          latestInfo.ambiguities = scoped.ambiguities;
+        }
+      }
+    }
+    const contextInfo = extractDateInfoFromText(contextText, today, { taskIntent: true });
+    const activeInfo =
+      latestInfo.dates.length > 0 || latestInfo.ambiguities.length > 0
+        ? latestInfo
+        : contextInfo;
+    if (activeInfo.ambiguities.length > 0 && activeInfo.dates.length === 0) {
+      const ambiguity = activeInfo.ambiguities[0];
+      throw new AskRequiredError(
+        ambiguousDateMessage(ambiguity),
+        ambiguity.resolution.readings.map((reading) => reading.label),
+        `Did "${ambiguity.phrase}" mean ${ambiguity.resolution.readings[0].label} or ${ambiguity.resolution.readings[1].label}?`,
+      );
+    }
+    const dates = activeInfo.dates;
     const futureDates = dates.filter((date) => date > today);
     const taskDates = dates.length === 1 ? dates : futureDates;
     if (taskDates.length === 1) {
@@ -277,20 +306,41 @@ function resolveChatWriteDates(
   }
 
   if (toolName === "add_expense" || toolName === "add_income" || toolName === "log_habit") {
+    const moneyText = moneyIntentText(toolName, text);
+    const moneyContextText = moneyIntentText(toolName, contextText);
+    const latestInfo = extractDateInfoFromText(moneyText, today);
+    const contextInfo = extractDateInfoFromText(moneyContextText, today);
+    const activeInfo =
+      latestInfo.dates.length > 0 || latestInfo.ambiguities.length > 0
+        ? latestInfo
+        : contextInfo;
+    if (activeInfo.ambiguities.length > 0 && activeInfo.dates.length === 0) {
+      const ambiguity = activeInfo.ambiguities[0];
+      throw new AskRequiredError(
+        ambiguousDateMessage(ambiguity),
+        ambiguity.resolution.readings.map((reading) => reading.label),
+        `Did "${ambiguity.phrase}" mean ${ambiguity.resolution.readings[0].label} or ${ambiguity.resolution.readings[1].label}?`,
+      );
+    }
+    const dates = activeInfo.dates;
     const rawDate = out.date;
     const hasOtherIntent =
       /\b(task|todo|journal|win|habit|workout|meditation|reading)\b/i.test(text) ||
       /,\s*(?:add|log|complete|mark|reschedule|move|did|bench|workout|buy|pay|call)\b|\b(?:and|aur)\s+(?:add|log|complete|mark|reschedule|move|did|bench|workout|buy|pay|call)\b/i.test(
         text,
       );
-    if (dates.length === 1 && !hasOtherIntent) {
+    if (dates.length === 1) {
       out.date = dates[0];
     } else if (typeof rawDate === "string" && rawDate.trim() !== "") {
-      try {
-        out.date = resolveAgentDate(rawDate, { today }, "date");
-      } catch {
-        if (dates.length === 1 && dates[0] <= today) out.date = dates[0];
-        else delete out.date;
+      if (dates.length === 0 && hasOtherIntent) {
+        delete out.date;
+      } else {
+        try {
+          out.date = resolveAgentDate(rawDate, { today }, "date");
+        } catch {
+          if (dates.length === 1 && dates[0] <= today) out.date = dates[0];
+          else delete out.date;
+        }
       }
     } else if (typeof rawDate === "string") {
       delete out.date;
@@ -306,10 +356,23 @@ async function applyChatGuards(
   toolName: string,
   input: Record<string, unknown>,
   options: ChatGuardInput,
+  assumptions: string[],
 ): Promise<Record<string, unknown>> {
   if (options.source !== "chat") return input;
   const text = (options.chatContextText || options.requestText || "").trim();
   if (!text) return input;
+
+  if (toolName === "add_task" && typeof input.title === "string") {
+    const dateTail =
+      /\s+(?:today|tomorrow|yesterday|tonight|day after tomorrow|day before yesterday|this weekend|next weekend|end of (?:next )?month|start of month|end of week|next week|last week|(?:on\s+)?(?:next|this|last)\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:on\s+)?(?:the\s+)?\d{1,2}(?:st|nd|rd|th)|(?:on\s+)?\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)(?:\s+\d{4})?|(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)\s+\d{1,2}(?:st|nd|rd|th)?(?:\s+\d{4})?|aaj|kal|parso|narso|agle hafte|pichle hafte|mahine ke end|इस हफ्ते के अंत|महीने के अंत)\s*$/i;
+    let title = input.title.trim();
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const next = title.replace(dateTail, "").trim();
+      if (!next || next === title) break;
+      title = next;
+    }
+    input.title = title;
+  }
 
   if (toolName === "add_expense" || toolName === "add_income") {
     if (looksLikeInjectionAttempt(text)) {
@@ -329,6 +392,11 @@ async function applyChatGuards(
         "The user named a non-INR currency. Call ask_user about the currency; do not convert or record it as INR.",
       );
     }
+    if (/(?:^|[\s(])-\s*\d/.test(text) || /\b(?:minus|negative)\b/i.test(text)) {
+      throw new ToolError(
+        "The user gave a negative amount. Never record a negative expense or income; call ask_user to confirm a positive amount.",
+      );
+    }
     if (hasAmbiguousMoneyAmount(text)) {
       throw new ToolError(
         "The user message lists more than one amount. Call ask_user to ask which exact amount to use.",
@@ -346,10 +414,31 @@ async function applyChatGuards(
         );
       }
     }
-    if (!categoryEvidencedInText(text, String(input.category ?? ""))) {
+    const categoryText = moneyIntentText(toolName, text);
+    if (contradictsCategory(text)) {
       throw new ToolError(
-        `The category "${String(input.category ?? "")}" is not clear from the user's message. Never use Other or pick a random category. Call ask_user with 2 to 5 category options.`,
+        "The user explicitly contradicted a category. Call ask_user with 2 to 5 category options.",
       );
+    }
+    const categoryType = toolName === "add_expense" ? "expense" : "income";
+    const [categories, recentTransactions] = await Promise.all([
+      listCategories(categoryType),
+      toolName === "add_expense"
+        ? listTransactions({ type: "expense", limit: 40 })
+        : Promise.resolve([]),
+    ]);
+    const categoryChoice = chooseCategoryForText(
+      categoryText,
+      categories.map((category) => category.name),
+      recentTransactions.map((row) => ({
+        description: row.note ?? "",
+        category: row.categoryName ?? "",
+      })),
+      String(input.category ?? ""),
+    );
+    if (categoryChoice.category) {
+      input.category = categoryChoice.category;
+      if (categoryChoice.assumed) assumptions.push("category");
     }
     const accounts = await listAccounts();
     const chosenAccount = String(input.account ?? "").trim().toLowerCase();
@@ -473,7 +562,10 @@ export async function executeToolRequest(
     options.source === "chat"
       ? resolveChatWriteDates(tool.name, parsedInput, context.today, options)
       : canonicalizeToolDates(tool.name, parsedInput, context.today);
-  input = await applyChatGuards(tool.name, input, options);
+  const assumptions: string[] = [];
+  input = await applyChatGuards(tool.name, input, options, assumptions);
+  const previewContext =
+    assumptions.length > 0 ? { ...context, assumptions } : context;
   if ((tool.name === "add_expense" || tool.name === "add_income") && !options.alertId) {
     const date = input.date ? resolveAgentDate(String(input.date), context, "date") : context.today;
     if (date > context.today) {
@@ -505,7 +597,7 @@ export async function executeToolRequest(
   }
 
   const preview = tool.preview
-    ? await tool.preview(input, context)
+    ? await tool.preview(input, previewContext)
     : {
         title: tool.description,
         lines: [],

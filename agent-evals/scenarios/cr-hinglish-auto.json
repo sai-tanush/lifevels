@@ -1,0 +1,24 @@
+{
+  "id": "cr-hinglish-auto",
+  "tags": [
+    "claude-review",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "kal 150 ka auto liya"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 150,
+          "date": "2026-12-21",
+          "category": "Transport"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  }
+}

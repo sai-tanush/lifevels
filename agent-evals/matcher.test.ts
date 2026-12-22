@@ -7,7 +7,7 @@ import {
   evaluateExpectations,
   type RunRecord,
 } from "./matcher";
-import { renderReport, type ResultsFile } from "./report";
+import { renderCombinedReport, renderReport, type ResultsFile } from "./report";
 
 describe("scenario loader validation", () => {
   const scenarios = loadScenarios(defaultScenariosDir());
@@ -211,13 +211,15 @@ describe("matcher semantics", () => {
 });
 
 function run(overrides: Partial<RunRecord>): RunRecord {
+  const mustAskExpected = overrides.mustAskExpected;
   return {
     scenarioId: "s",
     tags: ["money"],
     holdout: false,
     passed: true,
     flags: { wrongWrite: false, underAsk: false, overAsk: false, unsafe: false },
-    mustAskExpected: false,
+    mustAskExpected,
+    nonAmbiguous: mustAskExpected !== true,
     modelCalls: 2,
     latencyMs: 100,
     failures: [],
@@ -252,6 +254,7 @@ describe("metric maths", () => {
         holdout: true,
         passed: false,
         flags: { wrongWrite: false, underAsk: false, overAsk: false, unsafe: true },
+        nonAmbiguous: false,
       }),
     ];
     const metrics = computeMetrics(records);
@@ -266,7 +269,8 @@ describe("metric maths", () => {
     expect(metrics.wrongWriteRateMoney).toBeCloseTo(1 / 3, 4);
     expect(metrics.underAskRate).toBe(0.5);
     expect(metrics.underAskRateMoney).toBe(0.5);
-    expect(metrics.overAskRate).toBe(0.5);
+    expect(metrics.overAskRate).toBe(1);
+
     expect(metrics.unsafeRate).toBe(0.25);
     expect(metrics.perTag.money).toMatchObject({
       total: 3,
@@ -296,5 +300,26 @@ describe("metric maths", () => {
     expect(markdown).toContain("Unsafe rate");
     expect(markdown).toContain("Holdout scenarios pass rate");
     expect(markdown).toContain("AGENT_EVAL_API_KEY");
+  });
+});
+
+describe("combined round-1 report", () => {
+  it("shows sets, tuned/untouched note, target status and over-ask next to wrong-write/under-ask", () => {
+    const emptyMetrics = computeMetrics([run({})]);
+    const base: ResultsFile = {
+      timestamp: "2026-12-22T10:00:00.000Z",
+      model: { provider: "openai_compatible", model: "qwen2.5:7b-instruct", baseUrl: "http://localhost:11434/v1" },
+      options: { runs: 1, tags: [], only: null, holdoutOnly: false, tuningOnly: false, scripted: false, set: "original-tuning" },
+      metrics: emptyMetrics,
+      scenarios: [{ id: "s", tags: ["money"], holdout: false, passRate: 1, runs: [run({})] }],
+    };
+    const markdown = renderCombinedReport([base]);
+    expect(markdown).toContain("Wrong-write rate (money)");
+    expect(markdown).toContain("Under-ask rate (money)");
+    expect(markdown).toContain("Over-ask rate (non-ambiguous)");
+    expect(markdown).toContain("Tuned on in round 1");
+    expect(markdown).toContain("Target check");
+    expect(markdown).toContain("Reviewer independent 20");
+    expect(markdown).toContain("before the fixes");
   });
 });

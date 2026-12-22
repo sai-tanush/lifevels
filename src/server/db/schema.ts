@@ -1077,6 +1077,8 @@ export type AgentActionPreview = {
   title: string;
   lines: string[];
   risk: "read" | "write" | "money";
+  /** Slots that were filled with a safe assumption (e.g. ["category"]). */
+  assumed?: string[];
 };
 
 /** One proposed, applied, rejected, undone or failed agent tool call (per user). */

@@ -1,0 +1,27 @@
+{
+  "id": "new-vendor-idli",
+  "tags": [
+    "independent",
+    "money",
+    "edge"
+  ],
+  "seed": "single",
+  "turns": [
+    "gave the idli vendor 40"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 40,
+          "account": "HDFC Savings",
+          "category": "Food"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  },
+  "holdout": true
+}

@@ -1,3 +1,4 @@
+import { addDays, parseISODate, type ISODate } from "@/lib/dates";
 import { ToolInputError } from "./errors";
 import { CATEGORY_HINTS } from "./playbook";
 
@@ -133,6 +134,19 @@ function parseDecimalWords(words: string[]): number | null {
   return Number(`${wholeValue}.${fractionDigits}`);
 }
 
+const NUMBER_WORDS_FOR_ASR =
+  "ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakh|lakhs|lac|lacs|crore|crores|million";
+
+/** Fixes common speech-to-text homophones in amount words ("for fifty", "ate hundred"). */
+export function normalizeSpokenAmountText(text: string): string {
+  return text
+    .replace(new RegExp(`\\bfor\\s+(?=(?:${NUMBER_WORDS_FOR_ASR})\\b)`, "gi"), "four ")
+    .replace(new RegExp(`\\bate\\s+(?=(?:${NUMBER_WORDS_FOR_ASR})\\b)`, "gi"), "eight ")
+    .replace(new RegExp(`\\btoo\\s+(?=(?:${NUMBER_WORDS_FOR_ASR})\\b)`, "gi"), "two ")
+    .replace(new RegExp(`\\bto\\s+(?=(?:${NUMBER_WORDS_FOR_ASR})\\b)`, "gi"), "two ")
+    .replace(new RegExp(`\\bwon\\s+(?=(?:${NUMBER_WORDS_FOR_ASR})\\b)`, "gi"), "one ");
+}
+
 /**
  * Parses written and spoken rupee amounts into a number.
  * Ambiguous input ("4 50", "450 or 500") is rejected so the agent asks.
@@ -166,7 +180,7 @@ export function parseAmount(raw: unknown): AmountParseResult {
       text = text.replace(pattern, "");
     }
   }
-  text = stripCurrency(text);
+  text = normalizeSpokenAmountText(stripCurrency(text));
   const negative = /^-\s*/.test(text);
   if (negative) text = text.replace(/^-\s*/, "");
   text = text.replace(/\.$/, "").trim();
@@ -426,18 +440,19 @@ const NUMBER_WORD_TOKENS = new Set([
 
 /** Unique amounts parsed from numbers and spoken number words in user text. */
 export function amountsMentionedInText(text: string): number[] {
+  const normalizedText = normalizeSpokenAmountText(text);
   const values: number[] = [];
   const add = (value: number) => {
     if (!values.some((existing) => Math.abs(existing - value) < 0.005)) values.push(value);
   };
-  const numeric = text.matchAll(
+  const numeric = normalizedText.matchAll(
     /\d[\d,]*(?:\.\d+)?(?:\s*(?:k|thousand|lakhs?|lacs?|crores?|cr|million)\b)?/gi,
   );
   for (const match of numeric) {
     const parsed = parseAmount(match[0].trim());
     if (parsed.ok) add(parsed.value);
   }
-  const words = text
+  const words = normalizedText
     .toLowerCase()
     .replace(/[^a-z\s]/g, " ")
     .split(/\s+/)
@@ -503,4 +518,219 @@ export async function normalizeToolInputForTool(
     }
   }
   return out;
+}
+
+export type DateReading = { date: ISODate; label: string };
+
+export type RelativeDayResolution =
+  | { kind: "date"; date: ISODate }
+  | { kind: "ambiguous"; readings: [DateReading, DateReading] };
+
+export type RelativeDayMention = {
+  phrase: string;
+  index: number;
+  end: number;
+  resolution: RelativeDayResolution;
+};
+
+function wordRe(alternatives: string): RegExp {
+  return new RegExp(`(?<![\\p{L}])(?:${alternatives})(?![\\p{L}])`, "iu");
+}
+
+const PAST_TENSE_RE = wordRe(
+  "liya|liyaa|li|kiya|kiye|ki|kari|karaya|hue|hua|hui|hu|diya|diye|di|dila|dili|mila|mile|mili|gaya|gaye|gayi|khaya|khaye|khayi|piya|piye|pi|bought|spent|paid|received|got|took|ate|drank|purchased|booked|ordered|gave|sent|transferred|credited|debited|deducted|charged|recharged|filled|watched|visited|went|came|had|was|were|did|made|sold|earned|shopped|repaid|borrowed|lent|लिया|दिया|दिए|किया|किए|हुआ|हुए|हुई|मिला|मिले|गया|गए|गई|खाया|खाए|पिया|पिए|कराया|भरा",
+);
+
+const FUTURE_TENSE_RE = wordRe(
+  "karna|karne|karunga|karungi|karun|karenge|karoge|karogi|karega|karegi|karana|karwana|karayenge|lunga|lungi|lenge|loge|logi|lega|legi|dena|dunga|dungi|denge|doge|dega|degi|hoga|hogi|honge|jayega|jayegi|jayenge|aayega|aayegi|aayenge|milega|milegi|milenge|khareedunga|khareedenge|kharidunga|kharidenge|will|going|shall|plan|करना|करूंगा|करूँगा|करूंगी|करेंगे|लूंगा|लूँगा|लूंगी|दूंगा|दूँगा|दूंगी|होगा|होगी|होंगे|जाएगा|जाएगी|जाएंगे|आएगा|आएगी|मिलेगा|मिलेगी|खरीदूंगा|करोगे|करोगी|करेगा|करेगी",
+);
+
+function tenseOfClause(clause: string): "past" | "future" | "none" {
+  const past = PAST_TENSE_RE.test(clause);
+  const future = FUTURE_TENSE_RE.test(clause);
+  if (past && !future) return "past";
+  if (future && !past) return "future";
+  return "none";
+}
+
+function pad2(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+function endOfMonth(today: ISODate): ISODate {
+  const [year, month] = today.split("-").map(Number);
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return `${year}-${pad2(month)}-${pad2(last)}`;
+}
+
+function upcomingWeekday(today: ISODate, target: number): ISODate {
+  const current = parseISODate(today).getUTCDay();
+  const delta = (target - current + 7) % 7;
+  return addDays(today, delta);
+}
+
+const KAL_PHRASES = [
+  "kal",
+  "कल",
+  "kal subah",
+  "कल सुबह",
+  "kal shaam",
+  "कल शाम",
+  "kal raat",
+  "कल रात",
+];
+const PARSO_PHRASES = [
+  "parso",
+  "परसों",
+  "narso",
+  "नरसों",
+  "parso tak",
+  "परसों तक",
+  "parso subah",
+  "parso shaam",
+  "parso raat",
+];
+const TODAY_PHRASES = [
+  "today",
+  "tonight",
+  "this morning",
+  "this afternoon",
+  "this evening",
+  "aaj",
+  "aaj subah",
+  "aaj shaam",
+  "aaj raat",
+  "आज",
+  "आज सुबह",
+  "आज शाम",
+  "आज रात",
+  "abhi",
+  "अभी",
+  "subah",
+  "सुबह",
+  "shaam",
+  "शाम",
+  "raat",
+  "रात",
+];
+
+function ambiguousReadings(
+  yesterday: ISODate,
+  tomorrow: ISODate,
+  yesterdayLabel: string,
+  tomorrowLabel: string,
+): RelativeDayResolution {
+  return {
+    kind: "ambiguous",
+    readings: [
+      { date: yesterday, label: `${yesterday} (${yesterdayLabel})` },
+      { date: tomorrow, label: `${tomorrow} (${tomorrowLabel})` },
+    ],
+  };
+}
+
+/**
+ * Resolves Hinglish/Hindi/English relative-day phrases. "kal"/"parso"/"narso"
+ * use the verb tense in the same clause; without tense they return the two
+ * possible dated readings (never today).
+ */
+export function resolveRelativeDayPhrase(
+  phrase: string,
+  clause: string,
+  today: ISODate,
+): RelativeDayResolution | null {
+  const normalized = phrase.trim().toLowerCase().replace(/\s+/g, " ");
+  if (TODAY_PHRASES.includes(normalized)) return { kind: "date", date: today };
+  if (normalized === "tomorrow") return { kind: "date", date: addDays(today, 1) };
+  if (normalized === "yesterday") return { kind: "date", date: addDays(today, -1) };
+  if (normalized === "day after tomorrow") return { kind: "date", date: addDays(today, 2) };
+  if (normalized === "day before yesterday") return { kind: "date", date: addDays(today, -2) };
+  if (normalized === "next week") return { kind: "date", date: addDays(today, 7) };
+  if (normalized === "last week") return { kind: "date", date: addDays(today, -7) };
+
+  if (KAL_PHRASES.includes(normalized)) {
+    const tense = tenseOfClause(clause);
+    if (tense === "past") return { kind: "date", date: addDays(today, -1) };
+    if (tense === "future") return { kind: "date", date: addDays(today, 1) };
+    return ambiguousReadings(
+      addDays(today, -1),
+      addDays(today, 1),
+      "yesterday",
+      "tomorrow",
+    );
+  }
+  if (PARSO_PHRASES.includes(normalized)) {
+    const tense = tenseOfClause(clause);
+    if (tense === "past") return { kind: "date", date: addDays(today, -2) };
+    if (tense === "future") return { kind: "date", date: addDays(today, 2) };
+    return ambiguousReadings(
+      addDays(today, -2),
+      addDays(today, 2),
+      "day before yesterday",
+      "day after tomorrow",
+    );
+  }
+  if (
+    normalized === "agle hafte" ||
+    normalized === "अगले हफ्ते" ||
+    normalized === "अगले सप्ताह"
+  ) {
+    return { kind: "date", date: addDays(today, 7) };
+  }
+  if (
+    normalized === "pichle hafte" ||
+    normalized === "पिछले हफ्ते" ||
+    normalized === "पिछले सप्ताह"
+  ) {
+    return { kind: "date", date: addDays(today, -7) };
+  }
+  if (
+    normalized === "is hafte end" ||
+    normalized === "is hafte ke end" ||
+    normalized === "इस हफ्ते के अंत"
+  ) {
+    return { kind: "date", date: upcomingWeekday(today, 0) };
+  }
+  if (
+    normalized === "mahine ke end" ||
+    normalized === "mahine end" ||
+    normalized === "महीने के अंत"
+  ) {
+    return { kind: "date", date: endOfMonth(today) };
+  }
+  return null;
+}
+
+const RELATIVE_DAY_RE =
+  /(?<![\p{L}\p{N}])(?:kal\s+subah|kal\s+shaam|kal\s+raat|parso\s+tak|parso\s+subah|parso\s+shaam|parso\s+raat|is\s+ha(?:f|p)te\s+(?:ke\s+)?end|mahine\s+(?:ke\s+)?end|agle\s+ha(?:f|p)te|pichle\s+ha(?:f|p)te|aaj(?:\s+(?:subah|shaam|raat))?|kal|parso|narso|abhi|subah|shaam|raat|आज(?:\s+(?:सुबह|शाम|रात))?|कल(?:\s+(?:सुबह|शाम|रात))?|परसों(?:\s+तक)?|नरसों|अभी|सुबह|शाम|रात|अगले\s+हफ्ते|पिछले\s+हफ्ते|इस\s+हफ्ते\s+के\s+अंत|महीने\s+के\s+अंत)(?![\p{L}\p{N}])/giu;
+
+function clauseAround(text: string, start: number, end: number): string {
+  const boundaryRe = /[.!?;,\n]|\s+(?:and|aur|lekin|but|then|phir)\s+/gi;
+  let clauseStart = 0;
+  let clauseEnd = text.length;
+  for (const match of text.matchAll(boundaryRe)) {
+    const boundaryStart = match.index ?? 0;
+    const boundaryEnd = boundaryStart + match[0].length;
+    if (boundaryEnd <= start) {
+      clauseStart = boundaryEnd;
+    } else if (boundaryStart >= end) {
+      clauseEnd = boundaryStart;
+      break;
+    }
+  }
+  return text.slice(clauseStart, clauseEnd);
+}
+
+/** Finds Hinglish/Hindi relative-day mentions with clause-aware tense resolution. */
+export function findRelativeDayMentions(text: string, today: ISODate): RelativeDayMention[] {
+  const mentions: RelativeDayMention[] = [];
+  for (const match of text.matchAll(RELATIVE_DAY_RE)) {
+    const phrase = match[0];
+    const index = match.index ?? 0;
+    const end = index + phrase.length;
+    const clause = clauseAround(text, index, end);
+    const resolution = resolveRelativeDayPhrase(phrase, clause, today);
+    if (resolution) mentions.push({ phrase, index, end, resolution });
+  }
+  return mentions;
 }

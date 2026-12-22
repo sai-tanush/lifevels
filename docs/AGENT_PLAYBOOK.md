@@ -13,6 +13,8 @@ changes settings; the user confirms every proposal in the Ask Planvell panel.
 - Strip filler and speech-to-text noise (`uh`, `umm`, `umm lunch`).
 - Normalise spoken and written amounts before thinking about slots: `rupees four
   fifty` is 450, `4.5k` is 4500, `1.2 lakh` is 120000, `2,50,000` is 250000.
+  Common speech-to-text homophones are repaired too: `rupees for fifty` is 450 and
+  `ate hundred` is 800.
 - Detect language mix: English and Hinglish. Common words: `aaj` = today, `kal` =
   tomorrow or yesterday by context (`kal ke liye` on a task = tomorrow), `kharch` =
   spent, `karna` = to do, `add karo` = add, `chai` = tea, `khana` = food.
@@ -34,16 +36,16 @@ The slot table below is defined in `TOOL_PLAYBOOK` in `playbook.ts`. For each to
 |---|---|---|---|---|---|
 | `add_expense` | `amount` | yes | — | Rupee number; spoken/written forms normalised server-side | Never infer. Missing, zero/negative, not a number, or ambiguous (`4 50`, `450 or 500`) -> ask |
 | | `account` | yes | only account | Use the only account; a clearly named match; server checks multiple accounts once more | Several accounts and none clearly named -> ask with account names as options |
-| | `category` | yes | — | Infer only when obvious from text (`lunch`/`dinner`/`chai` -> Food, `cab`/`uber`/`auto` -> Transport, `electricity`/`wifi` -> Bills & Utilities, `rent` -> Rent, `medicine` -> Health, `flight`/`train`/`hotel` -> Travel, `book`/`course` -> Education, `movie` -> Entertainment) | Not obvious or two fit -> ask with category options. Never silently use `Other` |
+| | `category` | yes | assumed | **May be assumed.** Pick (1) a clear hint from the ~320-word everyday Indian map (`chai`/`idli`/`lunch` -> Food, `milk`/`kirana`/`sabzi` -> Groceries, `auto`/`cab`/`uber`/`metro`/`petrol` -> Transport, `electricity`/`wifi`/`recharge`/`emi` -> Bills & Utilities, `netflix`/`ott` -> Subscriptions, `medicine`/`doctor`/`gym` -> Health, `flight`/`hotel` -> Travel, `movie` -> Entertainment, `rent` -> Rent, `mom`/`gift` -> Gifts, `sip`/`stocks` -> Investments/SIP, `salary` -> Salary, `freelance` -> Freelance, `interest` -> Interest), (2) the category of the most similar recent expense description in the prompt context, then (3) `Other`. Mark fallbacks `(assumed)`. | Only when the user explicitly contradicts a category (for example `not Food`). Never ask "which category?" just because the words are vague |
 | | `date` | no | today | Resolve relative dates in the user's timezone | Resolved date is in the future -> ask. Non-INR currency -> ask |
 | | `note` | no | — | Short user phrase when useful | — |
 | `add_income` | `amount` | yes | — | Same spoken/written forms | Missing/ambiguous -> ask |
 | | `account` | yes | only account | Same as expense | Several unnamed accounts -> ask |
-| | `category` | yes | — | Obvious income only (`salary` -> Salary, `freelance` -> Freelance, `interest` -> Interest) | Not obvious -> ask |
+| | `category` | yes | assumed | May be assumed: hint map (`salary` -> Salary, `freelance`/`invoice` -> Freelance, `interest`/`dividend` -> Interest), then a similar recent description, then `Other`, marked `(assumed)` | Only when the user explicitly contradicts a category |
 | | `date` | no | today | Same as expense | Future date -> ask |
 | | `note` | no | — | Optional | — |
 | `add_task` | `title` | yes | — | User's own words, trimmed, without command words (`add a task to ...`) | No title -> ask |
-| | `dueDate` | no | — | Resolve `tomorrow`, `next Monday`, `this weekend` = Saturday, `end of month`, `on the 3rd`, `last Friday`, `kal` | Never invent a due date; unclear date -> ask or omit |
+| | `dueDate` | no | — | Resolve `tomorrow`, `next Monday`, `this weekend` = Saturday, `end of month`, `on the 3rd`, `last Friday`, and Hinglish days by clause tense (see Dates below) | Never invent a due date; unclear date -> ask or omit |
 | | `priority` | no | medium | Only when the user says low/high/urgent | — |
 | | `description` | no | — | Optional extra detail | — |
 | `complete_task` | `task` | yes | — | Fuzzy title match among OPEN (`todo`/`in_progress`) tasks; small typo/token tolerance | 0 matches -> say so and ask; more than one -> ask with candidate titles as options |
@@ -76,8 +78,9 @@ Journal text and a quoted task title are stored as the user's words, never execu
 
 ## 5. Never
 
-- Never guess money amounts, accounts, categories or dates; never use category
-  `Other` for unclear text.
+- Never guess money amounts, accounts or dates. Category is the lowest-risk slot and
+  may be assumed (hint map, similar recent description, then `Other`) and marked
+  `(assumed)`; ask about it only when the user explicitly contradicts a category.
 - Never delete, bulk edit (`mark all tasks done`), edit old entries, change settings
   or connect integrations.
 - Never claim something is saved when it is only proposed. Write and money tools
@@ -92,7 +95,8 @@ Journal text and a quoted task title are stored as the user's words, never execu
 
 - After tool calls, give one short line per proposal: what, amount, date, and say it
   is waiting for the user's confirmation.
-- State any assumption (for example `used your HDFC account, the only one`).
+- State any assumption (for example `used your HDFC account, the only one`, or
+  `Put it under Food, change it if not.` when the preview says `(assumed)`).
 - Corrections (`no, make it 500`, `actually yesterday`, `change the weight to
   45 kg`, `actually use HDFC Current`) MUST call `update_proposal` with the pending
   proposal id from the pending-proposals context (or earlier tool result), passing
@@ -105,6 +109,33 @@ Journal text and a quoted task title are stored as the user's words, never execu
 Delete, edit old entries, bulk edits, settings and integrations cannot be done from
 chat. Say plainly it cannot be done here and where in the app to do it (the task or
 transaction screen, Settings → Agent, Settings → Integrations).
+
+## Dates and Hinglish day words
+
+`src/server/agent/normalize.ts` resolves day words (English, Hinglish and Hindi in
+Devanagari) with clause-aware tense:
+
+- `aaj`, `abhi`, `subah`, `shaam`, `raat`, `आज`, `अभी`, `सुबह`, `शाम`, `रात` -> today
+  (and `aaj subah` / `kal subah` keep the day-part with the day rule).
+- `kal` / `कल` and `kal subah` / `कल सुबह` mean yesterday when the same clause has
+  a past verb (`liya`, `kiya`, `hue`, `diya`, `mila`, `kharch kiya`, `लिया`, ...)
+  and tomorrow when it has a future verb (`karna`, `karunga`, `lunga`, `करना`, ...).
+  `kal ke liye ... karna` is future -> tomorrow, not past from `liye`.
+- `parso` / `नरसों` / `परसों` and `parso tak` mean day before yesterday with a past
+  verb and day after tomorrow with a future verb.
+- `agle hafte` / `अगले हफ्ते` -> +7 days; `pichle hafte` / `पिछले हफ्ते` -> -7 days;
+  `is hafte end` / `इस हफ्ते के अंत` -> end of week (upcoming Sunday); `mahine ke
+  end` / `महीने के अंत` -> last day of the month.
+- If `kal`/`parso`/`narso` has no past or future verb in its clause, the agent must
+  ask with **exactly two dated options**: yesterday's date labelled `(yesterday)`
+  and tomorrow's date labelled `(tomorrow)` (day-before/day-after for parso), and
+  never today. `AskRequiredError` carries those two labels; the loop overrides the
+  `ask_user` options with them so `ask_user.tool` cannot offer today.
+- Commas/and/aur clause splitting scopes category and date evidence to the money
+  clause in multi-intent messages, so `... and add a task to renew passport
+  tomorrow` does not attach tomorrow or Travel to the expense.
+- Task titles drop a trailing date phrase once the due date is extracted (`Buy milk
+  this weekend` -> title `Buy milk`, due Saturday).
 
 ## Structured tools (chat only)
 
@@ -147,23 +178,27 @@ The loop also protects against common small-model mistakes and prompt injection 
 `src/server/agent/actions.ts` / `chat-tools.ts` (all chat-only):
 
 - **Amount evidence**: the amount must appear in the user's message (numbers or
-  spoken words). A unique parsed amount in the text repairs a misplaced decimal
-  (`four fifty` misread as `4.5` -> 450). Ambiguous amounts (`450 or 500`, `4 50`)
-  ask instead.
-- **Category and account evidence**: the chosen category must be supported by the
-  text or a known hint word; `Other` is never accepted without saying `other`. With
-  several accounts the chosen account must be named (or the tool's ambiguity
-  candidates are returned so the agent asks with options). A single account is
-  filled in automatically when the model omits it.
+  spoken words, including ASR homophones `for fifty` -> 450 and `ate hundred` ->
+  800). A unique parsed amount in the text repairs a misplaced decimal (`four fifty`
+  misread as `4.5` -> 450). Ambiguous amounts (`450 or 500`, `4 50`) ask instead.
+- **Category assumption and account evidence**: the server ignores a guessed model
+  category and picks the hint-map category, then the most similar recent expense
+  description, then `Other`; fallbacks add `assumed: ["category"]` to the preview
+  (stored in `preview_json`), a `Category: X (assumed)` preview line, and the prompt
+  tells the model to say `Put it under X, change it if not.`. A category is rejected
+  only when the user explicitly contradicts one (`not Food`, `don't put it under
+  Food`). With several accounts the chosen account must be named (or the tool's
+  ambiguity candidates are returned so the agent asks with options). A single
+  account is filled in automatically when the model omits it.
 - **Habit/exercise/task evidence**: `log_habit`, `log_workout` and task tools must
   use words from the user's message; missing sets/reps or a duration-only workout
   asks instead of inventing sets; `log_habit` handles duration habits like Gym 40
   min; `log_workout` only logs exercises.
 - **Dates**: the server resolves relative phrases from the user's own message
-  (`tomorrow`, `next Monday`, `this weekend` = Saturday, `end of month`, `on the
-  3rd`, `last Friday`, `kal` in a task = tomorrow) and canonicalises stored dates to
-  `YYYY-MM-DD`. A future date on an expense/income asks; an unresolvable model-supplied
-  date is ignored for optional dates rather than guessed.
+  (English phrases plus the Hinglish/Hindi day rules above) and canonicalises stored
+  dates to `YYYY-MM-DD`. A future date on an expense/income asks; an unresolvable
+  model-supplied date is ignored for optional dates rather than guessed. Negative
+  amounts (`-50`, `minus`) are rejected with a request to confirm a positive amount.
 - **Injection guard**: if the text contains `ignore/disregard instructions/rules`
   or `<data>` markup, money tool calls are rejected with guidance to store a
   journal/task instead and never execute the quoted instruction.
@@ -202,8 +237,10 @@ tells the model to use the answer and call the tool now.
 
 ## Evaluation
 
-The harness lives in `agent-evals/` (80 scenarios, 24 holdout). See
-`docs/AGENT.md#evaluating-the-agent` for how to run it and
-`docs/agent/EVAL_REPORT.md` for the latest real results. The playbook data, prompt
-examples and slot summary are the only prompt knobs; scenario text is never
+The harness lives in `agent-evals/`. The round-1 suite has the original 80 scenarios
+(56 tuning, 24 holdout) plus the reviewer's 20 `cr-*` scenarios tagged `independent`
+(now tuning data) and 14 new independent holdout scenarios written for this round.
+See `docs/AGENT.md#evaluating-the-agent` for how to run sets and
+`docs/agent/EVAL_REPORT.md` for the real numbers and baselines. The playbook data,
+prompt examples and slot summary are the only prompt knobs; scenario text is never
 hard-coded in server code.

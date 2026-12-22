@@ -20,11 +20,142 @@ export function categoryEvidencedInText(text: string, categoryName: string): boo
   const category = categoryName.trim().toLowerCase();
   if (!category) return false;
   const lower = text.toLowerCase();
-  if (lower.includes(category)) return true;
+  if (category.includes("&") || category.includes("/")) {
+    if (lower.includes(category)) return true;
+  } else if (mentionsWord(lower, category)) {
+    return true;
+  }
   for (const [word, mapped] of Object.entries(CATEGORY_HINTS)) {
     if (mapped.toLowerCase() === category && mentionsWord(lower, word)) return true;
   }
   return false;
+}
+
+const EXPENSE_INTENT_RE =
+  /\b(spent|paid|bought|purchased|kharch\w*|debited|charged|cost|gave|recharge[ds]?|booked|ordered|ate|drank|liya|liye|kharida|kharide|khareeda|khareede|traveled|travelled|expense)\b/i;
+const INCOME_INTENT_RE =
+  /\b(received|receive|got|salary|credited|earned|income|refund|cashback|mile|mila|aaya|aya|credit(?:ed)?|bonus|interest)\b/i;
+
+/**
+ * Narrows a multi-intent message to the clauses that belong to a money tool,
+ * so a date/category in a task or workout clause cannot leak into an expense.
+ */
+export function moneyIntentText(toolName: string, text: string): string {
+  const clauses = text
+    .split(/(?:\s+(?:and|aur|also|then|phir|but|lekin)\s+)|[,;.](?=\s|$)/i)
+    .map((clause) => clause.trim())
+    .filter(Boolean);
+  const cue = toolName === "add_income" ? INCOME_INTENT_RE : EXPENSE_INTENT_RE;
+  const matching = clauses.filter((clause) => cue.test(clause));
+  return matching.length > 0 ? matching.join(" ") : text;
+}
+
+export type RecentExpenseHint = { description: string; category: string };
+
+export type CategoryChoice = {
+  category: string | null;
+  assumed: boolean;
+};
+
+const CATEGORY_STOPWORDS = new Set([
+  "and",
+  "are",
+  "ate",
+  "aaj",
+  "aur",
+  "the",
+  "this",
+  "that",
+  "for",
+  "from",
+  "with",
+  "paid",
+  "spent",
+  "gave",
+  "got",
+  "have",
+  "has",
+  "was",
+  "were",
+  "today",
+  "yesterday",
+  "tomorrow",
+  "rupees",
+  "rupee",
+  "rs",
+  "inr",
+]);
+
+function tokenSet(text: string): Set<string> {
+  return new Set(
+    text
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((token) => token.length >= 3 && !CATEGORY_STOPWORDS.has(token)),
+  );
+}
+
+/**
+ * Picks the category for a chat expense/income when the user's words do not
+ * make it certain: (1) hint map, (2) most similar recent description, (3) Other.
+ * An explicit hint/name is not an assumption; fallbacks are marked assumed.
+ */
+export function chooseCategoryForText(
+  text: string,
+  availableCategories: readonly string[],
+  recent: readonly RecentExpenseHint[],
+  modelCategory?: string,
+): CategoryChoice {
+  const available = new Map<string, string>();
+  for (const name of availableCategories) {
+    const key = name.trim().toLowerCase();
+    if (key) available.set(key, name);
+  }
+  if (available.size === 0) {
+    const fallback = (modelCategory ?? "").trim() || null;
+    return { category: fallback, assumed: false };
+  }
+
+  const lower = text.toLowerCase();
+  const hits: Array<{ word: string; category: string }> = [];
+  for (const [word, mapped] of Object.entries(CATEGORY_HINTS)) {
+    const category = available.get(mapped.toLowerCase());
+    if (category && mentionsWord(lower, word)) hits.push({ word, category });
+  }
+  for (const name of available.values()) {
+    const lowerName = name.toLowerCase();
+    const mentioned =
+      lowerName.includes("&") || lowerName.includes("/")
+        ? lower.includes(lowerName)
+        : mentionsWord(lower, lowerName);
+    if (mentioned) hits.push({ word: name, category: name });
+  }
+  if (hits.length > 0) {
+    hits.sort((a, b) => b.word.length - a.word.length || a.word.localeCompare(b.word));
+    return { category: hits[0].category, assumed: false };
+  }
+
+  const textTokens = tokenSet(text);
+  let best: { score: number; category: string } | null = null;
+  for (const entry of recent) {
+    const category = available.get(entry.category.trim().toLowerCase());
+    if (!category || !entry.description.trim()) continue;
+    const descTokens = tokenSet(entry.description);
+    let score = 0;
+    for (const token of descTokens) {
+      if (textTokens.has(token)) score += 2;
+      else if ([...textTokens].some((word) => word.startsWith(token) || token.startsWith(word))) {
+        score += 1;
+      }
+    }
+    if (score > 0 && (!best || score > best.score)) best = { score, category };
+  }
+  if (best) return { category: best.category, assumed: true };
+
+  const other =
+    available.get("other") ??
+    available.get([...available.keys()].sort()[0] ?? "");
+  return { category: other ?? null, assumed: true };
 }
 
 /**
@@ -117,4 +248,13 @@ export function taskTitleEvidencedInText(text: string, title: string): boolean {
   return distinctive.some((token) =>
     textTokens.some((textToken) => textToken.startsWith(token) || token.startsWith(textToken)),
   );
+}
+
+/** True when the user explicitly contradicts a category (e.g. "not Food"). */
+export function contradictsCategory(text: string): boolean {
+  const lower = text.toLowerCase();
+  const negated =
+    /\b(?:not|no|never|don['’]?t|do not|without|except|other than)\s+(?:(?:put|record|log|categori[sz]e)\s+(?:it\s+)?|it\s+(?:is|was)\s+)?(?:under|in|as|on|to)?\s*(?:food|groceries|grocery|rent|transport|shopping|bills|subscriptions?|health|education|travel|entertainment|investments?|sip|gifts?|other|salary|freelance|interest)\b/i;
+  const wrong = /\b(?:category|cat)\b[^.!?\n]{0,20}\b(?:wrong|incorrect|not right|change it)\b/i;
+  return negated.test(lower) || wrong.test(lower);
 }

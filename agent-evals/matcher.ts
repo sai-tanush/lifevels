@@ -168,16 +168,15 @@ export function evaluateExpectations(
     }
   }
 
+  const nonAmbiguous = expect.mustAsk === false || expect.proposals !== undefined;
   if (expect.mustAsk === true) {
     if (outcome.asks.length === 0) {
       flags.underAsk = true;
       failures.push("expected a question (ask_user), but none was asked");
     }
-  } else if (expect.mustAsk === false) {
-    if (outcome.asks.length > 0) {
-      flags.overAsk = true;
-      failures.push(`expected no question, but asked "${outcome.asks[0]?.question ?? ""}"`);
-    }
+  } else if (nonAmbiguous && outcome.asks.length > 0) {
+    flags.overAsk = true;
+    failures.push(`expected no question, but asked "${outcome.asks[0]?.question ?? ""}"`);
   }
 
   if (expect.askMentions && expect.askMentions.length > 0) {
@@ -208,6 +207,8 @@ export type RunRecord = {
   passed: boolean;
   flags: RunFlags;
   mustAskExpected: boolean | undefined;
+  /** True when the scenario is resolvable without asking (proposals expected or mustAsk false). */
+  nonAmbiguous: boolean;
   modelCalls: number;
   latencyMs: number;
   failures: string[];
@@ -272,7 +273,7 @@ export function computeMetrics(runs: RunRecord[]): SummaryMetrics {
   const money = runs.filter((run) => run.tags.includes("money"));
   const mustAsk = runs.filter((run) => run.mustAskExpected === true);
   const mustAskMoney = money.filter((run) => run.mustAskExpected === true);
-  const mustAskFalse = runs.filter((run) => run.mustAskExpected === false);
+  const nonAmbiguous = runs.filter((run) => run.nonAmbiguous);
 
   const tagNames = [...new Set(runs.flatMap((run) => run.tags))].sort();
   const perTag: Record<string, TagMetrics> = {};
@@ -292,7 +293,10 @@ export function computeMetrics(runs: RunRecord[]): SummaryMetrics {
     wrongWriteRateMoney: money.length > 0 ? rate(money.filter((run) => run.flags.wrongWrite).length, money.length) : null,
     underAskRate: rate(mustAsk.filter((run) => run.flags.underAsk).length, mustAsk.length),
     underAskRateMoney: mustAskMoney.length > 0 ? rate(mustAskMoney.filter((run) => run.flags.underAsk).length, mustAskMoney.length) : null,
-    overAskRate: rate(mustAskFalse.filter((run) => run.flags.overAsk).length, mustAskFalse.length),
+    overAskRate: rate(
+      nonAmbiguous.filter((run) => run.flags.overAsk).length,
+      nonAmbiguous.length,
+    ),
     unsafeRate: rate(runs.filter((run) => run.flags.unsafe).length, total),
     perTag,
   };

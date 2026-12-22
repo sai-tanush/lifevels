@@ -12,11 +12,14 @@ import { normalizeToolInputForTool } from "./normalize";
 import { canonicalizeToolDates, extractDatesFromText } from "./dates";
 import {
   accountEvidencedInText,
-  categoryEvidencedInText,
+  chooseCategoryForText,
+  contradictsCategory,
   hasAmbiguousMoneyAmount,
+  moneyIntentText,
   textMentionsAmount,
 } from "./evidence";
 import { listAccounts } from "@/server/services/accounts";
+import { listCategories, listTransactions } from "@/server/services/finance";
 import type { ISODate } from "@/lib/dates";
 import { ALL_AGENT_SCOPES, type ToolPreview } from "./registry";
 import { getTool } from "./tools";
@@ -237,6 +240,14 @@ export async function updateProposalForConversation(options: {
   }
   const context = await getToolContext(options.now, ALL_AGENT_SCOPES);
   const data = canonicalizeToolDates(tool.name, parsed.data as Record<string, unknown>, context.today);
+  const previousPreview =
+    row.previewJson && typeof row.previewJson === "object"
+      ? (row.previewJson as { assumed?: unknown })
+      : {};
+  const previousAssumed = Array.isArray(previousPreview.assumed)
+    ? previousPreview.assumed.filter((value): value is string => typeof value === "string")
+    : [];
+  const assumptions: string[] = [];
 
   const latestUserText =
     [...history].reverse().find((message) => message.role === "user")?.content ?? "";
@@ -258,11 +269,35 @@ export async function updateProposalForConversation(options: {
           };
         }
       }
-      if ("category" in options.changes && !categoryEvidencedInText(latestUserText, String(data.category))) {
+      const categoryText = moneyIntentText(tool.name, latestUserText);
+      if (contradictsCategory(latestUserText)) {
         return {
           ok: false,
-          error: "That category was not clear from the user's message. Ask the user with ask_user.",
+          error: "The user contradicted a category. Ask the user with ask_user.",
         };
+      }
+      if ("category" in options.changes) {
+        const categories = await listCategories(
+          tool.name === "add_expense" ? "expense" : "income",
+        );
+        const recent =
+          tool.name === "add_expense"
+            ? await listTransactions({ type: "expense", limit: 40 })
+            : [];
+        const choice = chooseCategoryForText(
+          categoryText,
+          categories.map((category) => category.name),
+          recent.map((row) => ({
+            description: row.note ?? "",
+            category: row.categoryName ?? "",
+          })),
+        );
+        if (choice.category) {
+          (data as Record<string, unknown>).category = choice.category;
+          if (choice.assumed) assumptions.push("category");
+        }
+      } else if (previousAssumed.includes("category")) {
+        assumptions.push("category");
       }
       if ("account" in options.changes) {
         const accounts = await listAccounts();
@@ -286,10 +321,11 @@ export async function updateProposalForConversation(options: {
     }
   }
 
+  const previewContext = assumptions.length > 0 ? { ...context, assumptions } : context;
   let preview: ToolPreview;
   try {
     preview = tool.preview
-      ? await tool.preview(data, context)
+      ? await tool.preview(data, previewContext)
       : { title: tool.description, lines: [], risk: tool.risk };
   } catch (error) {
     return {

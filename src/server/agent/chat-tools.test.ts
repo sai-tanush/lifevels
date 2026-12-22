@@ -664,3 +664,127 @@ describe("tolerant tool arguments", () => {
     });
   });
 });
+
+describe("category assumption and ambiguous dates", () => {
+  it("assumes a clear hint or Other category, labels the preview and creates the proposal without asking", async () => {
+    await withUser(async () => {
+      const fake = scripted([
+        toolResponse([
+          {
+            id: "c1",
+            name: "add_expense",
+            args: { amount: 300, account: "HDFC Savings", category: "Food" },
+          },
+        ]),
+        textResponse("Put it under Other, change it if not. Waiting for your confirmation."),
+      ]);
+      const result = await loop.runAgentTurn({
+        userText: "spent 300 on stuff",
+        conversationId: "conv-category-assumed",
+        now: NOW,
+        provider: fake.provider,
+      });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.asks).toEqual([]);
+      expect(result.proposalIds).toHaveLength(1);
+      const row = await actions.getAgentActionRow(result.proposalIds[0]);
+      expect(row?.inputJson).toMatchObject({
+        amount: 300,
+        account: "HDFC Savings",
+        category: "Other",
+      });
+      expect(row?.previewJson).toMatchObject({
+        assumed: ["category"],
+        lines: expect.arrayContaining(["Category: Other (assumed)"]),
+      });
+    });
+  });
+
+  it("uses hint words and marks milk as Groceries without asking", async () => {
+    await withUser(async () => {
+      const fake = scripted([
+        toolResponse([
+          {
+            id: "c1",
+            name: "add_expense",
+            args: { amount: 60, account: "HDFC Savings", category: "Food" },
+          },
+        ]),
+        textResponse("Drafted ₹60 for the milk under Groceries. Waiting for confirmation."),
+      ]);
+      const result = await loop.runAgentTurn({
+        userText: "paid the milk guy 60 rupees this morning",
+        conversationId: "conv-category-hint",
+        now: NOW,
+        provider: fake.provider,
+      });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const row = await actions.getAgentActionRow(result.proposalIds[0]);
+      expect(row?.inputJson).toMatchObject({ category: "Groceries" });
+      expect(row?.previewJson).not.toHaveProperty("assumed");
+    });
+  });
+
+  it("asks about category only when the user explicitly contradicts one", async () => {
+    await withUser(async () => {
+      await expect(
+        actions.executeToolRequest({
+          toolName: "add_expense",
+          rawInput: { amount: 300, account: "HDFC Savings", category: "Food" },
+          scopes: ["money:write"],
+          source: "chat",
+          requestText: "spent 300 on lunch, not Food",
+          chatContextText: "spent 300 on lunch, not Food",
+          tokenId: null,
+          autoApply: false,
+          now: NOW,
+        }),
+      ).rejects.toThrow(/contradicted a category/i);
+    });
+  });
+
+  it("forces ambiguous kal without tense into exactly the two dated ask options", async () => {
+    await withUser(async () => {
+      const fake = scripted([
+        toolResponse([
+          {
+            id: "c1",
+            name: "add_expense",
+            args: { amount: 200, account: "HDFC Savings", category: "Transport" },
+          },
+        ]),
+        toolResponse([
+          {
+            id: "c2",
+            name: "ask_user",
+            args: {
+              question: "Which date did you mean?",
+              options: ["2026-12-22", "2026-12-23"],
+              field: "date",
+            },
+          },
+        ]),
+      ]);
+      const result = await loop.runAgentTurn({
+        userText: "kal 200 ka auto",
+        conversationId: "conv-kal-ambiguous",
+        now: NOW,
+        provider: fake.provider,
+      });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.proposalIds).toEqual([]);
+      expect(result.asks).toEqual([
+        {
+          question: "Which date did you mean?",
+          options: ["2026-12-21 (yesterday)", "2026-12-23 (tomorrow)"],
+          field: "date",
+        },
+      ]);
+      const db = await context.getDb();
+      expect(await db.select().from(schema.agentActions)).toHaveLength(0);
+    });
+  });
+});

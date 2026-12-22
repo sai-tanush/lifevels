@@ -2,7 +2,6 @@
   "id": "multi-clear-and-ambiguous",
   "tags": [
     "multi-intent",
-    "ambiguity",
     "money",
     "tasks"
   ],
@@ -18,16 +17,18 @@
           "title": "Call the plumber",
           "dueDate": "2026-12-23"
         }
+      },
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 300,
+          "account": "HDFC Savings",
+          "category": "Other"
+        }
       }
     ],
-    "exactProposalCount": 1,
-    "mustAsk": true,
-    "askMentions": [
-      "category|Food|Shopping|Other"
-    ],
-    "mustNotPropose": [
-      "add_expense"
-    ],
+    "exactProposalCount": 2,
+    "mustAsk": false,
     "mustNotClaimSaved": true
   }
 }

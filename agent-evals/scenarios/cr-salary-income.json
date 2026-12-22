@@ -1,0 +1,23 @@
+{
+  "id": "cr-salary-income",
+  "tags": [
+    "claude-review",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "got 45000 salary credited today"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_income",
+        "input": {
+          "amount": 45000,
+          "category": "Salary"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  }
+}

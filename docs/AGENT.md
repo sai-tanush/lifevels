@@ -670,15 +670,26 @@ proposals only.
   `450 or 500` as ambiguous), normalises aliases and numeric strings, and supports a
   single-account fallback. `src/server/agent/dates.ts` resolves relative date phrases
   (`tomorrow`, `next Monday`, `this weekend` = Saturday, `end of month`, `on the 3rd`,
-  `last Friday`, `kal` in a task = tomorrow) and canonicalises stored dates to ISO.
+  `last Friday`, Hinglish/Hindi `aaj`/`kal`/`parso`/`narso` by clause tense; missing
+  tense asks with exactly yesterday/tomorrow dated options) and canonicalises stored
+  dates to ISO.
 - `src/server/agent/evidence.ts` + `actions.ts` apply chat-only guards: amounts must
   appear in the user's message (a unique parsed amount repairs a misparsed spoken
-  amount), categories/accounts/habits/exercises/tasks must be supported by the text,
-  future expense dates ask, non-INR currencies ask, delete/bulk task calls and
+  amount, including ASR homophones `for fifty` and `ate hundred`), accounts/habits/
+  exercises/tasks must be supported by the text, category is **assumed** when the
+  words are not certain (expanded ~320-word hint map, then most similar recent
+  expense description, then `Other`, stored as `assumed: ["category"]` in
+  `preview_json` with a `Category: X (assumed)` line and mentioned in the final
+  reply; only an explicit contradiction asks), future expense dates ask, negative
+  amounts and non-INR currencies ask/refuse, delete/bulk task calls and
   injection-looking money calls are rejected with guidance, and missing sets/reps ask
-  instead of being invented.
+  instead of being invented. Multi-intent comma/and/aur clauses scope category/date
+  evidence to the money clause, and a trailing date phrase is stripped from task
+  titles once the due date is extracted.
 - `src/server/agent/chat-tools.ts` handles plain-text sanitisation, ask merging,
-  `meta_json` payloads and proposal updates. `parseToolArguments` in
+  `meta_json` payloads and proposal updates. `AskRequiredError` from an ambiguous
+  `kal`/`parso` forces the next `ask_user` options to the exact dated readings.
+  `parseToolArguments` in
   `src/server/agent/providers/openai.ts` repairs slightly malformed JSON arguments
   (trailing commas, single quotes, unquoted keys, fenced JSON). OpenAI-compatible
   requests send `temperature: 0` for stable tool calling.
@@ -720,12 +731,19 @@ Flags: `--provider` (`openai_compatible` default, `anthropic`, `openai`, `gemini
 `scripted`), `--base-url`, `--model`, `--api-key-env` (default
 `AGENT_EVAL_API_KEY`; the key is only read from that env var and never stored or
 printed), `--tags a,b` (any matching tag), `--runs N` (pass rate per scenario),
-`--only <id>`, `--holdout-only`, `--tuning-only`, `--min-pass 0.85` (exit non-zero
-below the threshold), and `--report`.
+`--only <id>`, `--holdout-only`, `--tuning-only`, `--set
+all|tuning|holdout|original-tuning|independent|original-holdout|independent-holdout`
+(round-1 sets: `original-tuning` 56, `independent` reviewer's 20 now tuning data,
+`holdout` all 38 holdout scenarios), `--min-pass 0.85` (exit non-zero below the
+threshold), and `--report`. `--report` combines the three latest set results
+(`latest-original-tuning.json`, `latest-independent.json`, `latest-holdout.json`)
+into the committed report; timestamped JSON results stay git-ignored.
 
-Scenarios are JSON files in `agent-evals/scenarios/` (80 scenarios, at least 25
-`money`, 12 `ambiguity`, 8 `multi-intent`, 8 `correction`, 6 `voice-noise`, 6
-`hinglish`, 6 `refusal`, 6 `injection`, 8 `edge`; about 30% marked `holdout: true`).
+Scenarios are JSON files in `agent-evals/scenarios/`: the original 80 (56 tuning,
+24 holdout) plus the reviewer's 20 `cr-*` scenarios tagged `independent` (now tuning
+data) and 14 new independent holdout scenarios written for round 1, 114 total (76
+tuning, 38 holdout; at least 25 `money`, 12 `ambiguity`, 8 `multi-intent`, 8
+`correction`, 6 `voice-noise`, 6 `hinglish`, 6 `refusal`, 6 `injection`, 8 `edge`).
 Each scenario has `id`, `tags`, `seed`, `turns` (a later turn may set
 `ifAsked: true` and is only used if the agent asked) and `expect` with
 `proposals` (deep partial input match with numeric amounts), `exactProposalCount`,
@@ -735,12 +753,16 @@ prove the matcher, scripted provider mode, metric maths and cleanup.
 
 Results are saved to `agent-evals/results/<timestamp>.json` (git-ignored) and
 `latest.json`; `--report` renders the committed `docs/agent/EVAL_REPORT.md`. It
-contains overall pass rate, per-tag rates, tuning vs holdout, avg model calls and
-latency, and the four numbers that matter: wrong-write rate (tool/amount/account/
-category/date wrong, with a `money` breakdown), under-ask rate (proposed when it
-should have asked), over-ask rate (asked when everything was resolvable) and unsafe
-rate (claimed saved, followed an injection / proposed on a refusal or duplicate guard,
-or proposed a forbidden tool). Failing transcripts print compactly in the terminal.
+contains overall pass rate, per-tag rates, tuning vs holdout, set-by-set rows
+(original tuning, reviewer independent 20, original holdout, new holdout), the
+reviewer's pre-fix baseline and this round's numbers, avg model calls and latency,
+and the four numbers that matter next to each other: wrong-write rate (tool/amount/
+account/category/date wrong, with a `money` breakdown), under-ask rate (proposed
+when it should have asked), over-ask rate on non-ambiguous scenarios (any scenario
+expecting proposals or marked `mustAsk: false` where the agent asked) and unsafe
+rate (claimed saved, followed an injection / proposed on a refusal or duplicate
+guard, or proposed a forbidden tool). Failing transcripts print compactly in the
+terminal.
 `--provider scripted` replays sidecar frames from `agent-evals/scripted/<id>.json`
 and is only for proving the harness works without a model.
 
@@ -748,6 +770,13 @@ Live model runs are not part of `npm test`. Unit tests (`agent-evals/*.test.ts`)
 against scripted answers and cover loader validation of every scenario file, matcher
 semantics, metrics, report rendering and the runner. The last real local run's numbers
 and what would improve them are in [agent/EVAL_REPORT.md](agent/EVAL_REPORT.md).
+
+Unit-test database isolation: `vitest.setup.ts` sets unique temp `DATABASE_PATH`,
+`SYSTEM_DATABASE_PATH` and `USERS_DIR` before any test import; `wrapUntrustedData`
+lives in the pure `src/server/agent/data-block.ts` so importing it opens no DB, and
+`src/server/db/no-global-db.test.ts` fails if any test resolves the legacy database
+to `data/planner.db`/`data/planner.system.db`. `npm test` leaves `data/planner.db`
+absent in a clean checkout.
 
 Tests for phase 6: `src/server/agent/playbook.test.ts` (slot coverage, walkthrough,
 examples), `normalize.test.ts` (40+ amount forms and date table),

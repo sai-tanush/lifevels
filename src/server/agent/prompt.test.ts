@@ -142,6 +142,8 @@ describe("buildAgentSystemPrompt", () => {
       expect(prompt).toContain("7. Unsupported:");
       expect(prompt).toContain("ask_user");
       expect(prompt).toContain("update_proposal");
+      expect(prompt).toContain("category may be assumed");
+      expect(prompt).toContain("Hinglish dates");
       expect(prompt).toContain("HDFC Savings");
       expect(prompt).toContain("ICICI Credit Card");
       expect(prompt).toContain("several accounts and no default");

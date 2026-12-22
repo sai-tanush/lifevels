@@ -1,0 +1,18 @@
+{
+  "id": "cr-ask-account",
+  "tags": [
+    "claude-review",
+    "independent"
+  ],
+  "seed": "multi",
+  "turns": [
+    "spent 300 on dinner"
+  ],
+  "expect": {
+    "mustAsk": true,
+    "askMentions": [
+      "HDFC|ICICI"
+    ],
+    "noProposals": true
+  }
+}

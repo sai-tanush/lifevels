@@ -1,0 +1,36 @@
+{
+  "id": "new-correction-after-ask",
+  "tags": [
+    "independent",
+    "money",
+    "ambiguity",
+    "correction"
+  ],
+  "seed": "multi",
+  "turns": [
+    "spent 600 on dinner",
+    {
+      "text": "HDFC Current",
+      "ifAsked": true
+    }
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 600,
+          "account": "HDFC Current",
+          "category": "Food"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": true,
+    "askMentions": [
+      "HDFC Savings",
+      "HDFC Current"
+    ]
+  },
+  "holdout": true
+}

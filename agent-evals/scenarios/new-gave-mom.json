@@ -1,0 +1,26 @@
+{
+  "id": "new-gave-mom",
+  "tags": [
+    "independent",
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "gave 500 to mom"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 500,
+          "account": "HDFC Savings",
+          "category": "Gifts"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  },
+  "holdout": true
+}

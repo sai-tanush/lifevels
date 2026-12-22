@@ -28,6 +28,8 @@ export type ToolPreview = {
   title: string;
   lines: string[];
   risk: ToolRisk;
+  /** Slots that were filled with a safe assumption (e.g. ["category"]). */
+  assumed?: string[];
 };
 
 export type ToolContext = {
@@ -36,6 +38,8 @@ export type ToolContext = {
   today: string;
   /** Scopes granted to the caller (used by tools like list_today that filter sections). */
   scopes?: readonly string[];
+  /** Slots assumed by chat guards (e.g. ["category"]) so previews can label them. */
+  assumptions?: readonly string[];
 };
 
 export type ToolRunResult = {

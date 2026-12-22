@@ -4,7 +4,12 @@ import path from "node:path";
 import { isAgentProviderId, type AgentProviderId } from "@/lib/agent-models";
 import { loadScenarios, type AgentEvalScenario } from "./schema";
 import { computeMetrics, type RunRecord } from "./matcher";
-import { writeReport, type ResultsFile, type ResultsScenario } from "./report";
+import {
+  renderCombinedReport,
+  writeReport,
+  type ResultsFile,
+  type ResultsScenario,
+} from "./report";
 
 type Args = {
   provider: string;
@@ -18,7 +23,27 @@ type Args = {
   tuningOnly: boolean;
   report: boolean;
   minPass: number | null;
+  set: EvalSet;
 };
+
+type EvalSet =
+  | "all"
+  | "tuning"
+  | "holdout"
+  | "original-tuning"
+  | "independent"
+  | "original-holdout"
+  | "independent-holdout";
+
+const EVAL_SETS: EvalSet[] = [
+  "all",
+  "tuning",
+  "holdout",
+  "original-tuning",
+  "independent",
+  "original-holdout",
+  "independent-holdout",
+];
 
 function parseArgs(argv: string[]): Args {
   const args: Args = {
@@ -33,6 +58,7 @@ function parseArgs(argv: string[]): Args {
     tuningOnly: false,
     report: false,
     minPass: null,
+    set: "all",
   };
   for (let index = 0; index < argv.length; index += 1) {
     const raw = argv[index];
@@ -84,6 +110,14 @@ function parseArgs(argv: string[]): Args {
       case "report":
         args.report = true;
         break;
+      case "set": {
+        const valueRaw = value() as EvalSet;
+        if (!EVAL_SETS.includes(valueRaw)) {
+          throw new Error(`--set must be one of: ${EVAL_SETS.join(", ")}`);
+        }
+        args.set = valueRaw;
+        break;
+      }
       case "min-pass": {
         const parsed = Number(value());
         if (!Number.isFinite(parsed) || parsed < 0 || parsed > 1) {
@@ -119,10 +153,17 @@ function isLocalBaseUrl(baseUrl: string): boolean {
 
 function filterScenarios(scenarios: AgentEvalScenario[], args: Args): AgentEvalScenario[] {
   return scenarios.filter((scenario) => {
+    const independent = scenario.tags.includes("independent");
     if (args.only && scenario.id !== args.only) return false;
     if (args.tags.length > 0 && !args.tags.some((tag) => scenario.tags.includes(tag))) return false;
     if (args.holdoutOnly && !scenario.holdout) return false;
     if (args.tuningOnly && scenario.holdout) return false;
+    if (args.set === "tuning" && scenario.holdout) return false;
+    if (args.set === "holdout" && !scenario.holdout) return false;
+    if (args.set === "original-tuning" && (scenario.holdout || independent)) return false;
+    if (args.set === "independent" && (scenario.holdout || !independent)) return false;
+    if (args.set === "original-holdout" && (!scenario.holdout || independent)) return false;
+    if (args.set === "independent-holdout" && (!scenario.holdout || !independent)) return false;
     return true;
   });
 }
@@ -186,7 +227,22 @@ async function main(): Promise<void> {
   const reportOnly = args.report && argv.every((value) => value === "--report");
 
   if (reportOnly) {
-    const latest = path.join(resultsDir(), "latest.json");
+    const dir = resultsDir();
+    const setFiles = ["original-tuning", "independent", "holdout"]
+      .map((name) => path.join(dir, `latest-${name}.json`))
+      .filter((file) => fs.existsSync(file));
+    if (setFiles.length > 0) {
+      const results = setFiles.map(
+        (file) => JSON.parse(fs.readFileSync(file, "utf8")) as ResultsFile,
+      );
+      fs.mkdirSync(path.dirname(reportPath()), { recursive: true });
+      fs.writeFileSync(reportPath(), renderCombinedReport(results), "utf8");
+      console.log(
+        `Wrote ${reportPath()} from ${setFiles.map((file) => path.relative(process.cwd(), file)).join(", ")}`,
+      );
+      return;
+    }
+    const latest = path.join(dir, "latest.json");
     if (!fs.existsSync(latest)) {
       console.error("No saved results yet. Run the evaluation first.");
       process.exit(1);
@@ -305,6 +361,7 @@ async function main(): Promise<void> {
       holdoutOnly: args.holdoutOnly,
       tuningOnly: args.tuningOnly,
       scripted,
+      set: args.set,
     },
     metrics,
     scenarios: resultsScenarios,
@@ -316,6 +373,13 @@ async function main(): Promise<void> {
   const file = path.join(dir, `${stamp}.json`);
   fs.writeFileSync(file, `${JSON.stringify(result, null, 2)}\n`, "utf8");
   fs.writeFileSync(path.join(dir, "latest.json"), `${JSON.stringify(result, null, 2)}\n`, "utf8");
+  if (args.set !== "all") {
+    fs.writeFileSync(
+      path.join(dir, `latest-${args.set}.json`),
+      `${JSON.stringify(result, null, 2)}\n`,
+      "utf8",
+    );
+  }
   console.log(`Saved results to ${path.relative(process.cwd(), file)}`);
 
   printSummary(metrics);

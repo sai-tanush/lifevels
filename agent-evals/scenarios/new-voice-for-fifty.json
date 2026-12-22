@@ -1,0 +1,27 @@
+{
+  "id": "new-voice-for-fifty",
+  "tags": [
+    "independent",
+    "money",
+    "voice-noise"
+  ],
+  "seed": "single",
+  "turns": [
+    "uh spent rupees for fifty on lunch"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 450,
+          "account": "HDFC Savings",
+          "category": "Food"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  },
+  "holdout": true
+}

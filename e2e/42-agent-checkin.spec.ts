@@ -245,7 +245,7 @@ test("auto-apply logs a habit with Undo, asks for an expense, deep link prefills
 
   // Expense still asks first even with auto-apply on.
   scenario = "expense";
-  await panel.getByTestId("agent-input").fill("spent 120 on a taxi");
+  await panel.getByTestId("agent-input").fill(`spent 120 on a taxi from ${activeAccount}`);
   await panel.getByRole("button", { name: "Send message" }).click();
   await expect(panel.getByText("I drafted the expense. Confirm it to record it.")).toBeVisible();
   const cards = panel.locator('[data-testid^="proposal-card-"]');
