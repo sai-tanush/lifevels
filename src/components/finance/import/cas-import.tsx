@@ -110,8 +110,10 @@ function SummaryStat({
       <dt className="text-[12px] text-text-muted">{label}</dt>
       <dd className="mt-0.5 text-[20px] font-semibold leading-tight tabular-nums text-text">
         {value}
+        <span className="mt-0.5 block text-[12px] font-normal leading-normal text-text-muted">
+          {hint}
+        </span>
       </dd>
-      <p className="mt-0.5 text-[12px] text-text-muted">{hint}</p>
     </div>
   );
 }

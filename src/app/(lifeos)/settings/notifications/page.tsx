@@ -25,18 +25,25 @@ export default async function NotificationsSettingsPage() {
       description="Reminders that reach your devices."
     >
 
-      <Section title="This device" description="Push notifications on this device.">
-        <DevicePushSettings
-          configured={pushStatus.configured}
-          publicKey={pushStatus.publicKey}
-          deviceCount={deviceCount}
-          isOwner={isOwner}
-        />
-      </Section>
-
-      <Section title="Reminders" description="Choose what fires, and when.">
-        <RemindersForm reminders={reminders} />
-      </Section>
+      <div className="divide-y divide-border">
+        <div className="pb-8 md:pb-12">
+          <Section
+            title="This device"
+            description="Push notifications on this device."
+            className="pb-0 md:pb-0"
+          >
+            <DevicePushSettings
+              configured={pushStatus.configured}
+              publicKey={pushStatus.publicKey}
+              deviceCount={deviceCount}
+              isOwner={isOwner}
+            />
+          </Section>
+        </div>
+        <Section title="Reminders" description="Choose what fires, and when.">
+          <RemindersForm reminders={reminders} />
+        </Section>
+      </div>
     </SettingsFrame>
   );
 }

@@ -184,9 +184,12 @@ export default async function IntegrationsSettingsPage({
         </p>
       ) : null}
 
+      <div className="divide-y divide-border">
+      <div className="pb-8 md:pb-12">
       <Section
         title="Google Calendar"
         description="Next 30 days, synced every 15 minutes."
+        className="pb-0 md:pb-0"
       >
         <div className="max-w-[680px] space-y-5">
           {!isOwner && !status.configured ? (
@@ -352,8 +355,9 @@ export default async function IntegrationsSettingsPage({
           )}
         </div>
       </Section>
+      </div>
 
-      <div className="mt-10">
+      <div className="pb-8 md:pb-12">
         <StravaSection
           status={stravaStatus}
           redirectUri={stravaRedirectUri}
@@ -362,7 +366,7 @@ export default async function IntegrationsSettingsPage({
       </div>
 
       {(gmailAccess.allowed && gmailStatus) || (!isOwner && gmailAccess.enabled) ? (
-        <div className="mt-10">
+        <div>
           <GmailSection
             status={gmailAccess.allowed ? gmailStatus : null}
             redirectUri={gmailStatus?.redirectUri ?? `${origin}/api/integrations/gmail/callback`}
@@ -370,6 +374,7 @@ export default async function IntegrationsSettingsPage({
           />
         </div>
       ) : null}
+      </div>
     </SettingsFrame>
   );
 }

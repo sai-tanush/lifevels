@@ -1056,7 +1056,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
           />
         </div>
 
-        <main className="w-full flex-1 pb-10 pt-8 md:pb-12 md:pt-10">
+        <main className="w-full pb-8 pt-8 md:pb-8 md:pt-10">
           <div key={step} className="page-enter">
             {content}
           </div>
@@ -1067,18 +1067,17 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
           ) : null}
         </main>
 
-        <footer className="sticky bottom-0 z-20 -mx-4 mt-auto border-t border-border bg-bg md:static md:mx-0">
-          <div className="flex w-full items-center justify-between gap-3 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6 md:py-4">
+        <footer className="sticky bottom-0 z-20 -mx-4 mt-auto border-t border-border bg-bg md:static md:mx-0 md:mt-0">
+          <div className="flex w-full items-center justify-between gap-3 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-0 md:py-4">
             {step < 7 ? (
               <>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={goBack}
-                  disabled={pending || step === 1}
-                >
-                  Back
-                </Button>
+                {step > 1 ? (
+                  <Button type="button" variant="ghost" onClick={goBack} disabled={pending}>
+                    Back
+                  </Button>
+                ) : (
+                  <span aria-hidden="true" />
+                )}
                 <Button type="button" onClick={goNext} disabled={pending} aria-busy={pending}>
                   {pending ? (
                     <Loader2
