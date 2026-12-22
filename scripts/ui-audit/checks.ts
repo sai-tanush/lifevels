@@ -12,7 +12,10 @@ export type FindingType =
   | "failed-request"
   | "http-error"
   | "truncated-text"
-  | "duplicate-id";
+  | "duplicate-id"
+  | "overlap"
+  | "focus"
+  | "state";
 
 export type FindingDraft = {
   type: FindingType;

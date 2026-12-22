@@ -14,6 +14,9 @@ const TYPE_ORDER: FindingType[] = [
   "http-error",
   "truncated-text",
   "duplicate-id",
+  "overlap",
+  "focus",
+  "state",
 ];
 
 const SHORT_LABEL: Record<FindingType, string> = {
@@ -28,6 +31,9 @@ const SHORT_LABEL: Record<FindingType, string> = {
   "http-error": "http",
   "truncated-text": "trunc",
   "duplicate-id": "dup-id",
+  overlap: "overlap",
+  focus: "focus",
+  state: "state",
 };
 
 export type AuditReportInput = {

@@ -16,7 +16,8 @@ import {
   type FindingDraft,
 } from "./checks";
 import { writeAuditOutput } from "./report";
-import { buildContactSheets, type SheetShot } from "./sheets";
+import { buildContactSheets, buildStateSheets, type SheetShot } from "./sheets";
+import { runStatesAudit } from "./states";
 
 const E2E_TEST_LOGIN_SECRET = "ui-audit-test-login-secret-0123456789";
 const SESSION_SECRET = "ui-audit-session-secret-please-change-0123456789abcdef";
@@ -31,6 +32,7 @@ type Options = {
   concurrency: number;
   skipBuild: boolean;
   skipSheets: boolean;
+  states: boolean;
 };
 
 function usage(): string {
@@ -38,6 +40,7 @@ function usage(): string {
     "Usage: npm run ui:audit -- --db <path> --out <dir> [options]",
     "",
     "Options:",
+    "  --states                Audit interactive states instead of routes",
     "  --routes a,b            Audit only these routes (path or slug)",
     "  --widths 360,390,768,1280,1600",
     "  --themes light,dark",
@@ -70,7 +73,7 @@ function parseArgs(argv: string[]): Options {
       continue;
     }
     const key = arg.slice(2);
-    if (key === "skip-build" || key === "skip-sheets") {
+    if (key === "skip-build" || key === "skip-sheets" || key === "states") {
       flags.add(key);
       continue;
     }
@@ -81,8 +84,9 @@ function parseArgs(argv: string[]): Options {
     values.set(key, next);
     i += 1;
   }
-  const db = values.get("db")?.trim();
-  const out = values.get("out")?.trim();
+  const states = flags.has("states");
+  const db = values.get("db")?.trim() || (states ? "./data/demo.db" : "");
+  const out = values.get("out")?.trim() || (states ? "./data/ui-audit/states" : "");
   if (!db || !out) {
     throw new Error(`Both --db and --out are required.\n\n${usage()}`);
   }
@@ -111,11 +115,16 @@ function parseArgs(argv: string[]): Options {
           .map((item) => item.trim())
           .filter(Boolean)
       : null,
-    widths: widthsRaw ? parseIntList(widthsRaw, "--widths") : [360, 390, 768, 1280, 1600],
+    widths: widthsRaw
+      ? parseIntList(widthsRaw, "--widths")
+      : states
+        ? [390, 1280]
+        : [360, 390, 768, 1280, 1600],
     themes: themes.length > 0 ? themes : ["light", "dark"],
     concurrency: Number.isFinite(concurrency) && concurrency > 0 ? Math.floor(concurrency) : 4,
     skipBuild: flags.has("skip-build"),
     skipSheets: flags.has("skip-sheets"),
+    states,
   };
 }
 
@@ -379,10 +388,6 @@ async function main(): Promise<void> {
     await waitForServer(baseUrl, server, logs);
 
     prepareDatabase(workDb);
-    const routes = selectRoutes(auditRoutes(workDb), options.routes);
-    console.log(
-      `[ui-audit] ${routes.length} routes × ${options.widths.join(",")}px × ${options.themes.join(",")} theme(s)`,
-    );
 
     browser = await chromium.launch({ channel: "chrome", headless: true });
     const loginContext = await browser.newContext({ baseURL: baseUrl });
@@ -396,6 +401,48 @@ async function main(): Promise<void> {
     }
     const authState = await loginContext.storageState();
     await loginContext.close();
+
+    if (options.states) {
+      console.log(
+        `[ui-audit] Auditing interactive states × ${options.widths.join(",")}px × ${options.themes.join(",")} theme(s)`,
+      );
+      const stateResult = await runStatesAudit({
+        browser,
+        baseUrl,
+        outDir,
+        shotsDir,
+        workDb,
+        usersDir: path.join(tmpDir, "audit-users"),
+        authState,
+        widths: options.widths,
+        themes: options.themes,
+        concurrency: options.concurrency,
+      });
+      const summary = writeAuditOutput({
+        outDir,
+        dbPath: options.db,
+        routes: stateResult.states,
+        widths: options.widths,
+        themes: options.themes,
+        findings: stateResult.findings,
+      });
+      console.log(
+        `[ui-audit] ${summary.total} findings across ${stateResult.states.length} states. Report: ${path.join(outDir, "REPORT.md")}`,
+      );
+      console.log("[ui-audit] By type: " + JSON.stringify(summary.byType));
+      if (!options.skipSheets && stateResult.shots.length > 0) {
+        const sheets = await buildStateSheets(browser, stateResult.shots, outDir);
+        console.log(
+          `[ui-audit] ${sheets.length} state contact sheets written to ${path.join(outDir, "sheets")}`,
+        );
+      }
+      return;
+    }
+
+    const routes = selectRoutes(auditRoutes(workDb), options.routes);
+    console.log(
+      `[ui-audit] ${routes.length} routes × ${options.widths.join(",")}px × ${options.themes.join(",")} theme(s)`,
+    );
 
     const findings: Finding[] = [];
     const sheetsShots: SheetShot[] = [];

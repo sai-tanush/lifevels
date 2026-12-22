@@ -436,8 +436,12 @@ temporary owner account.
    `/welcome` is still audited.
 4. Open `data/ui-audit/<name>/REPORT.md` and `data/ui-audit/<name>/sheets/`. Optional flags:
    `--routes a,b`, `--widths 360,390,768,1280,1600` (default), `--themes light,dark` (default),
-   `--concurrency 4`, `--skip-build`, `--skip-sheets`.
-5. The reduced regression guard runs in the e2e suite:
+   `--concurrency 4`, `--skip-build`, `--skip-sheets`, `--states`.
+5. Audit interactive states (wizard steps, tours, dialogs, loading, empty and error states) with
+   `npm run ui:audit -- --states --db data/demo.db --out data/ui-audit/states-demo` (and the same
+   with `data/empty.db`). State coverage defaults to 390 and 1280px in light and dark, and writes
+   `sheets/states-<area>-<theme>-<device>-<n>.jpg` plus `shots/state_*.png`.
+6. The reduced regression guard runs in the e2e suite:
    `E2E_PORT=4911 npx playwright test e2e/37-ui-audit-smoke.spec.ts`.
 
 ## Deploy to VM
