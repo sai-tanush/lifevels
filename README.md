@@ -83,6 +83,10 @@ that file. `npm run setup` fills the secrets, and the app validates the rest at 
 
 Transactional email (address confirmation, welcome and password reset) uses the MSG91 API with a local dev `log` provider; see [docs/EMAIL.md](docs/EMAIL.md) for setup, templates and troubleshooting.
 
+### Agent API
+
+- **Agent access** (Settings → Agent access): scoped, revocable bearer tokens for `/api/v1`. An agent can read and propose tasks, habits, journal entries, expenses and workouts; every write/money proposal waits for your approval in the browser, and money tools can never be auto-applied. See [docs/AGENT.md](docs/AGENT.md) for tools, scopes, flows, security rules and curl examples. Set `AGENT_ENABLED=false` to turn it off.
+
 ## First-run setup wizard
 
 ### How to set up
