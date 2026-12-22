@@ -18,9 +18,15 @@ export type VoiceModelEnv = {
 
 const MODEL_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
+const RELATIVE_HOST_PATTERN = /^\/(?!\/)[A-Za-z0-9._~!$&'()*+,;=:@%/-]*$/;
+
 export function normalizeVoiceHost(raw: string | undefined): string {
   const value = raw?.trim() ?? "";
   if (!value) return DEFAULT_STT_MODEL_HOST;
+  if (value.startsWith("/")) {
+    if (!RELATIVE_HOST_PATTERN.test(value) || value.includes("..")) return DEFAULT_STT_MODEL_HOST;
+    return value.endsWith("/") ? value : `${value}/`;
+  }
   try {
     const url = new URL(value);
     if (url.protocol !== "https:" && url.protocol !== "http:") return DEFAULT_STT_MODEL_HOST;
@@ -36,6 +42,20 @@ export function normalizeVoiceHost(raw: string | undefined): string {
   }
 }
 
+/** Resolves a relative self-hosted mirror path (for example `/models/`) to its absolute URL. */
+export function resolveVoiceHost(host: string, origin?: string): string {
+  const withSlash = host.endsWith("/") ? host : `${host}/`;
+  if (/^https?:\/\//i.test(withSlash)) return withSlash;
+  if (origin) {
+    try {
+      return new URL(withSlash, origin).href;
+    } catch {
+      return withSlash;
+    }
+  }
+  return withSlash;
+}
+
 export function parseVoiceModelEnv(input: VoiceModelEnvInput): VoiceModelEnv {
   const host = normalizeVoiceHost(input.host);
   const candidate = input.modelId?.trim() ?? "";
@@ -48,10 +68,25 @@ export function parseVoiceModelEnv(input: VoiceModelEnvInput): VoiceModelEnv {
   };
 }
 
+type VoiceRuntimeScope = {
+  __PLANVELL_STT_MODEL_HOST__?: unknown;
+  __PLANVELL_STT_MODEL_ID__?: unknown;
+};
+
 export function getVoiceModelEnv(): VoiceModelEnv {
+  const scope = typeof window !== "undefined" ? (window as unknown as VoiceRuntimeScope) : null;
+  const runtimeHost =
+    typeof scope?.__PLANVELL_STT_MODEL_HOST__ === "string" &&
+    scope.__PLANVELL_STT_MODEL_HOST__.startsWith("/")
+      ? scope.__PLANVELL_STT_MODEL_HOST__
+      : undefined;
+  const runtimeModelId =
+    typeof scope?.__PLANVELL_STT_MODEL_ID__ === "string"
+      ? scope.__PLANVELL_STT_MODEL_ID__
+      : undefined;
   return parseVoiceModelEnv({
-    host: process.env.NEXT_PUBLIC_STT_MODEL_HOST,
-    modelId: process.env.NEXT_PUBLIC_STT_MODEL_ID,
+    host: runtimeHost ?? process.env.NEXT_PUBLIC_STT_MODEL_HOST,
+    modelId: runtimeModelId ?? process.env.NEXT_PUBLIC_STT_MODEL_ID,
   });
 }
 

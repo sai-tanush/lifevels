@@ -37,6 +37,14 @@ describe("voice model cache", () => {
     expect(urls.some((url) => url.endsWith("onnx/decoder_model_merged_quantized.onnx"))).toBe(true);
   });
 
+  it("resolves a relative mirror host for cache keys", () => {
+    const relativeUrls = modelFileUrls("/models/", repo, "main", "https://planvell.example.com");
+    expect(relativeUrls[0]).toBe(
+      "https://planvell.example.com/models/onnx-community/whisper-base/resolve/main/config.json",
+    );
+    expect(modelFileUrls("/models/", repo, "main", undefined)[0]).toContain("/models/onnx-community/");
+  });
+
   it("counts only files from this host and model", async () => {
     const other = modelFileUrls("https://mirror.example.com/", repo);
     const storage = fakeStorage([...urls.slice(0, 6), other[0]!, urls[6]!]);

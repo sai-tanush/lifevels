@@ -8,6 +8,7 @@ FROM base AS deps
 RUN apk add --no-cache python3 make g++
 WORKDIR /app
 COPY package.json package-lock.json ./
+COPY scripts/copy-ort-assets.mjs ./scripts/
 RUN npm ci
 
 FROM base AS builder

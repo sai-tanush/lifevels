@@ -197,8 +197,8 @@ export function VoiceSettings({ settings }: { settings: VoiceSettings }) {
               ))}
             </NativeSelect>
             <p className="text-[12px] leading-snug text-text-muted">
-              Hindi speech is transcribed in Devanagari. Hinglish works with Auto or English; it is not
-              transliterated.
+              Use Auto for Hinglish (forcing Hindi was worse in our tests) and English for English
+              commands. Hindi transcribes Hindi speech in Devanagari; nothing is transliterated.
             </p>
           </div>
         </div>

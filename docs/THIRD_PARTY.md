@@ -17,16 +17,20 @@ feature that ships these browser ML packages.
 
 Installed but Node-only (not shipped to the browser worker): `onnxruntime-node` `1.30.0`
 (MIT, `package.json`) and `sharp` `0.35.6` (Apache-2.0, `node_modules/sharp/LICENSE`;
-also used by Next.js). ONNX Runtime WASM binaries are served by the Transformers.js
-default from `https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.0-dev.20260914-8d85527a0/dist/`
-(and cached in the browser Cache API); the CSP explicitly allows only `cdn.jsdelivr.net`
-for this, not a wildcard.
+also used by Next.js). ONNX Runtime Web is self-hosted: `scripts/copy-ort-assets.mjs`
+(called from `postinstall` and `prebuild`) copies the files that Transformers.js 4.3.2 /
+`onnxruntime-web` 1.31.0-dev requests for WASM and WebGPU —
+`ort-wasm-simd-threaded.asyncify.mjs` and `ort-wasm-simd-threaded.asyncify.wasm` — from
+`node_modules/onnxruntime-web/dist/` into `public/vendor/ort/` (git-ignored and produced
+in the Docker build too). The worker serves them from the app origin via
+`env.backends.onnx.wasm.wasmPaths = "/vendor/ort/"`; no third-party CDN is allowed or
+contacted at runtime.
 
 ## Speech models
 
-The browser downloads quantised ONNX weights directly from Hugging Face (or the
-configured `NEXT_PUBLIC_STT_MODEL_HOST`). Sizes below are the exact sum of the seven
-files Transformers.js fetches at dtype `q8`.
+The browser downloads quantised ONNX weights from Hugging Face (or the configured
+`NEXT_PUBLIC_STT_MODEL_HOST` mirror; see `docs/AGENT.md`). Sizes below are the exact sum of
+the seven files Transformers.js fetches at dtype `q8`.
 
 | Model | Repository / revision | Files size | Licence verified | Notes |
 |---|---|---|---|---|

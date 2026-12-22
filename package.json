@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p ${PORT:-4120}",
+    "postinstall": "node scripts/copy-ort-assets.mjs",
+    "prebuild": "node scripts/copy-ort-assets.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

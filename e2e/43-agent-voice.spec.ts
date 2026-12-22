@@ -14,17 +14,25 @@ const AUTH_FILE = path.resolve(process.cwd(), "e2e/.auth/user.json");
 const PROFILE_DIR = path.resolve(process.cwd(), "data/stt-cache/profile");
 const MODEL_HOST = "https://huggingface.co";
 
-const ALLOWED_EXTERNAL_HOSTS = new Set([
-  "huggingface.co",
-  "cdn-lfs.huggingface.co",
-  "cdn-lfs-us-1.huggingface.co",
-  "cdn-lfs-eu-1.huggingface.co",
-  "us.aws.cdn.hf.co",
-  "eu.aws.cdn.hf.co",
-  "cas-bridge.xethub.hf.co",
-  "transfer.xethub.hf.co",
-  "cdn.jsdelivr.net",
-]);
+const MODEL_REPO_FILES = [
+  "config.json",
+  "tokenizer_config.json",
+  "preprocessor_config.json",
+  "generation_config.json",
+  "tokenizer.json",
+  "onnx/encoder_model_quantized.onnx",
+  "onnx/decoder_model_merged_quantized.onnx",
+];
+const TINY_REPO = "onnx-community/whisper-tiny";
+const TINY_MIRROR_CACHE = path.resolve(process.cwd(), "data/stt-model-mirror");
+
+function isAllowedModelHost(hostname: string): boolean {
+  return (
+    hostname === "huggingface.co" ||
+    hostname.endsWith(".huggingface.co") ||
+    hostname.endsWith(".hf.co")
+  );
+}
 
 const MODEL_REPO = "onnx-community/whisper-base";
 
@@ -125,6 +133,24 @@ type LaunchOptions = {
   initScript?: string;
   skipFakeAudio?: boolean;
 };
+
+async function ensureTinyModelFiles(): Promise<string> {
+  const repoDir = path.join(TINY_MIRROR_CACHE, TINY_REPO, "resolve", "main");
+  fs.mkdirSync(repoDir, { recursive: true });
+  await Promise.all(
+    MODEL_REPO_FILES.map(async (file) => {
+      const target = path.join(repoDir, file);
+      if (fs.existsSync(target) && fs.statSync(target).size > 0) return;
+      const url = `${MODEL_HOST}/${TINY_REPO}/resolve/main/${file}`;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`Could not download ${url}: HTTP ${response.status}`);
+      const bytes = Buffer.from(await response.arrayBuffer());
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, bytes);
+    }),
+  );
+  return repoDir;
+}
 
 function authCookies(): Parameters<BrowserContext["addCookies"]>[0] {
   const state = JSON.parse(fs.readFileSync(AUTH_FILE, "utf8")) as unknown as {
@@ -245,6 +271,12 @@ test("consent card, real model download and on-device transcription", async () =
   });
   try {
     const page = context.pages()[0] ?? (await context.newPage());
+    const loginResponse = await page.request.get(`${BASE_URL}/login`);
+    const csp = loginResponse.headers()["content-security-policy"] ?? "";
+    expect(csp).toContain("https://huggingface.co");
+    expect(csp).toContain("https://*.huggingface.co");
+    expect(csp).toContain("https://*.hf.co");
+    expect(csp).not.toContain("jsdelivr");
     await openAssistantPanel(page);
     await clearVoiceCache(page);
     const panel = page.getByTestId("agent-panel");
@@ -293,17 +325,55 @@ test("consent card, real model download and on-device transcription", async () =
         .map((url) => url.hostname),
     );
     for (const host of externalHosts) {
-      expect(ALLOWED_EXTERNAL_HOSTS.has(host), `Unexpected external host: ${host}`).toBe(true);
+      expect(isAllowedModelHost(host), `Unexpected external host: ${host}`).toBe(true);
+      expect(host).not.toContain("jsdelivr");
     }
+    expect(requests.some((request) => request.url.includes("jsdelivr"))).toBe(false);
     for (const request of requests) {
       const url = new URL(request.url);
+      expect(url.pathname, `Unexpected third-party runtime asset: ${url.href}`).not.toContain(
+        "jsdelivr",
+      );
       if (url.origin !== BASE_URL) {
         expect(request.method, `Unexpected ${request.method} to ${url.href}`).toBe("GET");
       }
     }
     console.log("VOICE_EXTERNAL_HOSTS", [...externalHosts].sort().join(","));
+    console.log("VOICE_ORT_ASSETS", [
+      ...new Set(
+        requests
+          .map((request) => request.url)
+          .filter((url) => url.includes("/vendor/ort/"))
+          .map((url) => new URL(url).pathname),
+      ),
+    ].join(","));
     await expect(panel.getByText("Transcribing…")).toHaveCount(0);
     await expect(panel.getByRole("button", { name: "Send message" })).toBeEnabled();
+  } finally {
+    await context.close();
+  }
+});
+
+test("a cached model transcribes again with only the app origin reachable", async () => {
+  test.skip(!hostReachable, `Model host unreachable: ${hostProbeReason}`);
+  test.setTimeout(180_000);
+  prepareVoiceTest({ engine: "on-device", model: "whisper-base", language: "auto" });
+  const context = await launchVoiceContext({ fixturePath: fixturePath("short-yes.wav") });
+  const externalRequests: string[] = [];
+  await context.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin === BASE_URL) return route.continue();
+    externalRequests.push(url.href);
+    return route.abort();
+  });
+  try {
+    const page = context.pages()[0] ?? (await context.newPage());
+    const panel = await openAssistantPanel(page);
+    await expect(panel.getByTestId("voice-consent-card")).toHaveCount(0);
+    await panel.getByTestId("agent-mic-button").click();
+    await expect(panel.getByText("Listening…")).toBeVisible({ timeout: 60_000 });
+    await waitForTranscriptInput(page, panel, [/yes/i], 60_000);
+    expect(externalRequests).toEqual([]);
   } finally {
     await context.close();
   }
@@ -663,6 +733,73 @@ test("Settings -> Voice persists settings and removes the downloaded model", asy
       return names.includes("transformers-cache");
     });
     expect(remaining).toBe(false);
+  } finally {
+    await context.close();
+  }
+});
+
+test("self-hosted model mirror on the app origin works with the tiny model", async () => {
+  test.skip(!hostReachable, `Model host unreachable: ${hostProbeReason}`);
+  test.setTimeout(300_000);
+  prepareVoiceTest({ engine: "on-device", model: "whisper-tiny", language: "auto" });
+  await ensureTinyModelFiles();
+  const context = await launchVoiceContext({
+    fixturePath: fixturePath("task-dentist.wav"),
+    initScript: 'window.__PLANVELL_STT_MODEL_HOST__ = "/models/";',
+  });
+  await context.route(`${BASE_URL}/models/**`, async (route) => {
+    const url = new URL(route.request().url());
+    const prefix = "/models/";
+    const relative = decodeURIComponent(url.pathname.slice(prefix.length));
+    if (!relative || relative.includes("..")) {
+      await route.fulfill({ status: 404, body: "Not found" });
+      return;
+    }
+    const filePath = path.join(TINY_MIRROR_CACHE, relative);
+    if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+      await route.fulfill({ status: 404, body: "Not found" });
+      return;
+    }
+    const body = fs.readFileSync(filePath);
+    const contentType = relative.endsWith(".json")
+      ? "application/json"
+      : "application/octet-stream";
+    await route.fulfill({
+      status: 200,
+      body,
+      headers: { "Content-Type": contentType, "Content-Length": String(body.length) },
+    });
+  });
+  const requests: Array<{ url: string; method: string }> = [];
+  context.on("request", (request) => {
+    requests.push({ url: request.url(), method: request.method() });
+  });
+  try {
+    const page = context.pages()[0] ?? (await context.newPage());
+    const panel = await openAssistantPanel(page);
+    await clearVoiceCache(page);
+    await panel.getByTestId("agent-mic-button").click();
+    const consent = panel.getByTestId("voice-consent-card");
+    await expect(consent).toBeVisible();
+    await consent.getByRole("button", { name: "Download" }).click();
+    await expect(panel.getByTestId("voice-progress")).toBeVisible({ timeout: 20_000 });
+    await expect(panel.getByText("Listening…")).toBeVisible({ timeout: 120_000 });
+    await waitForTranscriptInput(page, panel, [/dentist/i, /tomorrow/i], 60_000);
+    const modelRequests = requests.filter((request) =>
+      request.url.startsWith(`${BASE_URL}/models/${TINY_REPO}/resolve/main/`),
+    );
+    expect(modelRequests.length).toBeGreaterThan(0);
+    expect(
+      requests.some((request) =>
+        request.url.includes("/models/onnx-community/whisper-tiny/resolve/main/onnx/encoder_model_quantized.onnx"),
+      ),
+    ).toBe(true);
+    for (const request of requests) {
+      const url = new URL(request.url);
+      expect(url.origin, `Unexpected request during local mirror run: ${url.href}`).toBe(BASE_URL);
+    }
+    expect(requests.some((request) => request.url.includes("jsdelivr"))).toBe(false);
+    console.log("VOICE_MIRROR_REQUESTS", modelRequests.slice(0, 3).map((request) => request.url).join(","));
   } finally {
     await context.close();
   }

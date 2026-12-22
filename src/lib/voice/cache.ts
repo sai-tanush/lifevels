@@ -1,5 +1,6 @@
 /** Model download cache helpers (Transformers.js uses the Cache API by default). */
 
+import { resolveVoiceHost } from "./env";
 import { STT_CACHE_NAME } from "./models";
 
 export type CacheStorageLike = {
@@ -11,8 +12,19 @@ export type CacheLike = {
   keys: () => Promise<Array<{ url: string }>>;
 };
 
-export function modelFileUrls(host: string, repository: string, revision = "main"): string[] {
-  const base = `${host.replace(/\/+$/, "")}/${repository}/resolve/${revision}/`;
+function browserOrigin(): string | undefined {
+  if (typeof location === "undefined") return undefined;
+  return location.origin;
+}
+
+export function modelFileUrls(
+  host: string,
+  repository: string,
+  revision = "main",
+  origin: string | undefined = browserOrigin(),
+): string[] {
+  const resolved = resolveVoiceHost(host, origin);
+  const base = `${resolved.replace(/\/+$/, "")}/${repository}/resolve/${revision}/`;
   return [
     "config.json",
     "tokenizer_config.json",
@@ -39,7 +51,8 @@ export async function countCachedModelFiles(
   try {
     const cache = await storage.open(STT_CACHE_NAME);
     const keys = await cache.keys();
-    const prefix = `${host.replace(/\/+$/, "")}/${repository}/resolve/`;
+    const resolved = resolveVoiceHost(host, browserOrigin());
+    const prefix = `${resolved.replace(/\/+$/, "")}/${repository}/resolve/`;
     return keys.filter((key) => key.url.startsWith(prefix)).length;
   } catch {
     return 0;

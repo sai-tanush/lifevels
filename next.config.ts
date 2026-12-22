@@ -1,15 +1,12 @@
 import type { NextConfig } from "next";
 
+// Trusted Hugging Face host names only: exact huggingface.co plus subdomain
+// wildcards of the two Hugging Face domains (they cover cdn-lfs*.huggingface.co
+// and the regional Xet/CDN hosts such as us.aws.cdn.hf.co). No bare `*`.
 const STT_CONNECT_ORIGINS = [
   "https://huggingface.co",
-  "https://cdn-lfs.huggingface.co",
-  "https://cdn-lfs-us-1.huggingface.co",
-  "https://cdn-lfs-eu-1.huggingface.co",
-  "https://us.aws.cdn.hf.co",
-  "https://eu.aws.cdn.hf.co",
-  "https://cas-bridge.xethub.hf.co",
-  "https://transfer.xethub.hf.co",
-  "https://cdn.jsdelivr.net",
+  "https://*.huggingface.co",
+  "https://*.hf.co",
 ];
 
 function sttConnectOrigins(): string[] {
@@ -33,7 +30,7 @@ function contentSecurityPolicy(): string {
   if (dev) {
     connect.push(`ws://localhost:${port}`, `ws://127.0.0.1:${port}`);
   }
-  const script = ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", "blob:", "https://cdn.jsdelivr.net"];
+  const script = ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", "blob:"];
   if (dev) script.push("'unsafe-eval'");
   return [
     "default-src 'self'",

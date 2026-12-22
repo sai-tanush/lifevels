@@ -1,15 +1,22 @@
 /// <reference lib="webworker" />
 
 import { env, LogLevel, pipeline } from "@huggingface/transformers";
+import { resolveVoiceHost } from "./env";
 import type { SttInboundMessage, SttOutboundMessage, SttRawProgress } from "./protocol";
 import { SttWorkerCore } from "./worker-core";
 
 const core = new SttWorkerCore(async ({ repository, host, device, onProgress }) => {
-  env.remoteHost = host.endsWith("/") ? host : `${host}/`;
+  env.remoteHost = resolveVoiceHost(host, self.location.origin);
   env.allowLocalModels = false;
   env.allowRemoteModels = true;
   env.useBrowserCache = true;
   env.logLevel = LogLevel.ERROR;
+  const wasm = env.backends.onnx.wasm;
+  if (wasm) {
+    wasm.wasmPaths = "/vendor/ort/";
+    wasm.numThreads = 1;
+    wasm.proxy = false;
+  }
   const transcriber = await pipeline("automatic-speech-recognition", repository, {
     device,
     dtype: "q8",

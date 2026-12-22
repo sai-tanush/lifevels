@@ -3,6 +3,7 @@ import {
   DEFAULT_STT_MODEL_HOST,
   normalizeVoiceHost,
   parseVoiceModelEnv,
+  resolveVoiceHost,
   resolveVoiceModelRepository,
 } from "./env";
 import { VOICE_MODELS } from "./models";
@@ -34,6 +35,23 @@ describe("voice env parsing", () => {
   it("rejects credentials in the host URL", () => {
     expect(normalizeVoiceHost("https://user:pass@models.example.com")).toBe(
       DEFAULT_STT_MODEL_HOST,
+    );
+  });
+
+  it("accepts a same-origin mirror path and resolves it against the page origin", () => {
+    expect(normalizeVoiceHost("/models")).toBe("/models/");
+    expect(normalizeVoiceHost("/models/")).toBe("/models/");
+    expect(normalizeVoiceHost("//evil.example/models")).toBe(DEFAULT_STT_MODEL_HOST);
+    expect(normalizeVoiceHost("/models/../secret")).toBe(DEFAULT_STT_MODEL_HOST);
+    const env = parseVoiceModelEnv({ host: "/models/" });
+    expect(env.host).toBe("/models/");
+    expect(env.customHost).toBe(true);
+    expect(resolveVoiceHost("/models/", "https://planvell.example.com")).toBe(
+      "https://planvell.example.com/models/",
+    );
+    expect(resolveVoiceHost("/models/")).toBe("/models/");
+    expect(resolveVoiceHost("https://mirror.example.com/m/", "https://planvell.example.com")).toBe(
+      "https://mirror.example.com/m/",
     );
   });
 
