@@ -77,3 +77,50 @@ Fresh contact sheets (re-captured after Round 1):
 - Finance (including Import tabs): `finance-<theme>-<desktop|mobile>-<n>.jpg` (Import is in `finance-light-desktop-3.jpg` / `finance-light-mobile-2.jpg` and the matching dark sheets)
 - Life (including Hobbies): `life-<theme>-<desktop|mobile>-<n>.jpg`
 - Auth & onboarding: `auth-onboarding-<theme>-<desktop|mobile>-1.jpg`
+
+
+## Round 2: designer punch list + interactive states
+
+### Punch list
+
+| # | Issue | Fix |
+| --- | --- | --- |
+| 1 | Integration cards had a large empty gap after each disclosure; Notifications had the same loose spacing. | Integrations and Notifications now use a `divide-y divide-border` card list with the standard section padding (`pb-8 md:pb-12`) and no extra `mt-10`/`mt-12` wrappers, so cards read as one list with thin dividers. |
+| 2 | Wizard footer sat at the bottom of the viewport on desktop, disconnected from the step content, and Next did not line up with the column edge; Back showed disabled on step 1. | The wizard header, progress bar, content and footer share one centred `max-w-[560px]` column. On `>=768px` the footer sits directly under the content with a top divider and buttons aligned to the column edges; on phones it remains a sticky bottom bar. Back is hidden on step 1. |
+
+### Interactive states audit
+
+`scripts/ui-audit` now has a states mode (`--states`) that drives interactions with the same
+production server/login setup and runs the full DOM/axe/console checks (plus focus, dialog-name,
+viewport and tour-overlap checks) at 390 and 1280px in light and dark.
+
+Covered states:
+
+- Setup wizard steps 1–7 (fresh user); Skip setup is probed for a confirmation (none exists, so no state); sample-data banner and Start fresh dialog; What's new dialog; delete-account confirmation.
+- Guided tours: dashboard, daily, goals, finance, gym first steps, including mobile bottom-nav and target-action overlap checks.
+- Command palette, keyboard shortcuts, quick add (task and expense), new goal, new task, new tracker, screen-time log sheet, add account, add part, move money, add investment, add/withdraw/update value, bank statement preview with duplicates + transfer (e2e 33 synthetic PDF), mutual fund CAS preview (e2e 31 synthetic fixture), and the alerts inbox with seeded alert rows.
+- Empty states on the empty database: goals, tasks (all views), hobbies, finance (all tabs and import tabs), learning, reviews and every analytics tab.
+- Loading skeletons for dashboard, finance and analytics (route navigation held with a request gate while the prefetched loading UI is visible).
+- Error states: failed Server Action error toast, 404 page, session-ended login message and the offline page.
+
+Findings found and fixed in this round:
+
+- Tour popovers overlapped the mobile bottom navigation (`bottom: 12px`); moved them above the 64px nav bar on phones and verified the popover never covers an interactive action inside the active target.
+- driver.js added `aria-haspopup`/`aria-expanded`/`aria-controls` to non-interactive tour targets (axe critical); stripped them in `onHighlighted`.
+- CAS preview `<dl>` had a `<p>` hint as a direct child group element; moved the hint inside `<dd>`.
+- Analytics/finance loading skeletons overflowed at 390px; skeleton tab rows now wrap.
+- Offline page muted copy contrast was 4.47:1 (#787774) and requested a missing favicon; using `#6b6a66` and linking `/icon.svg` fixes both.
+
+Both the route audit and the states audit now report **0 findings** on the demo and empty data
+sets at all configured widths and themes.
+
+Fresh contact sheets after Round 2:
+
+- Full route audit: `data/ui-audit/demo/sheets/` and `data/ui-audit/empty/sheets/` (settings: `settings-<theme>-<desktop|mobile>-<n>.jpg`)
+- States audit: `data/ui-audit/states-demo/sheets/` and `data/ui-audit/states-empty/sheets/`
+  - `states-wizard-<theme>-<desktop|mobile>-<n>.jpg`
+  - `states-tours-<theme>-<desktop|mobile>-<n>.jpg`
+  - `states-dialogs-<theme>-<desktop|mobile>-<n>.jpg`
+  - `states-empty-<theme>-<desktop|mobile>-<n>.jpg`
+  - `states-errors-<theme>-<desktop|mobile>-<n>.jpg`
+  - (plus `states-loading-...`)
