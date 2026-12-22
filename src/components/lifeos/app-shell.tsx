@@ -257,23 +257,24 @@ function TopBar({ pathname, pendingAgentCount }: { pathname: string; pendingAgen
           <span className="min-w-0 truncate font-medium text-text" aria-current="page">
             {label}
           </span>
-          <div className="ml-auto flex shrink-0 items-center gap-0.5">
+          <div className="ms-auto flex shrink-0 items-center gap-0.5">
             <button
               type="button"
               onClick={openAgentPanel}
+              data-agent-launcher=""
               aria-label={launcherName}
               title={launcherTitle}
-              className="flex h-11 items-center gap-1.5 rounded-md px-2 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8"
+              className="flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-md px-2 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-8"
             >
               <Bot className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span className="hidden lg:inline">Ask Planvell</span>
+              <span className="hidden xl:inline">Ask Planvell</span>
               {pendingAgentCount > 0 ? (
                 <>
                   {" "}
                   <span
                     data-testid="agent-pending-badge"
                     aria-hidden="true"
-                    className="inline-flex min-w-4 items-center justify-center rounded-full bg-accent-solid px-1 text-[10px] font-semibold leading-4 text-on-accent"
+                    className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent-solid px-1 text-[11px] font-semibold tabular-nums leading-none text-on-accent"
                   >
                     {pendingBadge}
                   </span>
@@ -284,7 +285,7 @@ function TopBar({ pathname, pendingAgentCount }: { pathname: string; pendingAgen
             <button
               type="button"
               onClick={openCommandPalette}
-              className="flex h-11 items-center gap-1.5 rounded-md px-2 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8 lg:gap-2"
+              className="flex h-11 items-center gap-1.5 rounded-md px-2 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-8 lg:gap-2"
             >
               <Search className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span className="sr-only">Search and commands</span>

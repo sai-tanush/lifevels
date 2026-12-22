@@ -64,7 +64,7 @@ describe("ProposalCard states", () => {
   it("renders plain rejected, undone, expired and failed states", () => {
     expect(render(proposal({ status: "rejected" }))).toContain("Rejected. Nothing changed.");
     expect(render(proposal({ status: "undone" }))).toContain("Undone. The change was reversed.");
-    expect(render(proposal({ status: "expired" }))).toContain("Expired. Ask again to make a new proposal.");
+    expect(render(proposal({ status: "expired" }))).toContain("Expired. Ask again to make a new change.");
     const failed = render(
       proposal({ status: "failed", result: { error: "Account not found." } }),
     );

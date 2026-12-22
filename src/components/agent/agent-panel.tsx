@@ -101,6 +101,7 @@ export function AgentPanel({
   const [checkinChips, setCheckinChips] = React.useState<CheckinGap[]>([]);
   const [pausePending, setPausePending] = React.useState(false);
   const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [reloadTick, setReloadTick] = React.useState(0);
   const [input, setInput] = React.useState("");
   const [sending, setSending] = React.useState(false);
   const [stopping, setStopping] = React.useState(false);
@@ -110,6 +111,7 @@ export function AgentPanel({
   const [clearing, setClearing] = React.useState(false);
   const inputRef = React.useRef<HTMLTextAreaElement | null>(null);
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
+  const lastFocusedRef = React.useRef<HTMLElement | null>(null);
   const basePrefixRef = React.useRef("");
 
   const speech = useSpeechRecognition({
@@ -146,7 +148,7 @@ export function AgentPanel({
     return () => {
       cancelled = true;
     };
-  }, [open, conversationId]);
+  }, [open, conversationId, reloadTick]);
 
   React.useEffect(() => {
     if (!open || !checkinRequest) return;
@@ -185,6 +187,13 @@ export function AgentPanel({
     const end = scrollRef.current;
     if (end) end.scrollTop = end.scrollHeight;
   }, [open, conversation?.messages.length, sending]);
+
+  React.useEffect(() => {
+    if (!open || loading) return;
+    const input = inputRef.current;
+    if (!input) return;
+    input.focus({ preventScroll: true });
+  }, [open, loading]);
 
   const stopSpeech = speech.stop;
   React.useEffect(() => {
@@ -314,7 +323,7 @@ export function AgentPanel({
     if (message.role === "user") {
       return (
         <div key={message.id} className="flex justify-end">
-          <p className="ml-auto max-w-[85%] whitespace-pre-wrap break-words rounded-lg bg-bg-muted px-3 py-2 text-[13px] leading-relaxed text-text">
+          <p className="ms-auto max-w-[85%] whitespace-pre-wrap break-words rounded-lg bg-bg-muted px-3 py-2 text-[13px] leading-relaxed text-text [overflow-wrap:anywhere]">
             {message.content}
           </p>
         </div>
@@ -322,7 +331,7 @@ export function AgentPanel({
     }
     return (
       <div key={message.id} className="space-y-2">
-        <p className="max-w-[95%] whitespace-pre-wrap break-words text-[13px] leading-relaxed text-text">
+        <p className="max-w-[95%] whitespace-pre-wrap break-words text-[13px] leading-relaxed text-text [overflow-wrap:anywhere]">
           {message.content}
         </p>
         {linked.length > 0 ? (
@@ -349,18 +358,27 @@ export function AgentPanel({
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="overlay-panel fixed inset-0 z-50 bg-overlay/25" />
+        <Dialog.Overlay className="overlay-panel fixed inset-0 z-50 bg-overlay" />
         <Dialog.Content
           data-testid="agent-panel"
           style={panelStyle}
-          onOpenAutoFocus={(event) => {
+          onOpenAutoFocus={() => {
+            const active = document.activeElement;
+            lastFocusedRef.current =
+              active instanceof HTMLElement && active !== document.body
+                ? active
+                : document.querySelector<HTMLElement>("[data-agent-launcher]");
+          }}
+          onCloseAutoFocus={(event) => {
             event.preventDefault();
-            inputRef.current?.focus();
+            const target = lastFocusedRef.current;
+            if (target && document.contains(target)) target.focus();
+            else document.querySelector<HTMLElement>("[data-agent-launcher]")?.focus();
           }}
           className={cn(
             "fixed z-50 flex flex-col overflow-hidden border-border bg-bg text-text shadow-[var(--shadow-dialog)] outline-none",
             "max-md:border-t",
-            "md:inset-y-0 md:right-0 md:left-auto md:w-[420px] md:max-w-[92vw] md:border-l",
+            "md:inset-y-0 md:end-0 md:start-auto md:w-[420px] md:max-w-[92vw] md:border-s",
           )}
         >
           <Dialog.Title className="sr-only">Ask Planvell</Dialog.Title>
@@ -379,14 +397,18 @@ export function AgentPanel({
             </div>
             {settings ? (
               <div className="flex items-center gap-1">
-                <span className="hidden text-[11px] text-text-muted sm:inline">Pause</span>
+                <span className="text-[11px] text-text-muted">Pause</span>
                 <Switch
                   checked={!settings.autoApplyEnabled}
                   onCheckedChange={() => void togglePause()}
                   ariaLabel="Pause agent"
+                  ariaDescribedBy="agent-pause-description"
+                  title="Pause: ask before every change"
                   disabled={pausePending}
-                  className="h-9 w-10"
                 />
+                <span id="agent-pause-description" className="sr-only">
+                  Pause: ask before every change
+                </span>
               </div>
             ) : null}
             <button
@@ -395,7 +417,7 @@ export function AgentPanel({
               disabled={clearing || sending || messages.length === 0}
               aria-label="Clear chat"
               title="Clear chat"
-              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text disabled:opacity-40 lg:h-8 lg:w-8"
+              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40 lg:h-8 lg:w-8"
             >
               <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -403,7 +425,7 @@ export function AgentPanel({
               <button
                 type="button"
                 aria-label="Close assistant"
-                className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8 lg:w-8"
+                className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-8 lg:w-8"
               >
                 <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </button>
@@ -414,18 +436,29 @@ export function AgentPanel({
             {loading ? (
               <div className="space-y-3" role="status" aria-label="Loading assistant">
                 <Skeleton className="h-9 w-2/3" />
-                <Skeleton className="ml-auto h-9 w-1/2" />
+                <Skeleton className="ms-auto h-9 w-1/2" />
                 <Skeleton className="h-20 w-4/5" />
               </div>
             ) : loadError ? (
-              <p role="alert" className="text-[13px] leading-relaxed text-danger">
-                {loadError}
-              </p>
+              <div className="max-w-[420px] rounded-lg border border-border bg-bg-subtle p-4">
+                <p role="alert" className="text-[13px] leading-relaxed text-danger">
+                  {loadError}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-3"
+                  onClick={() => setReloadTick((value) => value + 1)}
+                >
+                  Try again
+                </Button>
+              </div>
             ) : (
               <div className="space-y-4">
                 {suggestedProposals.length > 0 ? (
                   <div className="space-y-2" data-testid="panel-suggested">
-                    <p className="text-[12px] font-semibold uppercase tracking-wide text-text-muted">
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-text-muted">
                       Suggested from your alerts
                     </p>
                     <PendingProposals proposals={suggestedProposals} />
@@ -433,7 +466,7 @@ export function AgentPanel({
                 ) : null}
                 {panelPending.length > 0 ? (
                   <div className="space-y-2" data-testid="panel-pending">
-                    <p className="text-[12px] font-semibold uppercase tracking-wide text-text-muted">
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-text-muted">
                       Waiting for you
                     </p>
                     <PendingProposals proposals={panelPending} />
@@ -443,7 +476,7 @@ export function AgentPanel({
                   <div className="max-w-[420px] rounded-lg border border-border bg-bg-subtle p-4">
                     <p className="text-[14px] font-semibold text-text">Ask Planvell is off</p>
                     <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
-                      Turn it back on in Settings → Agent to chat with your planner.
+                      Turn it back on in Settings → Agent access to chat with your planner.
                     </p>
                     <Button asChild size="sm" className="mt-3">
                       <Link href="/settings/agent" onClick={() => onOpenChange(false)}>
@@ -459,7 +492,7 @@ export function AgentPanel({
                     <p className="text-[14px] font-semibold text-text">Set up a model</p>
                     <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
                       Ask Planvell needs a provider, model and API key before it can chat. Add them
-                      in Settings → Agent; bring your own model and key.
+                      in Settings → Agent access.
                     </p>
                     <Button asChild size="sm" className="mt-3">
                       <Link href="/settings/agent" onClick={() => onOpenChange(false)}>
@@ -482,7 +515,7 @@ export function AgentPanel({
                               key={suggestion}
                               type="button"
                               onClick={() => void send(suggestion)}
-                              className="min-h-9 rounded-md border border-border px-2.5 text-[12px] text-text transition-colors duration-150 ease-out hover:bg-bg-subtle"
+                              className="min-h-11 rounded-md border border-border px-3 text-[12px] text-text transition-colors duration-150 ease-out hover:bg-bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:min-h-8"
                             >
                               {suggestion}
                             </button>
@@ -490,7 +523,7 @@ export function AgentPanel({
                         </div>
                       </div>
                     ) : (
-                      <div aria-live="polite" className="space-y-4">
+                      <div role="log" aria-label="Conversation" className="space-y-4">
                         {messages.map(renderMessage)}
                         {sending ? (
                           <div
@@ -509,7 +542,7 @@ export function AgentPanel({
                               disabled={stopping}
                               aria-label="Stop response"
                               data-testid="agent-stop-button"
-                              className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-md border border-border px-2 text-[12px] text-text transition-colors duration-150 ease-out hover:bg-bg-subtle disabled:opacity-60"
+                              className="ms-auto inline-flex min-h-11 items-center gap-1 rounded-md border border-border px-3 text-[12px] text-text transition-colors duration-150 ease-out hover:bg-bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 lg:min-h-8"
                             >
                               <Square className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
                               {stopping ? "Stopping…" : "Stop"}
@@ -534,7 +567,7 @@ export function AgentPanel({
               {proposed.length > 1 ? (
                 <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border bg-bg-subtle px-4 py-2">
                   <span className="text-[12px] text-text-muted">
-                    {proposed.length} proposals waiting
+                    {proposed.length} changes waiting
                   </span>
                   <Button type="button" size="sm" onClick={confirmAll} disabled={bulkPending}>
                     <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -544,24 +577,26 @@ export function AgentPanel({
               ) : null}
               <div className="shrink-0 border-t border-border px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
                 {speech.listening ? (
-                  <p
-                    role="status"
-                    className="mb-2 flex items-center gap-2 text-[12px] font-medium text-accent-text"
-                  >
-                    <span className="relative flex h-2 w-2" aria-hidden="true">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60" />
-                      <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
-                    </span>
-                    Listening…
+                  <div className="mb-2 flex flex-wrap items-center gap-2 text-[12px]">
+                    <p
+                      role="status"
+                      className="flex items-center gap-2 font-medium text-accent-text"
+                    >
+                      <span className="relative flex h-2 w-2" aria-hidden="true">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
+                      </span>
+                      Listening…
+                    </p>
                     <button
                       type="button"
                       onClick={() => speech.stop()}
-                      className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-md border border-border px-2 text-[12px] text-text hover:bg-bg-subtle"
+                      className="ms-auto inline-flex min-h-11 items-center gap-1 rounded-md border border-border px-3 text-[12px] text-text hover:bg-bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:min-h-8"
                     >
                       <Square className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
                       Stop
                     </button>
-                  </p>
+                  </div>
                 ) : null}
                 {checkinChips.length > 0 ? (
                   <div className="mb-2 flex flex-wrap gap-1.5" data-testid="checkin-chips">
@@ -576,7 +611,7 @@ export function AgentPanel({
                               : `- ${chip.label}`,
                           )
                         }
-                        className="rounded-full border border-border bg-bg-subtle px-2 py-1 text-[11px] text-text transition-colors duration-150 ease-out hover:bg-bg-muted"
+                        className="inline-flex min-h-11 max-w-full items-center break-words rounded-full border border-border bg-bg-subtle px-3 text-start text-[12px] text-text transition-colors duration-150 ease-out hover:bg-bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:min-h-8"
                       >
                         {chip.label}
                       </button>
@@ -592,13 +627,17 @@ export function AgentPanel({
                       aria-pressed={speech.listening}
                       data-testid="agent-mic-button"
                       className={cn(
-                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-md border text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text",
+                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-md border text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                         speech.listening
                           ? "border-accent bg-accent/10 text-accent-text ring-2 ring-accent/30"
                           : "border-border",
                       )}
                     >
-                      <Mic className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      {speech.listening ? (
+                        <Square className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                      ) : (
+                        <Mic className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      )}
                     </button>
                   ) : null}
                   <textarea

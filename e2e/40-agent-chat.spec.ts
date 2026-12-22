@@ -52,9 +52,7 @@ function fakeResponse(body: {
     const toolText = typeof last.content === "string" ? last.content : "";
     if (scenario === "ambiguous") {
       if (toolText.includes("candidates")) {
-        return completion(
-          `Which account did you mean: ${exactAccount} or the other matching one?`,
-        );
+        return completion(`Which account did you mean: ${exactAccount} or the other matching one?`);
       }
       return completion("I drafted the expense. Confirm it to record it.");
     }
@@ -221,7 +219,10 @@ test("configures a model, proposes a task and expense, confirms and undoes one",
   const commandDialog = page.getByRole("dialog", { name: "Command menu" });
   await expect(commandDialog).toBeVisible();
   await commandDialog.getByPlaceholder("Search pages or run a command…").fill("Ask Planvell");
-  await commandDialog.getByRole("option", { name: /Ask Planvell/ }).first().click();
+  await commandDialog
+    .getByRole("option", { name: /Ask Planvell/ })
+    .first()
+    .click();
   const reopened = page.getByTestId("agent-panel");
   await expect(reopened).toBeVisible();
   const appliedTaskCard = reopened
@@ -257,7 +258,10 @@ test("asks one question when an account is ambiguous, then proposes after the an
   const commandDialog = page.getByRole("dialog", { name: "Command menu" });
   await expect(commandDialog).toBeVisible();
   await commandDialog.getByPlaceholder("Search pages or run a command…").fill("Ask Planvell");
-  await commandDialog.getByRole("option", { name: /Ask Planvell/ }).first().click();
+  await commandDialog
+    .getByRole("option", { name: /Ask Planvell/ })
+    .first()
+    .click();
 
   const panel = page.getByTestId("agent-panel");
   await expect(panel).toBeVisible();
@@ -311,8 +315,12 @@ test("mobile panel opens from quick add at 390 and hides voice when unsupported"
   expect(box!.height).toBeGreaterThanOrEqual(700);
   await expect(panel.getByTestId("agent-mic-button")).toHaveCount(0);
 
-  await panel.getByTestId("agent-input").fill("What's left today?");
-  await panel.getByRole("button", { name: "Send message" }).click();
+  const input = panel.getByTestId("agent-input");
+  await input.fill("What's left today?");
+  await input.press("Shift+Enter");
+  await expect(input).toHaveValue("What's left today?\n");
+  await expect(panel.getByText("All set.")).toHaveCount(0);
+  await input.press("Enter");
   await expect(panel.getByText("All set.")).toBeVisible();
   const fits = await page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth + 1,
@@ -379,8 +387,11 @@ test("voice button appears with a speech stub, streams text and never auto-sends
   await expect(panel).toBeVisible();
   const mic = panel.getByTestId("agent-mic-button");
   await expect(mic).toBeVisible();
+  await expect(mic).toHaveAttribute("aria-pressed", "false");
   await mic.click();
   await expect(panel.getByText("Listening…")).toBeVisible();
+  await expect(mic).toHaveAttribute("aria-pressed", "true");
+  await expect(mic.locator("svg.lucide-square")).toBeVisible();
 
   await panel.evaluate(() => {
     const scope = window as unknown as {
@@ -435,8 +446,11 @@ test("voice button appears with a speech stub, streams text and never auto-sends
     instance.onend?.();
   });
   await expect(
-    panel.getByText("Microphone access is blocked. Allow it in your browser settings and try again."),
+    panel.getByText(
+      "Microphone access is blocked. Allow it in your browser settings and try again.",
+    ),
   ).toBeVisible();
+  await expect(mic).toHaveAttribute("aria-pressed", "false");
 });
 
 test("shows a plain setup card when no model is configured", async ({ page }) => {

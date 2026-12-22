@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, Pencil, Undo2, X } from "lucide-react";
+import { Check, IndianRupee, Pencil, Undo2, X } from "lucide-react";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
@@ -62,15 +62,13 @@ function StatusNote({ proposal }: { proposal: AgentProposalView }) {
     return <p className="text-[12px] text-text-muted">Undone. The change was reversed.</p>;
   }
   if (proposal.status === "expired") {
-    return (
-      <p className="text-[12px] text-text-muted">Expired. Ask again to make a new proposal.</p>
-    );
+    return <p className="text-[12px] text-text-muted">Expired. Ask again to make a new change.</p>;
   }
   if (proposal.status === "failed") {
     const error =
       typeof proposal.result?.error === "string"
         ? proposal.result.error
-        : "This proposal couldn't be applied.";
+        : "This change couldn't be applied.";
     return <p className="text-[12px] leading-relaxed text-danger">{error}</p>;
   }
   return null;
@@ -123,7 +121,7 @@ function EditProposalForm({
         try {
           next[key] = JSON.parse(trimmed);
         } catch {
-          setError("Sets need valid JSON, like [{\"reps\": 8, \"weightKg\": 40}].");
+          setError('Sets need valid JSON, like [{"reps": 8, "weightKg": 40}].');
           return;
         }
       } else if (NUMBER_FIELDS.has(key)) {
@@ -197,11 +195,18 @@ function EditProposalForm({
           {error}
         </p>
       ) : null}
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={pending}>
+      <div className="sticky bottom-0 -mx-4 mt-2 grid grid-cols-2 gap-2 border-t border-border bg-bg px-4 py-3 md:static md:mx-0 md:flex md:justify-end md:border-0 md:bg-transparent md:px-0 md:py-0">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onCancel}
+          disabled={pending}
+          className="w-full md:w-auto"
+        >
           Cancel
         </Button>
-        <Button type="submit" size="sm" disabled={pending}>
+        <Button type="submit" size="sm" disabled={pending} className="w-full md:w-auto">
           {pending ? "Saving…" : "Save changes"}
         </Button>
       </div>
@@ -244,31 +249,34 @@ export function ProposalCard({
       data-testid={`proposal-card-${proposal.id}`}
       data-status={proposal.status}
       data-risk={proposal.risk ?? preview?.risk ?? "write"}
+      aria-busy={pending !== null}
       className={cn(
-        "rounded-lg border bg-bg p-3 text-left",
-        money ? "border-warning/50" : "border-border",
+        "rounded-lg border bg-bg p-3 text-start",
+        money ? "border-warning/50 bg-warning/[0.04]" : "border-border",
         proposal.status !== "proposed" && "bg-bg-subtle",
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 text-[13px] font-semibold leading-snug text-text">
-          {preview?.title ?? "Proposed change"}
+        <p className="min-w-0 break-words text-[13px] font-semibold leading-snug text-text">
+          {preview?.title ?? "Change"}
         </p>
         <span
           className={cn(
-            "shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium",
-            money
-              ? "border-warning/50 text-warning"
-              : "border-accent/40 text-accent-text",
+            "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium",
+            money ? "border-warning/50 bg-bg text-warning" : "border-accent/40 text-accent-text",
           )}
         >
+          {money ? <IndianRupee className="h-3 w-3" strokeWidth={2} aria-hidden="true" /> : null}
           {riskLabel(proposal.risk ?? preview?.risk ?? null)}
         </span>
       </div>
       {preview?.lines && preview.lines.length > 0 ? (
         <ul className="mt-1.5 space-y-0.5">
           {preview.lines.map((line, index) => (
-            <li key={`${proposal.id}-line-${index}`} className="text-[12px] leading-relaxed text-text-muted">
+            <li
+              key={`${proposal.id}-line-${index}`}
+              className="break-words text-[12px] leading-relaxed text-text-muted"
+            >
               {line}
             </li>
           ))}
@@ -282,7 +290,7 @@ export function ProposalCard({
             size="sm"
             onClick={() => run("apply")}
             disabled={pending !== null}
-            aria-label={`${pending === "apply" ? "Applying" : "Confirm"} ${preview?.title ?? "proposal"}`}
+            aria-label={`${pending === "apply" ? "Applying" : "Confirm"} ${preview?.title ?? "change"}`}
           >
             <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             {pending === "apply" ? "Applying…" : "Confirm"}
@@ -293,7 +301,7 @@ export function ProposalCard({
             size="sm"
             onClick={() => setEditing(true)}
             disabled={pending !== null}
-            aria-label={`Edit ${preview?.title ?? "proposal"}`}
+            aria-label={`Edit ${preview?.title ?? "change"}`}
           >
             <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             Edit
@@ -304,7 +312,7 @@ export function ProposalCard({
             size="sm"
             onClick={() => run("reject")}
             disabled={pending !== null}
-            aria-label={`${pending === "reject" ? "Rejecting" : "Reject"} ${preview?.title ?? "proposal"}`}
+            aria-label={`${pending === "reject" ? "Rejecting" : "Reject"} ${preview?.title ?? "change"}`}
           >
             <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             {pending === "reject" ? "Rejecting…" : "Reject"}
@@ -317,7 +325,10 @@ export function ProposalCard({
           className="mt-3 flex flex-wrap items-center gap-2"
           data-testid={proposal.autoApplied ? "auto-applied-line" : undefined}
         >
-          <span role="status" className="inline-flex items-center gap-1.5 text-[12px] font-medium text-success">
+          <span
+            role="status"
+            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-success"
+          >
             <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
             {proposal.autoApplied ? "Done." : "Applied."}
           </span>
@@ -348,8 +359,8 @@ export function ProposalCard({
       <ResponsiveSheet
         open={editing}
         onOpenChange={setEditing}
-        title="Edit proposal"
-        description="Change the details before you confirm. Nothing is saved until you press Confirm."
+        title="Edit change"
+        description="Change the details, then save. Nothing changes until you press Confirm."
       >
         <EditProposalForm
           proposal={proposal}

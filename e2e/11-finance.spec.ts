@@ -8,6 +8,16 @@ import {
   uniqueName,
 } from "./helpers";
 
+/** Wait for the server action POST to finish before reloading or navigating away. */
+async function settleAction(page: Page, action: () => Promise<void>): Promise<void> {
+  const responsePromise = page.waitForResponse(
+    (response) => response.request().method() === "POST",
+  );
+  await action();
+  const response = await responsePromise;
+  await response.finished().catch(() => undefined);
+}
+
 async function addQuickTransaction(
   page: Page,
   options: {
@@ -21,7 +31,10 @@ async function addQuickTransaction(
   await expect(page.getByRole("heading", { name: "Transactions", level: 1 })).toBeVisible();
   const form = await openQuickAddForm(page);
   if (options.type === "Income") {
-    await form.getByRole("group", { name: "Transaction type" }).getByRole("button", { name: "Income" }).click();
+    await form
+      .getByRole("group", { name: "Transaction type" })
+      .getByRole("button", { name: "Income" })
+      .click();
   }
   await form.getByLabel("Amount (₹)").fill(options.amount);
   if (options.category) {
@@ -31,7 +44,11 @@ async function addQuickTransaction(
       .click();
   }
   await form.getByLabel("Note").fill(options.note);
-  await form.getByRole("button", { name: options.type === "Income" ? "Add income" : "Add expense" }).click();
+  await settleAction(page, () =>
+    form
+      .getByRole("button", { name: options.type === "Income" ? "Add income" : "Add expense" })
+      .click(),
+  );
   await expect(transactionRow(page, options.note)).toBeVisible();
 }
 
@@ -54,7 +71,7 @@ test("finance quick add with math, filters/search, edit and delete with undo", a
     .getByRole("button", { name: "Food", exact: true })
     .click();
   await form.getByLabel("Note").fill(expenseNote);
-  await form.getByRole("button", { name: "Add expense" }).click();
+  await settleAction(page, () => form.getByRole("button", { name: "Add expense" }).click());
   await expect(transactionRow(page, expenseNote)).toBeVisible();
   await page.reload();
   await expect(transactionRow(page, expenseNote)).toBeVisible();
@@ -72,7 +89,7 @@ test("finance quick add with math, filters/search, edit and delete with undo", a
     .getByRole("button", { name: "Salary", exact: true })
     .click();
   await form.getByLabel("Note").fill(incomeNote);
-  await form.getByRole("button", { name: "Add income" }).click();
+  await settleAction(page, () => form.getByRole("button", { name: "Add income" }).click());
   await expect(transactionRow(page, incomeNote)).toBeVisible();
   await page.reload();
   await expect(transactionRow(page, incomeNote)).toBeVisible();
@@ -106,18 +123,20 @@ test("finance quick add with math, filters/search, edit and delete with undo", a
   }
   const editForm = page.locator("form", { has: page.getByLabel("Amount in rupees") });
   await editForm.getByLabel("Note").fill(editedNote);
-  await editForm.getByRole("button", { name: "Save" }).click();
+  await settleAction(page, () => editForm.getByRole("button", { name: "Save" }).click());
   await expect(transactionRow(page, editedNote)).toBeVisible();
   await page.reload();
   await expect(transactionRow(page, editedNote)).toBeVisible();
 
   // Delete with undo.
   const row = transactionRow(page, editedNote);
-  await row.getByRole("button", { name: /^Delete .* transaction$/ }).click();
+  await settleAction(page, () =>
+    row.getByRole("button", { name: /^Delete .* transaction$/ }).click(),
+  );
   await expect(page.getByText(editedNote, { exact: true })).toHaveCount(0);
   const toast = page.getByRole("status").filter({ hasText: "Transaction deleted" });
   await expect(toast).toBeVisible();
-  await toast.getByRole("button", { name: "Undo" }).click();
+  await settleAction(page, () => toast.getByRole("button", { name: "Undo" }).click());
   await expect(transactionRow(page, editedNote)).toBeVisible();
   await page.waitForTimeout(500);
   await page.reload();
