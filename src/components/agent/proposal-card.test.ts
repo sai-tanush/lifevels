@@ -22,6 +22,8 @@ function proposal(overrides: Partial<AgentProposalView> = {}): AgentProposalView
     appliedAt: null,
     undoable: false,
     canUndo: false,
+    autoApplied: false,
+    alertId: null,
     ...overrides,
   };
 }
