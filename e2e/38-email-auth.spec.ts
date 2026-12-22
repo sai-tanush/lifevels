@@ -297,6 +297,26 @@ test.describe("email and password auth", () => {
     }
   });
 
+  test("auth pages send Cache-Control no-store and token pages send no-referrer", async ({
+    request,
+  }) => {
+    for (const path of [
+      "/login",
+      "/signup",
+      "/verify-email",
+      "/forgot-password",
+      "/reset-password",
+    ]) {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect(response.status(), path).toBe(200);
+      expect(response.headers()["cache-control"] ?? "", path).toContain("no-store");
+    }
+    for (const path of ["/verify-email", "/reset-password"]) {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect(response.headers()["referrer-policy"], path).toBe("no-referrer");
+    }
+  });
+
   test.describe("mobile viewport", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
@@ -330,4 +350,10 @@ test.describe("email and password auth", () => {
       ).toBe(false);
     });
   });
+});
+
+test("settings account sends Cache-Control no-store", async ({ request }) => {
+  const response = await request.get("/settings/account", { maxRedirects: 0 });
+  expect(response.status()).toBe(200);
+  expect(response.headers()["cache-control"] ?? "").toContain("no-store");
 });

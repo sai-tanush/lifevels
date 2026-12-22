@@ -17,6 +17,26 @@ const nextConfig: NextConfig = {
     ],
   },
   poweredByHeader: false,
+  async headers() {
+    const noStorePaths = [
+      "/login",
+      "/signup",
+      "/verify-email",
+      "/forgot-password",
+      "/reset-password",
+      "/settings/account",
+    ];
+    const noReferrerPaths = ["/verify-email", "/reset-password"];
+    return noStorePaths.map((source) => ({
+      source,
+      headers: [
+        { key: "Cache-Control", value: "no-store" },
+        ...(noReferrerPaths.includes(source)
+          ? [{ key: "Referrer-Policy", value: "no-referrer" }]
+          : []),
+      ],
+    }));
+  },
 };
 
 export default nextConfig;

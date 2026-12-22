@@ -140,6 +140,7 @@ describe("sign-up policy", () => {
   it("applies allowlist, open, MAX_USERS and owner rules with the same neutral result", async () => {
     process.env.SIGNUP_MODE = "allowlist";
     process.env.ALLOWED_EMAILS = "allowed@example.com";
+    process.env.OWNER_EMAIL = "owner@example.com";
     const allowed = await signUp("allowed@example.com");
     const refused = await signUp("stranger@example.com");
     expect(allowed).toEqual({ ok: true });
@@ -162,12 +163,45 @@ describe("sign-up policy", () => {
     process.env.SIGNUP_MODE = "allowlist";
     process.env.OWNER_EMAIL = "owner@example.com";
     expect(await signUp("owner@example.com")).toEqual({ ok: true });
-    const owner = users.findUserByEmail("owner@example.com");
-    expect(owner?.role).toBe("owner");
-    expect(owner?.dbPath).toBe(path.resolve(process.env.DATABASE_PATH!));
-    expect(credentials.hasPasswordCredential(owner!.id)).toBe(true);
-    expect(outboxRows("owner@example.com", "verify_email")).toHaveLength(1);
+    expect(users.findUserByEmail("owner@example.com")).toBeNull();
+    expect(outboxRows("owner@example.com")).toHaveLength(0);
   }, 40000);
+
+  it(
+    "never creates the owner account by email sign-up; a later owner sign-in ignores an attacker password",
+    async () => {
+      process.env.SIGNUP_MODE = "allowlist";
+      process.env.OWNER_EMAIL = "owner@example.com";
+      const attackerPassword = "attacker-long-password";
+      expect(
+        await flows.signUpWithPassword({
+          name: "Attacker",
+          email: "owner@example.com",
+          password: attackerPassword,
+          appUrl: APP_URL,
+        }),
+      ).toEqual({ ok: true });
+
+      expect(users.findUserByEmail("owner@example.com")).toBeNull();
+      expect(outboxRows("owner@example.com")).toHaveLength(0);
+      expect(client.systemDb.select().from(schema.userCredentials).all()).toHaveLength(0);
+      expect(client.systemDb.select().from(schema.authTokens).all()).toHaveLength(0);
+
+      // What the APP_PASSWORD sign-in calls: it creates a verified owner row.
+      const owner = users.ensureOwner();
+      expect(owner.email).toBe("owner@example.com");
+      expect(owner.role).toBe("owner");
+      expect(owner.emailVerifiedAt).toBeInstanceOf(Date);
+
+      const attackerLogin = await flows.authenticateWithPassword({
+        email: "owner@example.com",
+        password: attackerPassword,
+      });
+      expect(attackerLogin).toEqual({ ok: false, error: "Email or password is wrong." });
+      expect(credentials.hasPasswordCredential(owner.id)).toBe(false);
+    },
+    40000,
+  );
 
   it("does not enumerate accounts on sign-up", async () => {
     expect(await signUp("existing@example.com")).toEqual({ ok: true });

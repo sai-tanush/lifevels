@@ -23,6 +23,7 @@ import {
   isValidUserEmail,
   markUserEmailVerified,
   normalizeUserEmail,
+  resolveNewAccountPolicy,
 } from "@/server/system/users";
 import {
   displayNameFor,
@@ -63,8 +64,20 @@ export async function signUpWithPassword({
   const policyError = passwordPolicyError(password ?? "", email);
   if (policyError) return { ok: false, error: policyError };
 
-  // No enumeration: existing accounts and refused sign-ups look identical.
-  if (findUserByEmail(email)) return { ok: true };
+  // No enumeration: existing accounts and refused sign-ups look identical,
+  // including the cost of a bcrypt compare when we return early.
+  if (findUserByEmail(email)) {
+    await runDummyPasswordCheck(password);
+    return { ok: true };
+  }
+
+  const policy = resolveNewAccountPolicy(email);
+  if (!policy.ok || policy.isOwner) {
+    // The owner account is never created by email sign-up (the owner uses
+    // Google or APP_PASSWORD, then sets a password in Settings).
+    await runDummyPasswordCheck(password);
+    return { ok: true };
+  }
 
   const cleanName = name?.trim().slice(0, 120) || null;
   const created = createUserAccount({
@@ -73,7 +86,10 @@ export async function signUpWithPassword({
     emailVerifiedAt: null,
     lastLoginAt: null,
   });
-  if (!created.ok) return { ok: true };
+  if (!created.ok) {
+    await runDummyPasswordCheck(password);
+    return { ok: true };
+  }
 
   const user = created.user;
   await setPasswordCredential(user.id, password);

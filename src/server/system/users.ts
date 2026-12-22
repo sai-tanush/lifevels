@@ -290,11 +290,15 @@ export function ensureOwner(): User {
   const current = getOwner();
   if (current) {
     if (!current.emailVerifiedAt) {
+      const now = new Date();
       systemDb
         .update(users)
-        .set({ emailVerifiedAt: new Date() })
+        .set({ emailVerifiedAt: now })
         .where(eq(users.id, current.id))
         .run();
+      deletePasswordCredential(current.id);
+      invalidateUserTokens(current.id, undefined, now);
+      bumpSessionVersion(current.id);
       clearUserCache(current.id);
       return findUserById(current.id) ?? current;
     }
@@ -305,6 +309,7 @@ export function ensureOwner(): User {
   const existing = findUserByEmail(email);
   if (existing) {
     const now = new Date();
+    const wasUnverified = !existing.emailVerifiedAt;
     systemDb
       .update(users)
       .set({
@@ -314,6 +319,11 @@ export function ensureOwner(): User {
       })
       .where(eq(users.id, existing.id))
       .run();
+    if (wasUnverified) {
+      deletePasswordCredential(existing.id);
+      invalidateUserTokens(existing.id, undefined, now);
+      bumpSessionVersion(existing.id);
+    }
     clearUserCache(existing.id);
     const adopted = findUserById(existing.id);
     if (!adopted) throw new Error("Failed to adopt owner account.");

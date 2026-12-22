@@ -52,7 +52,8 @@ email_outbox       transactional email queue (see docs/EMAIL.md)
 
 - **Email + password sign-up** creates an unverified account, confirms the address by email, then
   signs in with the password. It follows the same `SIGNUP_MODE`, `ALLOWED_EMAILS`, `OWNER_EMAIL`
-  and `MAX_USERS` rules (the owner address can set a password too). Password reset and password
+  and `MAX_USERS` rules; the owner email is never created by email sign-up (the owner uses Google
+  or the owner password, then can set a password in Settings). Password reset and password
   change are email driven. See [AUTH.md](AUTH.md) for the full model, tables, flows and rate
   limits.
 - **Owner password** (`APP_PASSWORD`) signs in as the owner. If `OWNER_EMAIL` is unknown, it uses `owner@localhost`. It is separate from an account password and appears in a collapsed

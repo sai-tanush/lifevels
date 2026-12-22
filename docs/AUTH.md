@@ -45,9 +45,11 @@ The migration (`drizzle-system/0003_*.sql`) adds these columns/tables and backfi
 1. `signupAction` applies the per-IP limit, then validates the email and password policy.
 2. The shared sign-up policy (`resolveNewAccountPolicy` in `src/server/system/users.ts`) is the
    same one Google sign-in uses: `SIGNUP_MODE` (`allowlist` default / `open`), `ALLOWED_EMAILS`,
-   `OWNER_EMAIL`, `MAX_USERS`.
-3. Existing emails and refused emails get the same neutral result
-   (`If that address can sign up, we've sent a link.`) and no mail. A newly created account gets a
+   `OWNER_EMAIL`, `MAX_USERS`. The owner email is never created by email sign-up (the owner
+   signs in with Google or the owner password and sets a password in Settings).
+3. Existing emails, refused emails and the owner email get the same neutral result
+   (`If that address can sign up, we've sent a link.`) and no mail, after a dummy bcrypt compare
+   so response time does not reveal which case occurred. A newly created member account gets a
    `users` row (no per-user database file is opened or created yet), a bcrypt credential, a
    24-hour `verify_email` token, and a `verify_email` queued mail.
 4. The page shows **Check your email** with a **Resend link** button (rate limited 3/hour per
@@ -111,7 +113,8 @@ The migration (`drizzle-system/0003_*.sql`) adds these columns/tables and backfi
 - **Pre-hijack defence:** if someone signed up with a password and never confirmed the address,
   then the real mailbox owner signs in with Google, the account is marked verified, all pending
   tokens are invalidated, and the stored password credential is deleted. Passwords on already
-  verified accounts are kept.
+  verified accounts are kept. The owner password sign-in (`ensureOwner`) applies the same cleanup
+  whenever it verifies or adopts an unverified row, bumping the session version too.
 
 ### 8. Account deletion
 
@@ -164,7 +167,7 @@ address and signs out.
 | --- | --- |
 | `SIGNUP_MODE` | `allowlist` (default) or `open`; applies to Google and email sign-up. |
 | `ALLOWED_EMAILS` | Comma-separated addresses allowed in allowlist mode. |
-| `OWNER_EMAIL` | Owner address (defaults to the first `ALLOWED_EMAILS` entry, else `owner@localhost`). The owner can sign up with email too. |
+| `OWNER_EMAIL` | Owner address (defaults to the first `ALLOWED_EMAILS` entry, else `owner@localhost`). The owner signs in with Google or the owner password, then can set a password in Settings; email sign-up never creates the owner row. |
 | `MAX_USERS` | Optional cap on total accounts; refused new sign-ups get the neutral message. |
 | `APP_PASSWORD` / `APP_PASSWORD_HASH` | Legacy owner fallback; shown as the collapsed **Owner password** section. Separate from account passwords. |
 | `APP_URL` | Public base URL used in email links and redirects; falls back to the request origin. |

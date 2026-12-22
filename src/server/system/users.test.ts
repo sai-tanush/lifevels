@@ -12,10 +12,16 @@ process.env.USERS_DIR = path.join(tmpDir, "planner-users");
 type UsersModule = typeof import("./users");
 type SchemaModule = typeof import("./schema");
 type ClientModule = typeof import("./client");
+type CredentialsModule = typeof import("./credentials");
+type TokensModule = typeof import("./auth-tokens");
+type UserCacheModule = typeof import("./user-cache");
 
 let usersMod: UsersModule;
 let schema: SchemaModule;
 let client: ClientModule;
+let credentialsMod: CredentialsModule;
+let tokensMod: TokensModule;
+let cacheMod: UserCacheModule;
 let runSystemMigrations: typeof import("./migrate").runSystemMigrations;
 
 function resetSignupEnv() {
@@ -32,10 +38,15 @@ beforeAll(async () => {
   usersMod = await import("./users");
   schema = await import("./schema");
   client = await import("./client");
+  credentialsMod = await import("./credentials");
+  tokensMod = await import("./auth-tokens");
+  cacheMod = await import("./user-cache");
 });
 
 beforeEach(() => {
   resetSignupEnv();
+  client.systemDb.delete(schema.userCredentials).run();
+  client.systemDb.delete(schema.authTokens).run();
   client.systemDb.delete(schema.users).run();
 });
 
@@ -173,6 +184,82 @@ describe("owner and user management helpers", () => {
     expect(usersMod.ensureOwner().id).toBe(owner.id);
     expect(usersMod.getOwner()?.id).toBe(owner.id);
   });
+
+  it(
+    "ensureOwner removes credentials, tokens and sessions when verifying an unverified owner row",
+    async () => {
+      process.env.OWNER_EMAIL = "owner@example.com";
+      process.env.SIGNUP_MODE = "allowlist";
+      const created = usersMod.createUserAccount({
+        email: "owner@example.com",
+        name: "Owner",
+        emailVerifiedAt: null,
+        lastLoginAt: null,
+      });
+      expect(created.ok).toBe(true);
+      if (!created.ok) return;
+      const id = created.user.id;
+      await credentialsMod.setPasswordCredential(id, "attacker-long-password");
+      const issued = tokensMod.issueAuthToken({ userId: id, type: "verify_email" });
+      cacheMod.setCachedUser(id, created.user);
+
+      const owner = usersMod.ensureOwner();
+      expect(owner.id).toBe(id);
+      expect(owner.role).toBe("owner");
+      expect(owner.emailVerifiedAt).toBeInstanceOf(Date);
+      expect(owner.sessionVersion).toBe(1);
+      expect(credentialsMod.hasPasswordCredential(id)).toBe(false);
+      expect(tokensMod.peekAuthToken(issued.token, "verify_email")).toEqual({
+        ok: false,
+        reason: "used",
+      });
+      expect(cacheMod.getCachedUser(id)).toEqual({ hit: false, user: null });
+    },
+    30000,
+  );
+
+  it(
+    "ensureOwner cleans an unverified member row it adopts as owner",
+    async () => {
+      process.env.OWNER_EMAIL = "owner@example.com";
+      process.env.SIGNUP_MODE = "allowlist";
+      const id = "owner-adopt-unverified";
+      const now = new Date();
+      client.systemDb
+        .insert(schema.users)
+        .values({
+          id,
+          email: "owner@example.com",
+          name: "Old Member",
+          image: null,
+          dbPath: path.join(process.env.USERS_DIR!, `${id}.db`),
+          role: "member",
+          status: "active",
+          createdAt: now,
+          lastLoginAt: null,
+          emailVerifiedAt: null,
+          sessionVersion: 0,
+        })
+        .run();
+      await credentialsMod.setPasswordCredential(id, "attacker-long-password");
+      const issued = tokensMod.issueAuthToken({ userId: id, type: "password_reset" });
+      cacheMod.setCachedUser(id, usersMod.findUserById(id)!);
+
+      const owner = usersMod.ensureOwner();
+      expect(owner.id).toBe(id);
+      expect(owner.role).toBe("owner");
+      expect(owner.dbPath).toBe(path.resolve(process.env.DATABASE_PATH!));
+      expect(owner.emailVerifiedAt).toBeInstanceOf(Date);
+      expect(owner.sessionVersion).toBe(1);
+      expect(credentialsMod.hasPasswordCredential(id)).toBe(false);
+      expect(tokensMod.peekAuthToken(issued.token, "password_reset")).toEqual({
+        ok: false,
+        reason: "used",
+      });
+      expect(cacheMod.getCachedUser(id)).toEqual({ hit: false, user: null });
+    },
+    30000,
+  );
 
   it("lists only active users and deletes a user row and database file", () => {
     process.env.SIGNUP_MODE = "open";
