@@ -1,0 +1,362 @@
+"use client";
+
+import * as React from "react";
+import { Check, Pencil, Undo2, X } from "lucide-react";
+import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
+import { Button } from "@/components/ui/button";
+import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+import type { AgentProposalView } from "@/lib/agent-chat-types";
+import {
+  applyProposal,
+  rejectProposal,
+  undoAction,
+  updateProposalInput,
+} from "@/server/actions/agent";
+
+const TOOL_FIELDS: Record<string, string[]> = {
+  add_task: ["title", "dueDate", "priority", "description"],
+  complete_task: ["task"],
+  reschedule_task: ["task", "dueDate"],
+  log_habit: ["habit", "value", "date"],
+  add_journal: ["text"],
+  add_win: ["text"],
+  add_expense: ["amount", "account", "category", "date", "note"],
+  add_income: ["amount", "account", "category", "date", "note"],
+  log_workout: ["exercise", "sets"],
+};
+
+const FIELD_LABELS: Record<string, string> = {
+  title: "Title",
+  dueDate: "Due date",
+  priority: "Priority",
+  description: "Notes",
+  task: "Task",
+  habit: "Habit",
+  value: "Value",
+  date: "Date",
+  text: "Text",
+  amount: "Amount (₹)",
+  account: "Account",
+  category: "Category",
+  note: "Note",
+  exercise: "Exercise",
+  sets: "Sets (JSON)",
+};
+
+const LONG_TEXT_FIELDS = new Set(["description", "note", "text"]);
+const NUMBER_FIELDS = new Set(["amount", "value", "limit"]);
+
+function riskLabel(risk: string | null): string {
+  if (risk === "money") return "Money";
+  if (risk === "write") return "Change";
+  return "Read";
+}
+
+function StatusNote({ proposal }: { proposal: AgentProposalView }) {
+  if (proposal.status === "rejected") {
+    return <p className="text-[12px] text-text-muted">Rejected. Nothing changed.</p>;
+  }
+  if (proposal.status === "undone") {
+    return <p className="text-[12px] text-text-muted">Undone. The change was reversed.</p>;
+  }
+  if (proposal.status === "expired") {
+    return (
+      <p className="text-[12px] text-text-muted">Expired. Ask again to make a new proposal.</p>
+    );
+  }
+  if (proposal.status === "failed") {
+    const error =
+      typeof proposal.result?.error === "string"
+        ? proposal.result.error
+        : "This proposal couldn't be applied.";
+    return <p className="text-[12px] leading-relaxed text-danger">{error}</p>;
+  }
+  return null;
+}
+
+function EditProposalForm({
+  proposal,
+  onSaved,
+  onCancel,
+}: {
+  proposal: AgentProposalView;
+  onSaved: (action: AgentProposalView) => void;
+  onCancel: () => void;
+}) {
+  const fields = React.useMemo(() => {
+    const known = TOOL_FIELDS[proposal.tool] ?? [];
+    const existing = Object.keys(proposal.input ?? {});
+    const merged: string[] = [...known];
+    for (const key of existing) {
+      if (!merged.includes(key)) merged.push(key);
+    }
+    return merged;
+  }, [proposal.input, proposal.tool]);
+
+  const [values, setValues] = React.useState<Record<string, string>>(() => {
+    const initial: Record<string, string> = {};
+    for (const key of fields) {
+      const raw = proposal.input?.[key];
+      if (raw === undefined || raw === null) initial[key] = "";
+      else if (typeof raw === "object") initial[key] = JSON.stringify(raw, null, 2);
+      else initial[key] = String(raw);
+    }
+    return initial;
+  });
+  const [pending, setPending] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  function setField(key: string, value: string) {
+    setValues((current) => ({ ...current, [key]: value }));
+  }
+
+  async function handleSave(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const next: Record<string, unknown> = {};
+    for (const key of fields) {
+      const raw = values[key] ?? "";
+      const trimmed = raw.trim();
+      if (trimmed === "") continue;
+      if (key === "sets") {
+        try {
+          next[key] = JSON.parse(trimmed);
+        } catch {
+          setError("Sets need valid JSON, like [{\"reps\": 8, \"weightKg\": 40}].");
+          return;
+        }
+      } else if (NUMBER_FIELDS.has(key)) {
+        const parsed = Number(trimmed);
+        if (!Number.isFinite(parsed)) {
+          setError(`${FIELD_LABELS[key] ?? key} must be a number.`);
+          return;
+        }
+        next[key] = parsed;
+      } else if (proposal.input?.[key] !== undefined && typeof proposal.input[key] === "boolean") {
+        next[key] = trimmed === "true";
+      } else {
+        next[key] = raw;
+      }
+    }
+    setPending(true);
+    setError(null);
+    const result = await updateProposalInput({ id: proposal.id, input: next });
+    setPending(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    onSaved(result.action);
+  }
+
+  return (
+    <form onSubmit={handleSave} className="space-y-4">
+      {fields.map((key) => {
+        const id = `proposal-edit-${proposal.id}-${key}`;
+        const label = FIELD_LABELS[key] ?? key;
+        const value = values[key] ?? "";
+        return (
+          <div key={key} className="space-y-1.5">
+            <Label htmlFor={id}>{label}</Label>
+            {key === "priority" ? (
+              <NativeSelect
+                id={id}
+                value={value || "medium"}
+                onChange={(event) => setField(key, event.target.value)}
+                disabled={pending}
+              >
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="urgent">Urgent</option>
+              </NativeSelect>
+            ) : key === "sets" || LONG_TEXT_FIELDS.has(key) ? (
+              <Textarea
+                id={id}
+                value={value}
+                onChange={(event) => setField(key, event.target.value)}
+                disabled={pending}
+                rows={key === "sets" ? 4 : 2}
+                className={key === "sets" ? "font-mono text-[12px]" : undefined}
+              />
+            ) : (
+              <Input
+                id={id}
+                value={value}
+                inputMode={NUMBER_FIELDS.has(key) ? "decimal" : undefined}
+                onChange={(event) => setField(key, event.target.value)}
+                disabled={pending}
+              />
+            )}
+          </div>
+        );
+      })}
+      {error ? (
+        <p role="alert" className="text-[13px] leading-snug text-danger">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={pending}>
+          Cancel
+        </Button>
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending ? "Saving…" : "Save changes"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function ProposalCard({
+  proposal,
+  onUpdated,
+}: {
+  proposal: AgentProposalView;
+  onUpdated: (action: AgentProposalView) => void;
+}) {
+  const [pending, setPending] = React.useState<"apply" | "reject" | "undo" | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  const [editing, setEditing] = React.useState(false);
+  const preview = proposal.preview;
+  const money = proposal.risk === "money" || preview?.risk === "money";
+
+  async function run(kind: "apply" | "reject" | "undo") {
+    setPending(kind);
+    setError(null);
+    const result =
+      kind === "apply"
+        ? await applyProposal(proposal.id)
+        : kind === "reject"
+          ? await rejectProposal(proposal.id)
+          : await undoAction(proposal.id);
+    setPending(null);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    onUpdated(result.action);
+  }
+
+  return (
+    <div
+      data-testid={`proposal-card-${proposal.id}`}
+      data-status={proposal.status}
+      data-risk={proposal.risk ?? preview?.risk ?? "write"}
+      className={cn(
+        "rounded-lg border bg-bg p-3 text-left",
+        money ? "border-warning/50" : "border-border",
+        proposal.status !== "proposed" && "bg-bg-subtle",
+      )}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 text-[13px] font-semibold leading-snug text-text">
+          {preview?.title ?? "Proposed change"}
+        </p>
+        <span
+          className={cn(
+            "shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium",
+            money
+              ? "border-warning/50 text-warning"
+              : "border-accent/40 text-accent-text",
+          )}
+        >
+          {riskLabel(proposal.risk ?? preview?.risk ?? null)}
+        </span>
+      </div>
+      {preview?.lines && preview.lines.length > 0 ? (
+        <ul className="mt-1.5 space-y-0.5">
+          {preview.lines.map((line, index) => (
+            <li key={`${proposal.id}-line-${index}`} className="text-[12px] leading-relaxed text-text-muted">
+              {line}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {proposal.status === "proposed" ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => run("apply")}
+            disabled={pending !== null}
+            aria-label={`Confirm ${preview?.title ?? "proposal"}`}
+          >
+            <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            {pending === "apply" ? "Applying…" : "Confirm"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setEditing(true)}
+            disabled={pending !== null}
+            aria-label={`Edit ${preview?.title ?? "proposal"}`}
+          >
+            <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            Edit
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => run("reject")}
+            disabled={pending !== null}
+            aria-label={`Reject ${preview?.title ?? "proposal"}`}
+          >
+            <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            {pending === "reject" ? "Rejecting…" : "Reject"}
+          </Button>
+        </div>
+      ) : null}
+
+      {proposal.status === "applied" ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span role="status" className="inline-flex items-center gap-1.5 text-[12px] font-medium text-success">
+            <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+            Applied.
+          </span>
+          {proposal.canUndo ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => run("undo")}
+              disabled={pending !== null}
+              aria-label={`Undo ${preview?.title ?? "action"}`}
+            >
+              <Undo2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              {pending === "undo" ? "Undoing…" : "Undo"}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <StatusNote proposal={proposal} />
+
+      {error ? (
+        <p role="alert" className="mt-2 text-[12px] leading-snug text-danger">
+          {error}
+        </p>
+      ) : null}
+
+      <ResponsiveSheet
+        open={editing}
+        onOpenChange={setEditing}
+        title="Edit proposal"
+        description="Change the details before you confirm. Nothing is saved until you press Confirm."
+      >
+        <EditProposalForm
+          proposal={proposal}
+          onCancel={() => setEditing(false)}
+          onSaved={(action) => {
+            setEditing(false);
+            onUpdated(action);
+          }}
+        />
+      </ResponsiveSheet>
+    </div>
+  );
+}

@@ -3,9 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, ChevronRight, Menu, Plus, Search, Sun, Target, X } from "lucide-react";
+import { BarChart3, Bot, ChevronRight, Menu, Plus, Search, Sun, Target, X } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { cn } from "@/lib/utils";
+import { AgentLauncher } from "@/components/agent/agent-launcher";
+import { openAgentPanel } from "@/components/agent/agent-panel-events";
 import { CommandPalette, openCommandPalette } from "@/components/platform/command-palette";
 import { QuickAddSheet } from "@/components/platform/quick-add-sheet";
 import { NAV_GROUPS } from "./nav-items";
@@ -204,6 +206,7 @@ export function AppShell({ children, hunterEnabled = true }: { children: React.R
 
         <QuickAddSheet open={quickAddOpen} hunterEnabled={hunterEnabled} onClose={() => setQuickAddOpen(false)} />
         <CommandPalette hunterEnabled={hunterEnabled} />
+        <AgentLauncher />
         <KeyboardShortcuts />
       </div>
     </ToastProvider>
@@ -238,6 +241,15 @@ function TopBar({ pathname }: { pathname: string }) {
             {label}
           </span>
           <div className="ml-auto flex shrink-0 items-center gap-0.5">
+            <button
+              type="button"
+              onClick={openAgentPanel}
+              aria-label="Ask Planvell"
+              className="flex h-11 items-center gap-1.5 rounded-md px-2 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8"
+            >
+              <Bot className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="hidden lg:inline">Ask</span>
+            </button>
             <ThemeToggle />
             <button
               type="button"
