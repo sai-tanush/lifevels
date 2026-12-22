@@ -8,6 +8,12 @@ const devMailDir = path.resolve(
   process.cwd(),
   process.env.DEV_MAIL_DIR?.trim() || "./data/e2e-dev-mail",
 );
+const systemDbPath = process.env.SYSTEM_DATABASE_PATH?.trim()
+  ? path.resolve(process.cwd(), process.env.SYSTEM_DATABASE_PATH.trim())
+  : dbPath.replace(/\.db$/i, ".system.db");
+const usersDir = process.env.USERS_DIR?.trim()
+  ? path.resolve(process.cwd(), process.env.USERS_DIR.trim())
+  : dbPath.replace(/\.db$/i, "-users");
 
 function seed(env: NodeJS.ProcessEnv): void {
   const result = spawnSync("npx", ["tsx", "scripts/seed.ts"], {
@@ -21,9 +27,13 @@ if (command === "reset") {
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   for (const suffix of ["", "-wal", "-shm"]) {
     fs.rmSync(`${dbPath}${suffix}`, { force: true });
+    fs.rmSync(`${systemDbPath}${suffix}`, { force: true });
   }
+  fs.rmSync(usersDir, { recursive: true, force: true });
   fs.rmSync(devMailDir, { recursive: true, force: true });
   console.log(`E2E database reset: ${dbPath}`);
+  console.log(`E2E system database reset: ${systemDbPath}`);
+  console.log(`E2E users directory cleared: ${usersDir}`);
   console.log(`E2E dev mail cleared: ${devMailDir}`);
 } else if (command === "seed") {
   seed(process.env);
