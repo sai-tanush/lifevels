@@ -24,9 +24,7 @@ export function resolveRouteIds(dbPath?: string): RouteIds {
   const sqlite = new Database(resolveDbPath(dbPath));
   try {
     sqlite.pragma("busy_timeout = 5000");
-    let goal = sqlite.prepare("select id from goals limit 1").get() as
-      | { id: string }
-      | undefined;
+    let goal = sqlite.prepare("select id from goals limit 1").get() as { id: string } | undefined;
     if (!goal) {
       const id = randomUUID();
       const title = uniqueName("Route sweep goal");
@@ -40,8 +38,7 @@ export function resolveRouteIds(dbPath?: string): RouteIds {
     }
 
     let tracker = sqlite.prepare("select id from trackers limit 1").get() as
-      | { id: string }
-      | undefined;
+      { id: string } | undefined;
     if (!tracker) {
       const id = randomUUID();
       sqlite
@@ -51,8 +48,7 @@ export function resolveRouteIds(dbPath?: string): RouteIds {
     }
 
     let field = sqlite.prepare("select id from learning_fields limit 1").get() as
-      | { id: string }
-      | undefined;
+      { id: string } | undefined;
     if (!field) {
       const id = randomUUID();
       sqlite
@@ -62,8 +58,7 @@ export function resolveRouteIds(dbPath?: string): RouteIds {
     }
 
     let account = sqlite.prepare("select id from fin_accounts limit 1").get() as
-      | { id: string }
-      | undefined;
+      { id: string } | undefined;
     if (!account) {
       const id = randomUUID();
       sqlite
@@ -73,8 +68,7 @@ export function resolveRouteIds(dbPath?: string): RouteIds {
     }
 
     let holding = sqlite.prepare("select id from inv_holdings limit 1").get() as
-      | { id: string }
-      | undefined;
+      { id: string } | undefined;
     if (!holding) {
       const id = randomUUID();
       sqlite
@@ -135,6 +129,7 @@ export function allRoutes(dbPath?: string): { lifeos: string[]; hunter: string[]
       `/reviews/week/${weekStart}`,
       "/reviews",
       "/settings/account",
+      "/settings/agent",
       "/settings/areas",
       "/settings/data",
       "/settings/integrations",
