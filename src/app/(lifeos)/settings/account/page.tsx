@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button";
 import { logoutAction } from "@/server/actions/auth";
 import { getCurrentUser } from "@/server/system/current-user";
 import { systemDb } from "@/server/system/client";
+import { hasPasswordCredential } from "@/server/system/credentials";
 import { users } from "@/server/system/schema";
 import { DeleteAccountSection } from "./delete-account-section";
+import { PasswordSection } from "./password-section";
 import { SettingsFrame } from "../settings-frame";
 
 export const metadata: Metadata = { title: "Account" };
@@ -37,6 +39,7 @@ export default async function AccountSettingsPage() {
   }
 
   const displayName = user.name?.trim() || user.email;
+  const hasPassword = hasPasswordCredential(user.id);
 
   return (
     <SettingsFrame
@@ -62,6 +65,9 @@ export default async function AccountSettingsPage() {
           <div className="min-w-0">
             <p className="truncate text-[15px] font-medium text-text" title={displayName}>{displayName}</p>
             <p className="truncate text-[13px] text-text-muted" title={user.email}>{user.email}</p>
+            <p className="mt-0.5 text-[12px] text-text-muted">
+              {user.emailVerifiedAt ? "Email verified" : "Email not verified"}
+            </p>
           </div>
         </div>
 
@@ -71,6 +77,17 @@ export default async function AccountSettingsPage() {
             Sign out
           </Button>
         </form>
+      </Section>
+
+      <Section
+        title="Password"
+        description={
+          hasPassword
+            ? "Change your password or sign out other devices."
+            : "Add a password so you can sign in without Google."
+        }
+      >
+        <PasswordSection hasPassword={hasPassword} />
       </Section>
 
       <Section title="Your data" description="A full copy of everything in your account.">

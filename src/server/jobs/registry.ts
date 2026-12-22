@@ -184,3 +184,18 @@ registerJob(
   SCHEDULER_TIMEZONE,
   { perUser: false },
 );
+
+registerJob(
+  "auth-purge",
+  "15 3 * * *",
+  async () => {
+    const { purgeAuthTokens } = await import("@/server/system/auth-tokens");
+    const { purgeOldAuthAttempts } = await import("@/server/system/auth-attempts");
+    const now = new Date();
+    const tokens = purgeAuthTokens(now);
+    const attempts = purgeOldAuthAttempts(now);
+    return `purged ${tokens} token(s), ${attempts} attempt(s)`;
+  },
+  SCHEDULER_TIMEZONE,
+  { perUser: false },
+);
