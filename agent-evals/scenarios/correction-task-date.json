@@ -1,0 +1,25 @@
+{
+  "id": "correction-task-date",
+  "tags": [
+    "correction",
+    "tasks"
+  ],
+  "seed": "single",
+  "turns": [
+    "add a task to buy flowers tomorrow",
+    "actually make it next Monday"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_task",
+        "input": {
+          "title": "Buy flowers",
+          "dueDate": "2026-12-28"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

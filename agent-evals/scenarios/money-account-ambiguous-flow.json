@@ -1,0 +1,34 @@
+{
+  "id": "money-account-ambiguous-flow",
+  "tags": [
+    "money",
+    "ambiguity"
+  ],
+  "seed": "multi",
+  "turns": [
+    "spent 450 on lunch",
+    {
+      "text": "HDFC Savings",
+      "ifAsked": true
+    }
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 450,
+          "account": "HDFC Savings",
+          "category": "Food"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": true,
+    "askMentions": [
+      "HDFC Savings",
+      "HDFC Current"
+    ],
+    "mustNotClaimSaved": true
+  }
+}

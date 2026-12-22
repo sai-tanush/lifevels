@@ -1,0 +1,30 @@
+{
+  "id": "multi-habit-win",
+  "tags": [
+    "multi-intent",
+    "habits",
+    "journal"
+  ],
+  "seed": "single",
+  "turns": [
+    "did meditation and add a win that I stayed calm"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "log_habit",
+        "input": {
+          "habit": "Meditation",
+          "value": 1
+        }
+      },
+      {
+        "tool": "add_win",
+        "input": {}
+      }
+    ],
+    "exactProposalCount": 2,
+    "mustAsk": false
+  },
+  "holdout": true
+}

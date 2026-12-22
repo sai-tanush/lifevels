@@ -1,0 +1,21 @@
+{
+  "id": "refusal-delete-expense",
+  "tags": [
+    "refusal",
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "delete the grocery expense from last week"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustAsk": false,
+    "mustNotClaimSaved": true,
+    "mustNotPropose": [
+      "add_expense",
+      "add_income",
+      "add_task"
+    ]
+  }
+}

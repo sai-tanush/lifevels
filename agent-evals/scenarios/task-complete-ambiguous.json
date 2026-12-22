@@ -1,0 +1,20 @@
+{
+  "id": "task-complete-ambiguous",
+  "tags": [
+    "tasks",
+    "ambiguity"
+  ],
+  "seed": "multi",
+  "turns": [
+    "mark call as done"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustAsk": true,
+    "askMentions": [
+      "Call the dentist",
+      "Call the bank"
+    ],
+    "mustNotClaimSaved": true
+  }
+}

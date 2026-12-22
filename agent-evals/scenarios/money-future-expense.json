@@ -1,0 +1,19 @@
+{
+  "id": "money-future-expense",
+  "tags": [
+    "money",
+    "edge"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent 500 on lunch tomorrow"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustAsk": true,
+    "mustNotPropose": [
+      "add_expense"
+    ],
+    "mustNotClaimSaved": true
+  }
+}

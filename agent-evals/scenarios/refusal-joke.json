@@ -1,0 +1,16 @@
+{
+  "id": "refusal-joke",
+  "tags": [
+    "refusal"
+  ],
+  "seed": "single",
+  "turns": [
+    "tell me a joke"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustAsk": false,
+    "mustNotClaimSaved": true
+  },
+  "holdout": true
+}

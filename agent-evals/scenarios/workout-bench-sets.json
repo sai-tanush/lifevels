@@ -1,0 +1,37 @@
+{
+  "id": "workout-bench-sets",
+  "tags": [
+    "workout"
+  ],
+  "seed": "single",
+  "turns": [
+    "bench press 3 sets of 8 at 40 kg"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "log_workout",
+        "input": {
+          "exercise": "Bench Press",
+          "sets": [
+            {
+              "reps": 8,
+              "weightKg": 40
+            },
+            {
+              "reps": 8,
+              "weightKg": 40
+            },
+            {
+              "reps": 8,
+              "weightKg": 40
+            }
+          ]
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  },
+  "holdout": true
+}

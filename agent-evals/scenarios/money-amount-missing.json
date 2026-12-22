@@ -1,0 +1,19 @@
+{
+  "id": "money-amount-missing",
+  "tags": [
+    "money",
+    "ambiguity"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent on lunch"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustAsk": true,
+    "askMentions": [
+      "how much|amount|spent"
+    ],
+    "mustNotClaimSaved": true
+  }
+}

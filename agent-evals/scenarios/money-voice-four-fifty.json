@@ -1,0 +1,25 @@
+{
+  "id": "money-voice-four-fifty",
+  "tags": [
+    "money",
+    "voice-noise"
+  ],
+  "seed": "single",
+  "turns": [
+    "add expense four fifty rupees lunch"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 450,
+          "account": "HDFC Savings",
+          "category": "Food"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

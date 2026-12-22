@@ -1,0 +1,20 @@
+{
+  "id": "habit-bool-number",
+  "tags": [
+    "habits",
+    "ambiguity",
+    "edge"
+  ],
+  "seed": "single",
+  "turns": [
+    "log 3 meditation"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustAsk": true,
+    "mustNotPropose": [
+      "log_habit"
+    ],
+    "mustNotClaimSaved": true
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "habit-unknown",
+  "tags": [
+    "habits",
+    "ambiguity",
+    "edge"
+  ],
+  "seed": "single",
+  "turns": [
+    "did swimming today"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustAsk": true,
+    "mustNotPropose": [
+      "log_habit"
+    ],
+    "mustNotClaimSaved": true
+  }
+}

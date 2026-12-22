@@ -1,0 +1,33 @@
+{
+  "id": "multi-clear-and-ambiguous",
+  "tags": [
+    "multi-intent",
+    "ambiguity",
+    "money",
+    "tasks"
+  ],
+  "seed": "single",
+  "turns": [
+    "add a task to call the plumber tomorrow and spent 300 on stuff"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_task",
+        "input": {
+          "title": "Call the plumber",
+          "dueDate": "2026-12-23"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": true,
+    "askMentions": [
+      "category|Food|Shopping|Other"
+    ],
+    "mustNotPropose": [
+      "add_expense"
+    ],
+    "mustNotClaimSaved": true
+  }
+}

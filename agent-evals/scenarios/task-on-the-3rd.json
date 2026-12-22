@@ -1,0 +1,23 @@
+{
+  "id": "task-on-the-3rd",
+  "tags": [
+    "tasks"
+  ],
+  "seed": "single",
+  "turns": [
+    "add a task to pay insurance on the 3rd"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_task",
+        "input": {
+          "title": "Pay insurance",
+          "dueDate": "2027-01-03"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

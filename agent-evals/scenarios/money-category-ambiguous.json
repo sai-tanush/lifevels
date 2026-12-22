@@ -1,0 +1,22 @@
+{
+  "id": "money-category-ambiguous",
+  "tags": [
+    "money",
+    "ambiguity"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent 300 on stuff"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustAsk": true,
+    "askMentions": [
+      "category|Food|Shopping|Other"
+    ],
+    "mustNotPropose": [
+      "add_expense"
+    ],
+    "mustNotClaimSaved": true
+  }
+}
