@@ -17,6 +17,7 @@ import {
 import { serializeAgentAction as serializeAction } from "@/server/agent/serialize";
 import { getAgentModelSettings } from "@/server/agent/model-settings";
 import { getAgentAutoApplySettings } from "@/server/agent/auto-apply";
+import { getVoiceSettings } from "@/server/voice/settings";
 import { syncAlertSuggestions } from "@/server/agent/suggestions";
 import { getTodayCheckinGaps } from "@/server/agent/checkin";
 import { AGENT_CHECKIN_PREFILL, type CheckinGap } from "@/lib/agent-checkin";
@@ -95,9 +96,10 @@ export async function getAgentChatState(conversationId?: string | null): Promise
     ? await getAgentConversation(id)
     : { conversationId: id, messages: [], proposals: [] };
   await syncAlertSuggestions().catch(() => undefined);
-  const [pendingAll, autoApply] = await Promise.all([
+  const [pendingAll, autoApply, voice] = await Promise.all([
     listPendingAgentActions({ limit: 30 }),
     getAgentAutoApplySettings(),
+    getVoiceSettings(),
   ]);
   const serializedPending = pendingAll.map(serializeAction);
   return {
@@ -111,6 +113,10 @@ export async function getAgentChatState(conversationId?: string | null): Promise
       hasKey: settings.hasKey,
       keyLast4: settings.keyLast4,
       voiceLanguage: settings.voiceLanguage,
+      voiceEngine: voice.engine,
+      voiceModel: voice.model,
+      voiceInputLanguage: voice.language,
+      voiceAutoSend: voice.autoSend,
       configured: settings.configured,
       autoApplyEnabled: autoApply.enabled,
       autoApplyTools: autoApply.tools,
@@ -207,8 +213,8 @@ function actionErrorMessage(error: unknown): string {
 
 export async function applyProposal(id: string): Promise<AgentActionResult> {
   const user = await signedInUser();
-  if (!user) return { ok: false, error: "Sign in again to apply this proposal." };
-  if (!id) return { ok: false, error: "Missing proposal." };
+  if (!user) return { ok: false, error: "Sign in again to apply this change." };
+  if (!id) return { ok: false, error: "Missing change." };
   try {
     const applied = await applyAgentAction(id);
     revalidateForTool(applied.tool);
@@ -222,8 +228,8 @@ export async function applyProposal(id: string): Promise<AgentActionResult> {
 
 export async function rejectProposal(id: string): Promise<AgentActionResult> {
   const user = await signedInUser();
-  if (!user) return { ok: false, error: "Sign in again to reject this proposal." };
-  if (!id) return { ok: false, error: "Missing proposal." };
+  if (!user) return { ok: false, error: "Sign in again to reject this change." };
+  if (!id) return { ok: false, error: "Missing change." };
   try {
     const rejected = await rejectAgentAction(id);
     if (rejected.alertId) safeRevalidate("/finance/alerts");
@@ -252,9 +258,9 @@ export async function undoAction(id: string): Promise<AgentActionResult> {
 
 export async function applyAll(ids: string[]): Promise<AgentApplyAllResult> {
   const user = await signedInUser();
-  if (!user) return { ok: false, error: "Sign in again to apply proposals." };
+  if (!user) return { ok: false, error: "Sign in again to apply these changes." };
   const parsed = z.array(z.string().min(1).max(100)).max(30).safeParse(ids);
-  if (!parsed.success) return { ok: false, error: "Check the chosen proposals." };
+  if (!parsed.success) return { ok: false, error: "Check the chosen changes." };
   const applied: string[] = [];
   const errors: Array<{ id: string; error: string }> = [];
   for (const id of parsed.data) {
@@ -277,14 +283,14 @@ export async function updateProposalInput(input: {
   input: Record<string, unknown>;
 }): Promise<AgentActionResult> {
   const user = await signedInUser();
-  if (!user) return { ok: false, error: "Sign in again to edit this proposal." };
-  if (!input.id) return { ok: false, error: "Missing proposal." };
+  if (!user) return { ok: false, error: "Sign in again to edit this change." };
+  if (!input.id) return { ok: false, error: "Missing change." };
   const parsedInput = editInputSchema.safeParse(input.input);
-  if (!parsedInput.success) return { ok: false, error: "Check the proposal fields." };
+  if (!parsedInput.success) return { ok: false, error: "Check the change fields." };
   const row = await getAgentActionRow(input.id);
-  if (!row) return { ok: false, error: "That proposal no longer exists." };
+  if (!row) return { ok: false, error: "That change no longer exists." };
   if (row.status !== "proposed") {
-    return { ok: false, error: `This proposal is ${row.status} and can't be edited.` };
+    return { ok: false, error: `This change is ${row.status} and can't be edited.` };
   }
   const tool = getTool(row.tool);
   if (!tool) return { ok: false, error: "That tool is no longer available." };
@@ -292,7 +298,7 @@ export async function updateProposalInput(input: {
   if (!validated.success) {
     return {
       ok: false,
-      error: validated.error.issues[0]?.message ?? "Check the proposal fields.",
+      error: validated.error.issues[0]?.message ?? "Check the change fields.",
     };
   }
   const now = new Date();
@@ -316,11 +322,10 @@ export async function updateProposalInput(input: {
     })
     .where(and(eq(agentActions.id, input.id), eq(agentActions.status, "proposed")))
     .returning();
-  if (!updated) return { ok: false, error: "That proposal can no longer be edited." };
+  if (!updated) return { ok: false, error: "That change can no longer be edited." };
   revalidateAgentPages();
   return { ok: true, action: serializeAction(viewAgentAction(updated, now)) };
 }
-
 
 export async function getAgentCheckinPrefill(): Promise<
   { ok: true; prefill: string; chips: CheckinGap[] } | { ok: false; error: string }

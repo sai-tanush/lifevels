@@ -10,6 +10,7 @@ import { isAgentEnabled } from "@/lib/agent-enabled";
 import { listAgentActions, listPendingAgentActions } from "@/server/agent/actions";
 import { getAgentModelSettings } from "@/server/agent/model-settings";
 import { getAgentAutoApplySettings } from "@/server/agent/auto-apply";
+import { getVoiceSettings } from "@/server/voice/settings";
 import { syncAlertSuggestions } from "@/server/agent/suggestions";
 import { serializeAgentAction } from "@/server/agent/serialize";
 import { getAppSettings } from "@/server/settings";
@@ -33,7 +34,7 @@ export default async function AgentSettingsPage() {
   const appUrl =
     process.env.APP_URL?.trim().replace(/\/+$/, "") ||
     (host ? `${proto}://${host}` : "http://localhost:4120");
-  const [{ timezone }, tokenRows, actionResult, modelSettings, autoApply, pending] =
+  const [{ timezone }, tokenRows, actionResult, modelSettings, autoApply, pending, voiceSettings] =
     await Promise.all([
       getAppSettings(),
       Promise.resolve(listApiTokens(user.id)),
@@ -41,6 +42,7 @@ export default async function AgentSettingsPage() {
       getAgentModelSettings(),
       getAgentAutoApplySettings(),
       listPendingAgentActions({ limit: 30, now }),
+      getVoiceSettings(),
     ]);
 
   const tokens: AgentTokenView[] = tokenRows.map((row) => {
@@ -78,7 +80,7 @@ export default async function AgentSettingsPage() {
     <SettingsFrame
       active="agent"
       title="Agent access"
-      description="Model, API tokens, proposals and recent agent actions."
+      description="Model, tokens, changes and recent actions."
     >
       <AgentSettings
         tokens={tokens}
@@ -90,11 +92,14 @@ export default async function AgentSettingsPage() {
           autoApplyEnabled: autoApply.enabled,
           autoApplyTools: autoApply.tools,
           autoApplyDailyCap: autoApply.dailyCap,
+          voiceEngine: voiceSettings.engine,
+          voiceModel: voiceSettings.model,
+          voiceInputLanguage: voiceSettings.language,
+          voiceAutoSend: voiceSettings.autoSend,
         }}
         autoApplySettings={autoApply}
-        pendingProposals={pending
-          .filter((action) => !action.alertId)
-          .map(serializeAgentAction)}
+        voiceSettings={voiceSettings}
+        pendingProposals={pending.filter((action) => !action.alertId).map(serializeAgentAction)}
         suggestedProposals={pending
           .filter((action) => Boolean(action.alertId))
           .map(serializeAgentAction)}

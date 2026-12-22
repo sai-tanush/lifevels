@@ -35,3 +35,8 @@ e2e/.auth/
 playwright-report/
 test-results/
 agent-evals/results/
+
+# generated on install/build (scripts/copy-ort-assets.mjs)
+/public/vendor/ort/
+# optional self-hosted speech models (see docs/AGENT.md)
+/public/models/

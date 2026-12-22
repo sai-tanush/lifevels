@@ -37,6 +37,18 @@ const STATUS_LABELS: Record<string, string> = {
   expired: "Expired",
 };
 
+const SOURCE_LABELS: Record<string, string> = {
+  chat: "Chat",
+  mcp: "MCP",
+  api: "API",
+};
+
+const RISK_LABELS: Record<string, string> = {
+  read: "Read",
+  write: "Change",
+  money: "Money",
+};
+
 function formatWhen(iso: string | null, timeZone: string): string {
   if (!iso) return "—";
   try {
@@ -86,7 +98,7 @@ export function AgentActionDetail({
       return;
     }
     setMessage(
-      kind === "apply" ? "Applied." : kind === "reject" ? "Proposal rejected." : "Change undone.",
+      kind === "apply" ? "Applied." : kind === "reject" ? "Change rejected." : "Change undone.",
     );
     router.refresh();
   }
@@ -136,18 +148,18 @@ export function AgentActionDetail({
           </div>
           <div>
             <dt className="text-text-muted">Source</dt>
-            <dd className="capitalize text-text">{action.source}</dd>
+            <dd className="text-text">{SOURCE_LABELS[action.source] ?? action.source}</dd>
           </div>
-          <div>
+          <div className="min-w-0">
             <dt className="text-text-muted">Token</dt>
-            <dd className="text-text">
+            <dd className="break-all text-text">
               {action.tokenPrefix ? `${action.tokenPrefix}…` : "Browser session"}
             </dd>
           </div>
         </dl>
 
         {action.requestText ? (
-          <p className="mt-4 rounded-md border border-border bg-bg-subtle p-3 text-[13px] leading-relaxed text-text">
+          <p className="mt-4 break-words rounded-md border border-border bg-bg-subtle p-3 text-[13px] leading-relaxed text-text">
             <span className="block text-[11px] font-medium text-text-muted">Request</span>
             {action.requestText}
           </p>
@@ -156,11 +168,13 @@ export function AgentActionDetail({
         {action.preview ? (
           <div className="mt-4">
             <p className="mb-1 text-[12px] font-medium text-text-muted">
-              Preview · risk: {action.preview.risk}
+              Preview · {RISK_LABELS[action.preview.risk] ?? action.preview.risk}
             </p>
             <ul className="space-y-1 rounded-md border border-border bg-bg-subtle p-3 text-[13px] leading-relaxed text-text">
               {action.preview.lines.map((line, index) => (
-                <li key={index}>{line}</li>
+                <li key={index} className="break-words">
+                  {line}
+                </li>
               ))}
             </ul>
           </div>

@@ -1,4 +1,5 @@
 import type { AgentProviderId } from "./agent-models";
+import type { VoiceEngine, VoiceLanguage, VoiceModelId } from "./voice/models";
 
 export type AgentProposalPreview = {
   title: string;
@@ -60,6 +61,10 @@ export type AgentChatSettingsView = {
   hasKey: boolean;
   keyLast4: string | null;
   voiceLanguage: string;
+  voiceEngine: VoiceEngine;
+  voiceModel: VoiceModelId;
+  voiceInputLanguage: VoiceLanguage;
+  voiceAutoSend: boolean;
   configured: boolean;
   autoApplyEnabled: boolean;
   autoApplyTools: string[];
