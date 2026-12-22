@@ -1024,7 +1024,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
   return (
     <div className="flex min-h-dvh flex-col">
       <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col px-4 md:px-6">
-        <header className="flex w-full items-center justify-between gap-4 pb-2 pt-[calc(1.25rem+env(safe-area-inset-top))] md:pt-10">
+        <header className="flex w-full items-center justify-between gap-4 pb-2 pr-12 pt-[calc(1.25rem+env(safe-area-inset-top))] md:pr-0 md:pt-10">
           <span className="flex items-center gap-2">
             <BrandMark />
             <span className="text-[13px] font-semibold tracking-[-0.01em] text-text">Planvell</span>

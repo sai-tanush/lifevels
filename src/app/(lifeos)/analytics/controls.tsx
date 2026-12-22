@@ -90,7 +90,7 @@ export function AnalyticsControls({
         <span className="tabular-nums">{elapsed}% elapsed</span>
       </div>
 
-      <div className="-mx-4 mb-6 border-b border-border bg-bg/85 px-4 backdrop-blur-xl supports-[backdrop-filter]:bg-bg/75 sticky top-0 z-20 md:top-12 md:mx-0 md:mb-8 md:px-0">
+      <div className="-mx-4 mb-6 border-b border-border bg-bg/85 px-4 backdrop-blur-xl supports-[backdrop-filter]:bg-bg/75 sticky top-12 z-20 md:mx-0 md:mb-8 md:px-0">
         <div className="flex flex-col gap-2 py-2 md:flex-row md:items-center md:justify-between md:gap-4">
           <div
             role="group"
