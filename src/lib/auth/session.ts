@@ -3,7 +3,7 @@ import { SignJWT, jwtVerify } from "jose";
 export const SESSION_COOKIE = "planner_session";
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
-export type SessionPayload = { userId: string; email: string };
+export type SessionPayload = { userId: string; email: string; sessionVersion: number };
 
 function getSecretKey(): Uint8Array | null {
   const secret = process.env.SESSION_SECRET?.trim();
@@ -15,15 +15,17 @@ function getSecretKey(): Uint8Array | null {
 export async function createSessionToken({
   userId,
   email,
+  sessionVersion = 0,
 }: {
   userId: string;
   email: string;
+  sessionVersion?: number;
 }): Promise<string> {
   const key = getSecretKey();
   if (!key) {
     throw new Error("SESSION_SECRET is not set. Add it to .env before signing in.");
   }
-  return new SignJWT({ email })
+  return new SignJWT({ email, sv: sessionVersion })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(userId)
     .setIssuedAt()
@@ -42,7 +44,10 @@ export async function verifySessionToken(
     // Sessions from the single-user app used sub="owner" and are invalid now.
     if (!userId || userId === "owner") return null;
     const email = typeof payload.email === "string" ? payload.email : "";
-    return { userId, email };
+    const rawSv = payload.sv;
+    const sessionVersion =
+      typeof rawSv === "number" && Number.isSafeInteger(rawSv) && rawSv >= 0 ? rawSv : 0;
+    return { userId, email, sessionVersion };
   } catch {
     return null;
   }

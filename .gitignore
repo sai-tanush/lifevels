@@ -16,6 +16,7 @@ next-env.d.ts
 
 # database
 data/
+data/e2e-dev-mail/
 data/ui-audit/
 *.db
 *.db-*

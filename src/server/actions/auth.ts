@@ -1,22 +1,27 @@
 "use server";
 
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isAuthConfigured, verifyPassword } from "@/lib/auth/password";
-import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from "@/lib/auth/session";
+import { clientIpFromHeaders } from "@/lib/auth/http";
+import { AUTH_MESSAGES } from "@/lib/auth/messages";
 import { safeNextPath } from "@/lib/auth/google-signin";
+import { clearSessionCookie, setSessionCookie } from "@/server/auth/session-cookie";
+import { AUTH_RATE_LIMITS, hitAuthAttempt } from "@/server/system/auth-attempts";
 import { ensureOwner, touchLastLogin } from "@/server/system/users";
 
 type LoginState = { error?: string };
 
-async function isSecureRequest(): Promise<boolean> {
-  if (process.env.COOKIE_SECURE === "true") return true;
-  const headerList = await headers();
-  const proto = headerList.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  return proto === "https";
-}
-
 export async function loginAction(_prev: LoginState | undefined, formData: FormData) {
+  const headerList = await headers();
+  const ip = clientIpFromHeaders(headerList);
+  const limit = hitAuthAttempt(
+    `login:ip:${ip}`,
+    AUTH_RATE_LIMITS.loginIp.limit,
+    AUTH_RATE_LIMITS.loginIp.windowMs,
+  );
+  if (!limit.allowed) return { error: AUTH_MESSAGES.rateLimited };
+
   const password = String(formData.get("password") ?? "");
   if (!isAuthConfigured()) {
     return { error: "Password sign-in is off. Set APP_PASSWORD or APP_PASSWORD_HASH in .env." };
@@ -33,14 +38,10 @@ export async function loginAction(_prev: LoginState | undefined, formData: FormD
     return { error: "This account is disabled." };
   }
   touchLastLogin(owner.id);
-  const token = await createSessionToken({ userId: owner.id, email: owner.email });
-  const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_MAX_AGE_SECONDS,
-    secure: await isSecureRequest(),
+  await setSessionCookie({
+    userId: owner.id,
+    email: owner.email,
+    sessionVersion: owner.sessionVersion,
   });
 
   const next = formData.get("next");
@@ -48,7 +49,6 @@ export async function loginAction(_prev: LoginState | undefined, formData: FormD
 }
 
 export async function logoutAction() {
-  const cookieStore = await cookies();
-  cookieStore.delete(SESSION_COOKIE);
+  await clearSessionCookie();
   redirect("/login");
 }

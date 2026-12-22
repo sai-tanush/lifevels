@@ -1,9 +1,10 @@
 "use server";
 
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { SESSION_COOKIE } from "@/lib/auth/session";
+import { clearSessionCookie } from "@/server/auth/session-cookie";
+import { queueAuthEmail, formatAuthTimestamp } from "@/server/auth/email-notify";
 import { closeUserDb } from "@/server/db/context";
+import { getAppSettings } from "@/server/settings";
 import { getCurrentUser } from "@/server/system/current-user";
 import { deleteUserAccount } from "@/server/system/users";
 
@@ -24,6 +25,12 @@ export async function deleteAccountAction(
     return { error: "That email doesn't match your account." };
   }
 
+  const timeZone = await getAppSettings()
+    .then((settings) => settings.timezone)
+    .catch(() => "Asia/Kolkata");
+  const displayName = user.name?.trim() || user.email;
+  const deletedAt = formatAuthTimestamp(new Date(), timeZone);
+
   closeUserDb(user.id);
   const result = deleteUserAccount(user.id);
   if (!result.ok) {
@@ -35,7 +42,12 @@ export async function deleteAccountAction(
     redirect("/api/auth/session-expired");
   }
 
-  const cookieStore = await cookies();
-  cookieStore.delete(SESSION_COOKIE);
+  await queueAuthEmail({
+    to: user.email,
+    template: "account_deleted",
+    variables: { name: displayName, deletedAt },
+    userId: user.id,
+  });
+  await clearSessionCookie();
   redirect("/login?deleted=1");
 }

@@ -31,6 +31,8 @@ export const users = sqliteTable(
     status: text("status", { enum: USER_STATUSES }).notNull().default("active"),
     createdAt: createdAt(),
     lastLoginAt: integer("last_login_at", { mode: "timestamp_ms" }),
+    emailVerifiedAt: integer("email_verified_at", { mode: "timestamp_ms" }),
+    sessionVersion: integer("session_version").notNull().default(0),
   },
   (t) => [uniqueIndex("users_email_unique").on(t.email)],
 );
@@ -63,3 +65,84 @@ export const systemSettings = sqliteTable("system_settings", {
 });
 
 export type SystemSetting = typeof systemSettings.$inferSelect;
+
+export const EMAIL_OUTBOX_STATUSES = ["pending", "sending", "sent", "failed", "dead"] as const;
+export type EmailOutboxStatus = (typeof EMAIL_OUTBOX_STATUSES)[number];
+
+/** Transactional email outbox (system-wide, never per-user). */
+export const emailOutbox = sqliteTable(
+  "email_outbox",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    toEmail: text("to_email").notNull(),
+    template: text("template").notNull(),
+    variablesJson: text("variables_json").notNull().default("{}"),
+    userId: text("user_id"),
+    status: text("status", { enum: EMAIL_OUTBOX_STATUSES }).notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: integer("next_attempt_at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+    lastError: text("last_error"),
+    providerMessageId: text("provider_message_id"),
+    createdAt: createdAt(),
+    sentAt: integer("sent_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("email_outbox_status_next_idx").on(t.status, t.nextAttemptAt)],
+);
+
+export type EmailOutboxRow = typeof emailOutbox.$inferSelect;
+export type NewEmailOutboxRow = typeof emailOutbox.$inferInsert;
+
+export const AUTH_TOKEN_TYPES = ["verify_email", "password_reset"] as const;
+export type AuthTokenType = (typeof AUTH_TOKEN_TYPES)[number];
+
+/** A stored password credential (bcrypt). Users without a password have no row. */
+export const userCredentials = sqliteTable("user_credentials", {
+  userId: text("user_id").primaryKey(),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export type UserCredential = typeof userCredentials.$inferSelect;
+export type NewUserCredential = typeof userCredentials.$inferInsert;
+
+/** One-time email links. Only the SHA-256 hash of a token is stored. */
+export const authTokens = sqliteTable(
+  "auth_tokens",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text("user_id").notNull(),
+    type: text("type", { enum: AUTH_TOKEN_TYPES }).notNull(),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    usedAt: integer("used_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("auth_tokens_token_hash_unique").on(t.tokenHash),
+    index("auth_tokens_user_type_idx").on(t.userId, t.type),
+    index("auth_tokens_expires_idx").on(t.expiresAt),
+  ],
+);
+
+export type AuthTokenRow = typeof authTokens.$inferSelect;
+export type NewAuthTokenRow = typeof authTokens.$inferInsert;
+
+/** Fixed-window rate-limit counters for auth endpoints. */
+export const authAttempts = sqliteTable(
+  "auth_attempts",
+  {
+    key: text("key").primaryKey(),
+    count: integer("count").notNull().default(0),
+    windowStart: integer("window_start", { mode: "timestamp_ms" }).notNull(),
+  },
+  (t) => [index("auth_attempts_window_idx").on(t.windowStart)],
+);
+
+export type AuthAttemptRow = typeof authAttempts.$inferSelect;

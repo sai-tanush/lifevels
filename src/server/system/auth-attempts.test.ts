@@ -1,0 +1,88 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-auth-attempts-test-"));
+process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
+process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "planner.system.db");
+process.env.USERS_DIR = path.join(tmpDir, "planner-users");
+
+type AttemptsModule = typeof import("./auth-attempts");
+type SchemaModule = typeof import("./schema");
+type ClientModule = typeof import("./client");
+
+let attempts: AttemptsModule;
+let schema: SchemaModule;
+let client: ClientModule;
+
+const NOW = new Date("2026-12-22T10:00:00.000Z");
+const WINDOW = 60_000;
+
+beforeAll(async () => {
+  (await import("./migrate")).runSystemMigrations();
+  attempts = await import("./auth-attempts");
+  schema = await import("./schema");
+  client = await import("./client");
+});
+
+beforeEach(() => {
+  client.systemDb.delete(schema.authAttempts).run();
+});
+
+afterAll(() => {
+  client.systemSqlite.close();
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+});
+
+describe("fixed-window auth attempts", () => {
+  it("allows exactly the limit inside a window, then blocks with a retry time", () => {
+    expect(attempts.hitAuthAttempt("k", 3, WINDOW, NOW)).toEqual({
+      allowed: true,
+      remaining: 2,
+      retryAfterMs: 0,
+    });
+    expect(attempts.hitAuthAttempt("k", 3, WINDOW, NOW)).toMatchObject({
+      allowed: true,
+      remaining: 1,
+    });
+    expect(attempts.hitAuthAttempt("k", 3, WINDOW, NOW)).toMatchObject({
+      allowed: true,
+      remaining: 0,
+    });
+    const blockedAt = new Date(NOW.getTime() + 10_000);
+    expect(attempts.hitAuthAttempt("k", 3, WINDOW, blockedAt)).toEqual({
+      allowed: false,
+      remaining: 0,
+      retryAfterMs: 50_000,
+    });
+  });
+
+  it("starts a fresh count once the window has passed", () => {
+    for (let i = 0; i < 3; i += 1) {
+      attempts.hitAuthAttempt("k", 3, WINDOW, NOW);
+    }
+    expect(attempts.hitAuthAttempt("k", 3, WINDOW, NOW).allowed).toBe(false);
+    const nextWindow = new Date(NOW.getTime() + WINDOW);
+    expect(attempts.hitAuthAttempt("k", 3, WINDOW, nextWindow)).toEqual({
+      allowed: true,
+      remaining: 2,
+      retryAfterMs: 0,
+    });
+  });
+
+  it("keeps counters independent per key", () => {
+    attempts.hitAuthAttempt("email:a", 1, WINDOW, NOW);
+    expect(attempts.hitAuthAttempt("email:a", 1, WINDOW, NOW).allowed).toBe(false);
+    expect(attempts.hitAuthAttempt("email:b", 1, WINDOW, NOW).allowed).toBe(true);
+    expect(attempts.hitAuthAttempt("ip:1", 5, WINDOW, NOW).allowed).toBe(true);
+  });
+
+  it("purges old counters but keeps recent ones", () => {
+    attempts.hitAuthAttempt("old", 5, WINDOW, new Date("2026-12-20T00:00:00.000Z"));
+    attempts.hitAuthAttempt("recent", 5, WINDOW, NOW);
+    expect(attempts.purgeOldAuthAttempts(new Date(NOW.getTime() + 2 * 60 * 60 * 1000))).toBe(1);
+    const rows = client.systemDb.select().from(schema.authAttempts).all();
+    expect(rows.map((row) => row.key)).toEqual(["recent"]);
+  });
+});
