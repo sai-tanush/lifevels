@@ -171,3 +171,16 @@ registerJob(
   SCHEDULER_TIMEZONE,
   { perUser: true },
 );
+
+registerJob(
+  "email-outbox",
+  "* * * * *",
+  async () => {
+    const { isEmailConfigured, processEmailOutbox } = await import("@/server/email");
+    if (!isEmailConfigured()) return "skipped: email is off";
+    const result = await processEmailOutbox();
+    return `sent ${result.sent}, failed ${result.failed}`;
+  },
+  SCHEDULER_TIMEZONE,
+  { perUser: false },
+);

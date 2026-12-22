@@ -1,0 +1,145 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { renderEmail, renderEmailForExport } from "./render";
+import { sampleVariables } from "./samples";
+import { EMAIL_TEMPLATE_META } from "./templates/meta";
+import { EMAIL_TEMPLATES, type EmailTemplate } from "./types";
+
+const templatesDir = path.resolve(process.cwd(), "src/server/email/templates");
+
+function templateVariables(file: string): string[] {
+  const source = fs.readFileSync(path.join(templatesDir, file), "utf8");
+  expect(source.includes("{{{")).toBe(false);
+  return Array.from(source.matchAll(/\{\{\s*([\w.]+)\s*\}\}/g), (match) => match[1]);
+}
+
+describe("email templates", () => {
+  it("has no triple-stash in any template file", () => {
+    const files = fs
+      .readdirSync(templatesDir)
+      .filter((file) => file.endsWith(".hbs"));
+    for (const file of files) {
+      const source = fs.readFileSync(path.join(templatesDir, file), "utf8");
+      expect(source.includes("{{{"), `${file} contains triple-stash`).toBe(false);
+    }
+  });
+
+  it("uses every declared variable in html and text and no undeclared ones", () => {
+    for (const template of EMAIL_TEMPLATES) {
+      const required = [...EMAIL_TEMPLATE_META[template].requiredVariables];
+      const htmlVars = templateVariables(`${template}.html.hbs`);
+      const textVars = templateVariables(`${template}.txt.hbs`);
+      expect(new Set(htmlVars)).toEqual(new Set(required));
+      expect(new Set(textVars)).toEqual(new Set(required));
+
+      const rendered = renderEmail(template, sampleVariables(template));
+      expect(rendered.html.includes("{{")).toBe(false);
+      expect(rendered.text.includes("{{")).toBe(false);
+      for (const key of required) {
+        const value = String(sampleVariables(template)[key]);
+        expect(rendered.html, `${template} html missing ${key}`).toContain(value);
+        expect(rendered.text, `${template} text missing ${key}`).toContain(value);
+      }
+    }
+  });
+
+  it("renders the expected subject, copy and layout shell", () => {
+    for (const template of EMAIL_TEMPLATES) {
+      const rendered = renderEmail(template, sampleVariables(template));
+      expect(rendered.subject).toBe(EMAIL_TEMPLATE_META[template].subject);
+      expect(rendered.html).toContain("<!doctype html>");
+      expect(rendered.html).toContain('lang="en"');
+      expect(rendered.html).toContain('dir="ltr"');
+      expect(rendered.html).toContain("color-scheme");
+      expect(rendered.html).toContain("max-width:600px");
+      expect(rendered.html).toContain("Planvell");
+      expect(rendered.html).toContain("You got this email because someone used this address");
+      expect(rendered.html).not.toContain("<style");
+      expect(rendered.html).not.toContain("<img");
+      expect(rendered.html).not.toContain("background-image");
+    }
+  });
+
+  it("uses the expected button labels and primary button colour", () => {
+    const verify = renderEmail("verify_email", sampleVariables("verify_email")).html;
+    expect(verify).toContain(">Confirm email</a>");
+    expect(verify).toContain("#1B6FC4");
+    expect(verify).toContain("border-radius:6px");
+    const reset = renderEmail("password_reset", sampleVariables("password_reset")).html;
+    expect(reset).toContain(">Choose a new password</a>");
+    const welcome = renderEmail("welcome", sampleVariables("welcome")).html;
+    expect(welcome).toContain(">Open Planvell</a>");
+    expect(welcome).toContain("Set your theme and goals");
+    expect(welcome).toContain("Drop your first task");
+    expect(welcome).toContain("Connect Google Calendar");
+    const changed = renderEmail("password_changed", sampleVariables("password_changed")).html;
+    expect(changed).toContain("sign out everywhere from Settings");
+    const deleted = renderEmail("account_deleted", sampleVariables("account_deleted")).html;
+    expect(deleted).toContain("database file was deleted");
+    expect(deleted).toContain("last email");
+  });
+
+  it("escapes HTML in variables", () => {
+    const vars = {
+      ...sampleVariables("verify_email"),
+      name: '<script>alert("x")</script>',
+    };
+    const rendered = renderEmail("verify_email", vars);
+    expect(rendered.html).not.toContain("<script>");
+    expect(rendered.html).toContain("&lt;script&gt;");
+    expect(rendered.html).toContain("&quot;x&quot;");
+  });
+
+  it("rejects non-http URLs", () => {
+    for (const [template, key] of [
+      ["verify_email", "verifyUrl"],
+      ["verify_email", "appUrl"],
+      ["password_reset", "resetUrl"],
+      ["welcome", "appUrl"],
+      ["password_changed", "appUrl"],
+    ] as const) {
+      const vars = { ...sampleVariables(template), [key]: "javascript:alert(1)" };
+      expect(() => renderEmail(template as EmailTemplate, vars)).toThrow(TypeError);
+    }
+    const dev = renderEmail("verify_email", {
+      ...sampleVariables("verify_email"),
+      verifyUrl: "http://localhost:3000/auth/verify-email?token=abc",
+    });
+    expect(dev.html).toContain("http://localhost:3000/auth/verify-email");
+  });
+
+  it("throws a TypeError for a missing variable", () => {
+    const vars = { ...sampleVariables("verify_email") };
+    delete vars.expiresInHours;
+    expect(() => renderEmail("verify_email", vars)).toThrow(TypeError);
+  });
+});
+
+describe("email export", () => {
+  it("keeps placeholders in the self-contained MSG91 html", () => {
+    for (const template of EMAIL_TEMPLATES) {
+      const exported = renderEmailForExport(template);
+      expect(exported.html).not.toContain("@@");
+      expect(exported.html).toContain("max-width:600px");
+      for (const variable of EMAIL_TEMPLATE_META[template].requiredVariables) {
+        expect(exported.html).toContain(`{{${variable}}}`);
+      }
+      expect(exported.html).not.toContain("{{{");
+    }
+  });
+
+  it("matches the committed files in email-templates/msg91", () => {
+    const dir = path.resolve(process.cwd(), "email-templates/msg91");
+    for (const template of EMAIL_TEMPLATES) {
+      const { html, subject } = renderEmailForExport(template);
+      const committedHtml = fs.readFileSync(path.join(dir, `${template}.html`), "utf8");
+      const committedSubject = fs.readFileSync(
+        path.join(dir, `${template}.subject.txt`),
+        "utf8",
+      );
+      expect(committedHtml, `${template}.html is out of date; run npm run email:export`).toBe(html);
+      expect(committedSubject, `${template}.subject.txt is out of date`).toBe(`${subject}\n`);
+    }
+  });
+});
