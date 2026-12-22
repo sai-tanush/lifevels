@@ -124,3 +124,45 @@ Fresh contact sheets after Round 2:
   - `states-empty-<theme>-<desktop|mobile>-<n>.jpg`
   - `states-errors-<theme>-<desktop|mobile>-<n>.jpg`
   - (plus `states-loading-...`)
+
+
+## Round 3: final punch list and docs
+
+| # | Issue | Fix |
+| --- | --- | --- |
+| 1 | Empty Analytics tabs stacked several empty sections with meaningless zero-value copy (finance insights, screen time, streaks, badminton, patterns, momentum, etc.). | Each tab now detects whether it has data at all and shows one calm `EmptyState` (icon, one sentence, one action) instead. Tabs with partial data only render section headings/frames that have data. Overview, Finance, Habits & hobbies and Mood were simplified; existing single-block wording for Body, Gym, Learning and Goals is kept. The finance insights section returns nothing unless it has net worth, investments or account spending. |
+| 2 | Wizard step 4 (Screen time limits) and step 6 (Turn on Hunter System) used plain checkboxes, inconsistent with the shared switch used in Preferences and Notifications; "Explore with sample data first" looked like body text. | Both options now use the shared `Switch` component. Step 1's sample-data action is a secondary button with a Sparkles icon and the one-line description underneath. e2e selectors updated for the switch. |
+| 3 | Phone tour popovers could cut off their footer buttons on shorter screens. | Verified at 360/390 × 640/844 in the states audit. The states check now asserts the whole popover bounding box is inside the viewport and does not overlap the mobile bottom nav; tour popovers sit above the nav and pass at all four phone sizes. |
+
+### Rounds 0–3 summary
+
+| Round | Issues found → fixed | Re-audit |
+| --- | --- | --- |
+| 0 — automated audit | 5,422 findings on demo (overflow, tap targets, tiny text, axe) and 4,651 on empty → all fixed. | 0 findings on both data sets. |
+| 1 — designer punch list | 8 items: owner-only setup disclosures, import pills, preference rows + shared switch, hobbies action weights, Parts copy, centered wizard, long URL/email wrapping, dark-mode checks. | Route audit 0 findings on demo and empty. |
+| 2 — punch list + states | 2 spacing/footer items + first interactive-state audit; fixed tour/bottom-nav overlap and ARIA attributes, CAS list semantics, loading skeleton overflow, offline contrast/favicon. | Route audit 0 on 45 routes; states audit 0. |
+| 3 — final punch list | 3 items: calm empty Analytics tabs, wizard switches + sample button, phone tour viewport check at 360/390 × 640/844. | Route audit 0 (45 routes × 5 widths × light/dark); states audit 0 (61 demo states / 56 empty states × 390/1280 × light/dark). |
+
+### Audit commands
+
+```bash
+npm run db:seed-demo
+npm run ui:audit -- --db data/demo.db --out data/ui-audit/demo
+: > data/empty.db
+npm run ui:audit -- --db data/empty.db --out data/ui-audit/empty
+npm run ui:audit -- --states --db data/demo.db --out data/ui-audit/states-demo
+npm run ui:audit -- --states --db data/empty.db --out data/ui-audit/states-empty
+npm run ui:gallery
+E2E_PORT=4911 npx playwright test
+```
+
+### Final quality bar
+
+| Check | Result |
+| --- | --- |
+| Full route audit | 45 routes × 5 widths (360, 390, 768, 1280, 1600) × light/dark → **0 findings** on demo and empty |
+| Interactive states audit | 61 demo states / 56 empty states × 390/1280 × light/dark → **0 findings** |
+| Unit tests (`npm test`) | 434 passed (65 files) |
+| E2E (`E2E_PORT=4911 npx playwright test`) | 135 passed, 3 skipped |
+| Lint / typecheck / production build | `npm run lint`, `npx tsc --noEmit`, `npm run build` all pass |
+| Screenshot gallery | 92 images (45 pages + 47 features), 6.19 MB, rebuilt from the final build with `npm run ui:gallery` |

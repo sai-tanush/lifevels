@@ -1,316 +1,328 @@
 # Planvell screenshots
 
-The final build (`develop`), captured from the production build with a full year of demo data. The Hunter System overlays are shown in their preview mode.
+Final build screenshots captured from the production build with the demo data set. Life OS pages are shown in light mode, the Hunter System and a few sample pages in dark mode. Pages show laptop (1280px) and phone (390px) side by side.
 
-## Features
+## Sign in and onboarding
 
-<details open><summary><b>Planning and daily use</b> (7)</summary>
+<details><summary><b>Sign in and onboarding</b> (11)</summary>
 
-#### First day: an onboarding checklist on an empty planner
-Shows the five setup steps (theme, yearly goals, trackers, budgets, Hunter name) and hides once they're done.
+#### First-run setup wizard
+<img src="screenshots/pages/welcome.jpg" width="900" alt="First-run setup wizard">
 
-<img src="screenshots/features/onboarding.jpg" width="820">
+#### Sign in
+<img src="screenshots/pages/login.jpg" width="900" alt="Sign in">
 
-#### Daily page on a phone
-Top 3, tasks due, quick add for a task or a win, mood and energy, habits and the journal, all on one screen.
+#### Setup wizard: step 1, welcome and timezone
+<img src="screenshots/features/wizard-step-1.jpg" width="820" alt="Setup wizard: step 1, welcome and timezone">
 
-<img src="screenshots/features/daily-mobile.jpg" width="420">
+#### Setup wizard: step 2, life areas
+<img src="screenshots/features/wizard-step-2.jpg" width="820" alt="Setup wizard: step 2, life areas">
 
-#### New task in a bottom sheet
-On phones, creating anything opens a bottom sheet: due date, priority, linked goal, area and repeat.
+#### Setup wizard: step 3, year theme and goals
+<img src="screenshots/features/wizard-step-3.jpg" width="820" alt="Setup wizard: step 3, year theme and goals">
 
-<img src="screenshots/features/new-task-mobile.jpg" width="420">
+#### Setup wizard: step 4, trackers and screen-time limits
+<img src="screenshots/features/wizard-step-4.jpg" width="820" alt="Setup wizard: step 4, trackers and screen-time limits">
 
-#### New goal
-Goals nest year → quarter → month → week, and progress can come from a tracker, gym sessions, finance or sub-goals.
+#### Setup wizard: step 5, accounts and budgets
+<img src="screenshots/features/wizard-step-5.jpg" width="820" alt="Setup wizard: step 5, accounts and budgets">
 
-<img src="screenshots/features/new-goal.jpg" width="820">
+#### Setup wizard: step 6, Hunter System switch
+<img src="screenshots/features/wizard-step-6.jpg" width="820" alt="Setup wizard: step 6, Hunter System switch">
 
-#### Logging a hobby
-One-tap logging straight from the Hobbies list, with the weekly target bar and streak heatmap.
+#### Setup wizard: step 7, summary
+<img src="screenshots/features/wizard-step-7.jpg" width="820" alt="Setup wizard: step 7, summary">
 
-<img src="screenshots/features/tracker-log-mobile.jpg" width="420">
+#### Sample data banner with Start fresh
+<img src="screenshots/features/sample-data-banner.jpg" width="420" alt="Sample data banner with Start fresh">
 
-#### Weekly review
-Guided prompts with the week's numbers already filled in (tasks done, habit rate, workouts, spending).
-
-<img src="screenshots/features/review-write.jpg" width="820">
-
-#### Vision editor
-Your 2027 theme plus a statement for each life area, shown on the dashboard and goals pages.
-
-<img src="screenshots/features/vision-edit.jpg" width="820">
+#### Start fresh confirmation
+<img src="screenshots/features/start-fresh-dialog.jpg" width="420" alt="Start fresh confirmation">
 
 </details>
 
-<details open><summary><b>Navigation and look</b> (4)</summary>
+## Plan
+
+<details><summary><b>Plan</b> (12)</summary>
+
+#### Calendar: the year, one square a day
+<img src="screenshots/pages/calendar.jpg" width="900" alt="Calendar: the year, one square a day">
+
+#### Today: top 3, quick add, habits, wins, mood and journal
+<img src="screenshots/pages/daily-today.jpg" width="900" alt="Today: top 3, quick add, habits, wins, mood and journal">
+
+#### Today: the daily page entry point
+<img src="screenshots/pages/daily.jpg" width="900" alt="Today: the daily page entry point">
+
+#### Dashboard: today, habits, year progress, goals, gym and finance
+<img src="screenshots/pages/dashboard.jpg" width="900" alt="Dashboard: today, habits, year progress, goals, gym and finance">
+
+#### Goal detail: progress, children and updates
+<img src="screenshots/pages/goals-detail.jpg" width="900" alt="Goal detail: progress, children and updates">
+
+#### Goals: year, quarter, month and week levels
+<img src="screenshots/pages/goals.jpg" width="900" alt="Goals: year, quarter, month and week levels">
+
+#### Weekly planning: goals and tasks for the week
+<img src="screenshots/pages/goals-week.jpg" width="900" alt="Weekly planning: goals and tasks for the week">
+
+#### Weekly review: guided prompts with the week's numbers
+<img src="screenshots/pages/reviews-week.jpg" width="900" alt="Weekly review: guided prompts with the week's numbers">
+
+#### Reviews: weekly and monthly reflections
+<img src="screenshots/pages/reviews.jpg" width="900" alt="Reviews: weekly and monthly reflections">
+
+#### Tasks: today, upcoming, backlog and board views
+<img src="screenshots/pages/tasks.jpg" width="900" alt="Tasks: today, upcoming, backlog and board views">
+
+#### Vision: theme and statements by area
+<img src="screenshots/pages/vision.jpg" width="900" alt="Vision: theme and statements by area">
+
+#### Dark mode: dashboard
+<img src="screenshots/features/dark-dashboard.jpg" width="900" alt="Dark mode: dashboard">
+
+</details>
+
+## Life
+
+<details><summary><b>Life</b> (5)</summary>
+
+#### Body: weight, measurements and targets
+<img src="screenshots/pages/body.jpg" width="900" alt="Body: weight, measurements and targets">
+
+#### Tracker detail: history, heatmap and settings
+<img src="screenshots/pages/hobbies-detail.jpg" width="900" alt="Tracker detail: history, heatmap and settings">
+
+#### Hobbies: trackers, streaks and quick log
+<img src="screenshots/pages/hobbies.jpg" width="900" alt="Hobbies: trackers, streaks and quick log">
+
+#### Learning field detail: items, notes and sessions
+<img src="screenshots/pages/learning-detail.jpg" width="900" alt="Learning field detail: items, notes and sessions">
+
+#### Learning: fields, items and study sessions
+<img src="screenshots/pages/learning.jpg" width="900" alt="Learning: fields, items and study sessions">
+
+</details>
+
+## Money (accounts, spending, investments, import, alerts)
+
+<details><summary><b>Money (accounts, spending, investments, import, alerts)</b> (26)</summary>
+
+#### Finance: account detail, parts and activity
+<img src="screenshots/pages/finance-accounts-detail.jpg" width="900" alt="Finance: account detail, parts and activity">
+
+#### Finance: accounts
+<img src="screenshots/pages/finance-accounts.jpg" width="900" alt="Finance: accounts">
+
+#### Finance: budgets
+<img src="screenshots/pages/finance-budgets.jpg" width="900" alt="Finance: budgets">
+
+#### Finance: categories and rules
+<img src="screenshots/pages/finance-categories.jpg" width="900" alt="Finance: categories and rules">
+
+#### Finance: import bank CSV
+<img src="screenshots/pages/finance-import.jpg" width="900" alt="Finance: import bank CSV">
+
+#### Finance overview: net worth, this month and activity
+<img src="screenshots/pages/finance.jpg" width="900" alt="Finance overview: net worth, this month and activity">
+
+#### Finance: recurring entries and SIPs
+<img src="screenshots/pages/finance-recurring.jpg" width="900" alt="Finance: recurring entries and SIPs">
+
+#### Finance: savings goals
+<img src="screenshots/pages/finance-savings.jpg" width="900" alt="Finance: savings goals">
+
+#### Finance: spending
+<img src="screenshots/pages/finance-spending.jpg" width="900" alt="Finance: spending">
+
+#### Finance: transactions
+<img src="screenshots/pages/finance-transactions.jpg" width="900" alt="Finance: transactions">
+
+#### Finance: investment detail and value history
+<img src="screenshots/pages/finance-investments-detail.jpg" width="900" alt="Finance: investment detail and value history">
+
+#### Finance: investments
+<img src="screenshots/pages/finance-investments.jpg" width="900" alt="Finance: investments">
+
+#### Finance: alerts to review
+<img src="screenshots/pages/finance-alerts.jpg" width="900" alt="Finance: alerts to review">
+
+#### Finance: import bank statement PDF
+<img src="screenshots/pages/finance-import-bank.jpg" width="900" alt="Finance: import bank statement PDF">
+
+#### Finance: import mutual fund statement
+<img src="screenshots/pages/finance-import-cas.jpg" width="900" alt="Finance: import mutual fund statement">
+
+#### Dark mode: finance
+<img src="screenshots/features/dark-finance.jpg" width="900" alt="Dark mode: finance">
+
+#### Add account sheet
+<img src="screenshots/features/add-account.jpg" width="420" alt="Add account sheet">
+
+#### Add part sheet
+<img src="screenshots/features/add-part.jpg" width="420" alt="Add part sheet">
+
+#### Move money sheet
+<img src="screenshots/features/move-money.jpg" width="420" alt="Move money sheet">
+
+#### Add investment sheet
+<img src="screenshots/features/add-investment.jpg" width="420" alt="Add investment sheet">
+
+#### Add money to an investment sheet
+<img src="screenshots/features/add-money.jpg" width="420" alt="Add money to an investment sheet">
+
+#### Withdraw from an investment sheet
+<img src="screenshots/features/withdraw.jpg" width="420" alt="Withdraw from an investment sheet">
+
+#### Update investment value sheet
+<img src="screenshots/features/update-value.jpg" width="420" alt="Update investment value sheet">
+
+#### Bank statement preview with a duplicate and a transfer
+<img src="screenshots/features/bank-import-preview.jpg" width="420" alt="Bank statement preview with a duplicate and a transfer">
+
+#### Mutual fund statement (CAS) preview
+<img src="screenshots/features/cas-import-preview.jpg" width="420" alt="Mutual fund statement (CAS) preview">
+
+#### Alerts to review inbox with seeded alerts
+<img src="screenshots/features/alerts-inbox.jpg" width="420" alt="Alerts to review inbox with seeded alerts">
+
+</details>
+
+## Analytics
+
+<details><summary><b>Analytics</b> (1)</summary>
+
+#### Analytics: overview, tabs and insights
+<img src="screenshots/pages/analytics.jpg" width="900" alt="Analytics: overview, tabs and insights">
+
+</details>
+
+## Hunter System
+
+<details><summary><b>Hunter System</b> (4)</summary>
+
+#### Hunter System: status, quest and recent workouts
+<img src="screenshots/pages/gym.jpg" width="900" alt="Hunter System: status, quest and recent workouts">
+
+#### Hunter System: workout logger and templates
+<img src="screenshots/pages/gym-log.jpg" width="900" alt="Hunter System: workout logger and templates">
+
+#### Hunter System: daily quest board
+<img src="screenshots/pages/gym-quest.jpg" width="900" alt="Hunter System: daily quest board">
+
+#### Hunter System: records, charts and achievements
+<img src="screenshots/pages/gym-records.jpg" width="900" alt="Hunter System: records, charts and achievements">
+
+</details>
+
+## Settings and integrations
+
+<details><summary><b>Settings and integrations</b> (8)</summary>
+
+#### Settings: account, export and deletion
+<img src="screenshots/pages/settings-account.jpg" width="900" alt="Settings: account, export and deletion">
+
+#### Settings: life areas
+<img src="screenshots/pages/settings-areas.jpg" width="900" alt="Settings: life areas">
+
+#### Settings: data and backups
+<img src="screenshots/pages/settings-data.jpg" width="900" alt="Settings: data and backups">
+
+#### Settings: integrations
+<img src="screenshots/pages/settings-integrations.jpg" width="900" alt="Settings: integrations">
+
+#### Settings: notifications and reminders
+<img src="screenshots/pages/settings-notifications.jpg" width="900" alt="Settings: notifications and reminders">
+
+#### Settings: preferences, modes and product tours
+<img src="screenshots/pages/settings-preferences.jpg" width="900" alt="Settings: preferences, modes and product tours">
+
+#### Settings: preferences, areas and sections
+<img src="screenshots/pages/settings.jpg" width="900" alt="Settings: preferences, areas and sections">
+
+#### Dark mode: settings
+<img src="screenshots/features/dark-settings.jpg" width="900" alt="Dark mode: settings">
+
+</details>
+
+## Dialogs and states
+
+<details><summary><b>Dialogs and states</b> (25)</summary>
+
+#### Dashboard guided tour
+<img src="screenshots/features/tour-dashboard.jpg" width="420" alt="Dashboard guided tour">
+
+#### Today guided tour
+<img src="screenshots/features/tour-daily.jpg" width="420" alt="Today guided tour">
+
+#### Goals guided tour
+<img src="screenshots/features/tour-goals.jpg" width="420" alt="Goals guided tour">
+
+#### Finance guided tour
+<img src="screenshots/features/tour-finance.jpg" width="420" alt="Finance guided tour">
+
+#### Gym guided tour
+<img src="screenshots/features/tour-gym.jpg" width="420" alt="Gym guided tour">
+
+#### What's new dialog
+<img src="screenshots/features/whats-new-dialog.jpg" width="820" alt="What's new dialog">
 
 #### Command palette (⌘K)
-Jump to any page, goal or tracker, or create a task, goal or expense without leaving the keyboard.
+<img src="screenshots/features/command-palette.jpg" width="820" alt="Command palette (⌘K)">
 
-<img src="screenshots/features/command-palette.jpg" width="820">
+#### Keyboard shortcuts (?)
+<img src="screenshots/features/keyboard-shortcuts.jpg" width="820" alt="Keyboard shortcuts (?)">
 
-#### Keyboard shortcuts (press ?)
-Two-key jumps such as g d (dashboard) and g f (finance).
+#### Quick add: task
+<img src="screenshots/features/quick-add-task.jpg" width="420" alt="Quick add: task">
 
-<img src="screenshots/features/keyboard-shortcuts.jpg" width="820">
+#### Quick add: expense
+<img src="screenshots/features/quick-add-expense.jpg" width="420" alt="Quick add: expense">
 
-#### Mobile navigation
-A bottom bar with a central + for quick add; More opens the full menu.
+#### New goal sheet
+<img src="screenshots/features/new-goal.jpg" width="420" alt="New goal sheet">
 
-<img src="screenshots/features/mobile-more-menu.jpg" width="420">
+#### New task sheet
+<img src="screenshots/features/new-task.jpg" width="420" alt="New task sheet">
 
-#### Dark mode
-Every Life OS page has a matching dark theme; the Hunter System is always dark.
+#### New tracker sheet
+<img src="screenshots/features/new-tracker.jpg" width="420" alt="New tracker sheet">
 
-<img src="screenshots/features/dark-dashboard.jpg" width="820">
+#### Log today's screen time sheet
+<img src="screenshots/features/screen-time-log.jpg" width="420" alt="Log today's screen time sheet">
 
-</details>
+#### Delete account confirmation
+<img src="screenshots/features/delete-account-dialog.jpg" width="420" alt="Delete account confirmation">
 
-<details open><summary><b>Hunter System (gym)</b> (7)</summary>
+#### Empty analytics: goals
+<img src="screenshots/features/empty-goals.jpg" width="420" alt="Empty analytics: goals">
 
-#### First visit: the awakening
-A one-time intro registering you as a Player at rank E, level 1.
+#### Empty analytics: tasks
+<img src="screenshots/features/empty-tasks.jpg" width="420" alt="Empty analytics: tasks">
 
-<img src="screenshots/features/gym-awakening.jpg" width="420">
+#### Empty analytics: hobbies
+<img src="screenshots/features/empty-hobbies.jpg" width="420" alt="Empty analytics: hobbies">
 
-#### Active workout
-A live timer, quick reps and weight steppers, an exercise library and a sticky FINISH button.
+#### Empty analytics: finance
+<img src="screenshots/features/empty-finance.jpg" width="420" alt="Empty analytics: finance">
 
-<img src="screenshots/features/gym-workout.jpg" width="420">
+#### Empty analytics: overview
+<img src="screenshots/features/empty-analytics.jpg" width="420" alt="Empty analytics: overview">
 
-#### Session summary
-XP gained and how it was earned, stat gains, and any personal records broken.
+#### Empty analytics: learning
+<img src="screenshots/features/empty-learning.jpg" width="420" alt="Empty analytics: learning">
 
-<img src="screenshots/features/gym-summary.jpg" width="420">
+#### Not found page
+<img src="screenshots/features/error-404.jpg" width="420" alt="Not found page">
 
-#### Level up
-A full-screen System notification with the stat points gained.
+#### Session ended sign-in message
+<img src="screenshots/features/error-session-ended.jpg" width="420" alt="Session ended sign-in message">
 
-<img src="screenshots/features/gym-levelup.jpg" width="420">
+#### Offline page
+<img src="screenshots/features/error-offline.jpg" width="420" alt="Offline page">
 
-#### Rank up
-Ranks run E → D → C → B → A → S, and each new rank unlocks a title.
-
-<img src="screenshots/features/gym-rankup.jpg" width="420">
-
-#### Daily quest cleared
-Clearing today's quest gives +150 XP and keeps the streak going.
-
-<img src="screenshots/features/gym-questclear.jpg" width="420">
-
-#### Penalty zone
-Missing a daily quest resets the streak and adds 50 XP debt until today's quest is cleared.
-
-<img src="screenshots/features/gym-penalty.jpg" width="420">
+#### Failed action error toast
+<img src="screenshots/features/error-toast.jpg" width="420" alt="Failed action error toast">
 
 </details>
 
-## Every page (laptop + phone)
-Each image shows the page at 1280px on the left and 390px on the right, using a full year of demo data. Finance has its own section below.
-
-<details><summary><b>Plan</b> (10 pages)</summary>
-
-#### Dashboard
-<img src="screenshots/pages/dashboard.jpg" width="900">
-
-#### Daily page
-<img src="screenshots/pages/daily.jpg" width="900">
-
-#### Calendar
-<img src="screenshots/pages/calendar.jpg" width="900">
-
-#### Goals: year → quarter → month
-<img src="screenshots/pages/goals.jpg" width="900">
-
-#### Goal detail
-<img src="screenshots/pages/goal-detail.jpg" width="900">
-
-#### Week plan
-<img src="screenshots/pages/goals-week.jpg" width="900">
-
-#### Tasks
-<img src="screenshots/pages/tasks.jpg" width="900">
-
-#### Vision
-<img src="screenshots/pages/vision.jpg" width="900">
-
-#### Reviews
-<img src="screenshots/pages/reviews.jpg" width="900">
-
-#### Review editor
-<img src="screenshots/pages/review-detail.jpg" width="900">
-
-</details>
-
-<details><summary><b>Life</b> (5 pages)</summary>
-
-#### Hobbies and trackers
-<img src="screenshots/pages/hobbies.jpg" width="900">
-
-#### Tracker detail
-<img src="screenshots/pages/hobby-detail.jpg" width="900">
-
-#### Body metrics
-<img src="screenshots/pages/body.jpg" width="900">
-
-#### Learning
-<img src="screenshots/pages/learning.jpg" width="900">
-
-#### Learning field
-<img src="screenshots/pages/learning-field.jpg" width="900">
-
-</details>
-
-<details><summary><b>Analytics</b> (5 pages)</summary>
-
-#### Overview
-<img src="screenshots/pages/analytics.jpg" width="900">
-
-#### Goals
-<img src="screenshots/pages/analytics-goals.jpg" width="900">
-
-#### Habits
-<img src="screenshots/pages/analytics-habits.jpg" width="900">
-
-#### Mood
-<img src="screenshots/pages/analytics-mood.jpg" width="900">
-
-#### Gym
-<img src="screenshots/pages/analytics-gym.jpg" width="900">
-
-</details>
-
-<details><summary><b>Hunter System</b> (4 pages)</summary>
-
-#### Status
-<img src="screenshots/pages/gym.jpg" width="900">
-
-#### Daily quest
-<img src="screenshots/pages/gym-quest.jpg" width="900">
-
-#### Workout log
-<img src="screenshots/pages/gym-log.jpg" width="900">
-
-#### Records
-<img src="screenshots/pages/gym-records.jpg" width="900">
-
-</details>
-
-<details><summary><b>Settings and sign-in</b> (8 pages)</summary>
-
-#### Settings
-<img src="screenshots/pages/settings.jpg" width="900">
-
-#### Preferences
-<img src="screenshots/pages/settings-preferences.jpg" width="900">
-
-#### Life areas
-<img src="screenshots/pages/settings-areas.jpg" width="900">
-
-#### Reminders
-<img src="screenshots/pages/settings-notifications.jpg" width="900">
-
-#### Google Calendar
-<img src="screenshots/pages/settings-integrations.jpg" width="900">
-
-#### Backup and export
-<img src="screenshots/pages/settings-data.jpg" width="900">
-
-#### Account
-<img src="screenshots/pages/settings-account.jpg" width="900">
-
-#### Sign in: Continue with Google, or a password
-<img src="screenshots/pages/login.jpg" width="900">
-
-</details>
-
-## Finance: accounts, spending and investments
-
-<details open><summary><b>Finance features</b> (7)</summary>
-
-#### Add an expense with its account
-Every expense or income is tagged with the account it came from. If that account has parts, you can pick the part too, e.g. the friends' fund.
-
-<img src="screenshots/finance/fin-quick-add.jpg" width="820">
-
-#### Add an expense on a phone
-The same form as a bottom sheet. Your last-used account is pre-selected.
-
-<img src="screenshots/finance/fin-quick-add-mobile.jpg" width="420">
-
-#### Split an account into parts
-Name a part of an account's balance and say whose money it is: yours, or held for others (like a friends group).
-
-<img src="screenshots/finance/fin-add-part.jpg" width="420">
-
-#### Move money
-Move money between accounts, between parts, or pay a card bill. It's never counted as spending.
-
-<img src="screenshots/finance/fin-move-money.jpg" width="820">
-
-#### Add any investment
-SIP/mutual fund, stocks, FD, RD, PPF, EPF, NPS, gold, crypto, bonds, real estate, or your own custom type. You can start from an amount you've already invested.
-
-<img src="screenshots/finance/fin-add-investment.jpg" width="820">
-
-#### Add money to an investment
-Comes out of an account (and part), or from outside the app. SIPs set up under Recurring add money every month automatically.
-
-<img src="screenshots/finance/fin-add-money.jpg" width="420">
-
-#### Update the current value
-Enter today's value by hand whenever you check. Gain or loss and net worth update straight away.
-
-<img src="screenshots/finance/fin-update-value.jpg" width="820">
-
-</details>
-
-<details><summary><b>Finance pages</b> (15)</summary>
-
-#### Finance overview: net worth, where your money is, the month at a glance
-<img src="screenshots/finance/finance.jpg" width="900">
-
-#### Accounts: balances, money held for others, card dues
-<img src="screenshots/finance/finance-accounts.jpg" width="900">
-
-#### Account detail: parts (pockets), unassigned money, activity including transfers
-<img src="screenshots/finance/finance-account-detail.jpg" width="900">
-
-#### Spending: day
-<img src="screenshots/finance/finance-spending-day.jpg" width="900">
-
-#### Spending: week (compared with the same days last week)
-<img src="screenshots/finance/finance-spending-week.jpg" width="900">
-
-#### Spending: month calendar, by week, by category, budget used
-<img src="screenshots/finance/finance-spending-month.jpg" width="900">
-
-#### Transactions with account filter
-<img src="screenshots/finance/finance-transactions.jpg" width="900">
-
-#### Investments: value, invested, gain, allocation by type
-<img src="screenshots/finance/finance-investments.jpg" width="900">
-
-#### Investment detail: value over time, contributions, SIP badges
-<img src="screenshots/finance/finance-investment-detail.jpg" width="900">
-
-#### Recurring entries and SIPs
-<img src="screenshots/finance/finance-recurring.jpg" width="900">
-
-#### Budgets
-<img src="screenshots/finance/finance-budgets.jpg" width="900">
-
-#### Savings goals
-<img src="screenshots/finance/finance-savings.jpg" width="900">
-
-#### Categories
-<img src="screenshots/finance/finance-categories.jpg" width="900">
-
-#### CSV import into an account
-<img src="screenshots/finance/finance-import.jpg" width="900">
-
-#### Analytics: finance (net worth trend, investments, spending by account)
-<img src="screenshots/finance/analytics-finance.jpg" width="900">
-
-</details>
