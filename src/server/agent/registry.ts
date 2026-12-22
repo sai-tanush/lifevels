@@ -34,6 +34,8 @@ export type ToolContext = {
   now: Date;
   timezone: string;
   today: string;
+  /** Scopes granted to the caller (used by tools like list_today that filter sections). */
+  scopes?: readonly string[];
 };
 
 export type ToolRunResult = {
@@ -64,12 +66,17 @@ export function toolRequiredScopes(tool: Pick<RegisteredTool, "scope">): AgentSc
   return Array.isArray(tool.scope) ? [...tool.scope] : [tool.scope];
 }
 
+/**
+ * A tool with several scopes needs any one of them (list_today filters its
+ * sections by what is granted); single-scope tools need that one scope.
+ */
 export function missingToolScopes(
   tool: Pick<RegisteredTool, "scope">,
   granted: readonly string[],
 ): AgentScope[] {
   const have = new Set(granted);
-  return toolRequiredScopes(tool).filter((scope) => !have.has(scope));
+  const required = toolRequiredScopes(tool);
+  return required.some((scope) => have.has(scope)) ? [] : required;
 }
 
 /** The one scope check every route and tool call uses. */

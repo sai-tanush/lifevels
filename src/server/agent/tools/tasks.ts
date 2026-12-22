@@ -13,6 +13,7 @@ import { getDailyPageData } from "@/server/services/daily";
 import { ToolError } from "../errors";
 import { resolveAgentDate, resolveOptionalAgentDate } from "../dates";
 import { resolveNamed } from "../names";
+import { AGENT_SCOPES as ALL_AGENT_SCOPES } from "@/lib/agent-scopes";
 import { defineTool } from "../registry";
 
 const prioritySchema = z.enum(["low", "medium", "high", "urgent"]);
@@ -54,42 +55,65 @@ async function resolveTask(query: string) {
 export const listTodayTool = defineTool<Record<string, never>>({
   name: "list_today",
   description:
-    "Today's tasks due and overdue, habit check-ins, whether the journal is written, wins and today's spend.",
+    "Today's tasks due and overdue, habit check-ins, whether the journal is written, wins and today's spend. Only sections the token's read scopes allow are returned.",
   scope: ["tasks:read", "habits:read", "journal:read", "money:read"],
   risk: "read",
   input: z.object({}).strict(),
   async run(_input, context) {
-    const day = await getDailyPageData(context.today);
-    const [dueTasks, overdueTasks, spendRows] = await Promise.all([
-      listTasks({ dueOn: context.today, limit: 200 }),
-      listTasks({ overdueBefore: context.today, limit: 200 }),
-      listTransactions({ date: context.today, type: "expense", limit: 500 }),
-    ]);
-    const spentPaise = spendRows.reduce((total, row) => total + row.amountPaise, 0);
-    const journal = day.entry?.journal?.trim() ?? "";
-    return {
-      result: {
-        date: context.today,
-        timezone: context.timezone,
-        tasks: dueTasks.map(taskView),
-        overdue: overdueTasks.map(taskView),
-        habits: day.habits.map(({ tracker, log }) => ({
-          id: tracker.id,
-          name: tracker.name,
-          kind: tracker.kind,
-          unit: tracker.unit,
-          loggedToday: Boolean(log && log.value > 0),
-          todayValue: log?.value ?? 0,
-        })),
-        journal: { written: journal.length > 0, characters: journal.length },
-        wins: day.wins.map((win) => ({ id: win.id, text: win.text })),
-        spend: {
-          todayPaise: spentPaise,
-          todayRupees: paiseToRupees(spentPaise),
-          transactionCount: spendRows.length,
-        },
-      },
+    const scopes = new Set(context.scopes ?? ALL_AGENT_SCOPES);
+    const allowed = {
+      tasks: scopes.has("tasks:read"),
+      habits: scopes.has("habits:read"),
+      journal: scopes.has("journal:read"),
+      money: scopes.has("money:read"),
     };
+    const omitted = (Object.keys(allowed) as Array<keyof typeof allowed>).filter(
+      (area) => !allowed[area],
+    );
+    const needsDay = allowed.habits || allowed.journal;
+    const [day, dueTasks, overdueTasks, spendRows] = await Promise.all([
+      needsDay ? getDailyPageData(context.today) : Promise.resolve(null),
+      allowed.tasks ? listTasks({ dueOn: context.today, limit: 200 }) : Promise.resolve(null),
+      allowed.tasks ? listTasks({ overdueBefore: context.today, limit: 200 }) : Promise.resolve(null),
+      allowed.money
+        ? listTransactions({ date: context.today, type: "expense", limit: 500 })
+        : Promise.resolve(null),
+    ]);
+
+    const result: Record<string, unknown> = {
+      date: context.today,
+      timezone: context.timezone,
+      omitted,
+    };
+    if (allowed.tasks) {
+      result.tasks = (dueTasks ?? []).map(taskView);
+      result.overdue = (overdueTasks ?? []).map(taskView);
+    }
+    if (allowed.habits) {
+      result.habits = (day?.habits ?? []).map(({ tracker, log }) => ({
+        id: tracker.id,
+        name: tracker.name,
+        kind: tracker.kind,
+        unit: tracker.unit,
+        loggedToday: Boolean(log && log.value > 0),
+        todayValue: log?.value ?? 0,
+      }));
+    }
+    if (allowed.journal) {
+      const journal = day?.entry?.journal?.trim() ?? "";
+      result.journal = { written: journal.length > 0, characters: journal.length };
+      result.wins = (day?.wins ?? []).map((win) => ({ id: win.id, text: win.text }));
+    }
+    if (allowed.money) {
+      const rows = spendRows ?? [];
+      const spentPaise = rows.reduce((total, row) => total + row.amountPaise, 0);
+      result.spend = {
+        todayPaise: spentPaise,
+        todayRupees: paiseToRupees(spentPaise),
+        transactionCount: rows.length,
+      };
+    }
+    return { result };
   },
 });
 

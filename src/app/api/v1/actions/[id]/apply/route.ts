@@ -27,6 +27,9 @@ export async function POST(
             "Apply needs a signed-in browser session or a token with auto-apply enabled.",
           );
         }
+        if (!auth.tokenId || row.tokenId !== auth.tokenId) {
+          throw new AgentForbiddenError("Tokens can only apply proposals they created themselves.");
+        }
         const tool = getTool(row.tool);
         if (!tool) throw new AgentNotFoundError("That tool is no longer available.");
         if (tool.risk !== "write") {

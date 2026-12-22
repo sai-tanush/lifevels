@@ -25,6 +25,7 @@ type ActionIdRoute = typeof import("@/app/api/v1/actions/[id]/route");
 type ApplyRoute = typeof import("@/app/api/v1/actions/[id]/apply/route");
 type RejectRoute = typeof import("@/app/api/v1/actions/[id]/reject/route");
 type UndoRoute = typeof import("@/app/api/v1/actions/[id]/undo/route");
+type ActionsModule = typeof import("@/server/agent/actions");
 
 let context: ContextModule;
 let tokenModule: TokenModule;
@@ -40,9 +41,11 @@ let actionIdRoute: ActionIdRoute;
 let applyRoute: ApplyRoute;
 let rejectRoute: RejectRoute;
 let undoRoute: UndoRoute;
+let actionsModule: ActionsModule;
 
 const USER_A = "api-user-a";
 const USER_B = "api-user-b";
+const SAME_ORIGIN = "http://localhost";
 const ALL_SCOPES = [
   "tasks:read",
   "tasks:write",
@@ -101,15 +104,19 @@ async function getAction(token: string, id: string) {
   return { response, body: await response.json() };
 }
 
-async function applyWithCookie(id: string, cookie: string) {
+async function applyWithCookieHeaders(id: string, headers: Record<string, string>) {
   const response = await applyRoute.POST(
     new NextRequest(`http://localhost/api/v1/actions/${id}/apply`, {
       method: "POST",
-      headers: { cookie },
+      headers,
     }),
     { params: Promise.resolve({ id }) },
   );
   return { response, body: await response.json() };
+}
+
+async function applyWithCookie(id: string, cookie: string) {
+  return applyWithCookieHeaders(id, { cookie, Origin: SAME_ORIGIN });
 }
 
 async function applyWithToken(id: string, token: string) {
@@ -158,6 +165,7 @@ beforeAll(async () => {
   applyRoute = await import("@/app/api/v1/actions/[id]/apply/route");
   rejectRoute = await import("@/app/api/v1/actions/[id]/reject/route");
   undoRoute = await import("@/app/api/v1/actions/[id]/undo/route");
+  actionsModule = await import("@/server/agent/actions");
 
   await context.runWithUserDb(context.openUserDb(USER_A), () =>
     accountService.createAccount({
@@ -183,6 +191,7 @@ beforeEach(() => {
     }
   }
   delete process.env.AGENT_ENABLED;
+  delete process.env.APP_URL;
 });
 
 afterAll(() => {
@@ -261,6 +270,101 @@ describe("/api/v1 auth", () => {
   });
 });
 
+describe("/api/v1 csrf defence", () => {
+  it("requires a same-origin Origin or Sec-Fetch-Site for cookie mutations and exempts bearer tokens", async () => {
+    const cookie = await sessionCookieFor(USER_A, "api-a@example.com");
+    const token = tokenFor(USER_A, { scopes: ["tasks:read", "tasks:write"] });
+    const proposed = await postAction(token, "add_task", { title: "CSRF target" });
+    expect(proposed.body.status).toBe("proposed");
+    const id = proposed.body.id;
+
+    const noOrigin = await applyWithCookieHeaders(id, { cookie });
+    expect(noOrigin.response.status).toBe(403);
+    expect(noOrigin.body.error.code).toBe("forbidden");
+
+    const badOrigin = await applyWithCookieHeaders(id, {
+      cookie,
+      Origin: "https://evil.example",
+    });
+    expect(badOrigin.response.status).toBe(403);
+    expect((await getAction(token, id)).body.status).toBe("proposed");
+
+    const wrongHost = await applyWithCookieHeaders(id, {
+      cookie,
+      Origin: "http://evil.example",
+    });
+    expect(wrongHost.response.status).toBe(403);
+
+    const sameOrigin = await applyWithCookieHeaders(id, { cookie, Origin: SAME_ORIGIN });
+    expect(sameOrigin.response.status).toBe(200);
+    expect(sameOrigin.body.status).toBe("applied");
+
+    const undoNoOrigin = await undoRoute.POST(
+      new NextRequest(`http://localhost/api/v1/actions/${id}/undo`, {
+        method: "POST",
+        headers: { cookie },
+      }),
+      { params: Promise.resolve({ id }) },
+    );
+    expect(undoNoOrigin.status).toBe(403);
+    const undoWrongOrigin = await undoRoute.POST(
+      new NextRequest(`http://localhost/api/v1/actions/${id}/undo`, {
+        method: "POST",
+        headers: { cookie, Origin: "https://evil.example" },
+      }),
+      { params: Promise.resolve({ id }) },
+    );
+    expect(undoWrongOrigin.status).toBe(403);
+    const undoFetchSite = await undoRoute.POST(
+      new NextRequest(`http://localhost/api/v1/actions/${id}/undo`, {
+        method: "POST",
+        headers: { cookie, "Sec-Fetch-Site": "same-origin" },
+      }),
+      { params: Promise.resolve({ id }) },
+    );
+    expect(undoFetchSite.status).toBe(200);
+
+    const actionsNoOrigin = await actionsRoute.POST(
+      post(
+        "/api/v1/actions",
+        { tool: "list_tasks", input: {} },
+        { cookie, "content-type": "application/json" },
+      ),
+    );
+    expect(actionsNoOrigin.status).toBe(403);
+    const actionsSameOrigin = await actionsRoute.POST(
+      post(
+        "/api/v1/actions",
+        { tool: "add_task", input: { title: "Browser CSRF ok" } },
+        { cookie, Origin: SAME_ORIGIN, "content-type": "application/json" },
+      ),
+    );
+    expect(actionsSameOrigin.status).toBe(200);
+
+    process.env.APP_URL = "https://planvell.example.com";
+    try {
+      const second = await postAction(token, "add_task", { title: "CSRF target 2" });
+      const viaAppUrl = await applyWithCookieHeaders(second.body.id, {
+        cookie,
+        Origin: "https://planvell.example.com",
+      });
+      expect(viaAppUrl.response.status).toBe(200);
+    } finally {
+      delete process.env.APP_URL;
+    }
+
+    const bearerRes = await actionsRoute.POST(
+      new NextRequest("http://localhost/api/v1/actions", {
+        method: "POST",
+        headers: { ...bearer(token), Origin: "https://evil.example" },
+        body: JSON.stringify({ tool: "add_task", input: { title: "Bearer exempt" } }),
+      }),
+    );
+    expect(bearerRes.status).toBe(200);
+    expect((await bearerRes.json()).status).toBe("proposed");
+  });
+});
+
 describe("/api/v1 tools and scopes", () => {
   it("lists only tools the token's scopes allow, with JSON schema, risk and scope", async () => {
     const scoped = tokenFor(USER_A, { scopes: ["tasks:read"] });
@@ -271,7 +375,7 @@ describe("/api/v1 tools and scopes", () => {
     const names = body.tools.map((tool: { name: string }) => tool.name);
     expect(names).toContain("list_tasks");
     expect(names).not.toContain("add_task");
-    expect(names).not.toContain("list_today");
+    expect(names).toContain("list_today");
     expect(names).not.toContain("list_accounts");
 
     const full = tokenFor(USER_A);
@@ -289,6 +393,43 @@ describe("/api/v1 tools and scopes", () => {
     });
     expect(addTask.inputSchema.type).toBe("object");
     expect(addTask.inputSchema.properties.title).toBeDefined();
+  });
+
+  it("lists no write or money tools for a read-only token", async () => {
+    const readOnly = tokenFor(USER_A, {
+      scopes: ALL_SCOPES.filter((scope) => scope.endsWith(":read")),
+    });
+    const response = await toolsRoute.GET(
+      new NextRequest("http://localhost/api/v1/tools", { headers: bearer(readOnly) }),
+    );
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.tools.length).toBeGreaterThan(0);
+    for (const tool of body.tools) {
+      expect(tool.risk).toBe("read");
+    }
+    const names = body.tools.map((tool: { name: string }) => tool.name);
+    expect(names).toEqual(
+      expect.arrayContaining([
+        "list_today",
+        "list_tasks",
+        "list_habits",
+        "list_accounts",
+        "list_categories",
+        "get_month_summary",
+        "list_workouts_recent",
+      ]),
+    );
+    expect(names).not.toContain("add_task");
+    expect(names).not.toContain("add_expense");
+  });
+
+  it("lets a single read scope use list_today and reports omitted sections", async () => {
+    const tasksOnly = tokenFor(USER_A, { scopes: ["tasks:read"] });
+    const response = await postAction(tasksOnly, "list_today", {});
+    expect(response.response.status).toBe(200);
+    expect(response.body.result.omitted).toEqual(["habits", "journal", "money"]);
+    expect(response.body.result).not.toHaveProperty("spend");
   });
 
   it("enforces scopes with 403 for every tool missing a required scope", async () => {
@@ -378,6 +519,9 @@ describe("/api/v1 actions flow", () => {
     expect(tasksResponse.body.result.tasks.map((task: { title: string }) => task.title)).toEqual([
       "API created task",
     ]);
+    const storedRead = await getAction(token, tasksResponse.body.id);
+    expect(storedRead.body.result).toEqual({ tool: "list_tasks", count: 1 });
+    expect(JSON.stringify(storedRead.body.result)).not.toContain("API created task");
 
     const undoRefused = await undoRoute.POST(
       new NextRequest(`http://localhost/api/v1/actions/${proposed.body.id}/undo`, {
@@ -391,7 +535,7 @@ describe("/api/v1 actions flow", () => {
     const undone = await undoRoute.POST(
       new NextRequest(`http://localhost/api/v1/actions/${proposed.body.id}/undo`, {
         method: "POST",
-        headers: { cookie },
+        headers: { cookie, Origin: SAME_ORIGIN },
       }),
       { params: Promise.resolve({ id: proposed.body.id }) },
     );
@@ -417,7 +561,7 @@ describe("/api/v1 actions flow", () => {
     const rejected = await rejectRoute.POST(
       new NextRequest(`http://localhost/api/v1/actions/${proposed.body.id}/reject`, {
         method: "POST",
-        headers: { cookie },
+        headers: { cookie, Origin: SAME_ORIGIN },
       }),
       { params: Promise.resolve({ id: proposed.body.id }) },
     );
@@ -462,19 +606,73 @@ describe("/api/v1 actions flow", () => {
     expect(cookieApplyMoney.response.status).toBe(200);
     expect(cookieApplyMoney.body.result).toMatchObject({ type: "expense", amountPaise: 9950 });
 
-    // A token with auto_apply can apply a pending write proposal made by a browser.
+    // A token can never apply a proposal made by the browser/chat (no token owner).
     const browserProposal = await actionsRoute.POST(
       post(
         "/api/v1/actions",
         { tool: "add_task", input: { title: "Browser proposed then token applied" } },
-        { cookie, "content-type": "application/json" },
+        { cookie, Origin: SAME_ORIGIN, "content-type": "application/json" },
       ),
     );
     const proposalBody = await browserProposal.json();
     expect(proposalBody.status).toBe("proposed");
-    const tokenApplyWrite = await applyWithToken(proposalBody.id, token);
-    expect(tokenApplyWrite.response.status).toBe(200);
-    expect(tokenApplyWrite.body.status).toBe("applied");
+    const tokenApplyBrowser = await applyWithToken(proposalBody.id, token);
+    expect(tokenApplyBrowser.response.status).toBe(403);
+    expect(tokenApplyBrowser.body.error.code).toBe("forbidden");
+    const cookieApplyBrowser = await applyWithCookie(proposalBody.id, cookie);
+    expect(cookieApplyBrowser.response.status).toBe(200);
+  });
+
+  it("tokens can only apply proposals they created themselves", async () => {
+    const tokenARecord = tokenModule.createApiToken({
+      userId: USER_A,
+      name: "Token A",
+      scopes: ["tasks:read", "tasks:write"],
+      autoApply: false,
+    });
+    const tokenBRecord = tokenModule.createApiToken({
+      userId: USER_A,
+      name: "Token B",
+      scopes: ["tasks:read", "tasks:write"],
+      autoApply: true,
+    });
+    const fromA = await postAction(tokenARecord.token, "add_task", { title: "Token A proposal" });
+    expect(fromA.body.status).toBe("proposed");
+    const bAppliesA = await applyWithToken(fromA.body.id, tokenBRecord.token);
+    expect(bAppliesA.response.status).toBe(403);
+    expect(bAppliesA.body.error.code).toBe("forbidden");
+
+    const chatProposal = await context.runWithUserDb(context.openUserDb(USER_A), () =>
+      actionsModule.executeToolRequest({
+        toolName: "add_task",
+        rawInput: { title: "Chat proposal" },
+        scopes: ["tasks:read", "tasks:write"],
+        source: "chat",
+        tokenId: null,
+        now: new Date(),
+      }),
+    );
+    if (chatProposal.kind !== "proposed") throw new Error("expected chat proposal");
+    const bAppliesChat = await applyWithToken(chatProposal.action.id, tokenBRecord.token);
+    expect(bAppliesChat.response.status).toBe(403);
+    expect(bAppliesChat.body.error.code).toBe("forbidden");
+
+    // Positive: a token with auto-apply can apply its own pending write proposal.
+    const ownProposal = await context.runWithUserDb(context.openUserDb(USER_A), () =>
+      actionsModule.executeToolRequest({
+        toolName: "add_task",
+        rawInput: { title: "Owned proposal" },
+        scopes: ["tasks:read", "tasks:write"],
+        source: "api",
+        tokenId: tokenBRecord.row.id,
+        autoApply: false,
+        now: new Date(),
+      }),
+    );
+    if (ownProposal.kind !== "proposed") throw new Error("expected own proposal");
+    const ownApplied = await applyWithToken(ownProposal.action.id, tokenBRecord.token);
+    expect(ownApplied.response.status).toBe(200);
+    expect(ownApplied.body.status).toBe("applied");
   });
 
   it("returns 409 with duplicateOf for a duplicate proposal inside 10 minutes unless forced", async () => {
@@ -540,6 +738,7 @@ describe("/api/v1 safety", () => {
     );
     expect(actionsResponse.status).toBe(404);
     delete process.env.AGENT_ENABLED;
+  delete process.env.APP_URL;
   });
 
   it("rate limits 60 requests per minute per token", async () => {

@@ -13,6 +13,8 @@ in this phase.
   Tools call the existing Planvell services, never raw SQL, so XP, streaks, budgets
   and revalidation behave exactly like the UI.
 - **Read tools** (`risk: read`) execute immediately and are logged as `applied`.
+  The audit row keeps only a `{ tool, count }` summary; the full result is returned
+  in the HTTP response and not stored.
 - **Write tools** (`risk: write`) create a `proposed` row with a preview. Nothing is
   written to tasks/habits/journal/gym until you press **Apply** in the browser.
 - **Money tools** (`risk: money`) also create a proposal, and can **never** be
@@ -20,8 +22,9 @@ in this phase.
 - **Browser applies, tokens propose.** A bearer token can create proposals, but
   only a signed-in browser session (cookie) can apply, reject and undo. A token
   explicitly created with **auto-apply** may run `write` tools directly, and may
-  apply a pending `write` proposal; it still can never apply `money` tools. A model
-  can never confirm its own money proposal.
+  apply a pending `write` proposal **created by that same token**; it never applies
+  another token's or chat/browser proposal, and it can never apply `money` tools. A
+  model can never confirm its own money proposal.
 
 ### Risk levels
 
@@ -35,7 +38,7 @@ in this phase.
 
 | Tool | Scope | Risk | Input (JSON) |
 |---|---|---|---|
-| `list_today` | `tasks:read`, `habits:read`, `journal:read`, `money:read` | read | `{}` — due/overdue tasks, habit status, journal written?, wins, today's spend |
+| `list_today` | any of `tasks:read`, `habits:read`, `journal:read`, `money:read` | read | `{}` — due/overdue tasks, habit status, journal written?, wins, today's spend; returns only allowed sections and lists the rest in `omitted` |
 | `list_tasks` | `tasks:read` | read | `{ status?, dueDate?, overdue?, search?, limit? }` |
 | `add_task` | `tasks:write` | write | `{ title, dueDate?, priority?, description? }` |
 | `complete_task` | `tasks:write` | write | `{ task }` (fuzzy title match) |
@@ -87,10 +90,18 @@ completion and reschedule). `log_workout` is not undoable and says so.
 3. `reject` marks a proposal `rejected`. `undo` restores the previous state through
    the same service paths the UI uses, for 24 hours after apply; anything not
    undoable returns a plain `409`.
-4. Idempotency: `fingerprint = sha256(tool + normalized input + local date)`. If a
-   `proposed` or `applied` row with the same fingerprint exists in the last 10
-   minutes, `POST /api/v1/actions` returns `409` with `{ error, duplicateOf }`
-   instead of creating another proposal. Pass `"force": true` to bypass.
+4. Apply, reject and undo claim their row atomically (`proposed` → `applying` →
+   `applied`, `applied` → `undoing` → `undone`, `proposed` → `rejected`) before
+   running tool code, so concurrent requests execute at most once. A stuck
+   `applying` row older than 5 minutes becomes `failed` on apply and in the daily
+   cleanup. Tool errors mark `failed`; unexpected retryable errors restore
+   `proposed`/`applied`.
+5. Idempotency: `fingerprint = sha256(tool + normalized input + local date)`. If a
+   `proposed`, `applying` or `applied` row with the same fingerprint exists in the
+   last 10 minutes, `POST /api/v1/actions` returns `409` with `{ error, duplicateOf }`
+   instead of creating another proposal. Pass `"force": true` to bypass. Duplicate
+   check and proposal insert are one transaction, so concurrent calls (including
+   auto-apply) create and execute only once.
 
 Rows store `source` (`chat` | `mcp` | `api`), `request_text` (truncated to 500
 characters), the parsed input, preview, result, status, fingerprint, undo snapshot,
@@ -134,6 +145,11 @@ authenticated token or cookie via `runWithUserDb`.
 Rate limits (fixed 60-second windows): 60 requests/minute per token (or session),
 and 20 proposals/minute per token. Exceeding either returns `429` with `Retry-After`.
 
+Cookie-authenticated non-GET requests must be same-origin: `/api/v1` requires an
+`Origin` matching the request host or `APP_URL` (or `Sec-Fetch-Site: same-origin`)
+and returns `403` otherwise. Bearer requests are not ambient credentials and are
+exempt from the Origin check.
+
 ### Curl examples
 
 ```bash
@@ -175,7 +191,9 @@ curl -s -X POST "$BASE/api/v1/actions/<id>/undo" -b "planner_session=<cookie>"
 - Tokens are never logged or returned after creation; only their hash and prefix are
   stored, and lookup compares hashes with `timingSafeEqual`.
 - A proposal is not a change: write and money tools touch no domain table until
-  Apply. Money tools can never be auto-applied.
+  Apply. Money tools can never be auto-applied. Cookie mutations also require a
+  same-origin `Origin` (or `Sec-Fetch-Site: same-origin`), while bearer tokens are
+  exempt. Read tool results are never stored in full in the audit log.
 - Cross-user isolation comes from the per-user database: tokens resolve their own
   user id and every operation runs inside `runWithUserDb(openUserDb(userId), ...)`.
   A token for user A can never read or alter user B's rows.

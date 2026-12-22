@@ -1062,8 +1062,10 @@ export type AlertInboxRow = typeof alertInbox.$inferSelect;
 export const AGENT_ACTION_SOURCES = ["chat", "mcp", "api"] as const;
 export const AGENT_ACTION_STATUSES = [
   "proposed",
+  "applying",
   "applied",
   "rejected",
+  "undoing",
   "undone",
   "failed",
   "expired",
@@ -1099,6 +1101,7 @@ export const agentActions = sqliteTable(
     tokenId: text("token_id"),
     createdAt: createdAt(),
     appliedAt: integer("applied_at", { mode: "timestamp_ms" }),
+    claimStartedAt: integer("claim_started_at", { mode: "timestamp_ms" }),
   },
   (t) => [
     index("agent_actions_status_created_idx").on(t.status, t.createdAt),

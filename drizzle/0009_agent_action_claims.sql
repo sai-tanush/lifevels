@@ -1,0 +1,1 @@
+ALTER TABLE `agent_actions` ADD `claim_started_at` integer;

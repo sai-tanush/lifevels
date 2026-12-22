@@ -97,6 +97,18 @@ describe("agent actions cleanup job", () => {
       status: "applied",
       createdAt: new Date(NOW.getTime() - 2 * 24 * 60 * 60 * 1000),
     });
+    insertRow({
+      id: "stale-applying",
+      status: "applying",
+      createdAt: new Date(NOW.getTime() - 10 * 60 * 1000),
+      claimStartedAt: new Date(NOW.getTime() - 6 * 60 * 1000),
+    });
+    insertRow({
+      id: "fresh-applying",
+      status: "applying",
+      createdAt: new Date(NOW.getTime() - 10 * 60 * 1000),
+      claimStartedAt: new Date(NOW.getTime() - 60 * 1000),
+    });
 
     const result = await context.runWithUserDb(context.openUserDb(USER), () =>
       actions.cleanupAgentActions(NOW),
@@ -109,6 +121,11 @@ describe("agent actions cleanup job", () => {
     expect(byId.get("stale-proposed")?.status).toBe("expired");
     expect(byId.get("fresh-proposed")?.status).toBe("proposed");
     expect(byId.get("recent-applied")?.status).toBe("applied");
+    expect(byId.get("stale-applying")?.status).toBe("failed");
+    expect(byId.get("stale-applying")?.resultJson).toMatchObject({
+      error: expect.stringMatching(/finish in time/),
+    });
+    expect(byId.get("fresh-applying")?.status).toBe("applying");
     expect(byId.has("old-applied")).toBe(false);
   });
 

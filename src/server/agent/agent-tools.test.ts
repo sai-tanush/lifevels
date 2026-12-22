@@ -207,14 +207,13 @@ describe("registry and scopes", () => {
     }
   });
 
-  it("rejects every tool for every missing required scope with 403", async () => {
+  it("rejects every tool when none of its required scopes are granted", async () => {
     for (const tool of tools.listTools()) {
-      for (const required of registry.toolRequiredScopes(tool)) {
-        const granted = registry.AGENT_SCOPES.filter((scope) => scope !== required);
-        await expect(
-          call(USER_A, tool.name, {}, { scopes: granted }),
-        ).rejects.toMatchObject({ status: 403, code: "forbidden" });
-      }
+      const required = registry.toolRequiredScopes(tool) as readonly string[];
+      const granted = registry.AGENT_SCOPES.filter((scope) => !required.includes(scope));
+      await expect(
+        call(USER_A, tool.name, {}, { scopes: granted }),
+      ).rejects.toMatchObject({ status: 403, code: "forbidden" });
     }
   });
 
@@ -297,6 +296,56 @@ describe("read tools", () => {
 
     const workouts = await call(USER_A, "list_workouts_recent", { limit: 5 });
     expect(workouts.action.result).toEqual({ workouts: [] });
+  });
+});
+
+describe("list_today scope filtering", () => {
+  it("returns only sections allowed by the token scopes and lists omitted areas", async () => {
+    await proposeAndApply(USER_A, "add_task", { title: "Scoped today task", dueDate: "today" });
+    await proposeAndApply(USER_A, "log_habit", { habit: "Meditation" });
+    await proposeAndApply(USER_A, "add_expense", {
+      amount: 50,
+      account: "HDFC Savings",
+      category: "Food",
+    });
+
+    const tasksOnly = await call(USER_A, "list_today", {}, { scopes: ["tasks:read"] });
+    expect(tasksOnly.kind).toBe("applied");
+    const tasksResult = tasksOnly.action.result as Record<string, unknown>;
+    expect(tasksResult.tasks).toEqual(
+      expect.arrayContaining([expect.objectContaining({ title: "Scoped today task" })]),
+    );
+    expect(tasksResult.omitted).toEqual(["habits", "journal", "money"]);
+    expect(tasksResult).not.toHaveProperty("habits");
+    expect(tasksResult).not.toHaveProperty("journal");
+    expect(tasksResult).not.toHaveProperty("spend");
+
+    const moneyOnly = await call(USER_A, "list_today", {}, { scopes: ["money:read"] });
+    const moneyResult = moneyOnly.action.result as Record<string, unknown>;
+    expect(moneyResult.spend).toMatchObject({ todayPaise: 5000 });
+    expect(moneyResult.omitted).toEqual(["tasks", "habits", "journal"]);
+    expect(moneyResult).not.toHaveProperty("tasks");
+    expect(moneyResult).not.toHaveProperty("habits");
+
+    const all = await call(USER_A, "list_today", {});
+    expect((all.action.result as { omitted: string[] }).omitted).toEqual([]);
+    expect(all.action.result).toHaveProperty("spend");
+  });
+});
+
+describe("read tool audit summaries", () => {
+  it("stores only a count and tool name for read tools and returns the full result", async () => {
+    await proposeAndApply(USER_A, "add_task", { title: "Private read result title" });
+    const outcome = await call(USER_A, "list_tasks", { search: "Private" });
+    expect(outcome.kind).toBe("applied");
+    expect(
+      (outcome.action.result as { tasks: Array<{ title: string }> }).tasks[0].title,
+    ).toBe("Private read result title");
+    const row = await asUser(USER_A, () => actions.getAgentActionRow(outcome.action.id));
+    expect(row?.resultJson).toEqual({ tool: "list_tasks", count: 1 });
+    expect(JSON.stringify(row?.resultJson)).not.toContain("Private read result title");
+    const stored = await asUser(USER_A, () => actions.getAgentAction(outcome.action.id));
+    expect(stored.result).toEqual({ tool: "list_tasks", count: 1 });
   });
 });
 
@@ -683,6 +732,86 @@ describe("proposals, fingerprints, undo window and isolation", () => {
     expect(taskB.applied.status).toBe("applied");
     const listedA = await asUser(USER_A, () => taskService.listTasks({}));
     expect(listedA.map((task) => task.title)).toEqual(["Only A can see this"]);
+  });
+
+  it("applies and undoes a money proposal at most once under concurrent requests", async () => {
+    const proposed = await call(USER_A, "add_expense", {
+      amount: 321,
+      account: "HDFC Savings",
+      category: "Food",
+      note: "Race expense",
+    });
+    if (proposed.kind !== "proposed") throw new Error("expected proposal");
+    const id = proposed.action.id;
+
+    const applyResults = await Promise.allSettled([
+      asUser(USER_A, () => actions.applyAgentAction(id, { now: T0 })),
+      asUser(USER_A, () => actions.applyAgentAction(id, { now: T0 })),
+    ]);
+    expect(applyResults.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    const applyRejected = applyResults.filter((result) => result.status === "rejected");
+    expect(applyRejected).toHaveLength(1);
+    if (applyRejected[0]?.status === "rejected") {
+      expect(applyRejected[0].reason).toMatchObject({ status: 409 });
+    }
+    let rows = await asUser(USER_A, () => financeService.listTransactions({}));
+    expect(rows).toHaveLength(1);
+    expect(rows[0].note).toBe("Race expense");
+
+    const undoResults = await Promise.allSettled([
+      asUser(USER_A, () => actions.undoAgentAction(id, { now: T0 })),
+      asUser(USER_A, () => actions.undoAgentAction(id, { now: T0 })),
+    ]);
+    expect(undoResults.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    const undoRejected = undoResults.filter((result) => result.status === "rejected");
+    expect(undoRejected).toHaveLength(1);
+    if (undoRejected[0]?.status === "rejected") {
+      expect(undoRejected[0].reason).toMatchObject({ status: 409 });
+    }
+    rows = await asUser(USER_A, () => financeService.listTransactions({}));
+    expect(rows).toHaveLength(0);
+    const row = await asUser(USER_A, () => actions.getAgentActionRow(id));
+    expect(row?.status).toBe("undone");
+  });
+
+  it("prevents two concurrent auto-apply write calls from executing twice", async () => {
+    const results = await Promise.all([
+      call(USER_A, "add_task", { title: "Concurrent auto task" }, { autoApply: true }),
+      call(USER_A, "add_task", { title: "Concurrent auto task" }, { autoApply: true }),
+    ]);
+    expect(results.filter((result) => result.kind === "applied")).toHaveLength(1);
+    expect(results.filter((result) => result.kind === "duplicate")).toHaveLength(1);
+    const tasks = await asUser(USER_A, () => taskService.listTasks({}));
+    expect(tasks).toHaveLength(1);
+  });
+
+  it("only one concurrent reject can claim a proposal", async () => {
+    const proposed = await call(USER_A, "add_task", { title: "Reject race" });
+    if (proposed.kind !== "proposed") throw new Error("expected proposal");
+    const results = await Promise.allSettled([
+      asUser(USER_A, () => actions.rejectAgentAction(proposed.action.id, { now: T0 })),
+      asUser(USER_A, () => actions.rejectAgentAction(proposed.action.id, { now: T0 })),
+    ]);
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter((result) => result.status === "rejected")).toHaveLength(1);
+    const row = await asUser(USER_A, () => actions.getAgentActionRow(proposed.action.id));
+    expect(row?.status).toBe("rejected");
+  });
+
+  it("treats an applying row older than 5 minutes as failed on apply", async () => {
+    const proposed = await call(USER_A, "add_task", { title: "Stale applying task" });
+    if (proposed.kind !== "proposed") throw new Error("expected proposal");
+    context
+      .openUserDb(USER_A)
+      .sqlite.prepare("update agent_actions set status = 'applying', claim_started_at = ? where id = ?")
+      .run(new Date(T0.getTime() - 6 * 60 * 1000).getTime(), proposed.action.id);
+    await expect(
+      asUser(USER_A, () => actions.applyAgentAction(proposed.action.id, { now: T0 })),
+    ).rejects.toMatchObject({ status: 409, code: "failed" });
+    const row = await asUser(USER_A, () => actions.getAgentActionRow(proposed.action.id));
+    expect(row?.status).toBe("failed");
+    expect(row?.resultJson).toMatchObject({ error: expect.stringMatching(/finish in time/) });
+    expect(await asUser(USER_A, () => taskService.listTasks({}))).toHaveLength(0);
   });
 
   it("paginates owned actions newest first and filters by status", async () => {
