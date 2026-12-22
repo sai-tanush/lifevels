@@ -61,7 +61,12 @@ function forbiddenResponse(message: string): NextResponse {
 function validateOriginAndHost(request: NextRequest): NextResponse | null {
   const host = parseHostHeader(request.headers.get("host"));
   if (!host) return forbiddenResponse("Invalid host.");
-  if (!allowedHostnames().has(host.hostname)) return forbiddenResponse("Invalid host.");
+  if (!allowedHostnames().has(host.hostname)) {
+    if (!normalizeAppUrl(process.env.APP_URL)) {
+      return forbiddenResponse("Set APP_URL to this server's address to use MCP.");
+    }
+    return forbiddenResponse("Invalid host.");
+  }
 
   const originHeader = request.headers.get("origin");
   if (originHeader === null || originHeader.trim() === "") return null;

@@ -104,6 +104,13 @@ export function checkEnv(env: EnvSource = process.env): EnvIssue[] {
       "APP_URL is not set. Set it to your public address (e.g. https://planvell.example.com) so Google redirects match.",
     );
   }
+  const agentEnabledRaw = value(env, "AGENT_ENABLED").toLowerCase();
+  const agentEnabled = !["false", "0", "off", "no"].includes(agentEnabledRaw);
+  if (production && agentEnabled && !appUrl) {
+    warn(
+      "AGENT_ENABLED is on but APP_URL is not set; /api/mcp rejects non-loopback hosts. Set APP_URL to this server's address to use MCP.",
+    );
+  }
 
   const testLoginSecret = value(env, "E2E_TEST_LOGIN_SECRET");
   if (testLoginSecret && /^https:/i.test(appUrl)) {
