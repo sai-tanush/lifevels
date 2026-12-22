@@ -183,6 +183,7 @@ describe("registry and scopes", () => {
         "add_journal",
         "add_task",
         "add_win",
+        "ask_user",
         "complete_task",
         "get_month_summary",
         "list_accounts",
@@ -194,6 +195,7 @@ describe("registry and scopes", () => {
         "log_habit",
         "log_workout",
         "reschedule_task",
+        "update_proposal",
       ].sort(),
     );
     for (const tool of tools.listTools()) {
@@ -207,8 +209,19 @@ describe("registry and scopes", () => {
     }
   });
 
-  it("rejects every tool when none of its required scopes are granted", async () => {
-    for (const tool of tools.listTools()) {
+  it("keeps chat-only tools out of scoped API tool lists and refuses them through executeToolRequest", async () => {
+    for (const name of tools.CHAT_ONLY_TOOL_NAMES) {
+      expect(tools.listToolsForScopes(registry.ALL_AGENT_SCOPES).map((tool) => tool.name)).not.toContain(
+        name,
+      );
+      await expect(
+        call(USER_A, name, { question: "x", id: "x", changes: {} }),
+      ).rejects.toMatchObject({ status: 404 });
+    }
+  });
+
+  it("rejects every domain tool when none of its required scopes are granted", async () => {
+    for (const tool of tools.listTools().filter((entry) => !entry.chatOnly)) {
       const required = registry.toolRequiredScopes(tool) as readonly string[];
       const granted = registry.AGENT_SCOPES.filter((scope) => !required.includes(scope));
       await expect(

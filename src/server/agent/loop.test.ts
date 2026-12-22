@@ -159,7 +159,7 @@ function scripted(steps: Array<Response | ((request: Request, index: number) => 
 function expenseCategoryName(): Promise<string> {
   return financeService
     .listCategories("expense")
-    .then((rows) => rows[0]?.name ?? "Food");
+    .then((rows) => rows.find((row) => row.name === "Food")?.name ?? rows[0]?.name ?? "Food");
 }
 
 describe("agent loop", () => {
@@ -256,7 +256,7 @@ describe("agent loop", () => {
         },
       ]);
       const result = await loop.runAgentTurn({
-        userText: "spent 450 on lunch",
+        userText: "spent 450 on lunch from HDFC Savings",
         conversationId: "conv-multi-1",
         now: NOW,
         provider: fake.provider,
@@ -325,7 +325,7 @@ describe("agent loop", () => {
         },
       ]);
       const result = await loop.runAgentTurn({
-        userText: "spent 200",
+        userText: "spent 200 on lunch",
         conversationId: "conv-ambiguous-1",
         now: NOW,
         provider: fake.provider,

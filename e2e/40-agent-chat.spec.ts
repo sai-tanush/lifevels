@@ -130,6 +130,10 @@ test.afterAll(async () => {
 
 function expenseCategoryFromDb(): string {
   return withE2eDb((sqlite) => {
+    const preferred = sqlite
+      .prepare("select name from fin_categories where type = 'expense' and name = 'Food' limit 1")
+      .get() as { name: string } | undefined;
+    if (preferred) return preferred.name;
     const row = sqlite
       .prepare("select name from fin_categories where type = 'expense' order by sort_order limit 1")
       .get() as { name: string } | undefined;
@@ -190,7 +194,9 @@ test("configures a model, proposes a task and expense, confirms and undoes one",
   await expect(panel).toBeVisible();
   await expect(panel.getByTestId("agent-input")).toBeVisible();
 
-  await panel.getByTestId("agent-input").fill("add task buy milk tomorrow and spent 450 on lunch");
+  await panel
+    .getByTestId("agent-input")
+    .fill(`add task buy milk tomorrow and spent 450 on lunch from ${activeAccount}`);
   await panel.getByRole("button", { name: "Send message" }).click();
   await expect(panel.getByText("I drafted both. Confirm them to add them.")).toBeVisible();
   const cards = panel.locator('[data-testid^="proposal-card-"]');
