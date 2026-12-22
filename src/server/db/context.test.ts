@@ -12,6 +12,7 @@ process.env.USERS_DIR = path.join(tmpDir, "planner-users");
 const headerState = vi.hoisted(() => ({
   mode: "outside" as "outside" | "request",
   userId: null as string | null,
+  sv: null as string | null,
 }));
 
 vi.mock("next/headers", () => ({
@@ -23,6 +24,7 @@ vi.mock("next/headers", () => ({
     }
     const values = new Headers();
     if (headerState.userId) values.set("x-planvell-user", headerState.userId);
+    if (headerState.sv !== null) values.set("x-planvell-sv", headerState.sv);
     return values;
   },
 }));
@@ -73,6 +75,7 @@ beforeEach(() => {
   resetSignupEnv();
   headerState.mode = "outside";
   headerState.userId = null;
+  headerState.sv = null;
   context.closeAllUserDbs();
   systemClient.systemDb.delete(schema.users).run();
 });
@@ -116,6 +119,25 @@ describe("database resolution", () => {
     systemClient.systemDb.update(schema.users).set({ status: "disabled" }).run();
     headerState.userId = "member-1";
     await expect(context.getUserDb()).rejects.toBeInstanceOf(context.UnauthorizedError);
+  });
+
+  it("rejects a session whose version no longer matches the user", async () => {
+    insertMember("member-a", "a@example.com");
+    headerState.mode = "request";
+    headerState.userId = "member-a";
+    headerState.sv = "0";
+    await expect(context.getUserDb()).resolves.toMatchObject({ userId: "member-a" });
+
+    expect(usersMod.bumpSessionVersion("member-a")).toBe(1);
+    headerState.sv = "0";
+    await expect(context.getUserDb()).rejects.toBeInstanceOf(context.UnauthorizedError);
+    // A missing sv header counts as version 0 too.
+    headerState.sv = null;
+    await expect(context.getUserDb()).rejects.toBeInstanceOf(context.UnauthorizedError);
+    headerState.sv = "not-a-number";
+    await expect(context.getUserDb()).rejects.toBeInstanceOf(context.UnauthorizedError);
+    headerState.sv = "1";
+    await expect(context.getUserDb()).resolves.toMatchObject({ userId: "member-a" });
   });
 
   it("opens the request user's database inside a request", async () => {
