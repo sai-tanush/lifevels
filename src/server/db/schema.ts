@@ -1054,3 +1054,60 @@ export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
 export type ReminderSetting = typeof reminderSettings.$inferSelect;
 export type ExternalActivity = typeof externalActivities.$inferSelect;
 export type AlertInboxRow = typeof alertInbox.$inferSelect;
+
+/* -------------------------------------------------------------------------- */
+/* Agent actions                                                              */
+/* -------------------------------------------------------------------------- */
+
+export const AGENT_ACTION_SOURCES = ["chat", "mcp", "api"] as const;
+export const AGENT_ACTION_STATUSES = [
+  "proposed",
+  "applying",
+  "applied",
+  "rejected",
+  "undoing",
+  "undone",
+  "failed",
+  "expired",
+] as const;
+
+export type AgentActionSource = (typeof AGENT_ACTION_SOURCES)[number];
+export type AgentActionStatus = (typeof AGENT_ACTION_STATUSES)[number];
+export type AgentActionPreview = {
+  title: string;
+  lines: string[];
+  risk: "read" | "write" | "money";
+};
+
+/** One proposed, applied, rejected, undone or failed agent tool call (per user). */
+export const agentActions = sqliteTable(
+  "agent_actions",
+  {
+    id: id(),
+    source: text("source", { enum: AGENT_ACTION_SOURCES }).notNull(),
+    requestText: text("request_text"),
+    tool: text("tool").notNull(),
+    inputJson: text("input_json", { mode: "json" })
+      .$type<Record<string, unknown>>()
+      .notNull(),
+    previewJson: text("preview_json", { mode: "json" })
+      .$type<AgentActionPreview | Record<string, never>>()
+      .notNull()
+      .default(sql`'{}'`),
+    resultJson: text("result_json", { mode: "json" }).$type<Record<string, unknown> | null>(),
+    status: text("status", { enum: AGENT_ACTION_STATUSES }).notNull().default("proposed"),
+    fingerprint: text("fingerprint").notNull(),
+    undoJson: text("undo_json", { mode: "json" }).$type<unknown>(),
+    tokenId: text("token_id"),
+    createdAt: createdAt(),
+    appliedAt: integer("applied_at", { mode: "timestamp_ms" }),
+    claimStartedAt: integer("claim_started_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [
+    index("agent_actions_status_created_idx").on(t.status, t.createdAt),
+    index("agent_actions_fingerprint_idx").on(t.fingerprint),
+  ],
+);
+
+export type AgentActionRow = typeof agentActions.$inferSelect;
+export type NewAgentActionRow = typeof agentActions.$inferInsert;

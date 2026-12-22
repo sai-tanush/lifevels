@@ -186,6 +186,18 @@ registerJob(
 );
 
 registerJob(
+  "agent-actions-cleanup",
+  "20 3 * * *",
+  async () => {
+    const { cleanupAgentActions } = await import("@/server/agent/actions");
+    const result = await cleanupAgentActions();
+    return `expired ${result.expired} proposal(s), deleted ${result.deleted} old action(s)`;
+  },
+  SCHEDULER_TIMEZONE,
+  { perUser: true },
+);
+
+registerJob(
   "auth-purge",
   "15 3 * * *",
   async () => {
