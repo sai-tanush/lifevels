@@ -397,13 +397,18 @@ export function AgentPanel({
             </div>
             {settings ? (
               <div className="flex items-center gap-1">
-                <span className="hidden text-[11px] text-text-muted sm:inline">Pause</span>
+                <span className="text-[11px] text-text-muted">Pause</span>
                 <Switch
                   checked={!settings.autoApplyEnabled}
                   onCheckedChange={() => void togglePause()}
                   ariaLabel="Pause agent"
+                  ariaDescribedBy="agent-pause-description"
+                  title="Pause: ask before every change"
                   disabled={pausePending}
                 />
+                <span id="agent-pause-description" className="sr-only">
+                  Pause: ask before every change
+                </span>
               </div>
             ) : null}
             <button

@@ -263,6 +263,17 @@ test("mobile panel tracks visualViewport resizes so the composer stays above a k
   await page.locator("[data-agent-launcher]").click();
   const panel = page.getByTestId("agent-panel");
   await expect(panel).toBeVisible();
+  const pause = panel.getByRole("switch", { name: "Pause agent" });
+  await expect(pause).toBeVisible();
+  await expect(panel.getByText("Pause", { exact: true })).toBeVisible();
+  await expect(pause).toHaveAttribute("title", "Pause: ask before every change");
+  const describedBy = await pause.getAttribute("aria-describedby");
+  expect(describedBy).toBeTruthy();
+  await expect(panel.locator(`#${describedBy}`)).toHaveText("Pause: ask before every change");
+  const pauseBox = await pause.boundingBox();
+  expect(pauseBox).not.toBeNull();
+  expect(pauseBox!.width).toBeGreaterThanOrEqual(43.5);
+  expect(pauseBox!.height).toBeGreaterThanOrEqual(43.5);
   await page.evaluate(() => {
     (window as unknown as { __setKeyboard: (height: number) => void }).__setKeyboard(470);
   });

@@ -49,7 +49,9 @@ touched.
   `aria-live` wrapper, so replies and statuses announce once. Loading keeps `role="status"`
   and errors keep `role="alert"`.
 - Added a "Try again" retry button to the panel load-error state.
-- Touch targets on mobile: Pause switch is 44×48 (no more 36×40 override), suggestion
+- Touch targets on mobile: Pause switch is 44×48 (no more 36×40 override) and its
+  "Pause" label stays visible at 390px with `title` / `aria-describedby`
+  ("Pause: ask before every change"), suggestion
   chips, check-in chips, Stop, Stop response, Clear and Close are all at least 44px high;
   desktop keeps the compact heights.
 - The mic button now swaps to a square stop icon while listening (a non-colour cue) in
@@ -114,6 +116,20 @@ touched.
 - Did not introduce new dependencies or change colours/type tokens; all fixes use existing
   DESIGN.md tokens and scale.
 - Did not add dark-only variants of unrelated app screens, and did not touch Hunter/gym.
+
+## Review fixes (round 1)
+
+- The route sweep list now includes the two static pages that were missing
+  (`/today` and `/finance/alerts`), and `e2e/25-route-sweep.spec.ts` derives its
+  expectation from `src/app/(lifeos)/**/page.tsx` (static routes + one concrete URL per
+  dynamic route, duplicates and overlaps checked) instead of a hard-coded count; only
+  `/settings/agent/actions/[id]` is excluded because it needs a real action id.
+- The Pause label stays visible in the 390px panel header, with `title` and
+  `aria-describedby` set to "Pause: ask before every change" while the switch keeps its
+  "Pause agent" name and 44px target.
+- The full desktop suite exposed two pre-existing reload races in `11-finance` and
+  `32-screen-time`: both reloaded before their server action POST finished. Those specs
+  now wait for the action response before reloading.
 
 ## Verification
 
