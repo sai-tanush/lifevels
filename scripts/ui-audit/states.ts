@@ -10,6 +10,7 @@ import type {
   Page,
 } from "@playwright/test";
 import {
+  captureScreenshot,
   runPageChecks,
   trackPageErrors,
   type Finding,
@@ -708,10 +709,9 @@ async function runCombo(
     combo.onState(stateId, area);
     const shotPath = path.join(input.shotsDir, `state_${theme}_${width}_${stateId}.png`);
     try {
-      await session.page.screenshot({
-        path: shotPath,
+      await captureScreenshot(session.page, shotPath, {
         fullPage: options.fullPage ?? true,
-        animations: "disabled",
+        maxHeight: 2400,
       });
       combo.onShot({
         route: `${area}:${stateId}`,
@@ -1064,11 +1064,13 @@ async function runCombo(
       await settleState(owner.page, theme);
       if (width < 768) {
         await owner.page.getByRole("button", { name: "More pages" }).click();
-        await owner.page.waitForTimeout(900);
+        await owner.page.waitForLoadState("networkidle").catch(() => {});
+        await owner.page.waitForTimeout(400);
         await owner.page.keyboard.press("Escape");
         await owner.page.waitForTimeout(150);
       } else {
-        await owner.page.waitForTimeout(900);
+        await owner.page.waitForLoadState("networkidle").catch(() => {});
+        await owner.page.waitForTimeout(400);
       }
       await owner.page.route("**/*", async (route) => {
         try {

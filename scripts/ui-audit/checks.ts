@@ -617,3 +617,52 @@ export function assertNoRegressions(
   expect(axe, `${context}: axe serious/critical`).toEqual([]);
   expect(consoleErrors, `${context}: console errors`).toEqual([]);
 }
+
+
+/** Captures up to a capped full-page height with fixed bars at the bottom. */
+export async function captureScreenshot(
+  page: Page,
+  filePath: string,
+  options: { maxHeight?: number; fullPage?: boolean } = {},
+): Promise<void> {
+  if (options.fullPage === false) {
+    await page.screenshot({
+      path: filePath,
+      fullPage: false,
+      animations: "disabled",
+    });
+    return;
+  }
+  const maxHeight = options.maxHeight ?? 2400;
+  const originalViewport = page.viewportSize();
+  if (!originalViewport) {
+    await page.screenshot({ path: filePath, fullPage: true, animations: "disabled" });
+    return;
+  }
+  const docHeight = await page.evaluate(() =>
+    Math.ceil(
+      Math.max(
+        document.documentElement.scrollHeight,
+        document.body.scrollHeight,
+        window.innerHeight,
+      ),
+    ),
+  );
+  const targetHeight = Math.max(1, Math.min(docHeight, maxHeight));
+  try {
+    if (targetHeight !== originalViewport.height) {
+      await page.setViewportSize({ width: originalViewport.width, height: targetHeight });
+      await page.waitForTimeout(160);
+    }
+    await page.screenshot({
+      path: filePath,
+      fullPage: false,
+      animations: "disabled",
+    });
+  } finally {
+    if (targetHeight !== originalViewport.height) {
+      await page.setViewportSize(originalViewport);
+      await page.waitForTimeout(90);
+    }
+  }
+}

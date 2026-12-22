@@ -4,7 +4,7 @@
 
 Tool: `npm run ui:audit -- --db <path> --out <dir>` (Playwright, `scripts/ui-audit/`).
 Each run copies the given database, builds and starts the production server on a free port,
-signs in through `POST /api/auth/test-login` as a temporary owner, and audits 45 routes at
+signs in through `POST /api/auth/test-login` as a temporary owner, and audits 52 routes at
 360, 390, 768, 1280 and 1600px in light and dark. For every route it writes full-page
 screenshots, `findings.json`, `REPORT.md` and area-named contact sheets.
 
@@ -140,8 +140,8 @@ Fresh contact sheets after Round 2:
 | --- | --- | --- |
 | 0 — automated audit | 5,422 findings on demo (overflow, tap targets, tiny text, axe) and 4,651 on empty → all fixed. | 0 findings on both data sets. |
 | 1 — designer punch list | 8 items: owner-only setup disclosures, import pills, preference rows + shared switch, hobbies action weights, Parts copy, centered wizard, long URL/email wrapping, dark-mode checks. | Route audit 0 findings on demo and empty. |
-| 2 — punch list + states | 2 spacing/footer items + first interactive-state audit; fixed tour/bottom-nav overlap and ARIA attributes, CAS list semantics, loading skeleton overflow, offline contrast/favicon. | Route audit 0 on 45 routes; states audit 0. |
-| 3 — final punch list | 3 items: calm empty Analytics tabs, wizard switches + sample button, phone tour viewport check at 360/390 × 640/844. | Route audit 0 (45 routes × 5 widths × light/dark); states audit 0 (61 demo states / 56 empty states × 390/1280 × light/dark). |
+| 2 — punch list + states | 2 spacing/footer items + first interactive-state audit; fixed tour/bottom-nav overlap and ARIA attributes, CAS list semantics, loading skeleton overflow, offline contrast/favicon. | Route audit 0; states audit 0. |
+| 3 — final punch list | 3 items: calm empty Analytics tabs, wizard switches + sample button, phone tour viewport check at 360/390 × 640/844. | Route audit 0 (52 routes × 5 widths × light/dark); states audit 0 (61 demo states / 56 empty states × 390/1280 × light/dark). |
 
 ### Audit commands
 
@@ -160,9 +160,9 @@ E2E_PORT=4911 npx playwright test
 
 | Check | Result |
 | --- | --- |
-| Full route audit | 45 routes × 5 widths (360, 390, 768, 1280, 1600) × light/dark → **0 findings** on demo and empty |
+| Full route audit | 52 routes × 5 widths (360, 390, 768, 1280, 1600) × light/dark → **0 findings** on demo and empty |
 | Interactive states audit | 61 demo states / 56 empty states × 390/1280 × light/dark → **0 findings** |
 | Unit tests (`npm test`) | 434 passed (65 files) |
 | E2E (`E2E_PORT=4911 npx playwright test`) | 135 passed, 3 skipped |
 | Lint / typecheck / production build | `npm run lint`, `npx tsc --noEmit`, `npm run build` all pass |
-| Screenshot gallery | 92 images (45 pages + 47 features), 6.19 MB, rebuilt from the final build with `npm run ui:gallery` |
+| Screenshot gallery | 99 images (52 pages + 47 features), 6.59 MB, rebuilt from the final build with `npm run ui:gallery` |

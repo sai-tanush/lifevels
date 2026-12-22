@@ -190,10 +190,31 @@ Final build screenshots captured from the production build with the demo data se
 
 ## Analytics
 
-<details><summary><b>Analytics</b> (1)</summary>
+<details><summary><b>Analytics</b> (8)</summary>
 
-#### Analytics: overview, tabs and insights
-<img src="screenshots/pages/analytics.jpg" width="900" alt="Analytics: overview, tabs and insights">
+#### Analytics: overview
+<img src="screenshots/pages/analytics-overview.jpg" width="900" alt="Analytics: overview">
+
+#### Analytics: goals
+<img src="screenshots/pages/analytics-goals.jpg" width="900" alt="Analytics: goals">
+
+#### Analytics: habits & hobbies
+<img src="screenshots/pages/analytics-habits.jpg" width="900" alt="Analytics: habits & hobbies">
+
+#### Analytics: body
+<img src="screenshots/pages/analytics-body.jpg" width="900" alt="Analytics: body">
+
+#### Analytics: learning
+<img src="screenshots/pages/analytics-learning.jpg" width="900" alt="Analytics: learning">
+
+#### Analytics: finance
+<img src="screenshots/pages/analytics-finance.jpg" width="900" alt="Analytics: finance">
+
+#### Analytics: gym
+<img src="screenshots/pages/analytics-gym.jpg" width="900" alt="Analytics: gym">
+
+#### Analytics: mood
+<img src="screenshots/pages/analytics-mood.jpg" width="900" alt="Analytics: mood">
 
 </details>
 

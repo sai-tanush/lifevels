@@ -153,6 +153,13 @@ export function auditRoutes(dbPath?: string): string[] {
   const { lifeos, hunter } = allRoutes(dbPath);
   const routes = [...lifeos, ...hunter];
   const extras = [
+    "/analytics?tab=goals",
+    "/analytics?tab=habits",
+    "/analytics?tab=body",
+    "/analytics?tab=learning",
+    "/analytics?tab=finance",
+    "/analytics?tab=gym",
+    "/analytics?tab=mood",
     "/finance/alerts",
     "/finance/import?tab=bank",
     "/finance/import?tab=cas",

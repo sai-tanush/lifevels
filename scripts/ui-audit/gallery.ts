@@ -35,7 +35,14 @@ const SECTION_BY_SLUG: Record<string, Section> = {
   body: "Life",
   learning: "Life",
   "learning-detail": "Life",
-  analytics: "Analytics",
+  "analytics-overview": "Analytics",
+  "analytics-goals": "Analytics",
+  "analytics-habits": "Analytics",
+  "analytics-body": "Analytics",
+  "analytics-learning": "Analytics",
+  "analytics-finance": "Analytics",
+  "analytics-gym": "Analytics",
+  "analytics-mood": "Analytics",
   gym: "Hunter System",
   "gym-log": "Hunter System",
   "gym-quest": "Hunter System",
@@ -83,7 +90,14 @@ const PAGE_CAPTIONS: Record<string, string> = {
   body: "Body: weight, measurements and targets",
   learning: "Learning: fields, items and study sessions",
   "learning-detail": "Learning field detail: items, notes and sessions",
-  analytics: "Analytics: overview, tabs and insights",
+  "analytics-overview": "Analytics: overview",
+  "analytics-goals": "Analytics: goals",
+  "analytics-habits": "Analytics: habits & hobbies",
+  "analytics-body": "Analytics: body",
+  "analytics-learning": "Analytics: learning",
+  "analytics-finance": "Analytics: finance",
+  "analytics-gym": "Analytics: gym",
+  "analytics-mood": "Analytics: mood",
   gym: "Hunter System: status, quest and recent workouts",
   "gym-log": "Hunter System: workout logger and templates",
   "gym-quest": "Hunter System: daily quest board",
@@ -132,7 +146,11 @@ function pageSlug(route: string): string {
   if (pathname === "/body") return "body";
   if (pathname === "/learning") return "learning";
   if (pathname.startsWith("/learning/")) return "learning-detail";
-  if (pathname === "/analytics") return "analytics";
+  if (pathname === "/analytics") {
+    const tab = new URLSearchParams(query).get("tab");
+    const tabs = ["overview", "goals", "habits", "body", "learning", "finance", "gym", "mood"];
+    return `analytics-${tab && tabs.includes(tab) ? tab : "overview"}`;
+  }
   if (pathname === "/gym") return "gym";
   if (pathname === "/gym/log") return "gym-log";
   if (pathname === "/gym/quest") return "gym-quest";

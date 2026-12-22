@@ -8,6 +8,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "@playwri
 import { auditRoutes } from "../../e2e/route-list";
 import { CHANGELOG_VERSION } from "../../src/lib/changelog";
 import {
+  captureScreenshot,
   routeSlug,
   runPageChecks,
   trackPageErrors,
@@ -548,7 +549,7 @@ async function main(): Promise<void> {
 
           const shotPath = path.join(shotsDir, `${theme}_${width}_${slug}.png`);
           try {
-            await page.screenshot({ path: shotPath, fullPage: true, animations: "disabled" });
+            await captureScreenshot(page, shotPath);
             sheetsShots.push({ route, routeSlug: slug, width, theme, file: shotPath });
           } catch (error) {
             console.warn(
