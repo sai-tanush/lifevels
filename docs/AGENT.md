@@ -656,3 +656,174 @@ and empty/error/loading states at 375/390/768/1024/1280/1440px in light and dark
 
 See [`agent/UI_NOTES.md`](agent/UI_NOTES.md) for the full change list and what was left
 alone.
+
+---
+
+# On-device voice input — phase 7
+
+Ask Planvell can transcribe speech in the browser for free, with no paid API and no
+audio leaving the device. It uses **Transformers.js** (`@huggingface/transformers`
+4.3.2, Apache-2.0) to run **Whisper** (`onnx-community/whisper-tiny`, `whisper-base`,
+`whisper-small`; ONNX `q8`) inside a module Web Worker. Moonshine Tiny
+(`onnx-community/moonshine-tiny-ONNX`, MIT) is an optional fast **English-only** model.
+Exact licences, model revisions and file sizes are in [`THIRD_PARTY.md`](THIRD_PARTY.md);
+accuracy numbers and the default-model choice are in
+[`agent/VOICE_REPORT.md`](agent/VOICE_REPORT.md).
+
+## Engines and settings
+
+**Settings → Agent → Voice** has:
+
+- **Voice engine**: **On this device (private, recommended)** (default), **Browser speech
+  service (Chrome sends audio to Google)** (the previous `SpeechRecognition` engine), or
+  **Off** (hides the mic button).
+- **Voice model**: Whisper Tiny (41.59 MiB), Whisper Base (75.97 MiB, default), Whisper
+  Small (240.18 MiB), Moonshine Tiny (30.59 MiB, English only). Sizes shown are the exact
+  sum of the seven quantised files fetched from the model host.
+- **Spoken language**: Auto, English, Hindi. Hindi asks Whisper for Devanagari (`hi`);
+  Auto passes no language so mixed Hinglish is accepted as returned; no transliteration
+  is done. The playbook already handles Hinglish input.
+- **Send when I stop talking**: off by default. When on, the finished transcript is sent
+  to Ask Planvell automatically; proposals still require confirmation, so nothing is
+  written without the usual Confirm.
+- **Model download** status and exact current download size, plus **Remove downloaded
+  voice model**, which clears the browser's `transformers-cache` Cache API entry (model
+  files and WASM cache). The next use asks to download again.
+
+Settings are stored per user in the user's `settings` table as `voice.engine`,
+`voice.model`, `voice.language` and `voice.auto_send`.
+
+## How it works
+
+- `src/lib/voice/stt-worker.ts` is loaded with
+  `new Worker(new URL("./stt-worker.ts", import.meta.url), { type: "module" })`. It
+  creates one `pipeline("automatic-speech-recognition", repo, { device, dtype: "q8" })`
+  and transcribes a `Float32Array` at 16 kHz mono. The worker requests `webgpu` when
+  `navigator.gpu` exists and silently retries `wasm` if WebGPU loading or inference
+  fails (the UI only adds "Slower on this device." when transcription takes over 8 s).
+  Verified against the official Transformers.js 4.3.2 type definitions/docs:
+  `automatic-speech-recognition`, `device`, `dtype`, `progress_callback`,
+  `chunk_length_s: 30`, `stride_length_s: 5`, `return_timestamps: false`, `task:
+  "transcribe"`, `language` (omitted for auto).
+- `src/lib/voice/stt-client.ts` wraps the worker in promises (`load(onProgress)`,
+  `transcribe(audio, { language })`, `dispose()`) and feature-detects WebGPU, Worker,
+  AudioContext, getUserMedia, secure context, Cache API, SpeechRecognition and
+  `navigator.connection.saveData`. Audio is transferred to the worker as a `Float32Array`,
+  never posted to the network.
+- `src/lib/voice/recorder.ts` calls `getUserMedia({ audio: { echoCancellation: true,
+  noiseSuppression: true } })`, captures through an AudioWorklet (inline blob module)
+  with a ScriptProcessor fallback, and streams through a linear resampler to 16 kHz. A
+  20 ms energy VAD starts after two speech frames, auto-stops after 1.5 s of silence,
+  stops after 10 s with no speech, and hard-caps recordings at 60 s. It reports a 0..1
+  level for the live meter. No `crossOriginIsolated` / COOP / COEP headers are required.
+- `src/lib/voice/dsp.ts`, `state.ts`, `text.ts`, `worker-core.ts`, `env.ts` and
+  `cache.ts` are pure modules covered by unit tests (resampling, VAD maths, mic state
+  machine, transcript insertion at the cursor, worker protocol with a mocked pipeline,
+  env parsing, settings persistence, cache detection/clearing).
+- On the first use of an on-device model, tapping the mic shows a consent card:
+  "Download the speech model once (about 75 MB)? It runs on your device; your audio is
+  not uploaded." with **Download** / **Not now**, a real `role="progressbar"` and
+  percentage text, Cancel, retry on failure, and a metered-connection warning from
+  `navigator.connection?.saveData`. Nothing downloads silently or on mount; cached
+  files are reused after leaving and returning. The **Not now** path makes no model
+  request.
+- The transcript lands at the text cursor in the existing textarea (appended with a
+  space, replacing any selection), preserving typed text and staying editable. It is not
+  sent unless **Send when I stop talking** is on. Keyboard dictation/IME still work
+  because the field is a plain textarea and Enter-to-send respects `isComposing`.
+- Mic states: idle; requesting permission; loading; listening (live level bars, pulsing
+  ring, "Listening…", Stop button, square icon); transcribing ("Transcribing…" spinner);
+  error. `aria-pressed`, visible text, a 44 px target, focus ring and an `aria-live`
+  status announce changes; Escape cancels voice without closing the panel; tapping the
+  mic again stops listening. Permission denied, insecure context, no microphone, busy
+  microphone, out-of-memory and failed download/load each show a plain message; when the
+  browser's `SpeechRecognition` exists an error also offers **Use browser speech
+  service** as a one-tap fallback.
+
+## Privacy, verified
+
+- On the on-device engine, the audio never leaves the browser: after capture it is
+  resampled and transferred to the Web Worker, which runs the model locally. Verified by
+  capturing browser network requests during a real download + transcription
+  (`e2e/43-agent-voice.spec.ts`): the only external hosts were `huggingface.co`,
+  `us.aws.cdn.hf.co` (model files) and `cdn.jsdelivr.net` (ONNX Runtime WASM), all with
+  `GET` requests; no request carried audio and no cross-origin request was `POST`/`PUT`.
+  The UI states "It runs on your device; your audio is not uploaded." and the docs state
+  it only for this engine.
+- The model download runs once into the browser Cache API (`transformers-cache`); the
+  audio buffer is not stored persistently. **Browser speech service** keeps its previous
+  caveat: Chrome may send audio to Google, and the UI says so. **Off** hides the mic.
+- Self-hosted model mirrors: set `NEXT_PUBLIC_STT_MODEL_HOST` to a base URL (https, or
+  http only for localhost/127.0.0.1). The CSP adds that origin's `connect-src` entry at
+  build time; the worker still loads from this app's origin. Set
+  `NEXT_PUBLIC_STT_MODEL_ID` (`owner/name`) to override the repository used for the
+  default Whisper Base option. Both are documented in `.env.example`. Changing them
+  requires a rebuild because they are `NEXT_PUBLIC_*` values inlined by Next.js.
+
+## Security headers / CSP
+
+`next.config.ts` sets an explicit `Content-Security-Policy` (no wildcard `*`):
+`script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net`,
+`worker-src 'self' blob:`, `connect-src 'self' blob:` plus the explicit model/CDN hosts
+`https://huggingface.co`, `https://cdn-lfs.huggingface.co`,
+`https://cdn-lfs-us-1.huggingface.co`, `https://cdn-lfs-eu-1.huggingface.co`,
+`https://us.aws.cdn.hf.co`, `https://eu.aws.cdn.hf.co`,
+`https://cas-bridge.xethub.hf.co`, `https://transfer.xethub.hf.co`,
+`https://cdn.jsdelivr.net` (and the origin of `NEXT_PUBLIC_STT_MODEL_HOST` when set).
+`X-Content-Type-Options: nosniff` is added too. The Caddyfile needs no extra header
+rules: `reverse_proxy` passes the app's CSP through, and workers load same-origin.
+
+## Support matrix (verified on this branch)
+
+| Browser | On-device engine | Browser speech service | Verification |
+|---|---|---|---|
+| Chrome desktop (macOS, headless Chrome via Playwright) | Yes — real Whisper Base download, WASM transcript, consent/progress/error states and 390 px layout tested | Yes — `SpeechRecognition` stub test | Verified 2026-12-23 in `e2e/43-agent-voice.spec.ts` |
+| Edge desktop | Expected (Chromium); uses the same Web Worker/WASM code | Yes | Not tested here |
+| Chrome on Android | Expected; WebGPU varies by device and silently falls back to WASM | Yes | Not tested here |
+| Firefox | Expected on-device via WASM; no `SpeechRecognition` | No | Not tested here |
+| Safari / iOS PWA | Not verified; WebGPU/WASM support varies, WASM fallback expected | Partial / device dependent | Not tested here |
+
+Headless Chrome in the test environment did not expose `navigator.gpu`, so the WebGPU
+path itself could not be timed there; the worker's WebGPU→WASM fallback is unit-tested. In
+Orca's embedded desktop browser the same worker loaded the model with `device: "webgpu"`
+and showed the consent card, download progress and "Waiting for microphone permission…"
+(no microphone is exposed there, so transcribing was proved with Playwright's fake audio
+device).
+
+## Tests
+
+- Unit (`vitest`): `src/lib/voice/dsp.test.ts` (resampler + VAD maths),
+  `text.test.ts` (cursor insertion/language mapping), `state.test.ts` (mic state
+  machine), `worker-core.test.ts` (worker protocol with a mocked pipeline, progress
+  aggregation, fallback, error classification), `env.test.ts` (model host/id parsing),
+  `cache.test.ts` (cache detection/clearing), `src/server/voice/settings.test.ts`
+  (settings persistence) — 46 tests.
+- E2E `e2e/43-agent-voice.spec.ts` launches real Chrome with
+  `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream
+  --use-file-for-fake-audio-capture=<fixture>.wav`, uses a persistent profile under
+  `data/stt-cache` so the real model download is cached between runs, probes Hugging
+  Face first and skips with a reason if unreachable. It covers the consent card (Not now
+  makes no request), Download progress bar, listening level meter, transcribing state,
+  real transcripts for all committed fixtures plus a runtime 20 s recording, 390 px
+  viewport, permission denied (CDP denied microphone permission), Voice Off hiding the
+  mic, the browser-engine stub option, auto-send + proposal confirmation against a fake
+  OpenAI-compatible server, no audio upload/non-model requests, and Settings → Voice
+  persistence + removing the downloaded model. The committed fixtures are generated
+  with macOS `say`/`afconvert` (`Rishi`, `Tara`) and each is under 150 KB; the noise
+  fixture was skipped because `sox` is not installed.
+
+## Troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| Mic button missing | Settings → Agent → Voice is **Off**, or the chosen engine is unsupported in this browser; on-device needs Web Worker + AudioContext |
+| "Microphone access is blocked." | Allow microphone for the site; voice needs https or localhost; or use **Use browser speech service** in the error |
+| "Voice input needs a secure (https) connection." | Open Planvell over https or localhost |
+| "No microphone was found." / busy | Check OS input device permissions and close apps using the mic |
+| Download stuck / failed | Check network to the model host; **Try again** resumes from cached files; choose Whisper Tiny for a smaller download |
+| "There isn't enough memory…" | Pick a smaller model (Tiny or Moonshine) or use the browser speech service |
+| Transcription slow | First run warms the model; WebGPU is used when available, otherwise WASM; Tiny/Moonshine are faster |
+| Model says it can't be found after changing env | Check `NEXT_PUBLIC_STT_MODEL_HOST` / `_ID` (format `owner/name`), allow the host in CSP by rebuilding, and confirm the mirror serves `config.json` etc. |
+| Hindi shows Devanagari | Expected for language Hindi; choose Auto/English for Latin-script Hinglish; no transliteration |
+| Removing model fails | The model may already be gone; reload Settings → Agent; check browser storage permission |
+| CSP errors in console | Use the explicit hosts above; add a custom mirror origin through `NEXT_PUBLIC_STT_MODEL_HOST` and rebuild; no wildcard hosts are allowed |
