@@ -28,6 +28,7 @@ export function resetAgentState(
     sqlite.prepare("delete from agent_messages").run();
     sqlite.prepare("delete from agent_usage").run();
     sqlite.prepare("delete from settings where key like 'agent.%'").run();
+    sqlite.prepare("delete from settings where key like 'voice.%'").run();
     if (options.alertInbox === "all") {
       sqlite.prepare("delete from alert_inbox").run();
     } else {

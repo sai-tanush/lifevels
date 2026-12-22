@@ -108,6 +108,7 @@ test("Settings -> Agent has ordered sections, a section list and no overflow at 
   const headings = await page.locator("main h2").allTextContents();
   expect(headings).toEqual([
     "Model",
+    "Voice",
     "Waiting for you",
     "Apply simple changes without asking",
     "Suggested from your alerts",
@@ -118,6 +119,7 @@ test("Settings -> Agent has ordered sections, a section list and no overflow at 
   await expect(nav).toBeVisible();
   for (const label of [
     "Model",
+    "Voice",
     "Waiting for you",
     "Auto-apply",
     "Suggested from alerts",
