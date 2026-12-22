@@ -30,6 +30,8 @@ export type ToolPreview = {
   risk: ToolRisk;
   /** Slots that were filled with a safe assumption (e.g. ["category"]). */
   assumed?: string[];
+  /** Server-corrected fields (e.g. ["direction"]). */
+  corrected?: string[];
 };
 
 export type ToolContext = {

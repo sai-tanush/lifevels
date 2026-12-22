@@ -31,6 +31,5 @@
       "HDFC Savings",
       "HDFC Current"
     ]
-  },
-  "holdout": true
+  }
 }

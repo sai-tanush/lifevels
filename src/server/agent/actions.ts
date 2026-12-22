@@ -36,6 +36,7 @@ import {
   hasAmbiguousMoneyAmount,
   looksLikeInjectionAttempt,
   mentionsNonInrCurrency,
+  moneyDirectionCuesForTool,
   nameEvidencedInText,
   taskTitleEvidencedInText,
   textMentionsAmount,
@@ -525,6 +526,8 @@ export type ExecuteToolRequestOptions = {
   requestText?: string | null;
   /** All user messages in this chat turn's history, used only by chat safety guards. */
   chatContextText?: string | null;
+  /** Latest intent wording (pending request + resolved answer when answering ask_user). */
+  directionContextText?: string | null;
   tokenId?: string | null;
   force?: boolean;
   /** Only pass true for a token created with auto-apply or an allowed in-app auto-apply. */
@@ -549,12 +552,69 @@ type PrepareOutcome = { duplicate: AgentActionRow } | { created: AgentActionRow 
 export async function executeToolRequest(
   options: ExecuteToolRequestOptions,
 ): Promise<ExecuteToolRequestResult> {
-  const tool = getTool(options.toolName);
+  let tool = getTool(options.toolName);
   if (!tool) throw new AgentNotFoundError(`Unknown tool "${options.toolName}".`);
   if (tool.chatOnly) {
     throw new AgentNotFoundError(`Tool "${options.toolName}" is only available in chat.`);
   }
+  let directionCorrection: { from: string; to: string } | null = null;
+  if (options.source === "chat" && (tool.name === "add_expense" || tool.name === "add_income")) {
+    const primary = (options.directionContextText || options.requestText || "").trim();
+    const fallback = (options.chatContextText || "").trim();
+    let cues = primary
+      ? moneyDirectionCuesForTool(tool.name, primary)
+      : { expense: false, income: false };
+    if (!cues.expense && !cues.income && fallback && fallback !== primary) {
+      cues = moneyDirectionCuesForTool(tool.name, fallback);
+    }
+    if (!cues.expense && !cues.income) {
+      throw new AskRequiredError(
+        'The message does not clearly say whether money was spent (expense) or received (income). Call ask_user with exactly these two options and no other: "Expense", "Income".',
+        ["Expense", "Income"],
+        "Was this an expense or income?",
+      );
+    }
+    if (cues.expense && cues.income) {
+      throw new AskRequiredError(
+        'The message has both expense and income words, so the direction is unclear. Call ask_user with exactly these two options and no other: "Expense", "Income".',
+        ["Expense", "Income"],
+        "Is this an expense or income?",
+      );
+    }
+    const direction = cues.expense ? "expense" : "income";
+    const asked = tool.name === "add_income" ? "income" : "expense";
+    if (direction !== asked) {
+      const switched = getTool(direction === "income" ? "add_income" : "add_expense");
+      if (switched && !switched.chatOnly) {
+        directionCorrection = { from: tool.name, to: switched.name };
+        tool = switched;
+      }
+    }
+  }
   assertToolScopes(tool, options.scopes);
+  if (
+    options.source === "chat" &&
+    (tool.name === "add_expense" || tool.name === "add_income") &&
+    options.rawInput &&
+    typeof options.rawInput === "object" &&
+    !Array.isArray(options.rawInput)
+  ) {
+    const rawAccount = (options.rawInput as Record<string, unknown>).account;
+    const missingAccount =
+      rawAccount === undefined ||
+      rawAccount === null ||
+      (typeof rawAccount === "string" && rawAccount.trim() === "");
+    if (missingAccount) {
+      const accounts = await listAccounts();
+      if (accounts.length > 1) {
+        throw new AskRequiredError(
+          `The user did not name one of several accounts. Call ask_user with exactly these account names as options: ${accounts.map((account) => account.name).join(", ")}.`,
+          accounts.map((account) => account.name),
+          "Which account should I use?",
+        );
+      }
+    }
+  }
   const parsedInput = await parseToolInput(tool, options.rawInput);
   const now = options.now ?? new Date();
   const context = await getToolContext(now, options.scopes);
@@ -603,6 +663,15 @@ export async function executeToolRequest(
         lines: [],
         risk: tool.risk,
       };
+  if (directionCorrection) {
+    const directionLabel = tool.name === "add_expense" ? "expense" : "income";
+    const fromLabel = directionCorrection.from === "add_income" ? "income" : "expense";
+    preview.lines = [
+      ...preview.lines,
+      `Direction: ${directionLabel} (corrected from ${fromLabel})`,
+    ];
+    preview.corrected = ["direction"];
+  }
 
   const db = await getDb();
   const cutoff = new Date(now.getTime() - DUPLICATE_WINDOW_MS);

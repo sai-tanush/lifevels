@@ -19,6 +19,12 @@ import {
 } from "./messages";
 import { AskRequiredError } from "./errors";
 import {
+  pendingAnswerBlock,
+  resolvedAnswerText,
+  resolvePendingAnswer,
+  type PendingAnswerResolution,
+} from "./answers";
+import {
   asksMeta,
   formatAsksMessage,
   mergeAsks,
@@ -269,6 +275,7 @@ type ModelToolCallInput = {
   turnProposalIds: Set<string>;
   stepAsks: AgentAsk[];
   chatContextText: string;
+  directionContextText: string;
   requiredAskOptions?: string[];
 };
 
@@ -336,6 +343,7 @@ async function runModelToolCall(
       source: "chat",
       requestText: input.userText,
       chatContextText: input.chatContextText,
+      directionContextText: input.directionContextText,
       tokenId: null,
       autoApply,
       now: input.now,
@@ -553,21 +561,113 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
     const tools = buildModelToolSpecs();
     const historyRows = await loadAgentMessages(conversationId, AGENT_CONVERSATION_HISTORY);
     const pendingContext = await pendingProposalsContext(historyRows, now);
-    const lastAssistant = [...historyRows].reverse().find((row) => row.role === "assistant");
+    let lastAssistantIndex = -1;
+    for (let index = historyRows.length - 1; index >= 0; index -= 1) {
+      if (historyRows[index].role === "assistant") {
+        lastAssistantIndex = index;
+        break;
+      }
+    }
+    const lastAssistant = lastAssistantIndex >= 0 ? historyRows[lastAssistantIndex] : undefined;
     const lastRowIsUser = historyRows[historyRows.length - 1]?.role === "user";
     const answeredQuestion =
       lastRowIsUser && Boolean(lastAssistant?.metaJson?.asks?.length);
+    let pendingAnswer: {
+      request: string;
+      missing: string[];
+      asks: AgentAsk[];
+      resolution: PendingAnswerResolution;
+      rawAnswer: string;
+      resolvedText: string;
+    } | null = null;
+    let pendingBlock: string | null = null;
+    if (answeredQuestion && lastAssistant) {
+      const meta = lastAssistant.metaJson;
+      const asks: AgentAsk[] = (meta?.asks ?? []).map((ask) => ({
+        question: ask.question,
+        options: ask.options ?? [],
+        ...(ask.field ? { field: ask.field } : {}),
+      }));
+      let previousRequest = "";
+      for (let index = lastAssistantIndex - 1; index >= 0; index -= 1) {
+        if (historyRows[index].role === "user") {
+          previousRequest = historyRows[index].content;
+          break;
+        }
+      }
+      const request = meta?.pending?.request?.trim() || previousRequest;
+      const missing =
+        meta?.pending?.missing && meta.pending.missing.length > 0
+          ? meta.pending.missing
+          : asks.map((ask) => ask.field ?? ask.question);
+      const previousUserTexts = historyRows
+        .slice(0, lastAssistantIndex)
+        .filter((row) => row.role === "user")
+        .map((row) => row.content);
+      const resolution = resolvePendingAnswer(userText, asks, previousUserTexts);
+      if (resolution.kind === "cancel") {
+        const cancelText = "Cancelled. Nothing was proposed.";
+        await appendAgentMessage({
+          conversationId,
+          role: "assistant",
+          content: cancelText,
+          proposalIds: [],
+          now: new Date(now.getTime() + 1),
+        });
+        const conversation = await getAgentConversation(conversationId, now);
+        return {
+          ok: true,
+          conversationId,
+          text: cancelText,
+          proposalIds: [],
+          asks: [],
+          conversation,
+        };
+      }
+      const resolvedText = resolvedAnswerText(resolution, userText);
+      pendingAnswer = {
+        request,
+        missing,
+        asks,
+        resolution,
+        rawAnswer: userText,
+        resolvedText,
+      };
+      pendingBlock = pendingAnswerBlock({
+        request,
+        missing,
+        asks,
+        rawAnswer: userText,
+        resolution,
+      });
+    }
+    const resolvedValues =
+      pendingAnswer?.resolution.kind === "resolved"
+        ? pendingAnswer.resolution.answers.map((entry) => entry.result.value.trim())
+        : [];
+    const isDirectionAnswer =
+      resolvedValues.length > 0 &&
+      resolvedValues.every((value) => /^(expense|income)$/i.test(value));
+    const directionContextText = pendingAnswer
+      ? isDirectionAnswer
+        ? resolvedValues.join(" ")
+        : `${pendingAnswer.request}\n${pendingAnswer.resolvedText}`
+      : userText;
+    const baseChatContext = historyRows
+      .filter((row) => row.role === "user")
+      .map((row) => row.content)
+      .join("\n");
+    const chatContextText = pendingAnswer
+      ? `${baseChatContext}\n${pendingAnswer.resolvedText}`
+      : baseChatContext;
     const system = [
       baseSystem,
       pendingContext,
+      pendingBlock,
       answeredQuestion ? withToolErrorGuidance("", "use_answer").trim() : null,
     ]
       .filter(Boolean)
       .join("\n\n");
-    const chatContextText = historyRows
-      .filter((row) => row.role === "user")
-      .map((row) => row.content)
-      .join("\n");
     const messages: ChatMessage[] = historyRows
       .filter((row) => row.content.trim().length > 0)
       .map((row) =>
@@ -650,6 +750,7 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
             turnProposalIds,
             stepAsks,
             chatContextText,
+            directionContextText,
             ...(stepAskOptions ? { requiredAskOptions: stepAskOptions } : {}),
           });
           if (outcome.guidance) pendingGuidance = outcome.guidance;
@@ -700,7 +801,15 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
       role: "assistant",
       content: finalText,
       proposalIds,
-      meta: mergedAsks.length > 0 ? asksMeta(mergedAsks) : null,
+      meta:
+        mergedAsks.length > 0
+          ? asksMeta(
+              mergedAsks,
+              pendingAnswer
+                ? `${pendingAnswer.request}\nAnswered: ${pendingAnswer.resolvedText}`
+                : userText,
+            )
+          : null,
       now: new Date(now.getTime() + 1),
     });
     const conversation = await getAgentConversation(conversationId, now);

@@ -5,6 +5,7 @@ export type AgentProposalPreview = {
   lines: string[];
   risk: "read" | "write" | "money";
   assumed?: string[];
+  corrected?: string[];
 };
 
 export type AgentProposalView = {
@@ -32,6 +33,7 @@ export type AgentAskView = {
 
 export type AgentMessageMetaView = {
   asks?: AgentAskView[];
+  pending?: { request: string; missing: string[] };
 };
 
 export type AgentChatMessageView = {

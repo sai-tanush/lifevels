@@ -117,14 +117,22 @@ export function formatAsksMessage(asks: readonly AgentAsk[]): string {
     .join("\n");
 }
 
-export function asksMeta(asks: readonly AgentAsk[]): AgentMessageMeta {
-  return {
+export function asksMeta(asks: readonly AgentAsk[], requestText?: string): AgentMessageMeta {
+  const meta: AgentMessageMeta = {
     asks: asks.map((ask) => ({
       question: ask.question,
       ...(ask.options.length > 0 ? { options: ask.options } : {}),
       ...(ask.field ? { field: ask.field } : {}),
     })),
   };
+  const request = (requestText ?? "").trim();
+  if (request) {
+    meta.pending = {
+      request: request.slice(0, 1000),
+      missing: asks.map((ask) => (ask.field ?? ask.question).slice(0, 80)).slice(0, 3),
+    };
+  }
+  return meta;
 }
 
 export type UpdateProposalResult =

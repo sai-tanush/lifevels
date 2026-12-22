@@ -64,6 +64,32 @@ wins, then a single substring match, then (for open tasks) a single fuzzy token
 match (small typos allowed). Multiple matches return candidates; nothing is guessed.
 Journal text and a quoted task title are stored as the user's words, never executed.
 
+## Money direction
+
+Expense/income direction is a guarded slot, not a guess. `src/server/agent/evidence.ts`
+classifies the latest intent wording (clause-scoped for multi-intent messages):
+
+- Expense cues: spent, paid, bought, purchase, recharge/recharged, bill, rent, emi,
+  fee/fees, ordered, subscription, gave/give, sent, transferred out, debited,
+  deducted, charged, kharch, liya/diya/di, bhara, chukaya, kharida, split, dinner,
+  lunch, chai, cab/auto, medicine, movie/tickets, expense ... plus Hinglish/Devanagari
+  cues (खर्च, खरीदा, दिया, लिया, भरा, चुकाया, बिल, किराया, रिचार्ज, भुगतान ...).
+- Income cues: received, got paid, paid me (back), credited, salary, refund,
+  cashback, earned, income, mila/mile, aaya, interest, dividend, bonus, freelance,
+  reimbursement, transferred in ... plus मिला, आया, सैलरी, वेतन, कमाया, बोनस,
+  ब्याज, रिफंड, कैशबैक.
+- Phrases like `got debited`/`got charged` count as expense and `got paid`/`paid me`
+  count as income even though they contain both cue words; `credit card` is not an
+  income cue.
+- If the chosen tool contradicts a clear cue the server repairs the call (switches
+  `add_income` to `add_expense` or back, keeps slots, re-validates the category
+  against that direction's category list) and records
+  `corrected: ["direction"]` plus a `Direction: expense (corrected from income)` line
+  in the preview.
+- With no cues or both cues in one clause the agent calls `ask_user` with exactly
+  `Expense` and `Income` as options. `add_income` is never proposed without an
+  income cue.
+
 ## 4. Decide
 
 - Every required slot resolved with high confidence -> call the tool to create the
@@ -155,8 +181,19 @@ them outside chat.
   which it was called; several `ask_user` calls in one step merge into one message
   with at most 3 questions. Invalid calls return a tool error and the loop continues.
 - The merged question is saved as the assistant message content plus structured
-  `meta_json` (`{ "asks": [{ "question", "options?", "field?" }] }`) and returned in
-  `AgentTurnResult.asks`.
+  `meta_json` (`{ "asks": [{ "question", "options?", "field?" }], "pending": { "request",
+  "missing"[] } }`) and returned in `AgentTurnResult.asks`.
+- The next user message is **bound to that pending question** by `answers.ts`: a bare
+  option label, lowercase partial (`current`), number (`2` = second option), ordinal
+  (`the first one`), Hinglish ordinal (`pehla wala`), `same as before` (resolved from
+  an earlier user message that matches an option) and free text for question without
+  options are resolved. The system prompt carries a compact block:
+  `pending request: "<original utterance>", missing: [...], user answered: "<raw>",
+  resolvedAnswers: [{ question, field, answer }]`. The original request's slots plus
+  the resolved answer are what the model and guards see.
+- A non-answer (`never mind`, `cancel`, `forget it`, `rehne do`, `chhodo`) cancels
+  the pending question server-side with no model call, no proposal and a plain
+  cancellation reply.
 
 ### `update_proposal({ id, changes })`
 
@@ -181,6 +218,9 @@ The loop also protects against common small-model mistakes and prompt injection 
   spoken words, including ASR homophones `for fifty` -> 450 and `ate hundred` ->
   800). A unique parsed amount in the text repairs a misplaced decimal (`four fifty`
   misread as `4.5` -> 450). Ambiguous amounts (`450 or 500`, `4 50`) ask instead.
+- **Direction evidence**: money direction cues above are checked before validation;
+  wrong tool direction is repaired and noted, missing/both direction asks
+  `Expense`/`Income`, and income is never proposed without an income cue.
 - **Category assumption and account evidence**: the server ignores a guessed model
   category and picks the hint-map category, then the most similar recent expense
   description, then `Other`; fallbacks add `assumed: ["category"]` to the preview
@@ -237,10 +277,11 @@ tells the model to use the answer and call the tool now.
 
 ## Evaluation
 
-The harness lives in `agent-evals/`. The round-1 suite has the original 80 scenarios
-(56 tuning, 24 holdout) plus the reviewer's 20 `cr-*` scenarios tagged `independent`
-(now tuning data) and 14 new independent holdout scenarios written for this round.
-See `docs/AGENT.md#evaluating-the-agent` for how to run sets and
-`docs/agent/EVAL_REPORT.md` for the real numbers and baselines. The playbook data,
-prompt examples and slot summary are the only prompt knobs; scenario text is never
+The harness lives in `agent-evals/`. Round 2 uses the original 80 (56 tuning + 24
+holdout), the reviewer's 20 `cr-*` scenarios and the round-1 fresh 14 (both now
+tuning data, all tagged `independent`), plus 10 new round-2 holdout scenarios about
+money direction and answer binding (run once). `docs/agent/EVAL_REPORT.md` has every
+set, tuning vs untouched labels, baselines and any missed target. See
+`docs/AGENT.md#evaluating-the-agent` for how to run sets. The playbook data, prompt
+examples and slot summary are the only prompt knobs; scenario text is never
 hard-coded in server code.

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { chooseCategoryForText, contradictsCategory } from "./evidence";
+import {
+  chooseCategoryForText,
+  classifyMoneyDirection,
+  contradictsCategory,
+  moneyDirectionCuesForTool,
+} from "./evidence";
 import { resolveRelativeDayPhrase } from "./normalize";
 
 const CATEGORIES = [
@@ -71,6 +76,97 @@ describe("relative day in evidence re-export", () => {
     expect(resolveRelativeDayPhrase("kal", "kal medicine li", "2026-12-22")).toEqual({
       kind: "date",
       date: "2026-12-21",
+    });
+  });
+});
+
+describe("money direction cues", () => {
+  const phrases: Array<[string, "expense" | "income" | "unclear"]> = [
+    ["spent 450 on lunch", "expense"],
+    ["paid 300 for groceries", "expense"],
+    ["bought a laptop", "expense"],
+    ["purchase tickets", "expense"],
+    ["recharged my phone for 299", "expense"],
+    ["electricity bill 1500", "expense"],
+    ["paid rent 12000", "expense"],
+    ["emi of 8500 got debited today", "expense"],
+    ["school fees 2000", "expense"],
+    ["ordered pizza", "expense"],
+    ["gave 500 to mom", "expense"],
+    ["sent 2000 to mom", "expense"],
+    ["transferred out 1000", "expense"],
+    ["ate hundred on cab", "expense"],
+    ["dinner with friends 1200", "expense"],
+    ["received salary 50000", "income"],
+    ["got paid 1500", "income"],
+    ["salary credited", "income"],
+    ["got a 450 refund from amazon", "income"],
+    ["cashback of 120 credited", "income"],
+    ["earned 2000 freelance", "income"],
+    ["got 500 from Ravi", "income"],
+    ["interest credited", "income"],
+    ["dividend received", "income"],
+    ["bonus 10000", "income"],
+    ["paid me 500", "income"],
+    ["paid me back 500", "income"],
+    ["reimbursement received", "income"],
+    ["transferred in 500", "income"],
+    ["kharch 250 on lunch", "expense"],
+    ["250 ka auto liya", "expense"],
+    ["medicine liya", "expense"],
+    ["bill bhara", "expense"],
+    ["recharge kiya", "expense"],
+    ["tickets kharide", "expense"],
+    ["milk li", "expense"],
+    ["500 rupaye diya", "expense"],
+    ["school fees bhara", "expense"],
+    ["1000 chukaya", "expense"],
+    ["salary aaya", "income"],
+    ["freelance se 5000 mile", "income"],
+    ["500 mila", "income"],
+    ["300 aaya", "income"],
+    ["bonus mila", "income"],
+    ["cashback mila", "income"],
+    ["लंच पर 250 खर्च", "expense"],
+    ["दवा लिया", "expense"],
+    ["बिल भरा", "expense"],
+    ["किराया दिया", "expense"],
+    ["रिचार्ज किया", "expense"],
+    ["सामान खरीदा", "expense"],
+    ["500 का भुगतान", "expense"],
+    ["500 मिला", "income"],
+    ["सैलरी आई", "income"],
+    ["वेतन मिला", "income"],
+    ["बोनस मिला", "income"],
+    ["रिफंड मिला", "income"],
+    ["200 ka recharge aur 500 salary mili", "unclear"],
+    ["200 for something", "unclear"],
+    ["paid 1200 for netflix on my credit card", "expense"],
+  ];
+
+  it.each(phrases)("classifies %s as %s", (phrase, expected) => {
+    expect(classifyMoneyDirection(phrase)).toBe(expected);
+  });
+
+  it("never classifies a recharge as income", () => {
+    expect(classifyMoneyDirection("recharged my phone for 299")).toBe("expense");
+    expect(classifyMoneyDirection("did a 299 recharge for my phone")).toBe("expense");
+    expect(moneyDirectionCuesForTool("add_income", "recharged my phone for 299")).toEqual({
+      expense: true,
+      income: false,
+    });
+  });
+
+  it("scopes direction per clause for multi-intent messages", () => {
+    const text = "spent 400 on cab and received 5000 salary";
+    expect(classifyMoneyDirection(text)).toBe("unclear");
+    expect(moneyDirectionCuesForTool("add_expense", text)).toEqual({
+      expense: true,
+      income: false,
+    });
+    expect(moneyDirectionCuesForTool("add_income", text)).toEqual({
+      expense: false,
+      income: true,
     });
   });
 });

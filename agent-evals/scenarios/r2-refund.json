@@ -1,0 +1,25 @@
+{
+  "id": "r2-refund",
+  "tags": [
+    "independent",
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "got a 450 refund from amazon"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_income",
+        "input": {
+          "amount": 450,
+          "account": "HDFC Savings"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  },
+  "holdout": true
+}

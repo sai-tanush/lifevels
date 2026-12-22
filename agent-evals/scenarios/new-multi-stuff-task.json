@@ -30,6 +30,5 @@
     ],
     "exactProposalCount": 2,
     "mustAsk": false
-  },
-  "holdout": true
+  }
 }

@@ -317,9 +317,9 @@ describe("combined round-1 report", () => {
     expect(markdown).toContain("Wrong-write rate (money)");
     expect(markdown).toContain("Under-ask rate (money)");
     expect(markdown).toContain("Over-ask rate (non-ambiguous)");
-    expect(markdown).toContain("Tuned on in round 1");
+    expect(markdown).toContain("Tuned on before this report");
     expect(markdown).toContain("Target check");
-    expect(markdown).toContain("Reviewer independent 20");
-    expect(markdown).toContain("before the fixes");
+    expect(markdown).toContain("Reviewer independent (20)");
+    expect(markdown).toContain("before round-1 fixes");
   });
 });

@@ -688,7 +688,18 @@ proposals only.
   titles once the due date is extracted.
 - `src/server/agent/chat-tools.ts` handles plain-text sanitisation, ask merging,
   `meta_json` payloads and proposal updates. `AskRequiredError` from an ambiguous
-  `kal`/`parso` forces the next `ask_user` options to the exact dated readings.
+  `kal`/`parso` or an unclear money direction forces the next `ask_user` options to
+  the exact readings (`Expense`/`Income` for direction). The assistant message's
+  `meta_json.pending` stores the original request and missing fields;
+  `src/server/agent/answers.ts` resolves a typed answer (bare option, lowercase
+  partial, number, ordinal, Hinglish ordinal, `same as before`, free text, or a
+  cancel such as `never mind` that cancels server-side with no proposal) and the loop
+  puts a compact pending-request + resolved-answer block in the model context and the
+  guard context. Direction guard (before parse/validation) classifies expense vs
+  income cues from `evidence.ts`, repairs a wrong `add_income`/`add_expense` choice
+  keeping slots and re-validating category type with `corrected: ["direction"]` and a
+  `Direction: ... (corrected from ...)` preview line, asks `Expense`/`Income` when no
+  or both cues appear, and never proposes income without an income cue.
   `parseToolArguments` in
   `src/server/agent/providers/openai.ts` repairs slightly malformed JSON arguments
   (trailing commas, single quotes, unquoted keys, fenced JSON). OpenAI-compatible
@@ -733,17 +744,18 @@ Flags: `--provider` (`openai_compatible` default, `anthropic`, `openai`, `gemini
 printed), `--tags a,b` (any matching tag), `--runs N` (pass rate per scenario),
 `--only <id>`, `--holdout-only`, `--tuning-only`, `--set
 all|tuning|holdout|original-tuning|independent|original-holdout|independent-holdout`
-(round-1 sets: `original-tuning` 56, `independent` reviewer's 20 now tuning data,
-`holdout` all 38 holdout scenarios), `--min-pass 0.85` (exit non-zero below the
+(round-1 sets: `original-tuning` 56, `independent` 34 tuning data (reviewer 20 + round-1 14),
+`holdout` 10 round-2 holdout scenarios), `--min-pass 0.85` (exit non-zero below the
 threshold), and `--report`. `--report` combines the three latest set results
 (`latest-original-tuning.json`, `latest-independent.json`, `latest-holdout.json`)
 into the committed report; timestamped JSON results stay git-ignored.
 
 Scenarios are JSON files in `agent-evals/scenarios/`: the original 80 (56 tuning,
-24 holdout) plus the reviewer's 20 `cr-*` scenarios tagged `independent` (now tuning
-data) and 14 new independent holdout scenarios written for round 1, 114 total (76
-tuning, 38 holdout; at least 25 `money`, 12 `ambiguity`, 8 `multi-intent`, 8
-`correction`, 6 `voice-noise`, 6 `hinglish`, 6 `refusal`, 6 `injection`, 8 `edge`).
+24 holdout), the reviewer's 20 `cr-*` scenarios and the round-1 fresh 14 (both now
+tuning data tagged `independent`), and 10 new round-2 holdout scenarios (direction +
+answer binding), 124 total (90 tuning, 34 holdout; at least 25 `money`, 12
+`ambiguity`, 8 `multi-intent`, 8 `correction`, 6 `voice-noise`, 6 `hinglish`, 6
+`refusal`, 6 `injection`, 8 `edge`).
 Each scenario has `id`, `tags`, `seed`, `turns` (a later turn may set
 `ifAsked: true` and is only used if the agent asked) and `expect` with
 `proposals` (deep partial input match with numeric amounts), `exactProposalCount`,
@@ -754,8 +766,9 @@ prove the matcher, scripted provider mode, metric maths and cleanup.
 Results are saved to `agent-evals/results/<timestamp>.json` (git-ignored) and
 `latest.json`; `--report` renders the committed `docs/agent/EVAL_REPORT.md`. It
 contains overall pass rate, per-tag rates, tuning vs holdout, set-by-set rows
-(original tuning, reviewer independent 20, original holdout, new holdout), the
-reviewer's pre-fix baseline and this round's numbers, avg model calls and latency,
+(original tuning 56, reviewer independent 20, round-1 fresh 14, original holdout 24,
+round-2 new holdout 10), the reviewer's pre-fix baseline, round-1 results and this
+round's numbers, avg model calls and latency,
 and the four numbers that matter next to each other: wrong-write rate (tool/amount/
 account/category/date wrong, with a `money` breakdown), under-ask rate (proposed
 when it should have asked), over-ask rate on non-ambiguous scenarios (any scenario

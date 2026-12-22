@@ -31,20 +31,95 @@ export function categoryEvidencedInText(text: string, categoryName: string): boo
   return false;
 }
 
+const EXPENSE_DIRECTION_LATIN =
+  /\b(?:spent|spend|spending|paid|pay|repaid|bought|buy|buying|purchase[ds]?|recharged?|bill|bills|rent|emi|fee|fees|ordered|subscription|subscribed|gave|give|sent|send|transferred\s+(?:out|to)|debited|deducted|charged|cost|kharch\w*|liya|liye|li|diya|diye|di|bhara|bharna|chukaya|chukana|kharida|kharide|khareeda|khareede|split|dinner|lunch|breakfast|snacks|chai|coffee|groceries|kirana|cab|auto|uber|ola|petrol|diesel|medicine|movie|tickets?|hotel|flight|gift|shopping|clothes|shoes|phone|laptop|electricity|wifi|gas|cylinder|maintenance|tuition|school|donation|ate|drank|expense|expenses|paid\s+back)\b/iu;
+
+const INCOME_DIRECTION_LATIN =
+  /\b(?:received|receive|receiving|credited|credit(?!\s*card)|salary|stipend|wages|refund(?:ed)?|cashback|earned|earn|earnings|income|mila|mile|mili|aaya|aayi|aaye|interest|dividend|bonus|incentive|reimbursed|reimbursement|returned|sold|profit|freelance|invoice)\b|\b(?:got|get)\s+(?:paid|\d+|rs\b|rupees\b|inr\b|₹|salary|money|payment|refund|cashback|bonus|interest|reimbursement)\b|\bpaid\s+me(?:\s+back)?\b|\btransferred\s+in\b/iu;
+
+const EXPENSE_DIRECTION_DEVANAGARI =
+  /खर्च|खर्चा|खरीदा|खरीदे|खरीद|दिया|दिए|लिया|भरा|भरी|भराई|चुकाया|चुकाना|बिल|किराया|खाना|दवा|ऑटो|कैब|किराना|दुकान|सामान|रिचार्ज|भुगतान|खाया|पिया|एफटी/u;
+
+const INCOME_DIRECTION_DEVANAGARI =
+  /मिला|मिले|मिली|आया|आई|आय|वेतन|तनख्वाह|सैलरी|कमाया|कमाई|बोनस|ब्याज|रिफंड|कैशबैक|वापस\s+मिला|प्राप्त/u;
+
+export type MoneyDirection = "expense" | "income" | "unclear";
+
+export type MoneyDirectionCues = { expense: boolean; income: boolean };
+
+function splitDirectionClauses(text: string): string[] {
+  return text
+    .split(/(?:\s+(?:and|aur|also|then|phir|but|lekin)\s+)|[,;.](?=\s|$)/i)
+    .map((clause) => clause.trim())
+    .filter(Boolean);
+}
+
+/** Expense/income cue detection with known phrase exceptions ("got paid", "got debited"). */
+export function detectMoneyDirectionCues(text: string): MoneyDirectionCues {
+  let cleaned = ` ${text.toLowerCase()} `;
+  let expense = false;
+  let income = false;
+  const replaceAll = (pattern: RegExp) => {
+    cleaned = cleaned.replace(pattern, " ");
+  };
+  if (/\bgot\s+(?:debited|charged|deducted|cut)\b/i.test(cleaned)) {
+    expense = true;
+    replaceAll(/\bgot\s+(?:debited|charged|deducted|cut)\b/gi);
+  }
+  if (/\b(?:got|get)\s+paid\b/i.test(cleaned)) {
+    income = true;
+    replaceAll(/\b(?:got|get)\s+paid\b/gi);
+  }
+  if (/\bpaid\s+me(?:\s+back)?\b/i.test(cleaned)) {
+    income = true;
+    replaceAll(/\bpaid\s+me(?:\s+back)?\b/gi);
+  }
+  replaceAll(/\bcredit\s+card\b/gi);
+  replaceAll(/\bdebit\s+card\b/gi);
+  const latinExpense = EXPENSE_DIRECTION_LATIN.test(cleaned);
+  const latinIncome = INCOME_DIRECTION_LATIN.test(cleaned);
+  const devExpense = EXPENSE_DIRECTION_DEVANAGARI.test(text);
+  const devIncome = INCOME_DIRECTION_DEVANAGARI.test(text);
+  return {
+    expense: expense || latinExpense || devExpense,
+    income: income || latinIncome || devIncome,
+  };
+}
+
+/** Classifies one phrase as expense, income, or unclear (no cues or both cues). */
+export function classifyMoneyDirection(text: string): MoneyDirection {
+  const cues = detectMoneyDirectionCues(text);
+  if (cues.expense && cues.income) return "unclear";
+  if (cues.expense) return "expense";
+  if (cues.income) return "income";
+  return "unclear";
+}
+
+/** Clause-scopes direction cues to the chosen tool so multi-intent messages work. */
+export function moneyDirectionCuesForTool(
+  toolName: string,
+  text: string,
+): MoneyDirectionCues {
+  const clauses = splitDirectionClauses(text);
+  const matching = clauses.filter((clause) => {
+    const cues = detectMoneyDirectionCues(clause);
+    return toolName === "add_income" ? cues.income : cues.expense;
+  });
+  if (matching.length > 0) return detectMoneyDirectionCues(matching.join(" "));
+  return detectMoneyDirectionCues(text);
+}
+
 const EXPENSE_INTENT_RE =
-  /\b(spent|paid|bought|purchased|kharch\w*|debited|charged|cost|gave|recharge[ds]?|booked|ordered|ate|drank|liya|liye|kharida|kharide|khareeda|khareede|traveled|travelled|expense)\b/i;
+  /\b(spent|paid|bought|purchased|kharch\w*|debited|charged|cost|gave|recharge[ds]?|booked|ordered|ate|drank|liya|liye|li|diya|diye|di|bhara|chukaya|kharida|kharide|khareeda|khareede|traveled|travelled|expense|expenses|split|dinner|lunch|chai|bill|rent|emi|fee|fees|subscription)\b/i;
 const INCOME_INTENT_RE =
-  /\b(received|receive|got|salary|credited|earned|income|refund|cashback|mile|mila|aaya|aya|credit(?:ed)?|bonus|interest)\b/i;
+  /\b(received|receive|salary|credited|credit(?:ed)?|earned|income|refund|cashback|mile|mila|aaya|aya|bonus|interest|freelance|dividend|stipend|wages)\b|\bgot\s+(?:paid|\d+|rs\b|rupees\b|inr\b|₹|salary|money|payment|refund|cashback|bonus|interest)\b/i;
 
 /**
  * Narrows a multi-intent message to the clauses that belong to a money tool,
  * so a date/category in a task or workout clause cannot leak into an expense.
  */
 export function moneyIntentText(toolName: string, text: string): string {
-  const clauses = text
-    .split(/(?:\s+(?:and|aur|also|then|phir|but|lekin)\s+)|[,;.](?=\s|$)/i)
-    .map((clause) => clause.trim())
-    .filter(Boolean);
+  const clauses = splitDirectionClauses(text);
   const cue = toolName === "add_income" ? INCOME_INTENT_RE : EXPENSE_INTENT_RE;
   const matching = clauses.filter((clause) => cue.test(clause));
   return matching.length > 0 ? matching.join(" ") : text;

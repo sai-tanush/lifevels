@@ -788,3 +788,239 @@ describe("category assumption and ambiguous dates", () => {
     });
   });
 });
+
+describe("money direction guard", () => {
+  it("repairs add_income to add_expense for a recharge cue and notes it in the preview", async () => {
+    await withUser(async () => {
+      const outcome = await actions.executeToolRequest({
+        toolName: "add_income",
+        rawInput: { amount: 299, account: "HDFC Savings", category: "Other" },
+        scopes: ["money:write"],
+        source: "chat",
+        requestText: "recharged my phone for 299",
+        chatContextText: "recharged my phone for 299",
+        directionContextText: "recharged my phone for 299",
+        tokenId: null,
+        autoApply: false,
+        now: NOW,
+      });
+      expect(outcome.kind).toBe("proposed");
+      if (outcome.kind !== "proposed") return;
+      expect(outcome.action.tool).toBe("add_expense");
+      expect(outcome.action.input).toMatchObject({
+        amount: 299,
+        account: "HDFC Savings",
+        category: "Bills & Utilities",
+      });
+      expect(outcome.action.preview).toMatchObject({
+        corrected: ["direction"],
+        lines: expect.arrayContaining(["Direction: expense (corrected from income)"]),
+      });
+    });
+  });
+
+  it("keeps add_income when there is an income cue", async () => {
+    await withUser(async () => {
+      const outcome = await actions.executeToolRequest({
+        toolName: "add_income",
+        rawInput: { amount: 500, account: "HDFC Savings", category: "Other" },
+        scopes: ["money:write"],
+        source: "chat",
+        requestText: "got 500 from Ravi",
+        chatContextText: "got 500 from Ravi",
+        directionContextText: "got 500 from Ravi",
+        tokenId: null,
+        autoApply: false,
+        now: NOW,
+      });
+      expect(outcome.kind).toBe("proposed");
+      if (outcome.kind !== "proposed") return;
+      expect(outcome.action.tool).toBe("add_income");
+      expect(outcome.action.preview).not.toHaveProperty("corrected");
+    });
+  });
+
+  it("asks for the account options when multiple accounts exist and the model omitted it", async () => {
+    await withUser(async () => {
+      await accountsService.createAccount({
+        name: "HDFC Current",
+        type: "current",
+        institution: "HDFC",
+        openingBalancePaise: 0,
+        openingDate: "2026-01-01",
+        color: "blue",
+        note: null,
+      });
+      let error: unknown = null;
+      try {
+        await actions.executeToolRequest({
+          toolName: "add_expense",
+          rawInput: { amount: 450, category: "Food" },
+          scopes: ["money:write"],
+          source: "chat",
+          requestText: "spent 450 on lunch",
+          chatContextText: "spent 450 on lunch",
+          directionContextText: "spent 450 on lunch",
+          tokenId: null,
+          autoApply: false,
+          now: NOW,
+        });
+      } catch (caught) {
+        error = caught;
+      }
+      expect(error).toMatchObject({
+        name: "AskRequiredError",
+        askOptions: ["HDFC Savings", "HDFC Current"],
+      });
+    });
+  });
+
+  it("asks Expense/Income when there are no direction cues", async () => {
+    await withUser(async () => {
+      let error: unknown = null;
+      try {
+        await actions.executeToolRequest({
+          toolName: "add_expense",
+          rawInput: { amount: 200, account: "HDFC Savings", category: "Other" },
+          scopes: ["money:write"],
+          source: "chat",
+          requestText: "200 for something",
+          chatContextText: "200 for something",
+          directionContextText: "200 for something",
+          tokenId: null,
+          autoApply: false,
+          now: NOW,
+        });
+      } catch (caught) {
+        error = caught;
+      }
+      expect(error).toMatchObject({
+        name: "AskRequiredError",
+        askOptions: ["Expense", "Income"],
+      });
+    });
+  });
+});
+
+describe("answer binding to pending ask_user", () => {
+  it("binds a numbered answer to the pending account question and creates the proposal", async () => {
+    await withUser(async () => {
+      await accountsService.createAccount({
+        name: "HDFC Current",
+        type: "current",
+        institution: "HDFC",
+        openingBalancePaise: 0,
+        openingDate: "2026-01-01",
+        color: "blue",
+        note: null,
+      });
+      const fake = scripted([
+        toolResponse([
+          {
+            id: "c1",
+            name: "ask_user",
+            args: {
+              question: "Which account should I use?",
+              options: ["HDFC Savings", "HDFC Current"],
+              field: "account",
+            },
+          },
+        ]),
+        (request) => {
+          expect(request.system).toContain("pending question and answer");
+          expect(request.system).toContain("spent 600 on dinner");
+          expect(request.system).toContain("HDFC Current");
+          return toolResponse([
+            {
+              id: "c2",
+              name: "add_expense",
+              args: { amount: 600, account: "HDFC Current", category: "Food" },
+            },
+          ]);
+        },
+        textResponse("Drafted the dinner expense. Waiting for confirmation."),
+      ]);
+      const turn1 = await loop.runAgentTurn({
+        userText: "spent 600 on dinner",
+        conversationId: "conv-answer-pending",
+        now: NOW,
+        provider: fake.provider,
+      });
+      expect(turn1.ok).toBe(true);
+      if (!turn1.ok) return;
+      expect(turn1.asks).toHaveLength(1);
+      const rows = await messages.loadAgentMessages("conv-answer-pending");
+      const askRow = rows[rows.length - 1];
+      expect(askRow.metaJson).toMatchObject({
+        pending: { request: "spent 600 on dinner", missing: ["account"] },
+      });
+
+      const turn2 = await loop.runAgentTurn({
+        userText: "2",
+        conversationId: "conv-answer-pending",
+        now: new Date(NOW.getTime() + 10_000),
+        provider: fake.provider,
+      });
+      expect(turn2.ok).toBe(true);
+      if (!turn2.ok) return;
+      expect(turn2.asks).toEqual([]);
+      expect(turn2.proposalIds).toHaveLength(1);
+      const action = await actions.getAgentAction(turn2.proposalIds[0], NOW);
+      expect(action.input).toMatchObject({
+        amount: 600,
+        account: "HDFC Current",
+        category: "Food",
+      });
+      expect(action.status).toBe("proposed");
+    });
+  });
+
+  it("cancels cleanly on 'never mind' with no model call and no proposal", async () => {
+    await withUser(async () => {
+      await accountsService.createAccount({
+        name: "HDFC Current",
+        type: "current",
+        institution: "HDFC",
+        openingBalancePaise: 0,
+        openingDate: "2026-01-01",
+        color: "blue",
+        note: null,
+      });
+      const fake = scripted([
+        toolResponse([
+          {
+            id: "c1",
+            name: "ask_user",
+            args: {
+              question: "Which account should I use?",
+              options: ["HDFC Savings", "HDFC Current"],
+              field: "account",
+            },
+          },
+        ]),
+      ]);
+      const turn1 = await loop.runAgentTurn({
+        userText: "spent 600 on dinner",
+        conversationId: "conv-answer-cancel",
+        now: NOW,
+        provider: fake.provider,
+      });
+      expect(turn1.ok).toBe(true);
+      const callsAfterAsk = fake.requests.length;
+      const turn2 = await loop.runAgentTurn({
+        userText: "never mind",
+        conversationId: "conv-answer-cancel",
+        now: new Date(NOW.getTime() + 10_000),
+        provider: fake.provider,
+      });
+      expect(turn2.ok).toBe(true);
+      if (!turn2.ok) return;
+      expect(turn2.text).toContain("Cancelled");
+      expect(turn2.proposalIds).toEqual([]);
+      expect(turn2.asks).toEqual([]);
+      expect(fake.requests.length).toBe(callsAfterAsk);
+      const db = await context.getDb();
+      expect(await db.select().from(schema.agentActions)).toHaveLength(0);
+    });
+  });
+});

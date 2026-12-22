@@ -1079,6 +1079,8 @@ export type AgentActionPreview = {
   risk: "read" | "write" | "money";
   /** Slots that were filled with a safe assumption (e.g. ["category"]). */
   assumed?: string[];
+  /** Server-corrected fields (e.g. ["direction"]). */
+  corrected?: string[];
 };
 
 /** One proposed, applied, rejected, undone or failed agent tool call (per user). */
@@ -1135,6 +1137,12 @@ export type AgentMessageAsk = {
 /** Structured metadata for an assistant message (e.g. questions asked with ask_user). */
 export type AgentMessageMeta = {
   asks?: AgentMessageAsk[];
+  pending?: {
+    /** Original user utterance that triggered the question (capped). */
+    request: string;
+    /** Field names or question snippets that were missing. */
+    missing: string[];
+  };
 };
 
 /** Lightweight chat history per conversation (last 50 messages, purged after 30 days). */
