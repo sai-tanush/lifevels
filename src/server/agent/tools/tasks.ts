@@ -1,0 +1,262 @@
+import { z } from "zod";
+import { paiseToRupees } from "@/lib/money";
+import { listTransactions } from "@/server/services/finance";
+import {
+  createTask,
+  deleteTask,
+  listTasks,
+  setTaskDueDate,
+  setTaskStatus,
+  type TaskInput,
+} from "@/server/services/tasks";
+import { getDailyPageData } from "@/server/services/daily";
+import { ToolError } from "../errors";
+import { resolveAgentDate, resolveOptionalAgentDate } from "../dates";
+import { resolveNamed } from "../names";
+import { defineTool } from "../registry";
+
+const prioritySchema = z.enum(["low", "medium", "high", "urgent"]);
+const statusSchema = z.enum(["todo", "in_progress", "done", "cancelled"]);
+const dateInput = z.string().trim().max(20);
+
+function taskView(task: {
+  id: string;
+  title: string;
+  status: string;
+  priority: string;
+  dueDate: string | null;
+  description?: string | null;
+}) {
+  return {
+    id: task.id,
+    title: task.title,
+    status: task.status,
+    priority: task.priority,
+    dueDate: task.dueDate,
+    ...(task.description !== undefined ? { description: task.description } : {}),
+  };
+}
+
+async function resolveTask(query: string) {
+  const tasks = await listTasks({ includeCancelled: false, limit: 1000 });
+  try {
+    return resolveNamed(tasks, query, {
+      field: "task",
+      getName: (task) => task.title,
+      getId: (task) => task.id,
+      getLabel: (task) => `${task.title} (${task.status}${task.dueDate ? `, due ${task.dueDate}` : ""})`,
+    });
+  } catch (error) {
+    throw error;
+  }
+}
+
+export const listTodayTool = defineTool<Record<string, never>>({
+  name: "list_today",
+  description:
+    "Today's tasks due and overdue, habit check-ins, whether the journal is written, wins and today's spend.",
+  scope: ["tasks:read", "habits:read", "journal:read", "money:read"],
+  risk: "read",
+  input: z.object({}).strict(),
+  async run(_input, context) {
+    const day = await getDailyPageData(context.today);
+    const [dueTasks, overdueTasks, spendRows] = await Promise.all([
+      listTasks({ dueOn: context.today, limit: 200 }),
+      listTasks({ overdueBefore: context.today, limit: 200 }),
+      listTransactions({ date: context.today, type: "expense", limit: 500 }),
+    ]);
+    const spentPaise = spendRows.reduce((total, row) => total + row.amountPaise, 0);
+    const journal = day.entry?.journal?.trim() ?? "";
+    return {
+      result: {
+        date: context.today,
+        timezone: context.timezone,
+        tasks: dueTasks.map(taskView),
+        overdue: overdueTasks.map(taskView),
+        habits: day.habits.map(({ tracker, log }) => ({
+          id: tracker.id,
+          name: tracker.name,
+          kind: tracker.kind,
+          unit: tracker.unit,
+          loggedToday: Boolean(log && log.value > 0),
+          todayValue: log?.value ?? 0,
+        })),
+        journal: { written: journal.length > 0, characters: journal.length },
+        wins: day.wins.map((win) => ({ id: win.id, text: win.text })),
+        spend: {
+          todayPaise: spentPaise,
+          todayRupees: paiseToRupees(spentPaise),
+          transactionCount: spendRows.length,
+        },
+      },
+    };
+  },
+});
+
+export const listTasksTool = defineTool<{
+  status?: "todo" | "in_progress" | "done" | "cancelled";
+  dueDate?: string;
+  overdue?: boolean;
+  search?: string;
+  limit?: number;
+}>({
+  name: "list_tasks",
+  description: "List tasks, optionally filtered by status, due date, overdue state or a title search.",
+  scope: "tasks:read",
+  risk: "read",
+  input: z.object({
+    status: statusSchema.optional(),
+    dueDate: dateInput.optional(),
+    overdue: z.boolean().optional(),
+    search: z.string().trim().max(100).optional(),
+    limit: z.number().int().min(1).max(100).optional(),
+  }),
+  async run(input, context) {
+    const rows = await listTasks({
+      status: input.status,
+      dueOn: input.dueDate ? resolveAgentDate(input.dueDate, context, "dueDate") : undefined,
+      overdueBefore: input.overdue ? context.today : undefined,
+      search: input.search,
+      limit: input.limit ?? 50,
+    });
+    return {
+      result: {
+        count: rows.length,
+        tasks: rows.map(taskView),
+      },
+    };
+  },
+});
+
+export const addTaskTool = defineTool<{
+  title: string;
+  dueDate?: string | null;
+  priority?: "low" | "medium" | "high" | "urgent";
+  description?: string;
+}>({
+  name: "add_task",
+  description: "Add a task with an optional due date (ISO date or today, tomorrow, yesterday) and priority.",
+  scope: "tasks:write",
+  risk: "write",
+  input: z.object({
+    title: z.string().trim().min(1, "Add a title.").max(200, "Keep the title under 200 characters."),
+    dueDate: dateInput.nullish(),
+    priority: prioritySchema.optional(),
+    description: z.string().trim().max(2000).optional(),
+  }),
+  async preview(input, context) {
+    const dueDate = resolveOptionalAgentDate(input.dueDate, context, "dueDate");
+    return {
+      title: `Add task: ${input.title}`,
+      lines: [
+        `Title: ${input.title}`,
+        `Due: ${dueDate ?? "No due date"}`,
+        `Priority: ${input.priority ?? "medium"}`,
+        ...(input.description ? [`Notes: ${input.description}`] : []),
+      ],
+      risk: "write",
+    };
+  },
+  async run(input, context) {
+    const dueDate = resolveOptionalAgentDate(input.dueDate, context, "dueDate");
+    const values: TaskInput = {
+      title: input.title,
+      description: input.description ?? null,
+      dueDate,
+      priority: input.priority ?? "medium",
+      status: "todo",
+    };
+    const task = await createTask(values);
+    return {
+      result: taskView(task),
+      undo: { taskId: task.id },
+    };
+  },
+  async undo(undoData) {
+    const { taskId } = undoData as { taskId: string };
+    const deleted = await deleteTask(taskId);
+    if (!deleted) throw new ToolError("That task no longer exists.");
+  },
+});
+
+export const completeTaskTool = defineTool<{ task: string }>({
+  name: "complete_task",
+  description: "Mark a task as done by its title (fuzzy match).",
+  scope: "tasks:write",
+  risk: "write",
+  input: z.object({
+    task: z.string().trim().min(1, "Name the task.").max(200),
+  }),
+  async preview(input) {
+    const task = await resolveTask(input.task);
+    if (task.status === "done") throw new ToolError("That task is already done.");
+    if (task.status === "cancelled") throw new ToolError("That task is cancelled.");
+    return {
+      title: `Complete task: ${task.title}`,
+      lines: [`Task: ${task.title}`, `Status: ${task.status} → done`],
+      risk: "write",
+    };
+  },
+  async run(input) {
+    const task = await resolveTask(input.task);
+    if (task.status === "done") throw new ToolError("That task is already done.");
+    if (task.status === "cancelled") throw new ToolError("That task is cancelled.");
+    await setTaskStatus(task.id, "done");
+    return {
+      result: { id: task.id, title: task.title, status: "done", previousStatus: task.status },
+      undo: { taskId: task.id, previousStatus: task.status },
+    };
+  },
+  async undo(undoData) {
+    const { taskId, previousStatus } = undoData as {
+      taskId: string;
+      previousStatus: "todo" | "in_progress" | "done" | "cancelled";
+    };
+    const rows = await listTasks({ includeCancelled: true, limit: 10000 });
+    if (!rows.some((row) => row.id === taskId)) throw new ToolError("That task no longer exists.");
+    await setTaskStatus(taskId, previousStatus);
+  },
+});
+
+export const rescheduleTaskTool = defineTool<{ task: string; dueDate: string }>({
+  name: "reschedule_task",
+  description: "Change a task's due date (ISO date or today, tomorrow, yesterday).",
+  scope: "tasks:write",
+  risk: "write",
+  input: z.object({
+    task: z.string().trim().min(1, "Name the task.").max(200),
+    dueDate: dateInput.min(1, "Choose a due date."),
+  }),
+  async preview(input, context) {
+    const task = await resolveTask(input.task);
+    const dueDate = resolveAgentDate(input.dueDate, context, "dueDate");
+    return {
+      title: `Reschedule task: ${task.title}`,
+      lines: [`Task: ${task.title}`, `Due: ${task.dueDate ?? "none"} → ${dueDate}`],
+      risk: "write",
+    };
+  },
+  async run(input, context) {
+    const task = await resolveTask(input.task);
+    const dueDate = resolveAgentDate(input.dueDate, context, "dueDate");
+    await setTaskDueDate(task.id, dueDate);
+    return {
+      result: {
+        id: task.id,
+        title: task.title,
+        previousDueDate: task.dueDate,
+        dueDate,
+      },
+      undo: { taskId: task.id, previousDueDate: task.dueDate },
+    };
+  },
+  async undo(undoData) {
+    const { taskId, previousDueDate } = undoData as {
+      taskId: string;
+      previousDueDate: string | null;
+    };
+    const rows = await listTasks({ includeCancelled: true, limit: 10000 });
+    if (!rows.some((row) => row.id === taskId)) throw new ToolError("That task no longer exists.");
+    await setTaskDueDate(taskId, previousDueDate);
+  },
+});

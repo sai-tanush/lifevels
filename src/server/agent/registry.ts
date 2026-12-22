@@ -1,0 +1,103 @@
+import { z } from "zod";
+import { AgentForbiddenError } from "./errors";
+import {
+  AGENT_ACCESS_LEVELS,
+  AGENT_AREAS,
+  AGENT_SCOPE_LABELS,
+  AGENT_SCOPES,
+  isAgentScope,
+  type AgentAccessLevel,
+  type AgentArea,
+  type AgentScope,
+} from "@/lib/agent-scopes";
+
+export {
+  AGENT_ACCESS_LEVELS,
+  AGENT_AREAS,
+  AGENT_SCOPE_LABELS,
+  AGENT_SCOPES,
+  isAgentScope,
+  type AgentAccessLevel,
+  type AgentArea,
+  type AgentScope,
+};
+
+export type ToolRisk = "read" | "write" | "money";
+
+export type ToolPreview = {
+  title: string;
+  lines: string[];
+  risk: ToolRisk;
+};
+
+export type ToolContext = {
+  now: Date;
+  timezone: string;
+  today: string;
+};
+
+export type ToolRunResult = {
+  result: Record<string, unknown>;
+  undo?: unknown;
+};
+
+export type ToolDefinition<I> = {
+  name: string;
+  description: string;
+  scope: AgentScope | AgentScope[];
+  risk: ToolRisk;
+  input: z.ZodType<I>;
+  preview?: (input: I, context: ToolContext) => Promise<ToolPreview>;
+  run: (input: I, context: ToolContext) => Promise<ToolRunResult>;
+  undo?: (undoData: unknown, context: ToolContext) => Promise<void>;
+};
+
+/** Existential tool shape stored in the registry (each tool keeps its own input type). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- parsed by its own zod schema before calling run/undo
+export type RegisteredTool = ToolDefinition<any>;
+
+export function defineTool<I>(definition: ToolDefinition<I>): RegisteredTool {
+  return definition;
+}
+
+export function toolRequiredScopes(tool: Pick<RegisteredTool, "scope">): AgentScope[] {
+  return Array.isArray(tool.scope) ? [...tool.scope] : [tool.scope];
+}
+
+export function missingToolScopes(
+  tool: Pick<RegisteredTool, "scope">,
+  granted: readonly string[],
+): AgentScope[] {
+  const have = new Set(granted);
+  return toolRequiredScopes(tool).filter((scope) => !have.has(scope));
+}
+
+/** The one scope check every route and tool call uses. */
+export function assertToolScopes(
+  tool: Pick<RegisteredTool, "name" | "scope">,
+  granted: readonly string[],
+): void {
+  const missing = missingToolScopes(tool, granted);
+  if (missing.length > 0) {
+    throw new AgentForbiddenError(
+      `This token is missing the ${missing.join(", ")} scope${missing.length === 1 ? "" : "s"} needed for ${tool.name}.`,
+    );
+  }
+}
+
+export function toolAllowsScopes(
+  tool: Pick<RegisteredTool, "scope">,
+  granted: readonly string[],
+): boolean {
+  return missingToolScopes(tool, granted).length === 0;
+}
+
+export function toolJsonSchema(tool: Pick<RegisteredTool, "input">): Record<string, unknown> {
+  try {
+    return z.toJSONSchema(tool.input, { io: "input" }) as Record<string, unknown>;
+  } catch {
+    return { type: "object" };
+  }
+}
+
+export const ALL_AGENT_SCOPES: readonly AgentScope[] = AGENT_SCOPES;

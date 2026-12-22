@@ -75,6 +75,8 @@ export type MonthSummary = {
 };
 
 export type TransactionFilters = {
+  /** Exact date filter (used by today's overview and agent tools). */
+  date?: ISODate;
   month?: ISOMonth;
   categoryId?: string;
   type?: FinType;
@@ -180,6 +182,7 @@ export async function listCategories(type?: FinType): Promise<FinCategory[]> {
 
 function transactionFilters(filters: TransactionFilters) {
   const conditions = [];
+  if (filters.date) conditions.push(eq(transactions.date, filters.date));
   if (filters.month) {
     const { start, end } = monthKeyPeriod(filters.month);
     conditions.push(gte(transactions.date, start), lte(transactions.date, end));

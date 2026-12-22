@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, lt, ne, sql } from "drizzle-orm";
 import {
   TASK_PRIORITY_ORDER,
   nextOccurrenceDate,
@@ -32,6 +32,44 @@ function normalizeInput(input: TaskInput) {
     status: input.status ?? "todo",
     recurrenceRule: input.recurrenceRule?.trim() || null,
   };
+}
+
+export type TaskListFilters = {
+  status?: TaskStatus;
+  dueOn?: ISODate;
+  overdueBefore?: ISODate;
+  includeCancelled?: boolean;
+  search?: string;
+  limit?: number;
+};
+
+/** Lists tasks for read-only surfaces (agent tools), sorted like the UI. */
+export async function listTasks(filters: TaskListFilters = {}): Promise<Task[]> {
+  const db = await getDb();
+  const conditions = [];
+  if (filters.status) conditions.push(eq(tasks.status, filters.status));
+  else if (!filters.includeCancelled) conditions.push(ne(tasks.status, "cancelled"));
+  if (filters.dueOn) conditions.push(eq(tasks.dueDate, filters.dueOn));
+  if (filters.overdueBefore) {
+    conditions.push(
+      and(
+        lt(tasks.dueDate, filters.overdueBefore),
+        ne(tasks.status, "done"),
+        ne(tasks.status, "cancelled"),
+      ),
+    );
+  }
+  const rows = await db
+    .select()
+    .from(tasks)
+    .where(conditions.length > 0 ? and(...conditions) : undefined);
+  const needle = filters.search?.trim().toLowerCase();
+  const filtered = needle
+    ? rows.filter((row) => row.title.toLowerCase().includes(needle))
+    : rows;
+  const sorted = sortTasks(filtered);
+  const limit = filters.limit ?? 100;
+  return sorted.slice(0, Math.max(1, limit));
 }
 
 export async function createTask(input: TaskInput): Promise<Task> {
