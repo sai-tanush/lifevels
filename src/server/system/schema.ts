@@ -63,3 +63,33 @@ export const systemSettings = sqliteTable("system_settings", {
 });
 
 export type SystemSetting = typeof systemSettings.$inferSelect;
+
+export const EMAIL_OUTBOX_STATUSES = ["pending", "sending", "sent", "failed", "dead"] as const;
+export type EmailOutboxStatus = (typeof EMAIL_OUTBOX_STATUSES)[number];
+
+/** Transactional email outbox (system-wide, never per-user). */
+export const emailOutbox = sqliteTable(
+  "email_outbox",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    toEmail: text("to_email").notNull(),
+    template: text("template").notNull(),
+    variablesJson: text("variables_json").notNull().default("{}"),
+    userId: text("user_id"),
+    status: text("status", { enum: EMAIL_OUTBOX_STATUSES }).notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: integer("next_attempt_at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+    lastError: text("last_error"),
+    providerMessageId: text("provider_message_id"),
+    createdAt: createdAt(),
+    sentAt: integer("sent_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("email_outbox_status_next_idx").on(t.status, t.nextAttemptAt)],
+);
+
+export type EmailOutboxRow = typeof emailOutbox.$inferSelect;
+export type NewEmailOutboxRow = typeof emailOutbox.$inferInsert;

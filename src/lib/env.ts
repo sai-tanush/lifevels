@@ -4,7 +4,7 @@
  * thing needed to run or deploy is filling in `.env` (see `.env.example`).
  */
 
-export type EnvIssue = { level: "error" | "warning"; message: string };
+export type EnvIssue = { level: "error" | "warning" | "info"; message: string };
 
 type EnvSource = Record<string, string | undefined>;
 
@@ -20,6 +20,7 @@ export function checkEnv(env: EnvSource = process.env): EnvIssue[] {
   const issues: EnvIssue[] = [];
   const error = (message: string) => issues.push({ level: "error", message });
   const warn = (message: string) => issues.push({ level: "warning", message });
+  const info = (message: string) => issues.push({ level: "info", message });
   const production = env.NODE_ENV === "production";
 
   // Session
@@ -133,6 +134,64 @@ export function checkEnv(env: EnvSource = process.env): EnvIssue[] {
     warn("Push reminders need all of VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT.");
   }
 
+  // Transactional email
+  const emailProviderRaw = value(env, "EMAIL_PROVIDER").toLowerCase();
+  let emailProviderValid = true;
+  if (emailProviderRaw && emailProviderRaw !== "msg91" && emailProviderRaw !== "log") {
+    error(`EMAIL_PROVIDER must be "msg91" or "log" (got "${emailProviderRaw}").`);
+    emailProviderValid = false;
+  }
+  const msg91Key = value(env, "MSG91_AUTH_KEY");
+  const msg91Domain = value(env, "MSG91_EMAIL_DOMAIN");
+  const msg91From = value(env, "MSG91_FROM_EMAIL");
+  const msg91TemplateEnvs = [
+    "MSG91_TEMPLATE_VERIFY_EMAIL",
+    "MSG91_TEMPLATE_WELCOME",
+    "MSG91_TEMPLATE_PASSWORD_RESET",
+    "MSG91_TEMPLATE_PASSWORD_CHANGED",
+    "MSG91_TEMPLATE_ACCOUNT_DELETED",
+  ];
+  const missingMsg91: string[] = [];
+  if (!msg91Key) missingMsg91.push("MSG91_AUTH_KEY");
+  if (!msg91Domain) missingMsg91.push("MSG91_EMAIL_DOMAIN");
+  if (!msg91From) missingMsg91.push("MSG91_FROM_EMAIL");
+  for (const name of msg91TemplateEnvs) {
+    if (!value(env, name)) missingMsg91.push(name);
+  }
+  const anyMsg91Set = Boolean(
+    msg91Key || msg91Domain || msg91From || msg91TemplateEnvs.some((name) => value(env, name)),
+  );
+  const msg91Configured = missingMsg91.length === 0;
+  const e2eLogAllowed =
+    Boolean(value(env, "E2E_TEST_LOGIN_SECRET")) &&
+    (!production || env.E2E_ALLOW_TEST_LOGIN === "1");
+  let emailSelection: "msg91" | "log" | "none";
+  if (!emailProviderValid) {
+    emailSelection = "none";
+  } else if (emailProviderRaw === "msg91") {
+    emailSelection = "msg91";
+  } else if (emailProviderRaw === "log") {
+    emailSelection = !production || e2eLogAllowed ? "log" : "none";
+  } else if (msg91Key) {
+    emailSelection = "msg91";
+  } else if (!production) {
+    emailSelection = "log";
+  } else {
+    emailSelection = e2eLogAllowed ? "log" : "none";
+  }
+  if (!msg91Configured && (anyMsg91Set || emailProviderRaw === "msg91")) {
+    warn(`MSG91 email is partially configured; missing ${missingMsg91.join(", ")}.`);
+  }
+  const emailActive =
+    emailSelection === "msg91"
+      ? msg91Configured
+      : emailSelection === "log"
+        ? !production || e2eLogAllowed
+        : false;
+  if (production && !emailActive) {
+    info("Email is off: sign-up and password reset are disabled");
+  }
+
   return issues;
 }
 
@@ -157,12 +216,15 @@ export function reportEnv(env: EnvSource = process.env): void {
       : null,
     value(env, "STRAVA_CLIENT_ID") && value(env, "STRAVA_CLIENT_SECRET") ? "Strava" : null,
     value(env, "VAPID_PRIVATE_KEY") ? "push reminders" : null,
+    value(env, "MSG91_AUTH_KEY") && value(env, "MSG91_EMAIL_DOMAIN") ? "email (MSG91)" : null,
   ].filter(Boolean);
   console.log(`[env] Enabled: ${features.length > 0 ? features.join(", ") : "nothing yet"}.`);
   for (const issue of issues) {
-    const line = `[env] ${issue.level === "error" ? "ERROR" : "Warning"}: ${issue.message}`;
+    const label = issue.level === "error" ? "ERROR" : issue.level === "warning" ? "Warning" : "Info";
+    const line = `[env] ${label}: ${issue.message}`;
     if (issue.level === "error") console.error(line);
-    else console.warn(line);
+    else if (issue.level === "warning") console.warn(line);
+    else console.log(line);
   }
   if (issues.some((issue) => issue.level === "error")) {
     console.error("[env] Fix the errors above in .env (see .env.example), then restart.");
