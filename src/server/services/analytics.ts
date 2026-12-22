@@ -1,12 +1,15 @@
 import { and, eq, gte, isNotNull, lt, lte, or, sql } from "drizzle-orm";
 import { areaColorVar, type AreaColor } from "@/lib/area-colors";
 import { formatINR } from "@/lib/money";
+import { formatPercent } from "@/lib/format";
 import {
   addDays,
   addMonthsToMonth,
   diffDays,
   formatDate,
+  formatDayMonth,
   formatMonth,
+  formatMonthShort,
   isValidISODate,
   monthKeyPeriod,
   monthPeriod,
@@ -25,7 +28,7 @@ import {
   type Period,
 } from "@/lib/dates";
 import { levelFromXp } from "@/lib/xp";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   bodyMetrics,
   dailyEntries,
@@ -47,12 +50,7 @@ import {
   type GoalLevel,
 } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
-import {
-  BODY_METRIC_FIELDS,
-  buildWeightSeries,
-  getBodyTargets,
-  listBodyMetrics,
-} from "./body";
+import { BODY_METRIC_FIELDS, buildWeightSeries, getBodyTargets, listBodyMetrics } from "./body";
 import {
   getBudgetVsActual,
   getCategoryBreakdown,
@@ -63,7 +61,14 @@ import {
 } from "./finance";
 import { getPlanningSnapshot, type PlanningSnapshot } from "./goals";
 import { listLearningFields } from "./learning";
-import { computeStreaks, listTrackersWithArea } from "./trackers";
+import {
+  computeTrackerStreaks,
+  isScreenTimeTracker,
+  isTargetMet,
+  listTrackersWithArea,
+  normalizeTargetDirection,
+  type StreakUnit,
+} from "./trackers";
 
 /* -------------------------------------------------------------------------- */
 /* Range + buckets                                                            */
@@ -129,20 +134,6 @@ export function parseAnalyticsTab(value: string | undefined): AnalyticsTab {
   return ANALYTICS_TABS.includes(value as AnalyticsTab) ? (value as AnalyticsTab) : "overview";
 }
 
-function shortDayMonth(date: ISODate): string {
-  const [, m, d] = date.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", day: "numeric", month: "short" })
-    .format(new Date(Date.UTC(2020, m - 1, d)))
-    .replace(".", "");
-}
-
-function shortMonthKey(month: ISOMonth): string {
-  const [y, m] = month.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", month: "short" })
-    .format(new Date(Date.UTC(y, m - 1, 1)))
-    .replace(".", "");
-}
-
 function clampPct(value: number): number {
   return Math.max(0, Math.min(100, value));
 }
@@ -155,10 +146,7 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-function previousCalendarPeriod(
-  key: Exclude<AnalyticsRangeKey, "custom">,
-  start: ISODate,
-): Period {
+function previousCalendarPeriod(key: Exclude<AnalyticsRangeKey, "custom">, start: ISODate): Period {
   if (key === "week") return { start: addDays(start, -7), end: addDays(start, -1) };
   if (key === "month") {
     const prev = addMonthsToMonth(start.slice(0, 7), -1);
@@ -196,10 +184,7 @@ export function resolveAnalyticsRange(
       end = toValid;
       const span = diffDays(end, start);
       if (span > 730) start = addDays(end, -730);
-      label =
-        start === end
-          ? formatDate(start)
-          : `${formatDate(start)} – ${formatDate(end)}`;
+      label = start === end ? formatDate(start) : `${formatDate(start)} – ${formatDate(end)}`;
       const days = diffDays(end, start) + 1;
       previous = { start: addDays(start, -days), end: addDays(start, -1) };
       previousLabel = "previous period";
@@ -250,11 +235,7 @@ export function resolveAnalyticsRange(
 
   const days = diffDays(end, start) + 1;
   const elapsedPct =
-    today >= end
-      ? 100
-      : today < start
-        ? 0
-        : round1(((diffDays(today, start) + 1) / days) * 100);
+    today >= end ? 100 : today < start ? 0 : round1(((diffDays(today, start) + 1) / days) * 100);
   const bucket: BucketKind = days <= 10 ? "day" : days <= 120 ? "week" : "month";
 
   return {
@@ -274,13 +255,16 @@ export function resolveAnalyticsRange(
   };
 }
 
-function buildBuckets_for(range: Pick<AnalyticsRange, "start" | "end">, kind: BucketKind): Bucket[] {
+function buildBuckets_for(
+  range: Pick<AnalyticsRange, "start" | "end">,
+  kind: BucketKind,
+): Bucket[] {
   const buckets: Bucket[] = [];
   if (kind === "day") {
     for (let date = range.start; date <= range.end; date = addDays(date, 1)) {
       buckets.push({
         key: date,
-        label: shortDayMonth(date),
+        label: formatDayMonth(date),
         full: formatDate(date),
         start: date,
         end: date,
@@ -294,7 +278,7 @@ function buildBuckets_for(range: Pick<AnalyticsRange, "start" | "end">, kind: Bu
       const weekEnd = addDays(cursor, 6);
       buckets.push({
         key: cursor,
-        label: shortDayMonth(cursor),
+        label: formatDayMonth(cursor),
         full: `Week of ${formatDate(cursor)}`,
         start: cursor,
         end: weekEnd,
@@ -309,7 +293,7 @@ function buildBuckets_for(range: Pick<AnalyticsRange, "start" | "end">, kind: Bu
     const period = monthKeyPeriod(month);
     buckets.push({
       key: month,
-      label: shortMonthKey(month),
+      label: formatMonthShort(month),
       full: formatMonth(month),
       start: period.start,
       end: period.end,
@@ -344,15 +328,7 @@ function weekdayIndexMondayFirst(date: ISODate): number {
 }
 
 const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const WEEKDAY_LONG = [
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-  "Sunday",
-];
+const WEEKDAY_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 function startTimestamp(date: ISODate): Date {
   return new Date(startOfDayTimestamp(date));
@@ -395,11 +371,20 @@ export type Overview = {
       xpPrevious: number;
       xpSpark: number[];
     };
+    gymLevel: {
+      level: number;
+      rank: string;
+      totalXp: number;
+      xpCurrent: number;
+      xpPrevious: number;
+      xpSpark: number[];
+    };
     streaks: {
       activeCount: number;
       totalTrackers: number;
       bestCurrent: number;
       bestName: string | null;
+      bestUnit: StreakUnit;
       activeDays: number;
       previousActiveDays: number;
       spark: number[];
@@ -466,10 +451,30 @@ export type TrackerSmallMultiple = {
   color: string;
   unit: string;
   kind: string;
+  direction: "at_least" | "at_most";
   total: number;
   activeDays: number;
   completionPct: number | null;
   points: { label: string; full: string; value: number }[];
+};
+
+export type ScreenTimeTrackerAnalytics = {
+  id: string;
+  name: string;
+  color: string;
+  unit: string;
+  kind: string;
+  limit: number | null;
+  total: number;
+  daysLogged: number;
+  daysWithinLimit: number;
+  points: { label: string; full: string; value: number }[];
+};
+
+export type ScreenTimeAnalytics = {
+  trackers: ScreenTimeTrackerAnalytics[];
+  daysLogged: number;
+  daysWithinLimit: number;
 };
 
 export type StreakRow = {
@@ -478,6 +483,7 @@ export type StreakRow = {
   color: string;
   current: number;
   best: number;
+  unit: StreakUnit;
   completionPct: number | null;
   totalLabel: string;
 };
@@ -495,6 +501,7 @@ export type HabitsAnalytics = {
   trackers: TrackerSmallMultiple[];
   streaks: StreakRow[];
   badminton: BadmintonAnalytics | null;
+  screenTime: ScreenTimeAnalytics;
 };
 
 export type BodyAnalytics = {
@@ -718,7 +725,10 @@ function percentChange(current: number, previous: number): number | null {
 /* Overview                                                                   */
 /* -------------------------------------------------------------------------- */
 
-async function getTrackerLogsGrouped(): Promise<{ trackerId: string; date: string; value: number }[]> {
+async function getTrackerLogsGrouped(): Promise<
+  { trackerId: string; date: string; value: number }[]
+> {
+  const db = await getDb();
   const rows = await db
     .select({
       trackerId: trackerLogs.trackerId,
@@ -735,23 +745,27 @@ async function getTrackerLogsGrouped(): Promise<{ trackerId: string; date: strin
 }
 
 async function buildTrackerStreaks(today: ISODate) {
-  const [trackerRows, logRows] = await Promise.all([listTrackersWithArea(), getTrackerLogsGrouped()]);
-  const datesByTracker = new Map<string, string[]>();
+  const [trackerRows, logRows] = await Promise.all([
+    listTrackersWithArea(),
+    getTrackerLogsGrouped(),
+  ]);
+  const logsByTracker = new Map<string, { date: string; value: number }[]>();
   for (const row of logRows) {
     if (!(row.value > 0)) continue;
-    const list = datesByTracker.get(row.trackerId) ?? [];
-    list.push(row.date);
-    datesByTracker.set(row.trackerId, list);
+    const list = logsByTracker.get(row.trackerId) ?? [];
+    list.push({ date: row.date, value: row.value });
+    logsByTracker.set(row.trackerId, list);
   }
   const streaks = trackerRows.map((tracker) => {
-    const dates = datesByTracker.get(tracker.id) ?? [];
-    const result = computeStreaks(dates, today);
+    const logs = logsByTracker.get(tracker.id) ?? [];
+    const result = computeTrackerStreaks(logs, tracker, today);
     return {
       trackerId: tracker.id,
       name: tracker.name,
       areaColor: tracker.areaColor,
       current: result.current,
       best: result.best,
+      unit: result.unit,
     };
   });
   return { trackerRows, logRows, streaks };
@@ -760,6 +774,7 @@ async function buildTrackerStreaks(today: ISODate) {
 async function getActivityHeatmap(
   year: number,
 ): Promise<{ year: number; data: HeatDatum[]; activeDays: number; totalEvents: number }> {
+  const db = await getDb();
   const start = `${year}-01-01`;
   const end = `${year}-12-31`;
   const startTs = startTimestamp(start);
@@ -770,7 +785,13 @@ async function getActivityHeatmap(
       db
         .select({ date: trackerLogs.date, value: sql<number>`count(*)` })
         .from(trackerLogs)
-        .where(and(gte(trackerLogs.date, start), lte(trackerLogs.date, end), sql`${trackerLogs.value} > 0`))
+        .where(
+          and(
+            gte(trackerLogs.date, start),
+            lte(trackerLogs.date, end),
+            sql`${trackerLogs.value} > 0`,
+          ),
+        )
         .groupBy(trackerLogs.date),
       db
         .select({ date: istDate(tasks.doneAt), value: sql<number>`count(*)` })
@@ -845,6 +866,7 @@ async function getOverview(
   today: ISODate,
   snapshot: PlanningSnapshot,
 ): Promise<Overview> {
+  const db = await getDb();
   const buckets = buildBuckets_for(range, range.bucket);
   const lookup = buildBucketLookup(buckets, range);
   const indexMap = bucketIndex(buckets);
@@ -860,6 +882,8 @@ async function getOverview(
     txRows,
     xpRows,
     xpTotalRow,
+    gymXpRows,
+    gymXpTotalRow,
     trackerData,
   ] = await Promise.all([
     db
@@ -904,6 +928,15 @@ async function getOverview(
       .where(and(gte(xpEvents.ts, earlierTs), lt(xpEvents.ts, endTs)))
       .groupBy(istDate(xpEvents.ts)),
     db.select({ total: sql<number>`coalesce(sum(${xpEvents.xp}), 0)` }).from(xpEvents),
+    db
+      .select({ date: istDate(xpEvents.ts), xp: sql<number>`coalesce(sum(${xpEvents.xp}), 0)` })
+      .from(xpEvents)
+      .where(and(eq(xpEvents.module, "gym"), gte(xpEvents.ts, earlierTs), lt(xpEvents.ts, endTs)))
+      .groupBy(istDate(xpEvents.ts)),
+    db
+      .select({ total: sql<number>`coalesce(sum(${xpEvents.xp}), 0)` })
+      .from(xpEvents)
+      .where(eq(xpEvents.module, "gym")),
     buildTrackerStreaks(today),
   ]);
 
@@ -926,11 +959,17 @@ async function getOverview(
 
   const noPrevious = !range.compare;
   const tasksCurrent = sumDated(taskRows, range.start, range.end);
-  const tasksPrevious = noPrevious ? 0 : sumDated(taskRows, range.previous.start, range.previous.end);
+  const tasksPrevious = noPrevious
+    ? 0
+    : sumDated(taskRows, range.previous.start, range.previous.end);
   const winsCurrent = sumDated(winRowsDated, range.start, range.end);
-  const winsPrevious = noPrevious ? 0 : sumDated(winRowsDated, range.previous.start, range.previous.end);
+  const winsPrevious = noPrevious
+    ? 0
+    : sumDated(winRowsDated, range.previous.start, range.previous.end);
   const gymCurrent = sumDated(workoutRowsDated, range.start, range.end);
-  const gymPrevious = noPrevious ? 0 : sumDated(workoutRowsDated, range.previous.start, range.previous.end);
+  const gymPrevious = noPrevious
+    ? 0
+    : sumDated(workoutRowsDated, range.previous.start, range.previous.end);
   const studyMinutesCurrent = sumDated(studyRowsDated, range.start, range.end);
   const studyMinutesPrevious = noPrevious
     ? 0
@@ -944,7 +983,14 @@ async function getOverview(
   }));
   const winsSpark = bucketDated(winRowsDated, buckets, lookup, indexMap, range.start, range.end);
   const gymSpark = bucketDated(workoutRowsDated, buckets, lookup, indexMap, range.start, range.end);
-  const studySparkMinutes = bucketDated(studyRowsDated, buckets, lookup, indexMap, range.start, range.end);
+  const studySparkMinutes = bucketDated(
+    studyRowsDated,
+    buckets,
+    lookup,
+    indexMap,
+    range.start,
+    range.end,
+  );
 
   const txSparkIncome = new Array<number>(buckets.length).fill(0);
   const txSparkExpense = new Array<number>(buckets.length).fill(0);
@@ -996,6 +1042,24 @@ async function getOverview(
   const totalXp = Number(xpTotalRow[0]?.total ?? 0);
   const levelInfo = levelFromXp(totalXp);
 
+  let gymXpCurrent = 0;
+  let gymXpPrevious = 0;
+  const gymXpSpark = new Array<number>(buckets.length).fill(0);
+  for (const row of gymXpRows) {
+    if (!row.date) continue;
+    const xp = Number(row.xp ?? 0);
+    if (row.date >= range.start && row.date <= range.end) {
+      gymXpCurrent += xp;
+      const key = lookup.get(row.date);
+      const idx = key ? indexMap.get(key) : undefined;
+      if (idx != null) gymXpSpark[idx] += xp;
+    } else if (!noPrevious && row.date >= range.previous.start && row.date <= range.previous.end) {
+      gymXpPrevious += xp;
+    }
+  }
+  const gymTotalXp = Number(gymXpTotalRow[0]?.total ?? 0);
+  const gymLevelInfo = levelFromXp(gymTotalXp);
+
   const activeDates = new Set<string>();
   const previousActiveDates = new Set<string>();
   const activeDateValues = new Map<string, number>();
@@ -1004,11 +1068,7 @@ async function getOverview(
     if (log.date >= range.start && log.date <= range.end) {
       activeDates.add(log.date);
       activeDateValues.set(log.date, (activeDateValues.get(log.date) ?? 0) + log.value);
-    } else if (
-      !noPrevious &&
-      log.date >= range.previous.start &&
-      log.date <= range.previous.end
-    ) {
+    } else if (!noPrevious && log.date >= range.previous.start && log.date <= range.previous.end) {
       previousActiveDates.add(log.date);
     }
   }
@@ -1021,15 +1081,25 @@ async function getOverview(
   const activeStreaks = trackerData.streaks.filter((item) => item.current > 0);
   const bestCurrent = activeStreaks.reduce(
     (best, item) => (item.current > best.current ? item : best),
-    { trackerId: "", name: null as string | null, areaColor: null as AreaColor | null, current: 0, best: 0 },
+    {
+      trackerId: "",
+      name: null as string | null,
+      areaColor: null as AreaColor | null,
+      current: 0,
+      best: 0,
+      unit: "day" as StreakUnit,
+    },
   );
   const bestName =
     bestCurrent.current > 0
       ? bestCurrent.name
-      : trackerData.streaks.reduce(
-          (best, item) => (item.best > best.best ? item : best),
-          { trackerId: "", name: null as string | null, current: 0, best: 0 },
-        ).name;
+      : trackerData.streaks.reduce((best, item) => (item.best > best.best ? item : best), {
+          trackerId: "",
+          name: null as string | null,
+          current: 0,
+          best: 0,
+          unit: "day" as StreakUnit,
+        }).name;
 
   const yearInfo = yearProgress(today);
   const yearStart = yearPeriod(yearInfo.year);
@@ -1058,21 +1128,15 @@ async function getOverview(
   }
   const diff = goalsPct - yearInfo.percent;
   const status: Overview["year"]["status"] =
-    yearGoals.length === 0
-      ? "noGoals"
-      : diff >= 2
-        ? "ahead"
-        : diff <= -2
-          ? "behind"
-          : "onTrack";
+    yearGoals.length === 0 ? "noGoals" : diff >= 2 ? "ahead" : diff <= -2 ? "behind" : "onTrack";
   const sentence =
     status === "noGoals"
       ? `No ${yearInfo.year} yearly goals yet — add goals to track progress against the calendar.`
       : status === "ahead"
-        ? `${yearInfo.percent}% of ${yearInfo.year} has elapsed and your yearly goals are ${goalsPct}% done — ${Math.abs(diff).toFixed(0)} points ahead of schedule.`
+        ? `${formatPercent(yearInfo.percent)} of ${yearInfo.year} has elapsed and your yearly goals are ${formatPercent(goalsPct)} done — ${Math.abs(Math.round(diff))} points ahead of schedule.`
         : status === "behind"
-          ? `${yearInfo.percent}% of ${yearInfo.year} has elapsed but your yearly goals are ${goalsPct}% done — ${Math.abs(diff).toFixed(0)} points behind schedule.`
-          : `${yearInfo.percent}% of ${yearInfo.year} has elapsed and your yearly goals are ${goalsPct}% done — right on schedule.`;
+          ? `${formatPercent(yearInfo.percent)} of ${yearInfo.year} has elapsed but your yearly goals are ${formatPercent(goalsPct)} done — ${Math.abs(Math.round(diff))} points behind schedule.`
+          : `${formatPercent(yearInfo.percent)} of ${yearInfo.year} has elapsed and your yearly goals are ${formatPercent(goalsPct)} done — right on schedule.`;
 
   const insights = await buildInsights({
     range,
@@ -1124,11 +1188,20 @@ async function getOverview(
         xpPrevious,
         xpSpark,
       },
+      gymLevel: {
+        level: gymLevelInfo.level,
+        rank: gymLevelInfo.rank,
+        totalXp: gymTotalXp,
+        xpCurrent: gymXpCurrent,
+        xpPrevious: gymXpPrevious,
+        xpSpark: gymXpSpark,
+      },
       streaks: {
         activeCount: activeStreaks.length,
         totalTrackers: trackerData.trackerRows.length,
         bestCurrent: bestCurrent.current,
         bestName: bestName ?? null,
+        bestUnit: bestCurrent.unit,
         activeDays: activeDates.size,
         previousActiveDays: previousActiveDates.size,
         spark: activeSpark,
@@ -1216,9 +1289,19 @@ async function buildInsights(input: InsightInput): Promise<string[]> {
     new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(value);
 
   const comparatives = [
-    { name: "Tasks completed", current: input.tasksCurrent, previous: input.tasksPrevious, unit: "" },
+    {
+      name: "Tasks completed",
+      current: input.tasksCurrent,
+      previous: input.tasksPrevious,
+      unit: "",
+    },
     { name: "Gym sessions", current: input.gymCurrent, previous: input.gymPrevious, unit: "" },
-    { name: "Study hours", current: input.studyMinutesCurrent, previous: input.studyMinutesPrevious, unit: "minutes" },
+    {
+      name: "Study hours",
+      current: input.studyMinutesCurrent,
+      previous: input.studyMinutesPrevious,
+      unit: "minutes",
+    },
     { name: "Wins logged", current: input.winsCurrent, previous: input.winsPrevious, unit: "" },
   ];
   if (range.compare) {
@@ -1229,10 +1312,8 @@ async function buildInsights(input: InsightInput): Promise<string[]> {
       const pct = Math.round(((metric.current - metric.previous) / metric.previous) * 100);
       if (pct <= 0) continue;
       if (!bestImprovement || pct > bestImprovement.pct) {
-        const cur =
-          metric.unit === "minutes" ? hours(metric.current) : number(metric.current);
-        const prev =
-          metric.unit === "minutes" ? hours(metric.previous) : number(metric.previous);
+        const cur = metric.unit === "minutes" ? hours(metric.current) : number(metric.current);
+        const prev = metric.unit === "minutes" ? hours(metric.previous) : number(metric.previous);
         bestImprovement = {
           pct,
           text: `${metric.name} are up ${pct}% vs ${range.previousShort} — ${cur} vs ${prev}.`,
@@ -1244,34 +1325,54 @@ async function buildInsights(input: InsightInput): Promise<string[]> {
 
   const bestCurrent = input.streaks.reduce(
     (best, item) => (item.current > best.current ? item : best),
-    input.streaks[0] ?? { name: "", current: 0, best: 0, trackerId: "", areaColor: null },
+    input.streaks[0] ?? {
+      name: "",
+      current: 0,
+      best: 0,
+      unit: "day" as StreakUnit,
+      trackerId: "",
+      areaColor: null,
+    },
   );
   const bestEver = input.streaks.reduce(
     (best, item) => (item.best > best.best ? item : best),
-    input.streaks[0] ?? { name: "", current: 0, best: 0, trackerId: "", areaColor: null },
+    input.streaks[0] ?? {
+      name: "",
+      current: 0,
+      best: 0,
+      unit: "day" as StreakUnit,
+      trackerId: "",
+      areaColor: null,
+    },
   );
+  const streakWord = (count: number, unit: StreakUnit) =>
+    `${count} ${unit}${count === 1 ? "" : "s"}`;
   if (bestCurrent && bestCurrent.current > 0) {
     insights.push(
-      `${bestCurrent.name} has your longest active streak at ${bestCurrent.current} ${bestCurrent.current === 1 ? "day" : "days"} (best ${bestCurrent.best}).`,
+      `${bestCurrent.name} has your longest active streak at ${streakWord(bestCurrent.current, bestCurrent.unit)} (best ${streakWord(bestCurrent.best, bestCurrent.unit)}).`,
     );
   } else if (bestEver && bestEver.best > 0) {
-    insights.push(`${bestEver.name} holds your longest streak at ${bestEver.best} days.`);
+    insights.push(
+      `${bestEver.name} holds your longest streak at ${streakWord(bestEver.best, bestEver.unit)}.`,
+    );
   }
 
-  const overspent = budgets.filter((row) => row.status === "over");
+  const overspent = budgets.filter(
+    (row) => row.status === "over" && row.spentPaise > row.limitPaise,
+  );
   if (overspent.length > 0) {
     const worst = [...overspent].sort(
       (a, b) => b.spentPaise - b.limitPaise - (a.spentPaise - a.limitPaise),
     )[0];
     insights.push(
-      `${worst.name} is over budget by ${formatIndianRupees(worst.spentPaise - worst.limitPaise)} in ${formatMonth(budgetMonth)} (${Math.round(worst.pct)}% of ${formatIndianRupees(worst.limitPaise)}).`,
+      `${worst.name} is over budget by ${formatIndianRupees(worst.spentPaise - worst.limitPaise)} in ${formatMonth(budgetMonth)} (${formatPercent(worst.pct)} of ${formatIndianRupees(worst.limitPaise)}).`,
     );
   } else if (categories.length > 0) {
     const top = categories[0];
     const total = input.expenseCurrent || categories.reduce((sum, row) => sum + row.total, 0);
     const share = total > 0 ? Math.round((top.total / total) * 100) : 0;
     insights.push(
-      `${top.name} is your biggest expense at ${share}% of spending (${formatIndianRupees(top.total)}) in ${range.label}.`,
+      `${top.name} is your biggest expense at ${formatPercent(share)} of spending (${formatIndianRupees(top.total)}) in ${range.label}.`,
     );
   }
 
@@ -1300,14 +1401,14 @@ async function buildInsights(input: InsightInput): Promise<string[]> {
     if (input.previousSavingsRate != null && input.previousSavingsRate !== input.savingsRate) {
       const direction = input.savingsRate > input.previousSavingsRate ? "up from" : "down from";
       insights.push(
-        `You saved ${input.savingsRate}% of income in ${range.label}, ${direction} ${input.previousSavingsRate}% ${range.previousShort}.`,
+        `You saved ${formatPercent(input.savingsRate)} of income in ${range.label}, ${direction} ${formatPercent(input.previousSavingsRate)} ${range.previousShort}.`,
       );
     } else {
-      insights.push(`You saved ${input.savingsRate}% of income in ${range.label}.`);
+      insights.push(`You saved ${formatPercent(input.savingsRate)} of income in ${range.label}.`);
     }
   } else if (input.totalXp > 0) {
     insights.push(
-      `You're Level ${input.level} (Rank ${input.rank}) with ${number(input.totalXp)} XP — ${number(input.xpCurrent)} earned in ${range.label}.`,
+      `Overall level ${input.level} (Rank ${input.rank}) with ${number(input.totalXp)} XP — ${number(input.xpCurrent)} earned in ${range.label}.`,
     );
   }
 
@@ -1333,6 +1434,7 @@ async function getGoalsAnalytics(
   today: ISODate,
   snapshot: PlanningSnapshot,
 ): Promise<GoalsAnalytics> {
+  const db = await getDb();
   const areaById = new Map(snapshot.areas.map((area) => [area.id, area]));
   const relevantGoals = snapshot.goals.filter(
     (goal) =>
@@ -1349,7 +1451,14 @@ async function getGoalsAnalytics(
 
   const areaProgressMap = new Map<
     string,
-    { name: string; color: string; areaId: string | null; total: number; count: number; completed: number }
+    {
+      name: string;
+      color: string;
+      areaId: string | null;
+      total: number;
+      count: number;
+      completed: number;
+    }
   >();
   for (const goal of relevantGoals) {
     const key = goal.areaId ?? "__none__";
@@ -1391,7 +1500,13 @@ async function getGoalsAnalytics(
       db
         .select({ areaId: tasks.areaId, count: sql<number>`count(*)` })
         .from(tasks)
-        .where(and(eq(tasks.status, "done"), gte(tasks.doneAt, rangeStartTs), lt(tasks.doneAt, rangeEndTs)))
+        .where(
+          and(
+            eq(tasks.status, "done"),
+            gte(tasks.doneAt, rangeStartTs),
+            lt(tasks.doneAt, rangeEndTs),
+          ),
+        )
         .groupBy(tasks.areaId),
       db
         .select({ areaId: trackers.areaId, count: sql<number>`count(*)` })
@@ -1431,8 +1546,12 @@ async function getGoalsAnalytics(
   for (const row of trackerByArea) addAreaActivity(row.areaId, Number(row.count ?? 0));
   for (const row of winByArea) addAreaActivity(row.areaId, Number(row.count ?? 0));
 
-  const findArea = (pattern: RegExp) => snapshot.areas.find((area) => pattern.test(area.name))?.id ?? null;
-  addAreaActivity(findArea(/health|body|fit/i), Number(workoutRows[0]?.count ?? 0) + Number(bodyRows[0]?.count ?? 0));
+  const findArea = (pattern: RegExp) =>
+    snapshot.areas.find((area) => pattern.test(area.name))?.id ?? null;
+  addAreaActivity(
+    findArea(/health|body|fit/i),
+    Number(workoutRows[0]?.count ?? 0) + Number(bodyRows[0]?.count ?? 0),
+  );
   addAreaActivity(findArea(/learn|study|read/i), Number(studyRows[0]?.count ?? 0));
   addAreaActivity(findArea(/financ|money|wallet/i), Number(txRows[0]?.count ?? 0));
 
@@ -1451,10 +1570,7 @@ async function getGoalsAnalytics(
     const activityCount = activityByArea.get(area.id) ?? 0;
     const activityPct = Math.min(100, Math.round((activityCount / expectedEvents) * 100));
     const goalPct = goalPctByArea.get(area.id) ?? null;
-    const score =
-      goalPct != null
-        ? Math.round(goalPct * 0.6 + activityPct * 0.4)
-        : activityPct;
+    const score = goalPct != null ? Math.round(goalPct * 0.6 + activityPct * 0.4) : activityPct;
     return {
       areaId: area.id,
       name: area.name,
@@ -1527,10 +1643,8 @@ function completionForTracker(
   return Math.round((total / (targetValue * periods)) * 100);
 }
 
-async function getHabitsAnalytics(
-  range: AnalyticsRange,
-  today: ISODate,
-): Promise<HabitsAnalytics> {
+async function getHabitsAnalytics(range: AnalyticsRange, today: ISODate): Promise<HabitsAnalytics> {
+  const db = await getDb();
   const buckets = buildBuckets_for(range, range.bucket);
   const lookup = buildBucketLookup(buckets, range);
   const indexMap = bucketIndex(buckets);
@@ -1553,14 +1667,19 @@ async function getHabitsAnalytics(
     const logs = logsByTracker.get(tracker.id) ?? [];
     const color = tracker.areaColor
       ? areaColorVar(tracker.areaColor)
-      : ["var(--accent)", "var(--area-green)", "var(--area-orange)", "var(--area-purple)", "var(--area-blue)", "var(--area-pink)"][trackerIndex % 6];
+      : [
+          "var(--accent)",
+          "var(--area-green)",
+          "var(--area-orange)",
+          "var(--area-purple)",
+          "var(--area-blue)",
+          "var(--area-pink)",
+        ][trackerIndex % 6];
     const bucketValues = new Array<number>(buckets.length).fill(0);
     const activeDates = new Set<string>();
-    const allDates: string[] = [];
     let total = 0;
     for (const log of logs) {
       if (!(log.value > 0)) continue;
-      allDates.push(log.date);
       if (log.date < range.start || log.date > range.end) continue;
       total += log.value;
       activeDates.add(log.date);
@@ -1568,13 +1687,37 @@ async function getHabitsAnalytics(
       const idx = key ? indexMap.get(key) : undefined;
       if (idx != null) bucketValues[idx] += log.value;
     }
-    const completionPct = completionForTracker(
-      total,
-      tracker.targetValue,
-      tracker.targetPeriod,
-      range.days,
-    );
-    const streak = computeStreaks(allDates, today);
+    const direction = normalizeTargetDirection(tracker.targetDirection);
+    let completionPct: number | null;
+    if (direction === "at_most") {
+      const dateTotals = new Map<string, number>();
+      for (const log of logs) {
+        if (log.date < range.start || log.date > range.end) continue;
+        if (log.value < 0) continue;
+        dateTotals.set(log.date, (dateTotals.get(log.date) ?? 0) + log.value);
+      }
+      if (
+        dateTotals.size > 0 &&
+        tracker.targetValue != null &&
+        tracker.targetValue > 0
+      ) {
+        let within = 0;
+        for (const value of dateTotals.values()) {
+          if (isTargetMet(value, tracker.targetValue, "at_most")) within += 1;
+        }
+        completionPct = Math.round((within / dateTotals.size) * 100);
+      } else {
+        completionPct = null;
+      }
+    } else {
+      completionPct = completionForTracker(
+        total,
+        tracker.targetValue,
+        tracker.targetPeriod,
+        range.days,
+      );
+    }
+    const streak = computeTrackerStreaks(logs, tracker, today);
     const totalLabel = `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(total)}${tracker.unit ? ` ${tracker.unit}` : ""}`;
     trackersResult.push({
       id: tracker.id,
@@ -1582,6 +1725,7 @@ async function getHabitsAnalytics(
       color,
       unit: tracker.unit,
       kind: tracker.kind,
+      direction,
       total,
       activeDays: activeDates.size,
       completionPct,
@@ -1597,6 +1741,7 @@ async function getHabitsAnalytics(
       color,
       current: streak.current,
       best: streak.best,
+      unit: streak.unit,
       completionPct,
       totalLabel,
     });
@@ -1656,11 +1801,75 @@ async function getHabitsAnalytics(
     };
   }
 
+  const fallbackColors = [
+    "var(--accent)",
+    "var(--area-green)",
+    "var(--area-orange)",
+    "var(--area-purple)",
+    "var(--area-blue)",
+    "var(--area-pink)",
+  ];
+  const screenTimeRows: ScreenTimeTrackerAnalytics[] = [];
+  const screenDayStatus = new Map<string, boolean>();
+  trackerRows.forEach((tracker, trackerIndex) => {
+    if (!tracker.active || !isScreenTimeTracker(tracker)) return;
+    const logs = logsByTracker.get(tracker.id) ?? [];
+    const color = tracker.areaColor
+      ? areaColorVar(tracker.areaColor)
+      : fallbackColors[trackerIndex % fallbackColors.length];
+    const bucketValues = new Array<number>(buckets.length).fill(0);
+    const dateTotals = new Map<string, number>();
+    let total = 0;
+    for (const log of logs) {
+      if (log.date < range.start || log.date > range.end) continue;
+      if (log.value < 0) continue;
+      dateTotals.set(log.date, (dateTotals.get(log.date) ?? 0) + log.value);
+      total += log.value;
+      const key = lookup.get(log.date);
+      const idx = key ? indexMap.get(key) : undefined;
+      if (idx != null) bucketValues[idx] += log.value;
+    }
+    const limit =
+      tracker.targetValue != null && tracker.targetValue > 0 ? tracker.targetValue : null;
+    let daysWithinLimit = 0;
+    for (const [date, value] of dateTotals) {
+      const within = limit == null || isTargetMet(value, limit, "at_most");
+      if (within) daysWithinLimit += 1;
+      const previous = screenDayStatus.get(date);
+      screenDayStatus.set(date, within ? (previous ?? true) : false);
+    }
+    screenTimeRows.push({
+      id: tracker.id,
+      name: tracker.name,
+      color,
+      unit: tracker.unit,
+      kind: tracker.kind,
+      limit,
+      total,
+      daysLogged: dateTotals.size,
+      daysWithinLimit,
+      points: buckets.map((bucket, index) => ({
+        label: bucket.label,
+        full: bucket.full,
+        value: round2(bucketValues[index]),
+      })),
+    });
+  });
+  let screenDaysWithinLimit = 0;
+  for (const within of screenDayStatus.values()) {
+    if (within) screenDaysWithinLimit += 1;
+  }
+
   return {
     activityHeatmap,
     trackers: trackersResult,
     streaks: streaksResult,
     badminton,
+    screenTime: {
+      trackers: screenTimeRows,
+      daysLogged: screenDayStatus.size,
+      daysWithinLimit: screenDaysWithinLimit,
+    },
   };
 }
 
@@ -1669,6 +1878,7 @@ async function getHabitsAnalytics(
 /* -------------------------------------------------------------------------- */
 
 async function getBodyAnalytics(range: AnalyticsRange): Promise<BodyAnalytics> {
+  const db = await getDb();
   const [rows, targets, entries] = await Promise.all([
     listBodyMetrics(),
     getBodyTargets(),
@@ -1689,14 +1899,15 @@ async function getBodyAnalytics(range: AnalyticsRange): Promise<BodyAnalytics> {
     .filter((point) => point.date >= range.start && point.date <= range.end)
     .map((point) => {
       return {
-        label: shortDayMonth(point.date),
+        label: formatDayMonth(point.date),
         full: formatDate(point.date, "short"),
         date: point.date,
         weight: point.weight,
         movingAvg: point.movingAvg,
       };
     });
-  const latestWeight = weightPoints.length > 0 ? weightPoints[weightPoints.length - 1].weight : null;
+  const latestWeight =
+    weightPoints.length > 0 ? weightPoints[weightPoints.length - 1].weight : null;
   const weightChange =
     weightPoints.length >= 2
       ? round2(weightPoints[weightPoints.length - 1].weight - weightPoints[0].weight)
@@ -1710,7 +1921,7 @@ async function getBodyAnalytics(range: AnalyticsRange): Promise<BodyAnalytics> {
       if (row.date < range.start || row.date > range.end) continue;
       const raw = row[config.column];
       if (typeof raw !== "number" || !Number.isFinite(raw)) continue;
-      points.push({ label: shortDayMonth(row.date), full: formatDate(row.date), value: raw });
+      points.push({ label: formatDayMonth(row.date), full: formatDate(row.date), value: raw });
     }
     const latest = points.length > 0 ? points[points.length - 1].value : null;
     const change =
@@ -1788,7 +1999,11 @@ async function getBodyAnalytics(range: AnalyticsRange): Promise<BodyAnalytics> {
 /* Learning                                                                   */
 /* -------------------------------------------------------------------------- */
 
-async function getLearningAnalytics(range: AnalyticsRange, today: ISODate): Promise<LearningAnalytics> {
+async function getLearningAnalytics(
+  range: AnalyticsRange,
+  today: ISODate,
+): Promise<LearningAnalytics> {
+  const db = await getDb();
   const year = yearOf(today);
   const [fields, sessions, items, heatRows] = await Promise.all([
     listLearningFields(),
@@ -1818,7 +2033,10 @@ async function getLearningAnalytics(range: AnalyticsRange, today: ISODate): Prom
       })
       .from(learningSessions)
       .where(
-        and(gte(learningSessions.date, `${year}-01-01`), lte(learningSessions.date, `${year}-12-31`)),
+        and(
+          gte(learningSessions.date, `${year}-01-01`),
+          lte(learningSessions.date, `${year}-12-31`),
+        ),
       )
       .groupBy(learningSessions.date),
   ]);
@@ -1945,6 +2163,7 @@ async function getFinanceAnalytics(
   range: AnalyticsRange,
   today: ISODate,
 ): Promise<FinanceAnalytics> {
+  const db = await getDb();
   const buckets = buildBuckets_for(range, range.bucket);
   const lookup = buildBucketLookup(buckets, range);
   const indexMap = bucketIndex(buckets);
@@ -2140,10 +2359,11 @@ function prUnit(metric: string): string {
 }
 
 async function getGymAnalytics(range: AnalyticsRange): Promise<GymAnalytics> {
+  const db = await getDb();
   const buckets = buildBuckets_for(range, range.bucket);
   const lookup = buildBucketLookup(buckets, range);
   const indexMap = bucketIndex(buckets);
-  const trainingBucketKind: BucketKind = range.days <= 10 ? "day" : "week";
+  const trainingBucketKind: BucketKind = "week";
   const trainingBuckets = buildBuckets_for(range, trainingBucketKind);
   const trainingLookup = buildBucketLookup(trainingBuckets, range);
   const trainingIndex = bucketIndex(trainingBuckets);
@@ -2154,7 +2374,7 @@ async function getGymAnalytics(range: AnalyticsRange): Promise<GymAnalytics> {
     db
       .select({ date: istDate(xpEvents.ts), xp: sql<number>`coalesce(sum(${xpEvents.xp}), 0)` })
       .from(xpEvents)
-      .where(lt(xpEvents.ts, rangeEndTs))
+      .where(and(eq(xpEvents.module, "gym"), lt(xpEvents.ts, rangeEndTs)))
       .groupBy(istDate(xpEvents.ts)),
     db
       .select({ date: workouts.date, durationMin: workouts.durationMin })
@@ -2255,7 +2475,11 @@ async function getGymAnalytics(range: AnalyticsRange): Promise<GymAnalytics> {
         bucketSessions[idx] += 1;
         bucketMinutes[idx] += minutes;
       }
-    } else if (range.compare && row.date >= range.previous.start && row.date <= range.previous.end) {
+    } else if (
+      range.compare &&
+      row.date >= range.previous.start &&
+      row.date <= range.previous.end
+    ) {
       previousSessions += 1;
     }
   }
@@ -2266,6 +2490,10 @@ async function getGymAnalytics(range: AnalyticsRange): Promise<GymAnalytics> {
     minutes: bucketMinutes[index],
   }));
 
+  const volumeBucketKind: BucketKind = "week";
+  const volumeBuckets = buildBuckets_for(range, volumeBucketKind);
+  const volumeLookup = buildBucketLookup(volumeBuckets, range);
+  const volumeIndex = bucketIndex(volumeBuckets);
   const muscleTotals = new Map<string, number>();
   const muscleBucket = new Map<string, number[]>();
   for (const row of volumeRows) {
@@ -2274,31 +2502,40 @@ async function getGymAnalytics(range: AnalyticsRange): Promise<GymAnalytics> {
     muscleTotals.set(row.muscleGroup, (muscleTotals.get(row.muscleGroup) ?? 0) + volume);
     let values = muscleBucket.get(row.muscleGroup);
     if (!values) {
-      values = new Array<number>(trainingBuckets.length).fill(0);
+      values = new Array<number>(volumeBuckets.length).fill(0);
       muscleBucket.set(row.muscleGroup, values);
     }
-    const key = trainingLookup.get(row.date);
-    const idx = key ? trainingIndex.get(key) : undefined;
+    const key = volumeLookup.get(row.date);
+    const idx = key ? volumeIndex.get(key) : undefined;
     if (idx != null) values[idx] += volume;
   }
-  const topMuscles = [...muscleTotals.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
-    .map(([key]) => key);
+  const sortedMuscles = [...muscleTotals.entries()].sort((a, b) => b[1] - a[1]);
+  const topMuscles = sortedMuscles.slice(0, 5).map(([key]) => key);
+  const otherMuscles = sortedMuscles.slice(5).map(([key]) => key);
   const muscleSeries = topMuscles.map((key) => ({
     key,
     name: key.replace(/_/g, " "),
     color: muscleColorValue(key),
   }));
+  if (otherMuscles.length > 0) {
+    muscleSeries.push({ key: "other", name: "other", color: "var(--area-gray)" });
+  }
   const volumePoints =
     topMuscles.length > 0
-      ? trainingBuckets.map((bucket, index) => {
+      ? volumeBuckets.map((bucket, index) => {
           const point: SeriesPoint = {
             label: bucket.label,
             full: bucket.full,
           };
           for (const key of topMuscles) {
             point[key] = Math.round(muscleBucket.get(key)?.[index] ?? 0);
+          }
+          if (otherMuscles.length > 0) {
+            let other = 0;
+            for (const key of otherMuscles) {
+              other += muscleBucket.get(key)?.[index] ?? 0;
+            }
+            point.other = Math.round(other);
           }
           return point;
         })
@@ -2397,6 +2634,7 @@ function muscleColorValue(group: string): string {
 /* -------------------------------------------------------------------------- */
 
 async function getMoodAnalytics(range: AnalyticsRange): Promise<MoodAnalytics> {
+  const db = await getDb();
   const trendKind: BucketKind = range.days <= 10 ? "day" : "week";
   const buckets = buildBuckets_for(range, trendKind);
   const weeklyBuckets = buildBuckets_for(range, "week");
@@ -2518,7 +2756,8 @@ async function getMoodAnalytics(range: AnalyticsRange): Promise<MoodAnalytics> {
     ? weeklyBuckets.map((bucket, index) => ({
         label: bucket.label,
         full: bucket.full,
-        mood: weeklyMoodCount[index] > 0 ? round2(weeklyMoodSum[index] / weeklyMoodCount[index]) : null,
+        mood:
+          weeklyMoodCount[index] > 0 ? round2(weeklyMoodSum[index] / weeklyMoodCount[index]) : null,
         energy:
           weeklyEnergyCount[index] > 0
             ? round2(weeklyEnergySum[index] / weeklyEnergyCount[index])
@@ -2529,9 +2768,7 @@ async function getMoodAnalytics(range: AnalyticsRange): Promise<MoodAnalytics> {
   const weekdays = WEEKDAY_LABELS.map((day, index) => ({
     day,
     avgMood:
-      weekdayMoodCount[index] > 0
-        ? round2(weekdayMoodSum[index] / weekdayMoodCount[index])
-        : null,
+      weekdayMoodCount[index] > 0 ? round2(weekdayMoodSum[index] / weekdayMoodCount[index]) : null,
     avgEnergy:
       weekdayEnergyCount[index] > 0
         ? round2(weekdayEnergySum[index] / weekdayEnergyCount[index])
@@ -2620,9 +2857,7 @@ async function getMoodAnalytics(range: AnalyticsRange): Promise<MoodAnalytics> {
 /* Entry point                                                                */
 /* -------------------------------------------------------------------------- */
 
-export async function getAnalyticsData(
-  params: AnalyticsSearchParams,
-): Promise<AnalyticsPageData> {
+export async function getAnalyticsData(params: AnalyticsSearchParams): Promise<AnalyticsPageData> {
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
   const range = resolveAnalyticsRange(params, today);

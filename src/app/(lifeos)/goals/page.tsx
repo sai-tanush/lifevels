@@ -5,11 +5,11 @@ import { Target } from "lucide-react";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
+import { ScrollTabs } from "@/components/lifeos/scroll-tabs";
 import { Button } from "@/components/ui/button";
 import { areaColorVar } from "@/lib/area-colors";
 import { todayISO, yearPeriod } from "@/lib/dates";
-import { cn } from "@/lib/utils";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { trackers, type Goal, type GoalLevel } from "@/server/db/schema";
 import {
   STATIC_METRIC_SOURCES,
@@ -17,6 +17,7 @@ import {
   trackerMetricSources,
 } from "@/server/services/goals";
 import { GoalFormCollapsible } from "@/components/planning/goal-form";
+import { PageTour } from "@/components/onboarding/tours/page-tour";
 import { GoalTree } from "@/components/planning/goal-tree";
 import { buildGoalTree } from "@/components/planning/goal-tree-data";
 import {
@@ -39,6 +40,7 @@ export default async function GoalsPage({
 }: {
   searchParams: Promise<GoalsSearchParams>;
 }) {
+  const db = await getDb();
   const params = await searchParams;
   const activeLevel = parseLevel(params.level);
   const today = todayISO();
@@ -48,7 +50,7 @@ export default async function GoalsPage({
   const [snapshot, trackerRows] = await Promise.all([
     getPlanningSnapshot(),
     db
-      .select({ id: trackers.id, name: trackers.name })
+      .select({ id: trackers.id, name: trackers.name, unit: trackers.unit })
       .from(trackers)
       .orderBy(asc(trackers.sortOrder), asc(trackers.name)),
   ]);
@@ -62,10 +64,7 @@ export default async function GoalsPage({
     periodStart: goal.periodStart,
     periodEnd: goal.periodEnd,
   }));
-  const metricSources = [
-    ...STATIC_METRIC_SOURCES.map((option) => ({ value: option.value, label: option.label })),
-    ...trackerMetricSources(trackerRows),
-  ];
+  const metricSources = [...STATIC_METRIC_SOURCES, ...trackerMetricSources(trackerRows)];
 
   const yearGoals = snapshot.goals.filter(
     (goal) => goal.periodStart <= yearEnd && goal.periodEnd >= yearStart,
@@ -83,122 +82,125 @@ export default async function GoalsPage({
   const unassigned = roots.filter((goal) => !goal.areaId || !areaById.has(goal.areaId));
   if (unassigned.length > 0) groups.push({ key: "unassigned", areaId: null, roots: unassigned });
 
-  const addGoalControl = (
-    <GoalFormCollapsible
-      triggerLabel="New goal"
-      areas={areaOptions}
-      parents={parentOptions}
-      metricSources={metricSources}
-      defaultLevel={activeLevel}
-      defaultPeriod={defaultPeriodForLevel(activeLevel, `${year}-01-01`)}
-      submitLabel="Add goal"
-    />
-  );
-
   return (
     <Page>
-      <PageHeader
-        icon={Target}
-        title="Goals"
-        description={`Year, quarter, month and week goals by life area. Progress rolls up from child goals, linked tasks and live metrics.`}
-        actions={
-          <Button asChild variant="outline" size="sm">
-            <Link href="/goals/week">Weekly planning</Link>
-          </Button>
-        }
-      />
-
-      <nav aria-label="Goal levels" className="mb-5 flex flex-wrap items-center gap-1">
-        {GOAL_LEVEL_ORDER.map((level) => {
-          const active = level === activeLevel;
-          return (
-            <Link
-              key={level}
-              href={level === "year" ? "/goals" : `/goals?level=${level}`}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium transition-colors duration-150 ease-out md:h-8",
-                active
-                  ? "bg-bg-muted text-text"
-                  : "text-text-muted hover:bg-bg-subtle hover:text-text",
-              )}
-            >
-              {GOAL_LEVEL_LABELS[level]} goals
-              <span className="text-[11px] tabular-nums text-text-muted">{counts[level]}</span>
-            </Link>
-          );
-        })}
-        <span className="ml-auto text-[12px] tabular-nums text-text-muted">{year}</span>
-      </nav>
-
-      {snapshot.goals.length === 0 ? (
-        <>
-          <EmptyState
-            icon={Target}
-            title={`No goals for ${year} yet.`}
-            action={
+      <PageTour tourId="goals" />
+      <div data-tour="goals-header">
+        <PageHeader
+          icon={Target}
+          title="Goals"
+          description={`What ${year} is for.`}
+          actions={
+            <div className="flex flex-wrap items-center gap-2" data-tour="goals-add">
               <Button asChild variant="outline" size="sm">
-                <Link href="/goals/week">Plan this week</Link>
+                <Link href="/goals/week">Weekly planning</Link>
               </Button>
-            }
-          />
-          <div className="mt-5">{addGoalControl}</div>
-        </>
-      ) : (
-        <>
-          <div className="mb-6">{addGoalControl}</div>
-
-          {groups.length === 0 ? (
-            <EmptyState
-              icon={Target}
-              title={`No ${GOAL_LEVEL_LABELS[activeLevel].toLowerCase()} goals for ${year} yet.`}
-              action={
-                activeLevel !== "year" ? (
-                  <Button asChild variant="outline" size="sm">
-                    <Link href="/goals">View year goals</Link>
-                  </Button>
-                ) : (
-                  <Button asChild variant="outline" size="sm">
-                    <Link href="/goals/week">Plan this week</Link>
-                  </Button>
-                )
-              }
-            />
-          ) : (
-            <div className="space-y-8">
-              {groups.map((group) => {
-                const area = group.areaId ? areaById.get(group.areaId) : undefined;
-                const nodes = buildGoalTree(
-                  snapshot.goals,
-                  group.roots,
-                  snapshot.progress,
-                  areaById,
-                );
-                return (
-                  <section key={group.key}>
-                    <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                      <h2 className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-text">
-                        <span
-                          className="h-2 w-2 shrink-0 rounded-full"
-                          style={{
-                            backgroundColor: areaColorVar(area?.color ?? "gray"),
-                          }}
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">{area?.name ?? "Unassigned"}</span>
-                      </h2>
-                      <span className="shrink-0 text-[12px] tabular-nums text-text-muted">
-                        {group.roots.length} {group.roots.length === 1 ? "goal" : "goals"}
-                      </span>
-                    </div>
-                    <GoalTree nodes={nodes} defaultOpenDepth={1} />
-                  </section>
-                );
-              })}
+              <GoalFormCollapsible
+                triggerLabel="New goal"
+                triggerVariant="default"
+                areas={areaOptions}
+                parents={parentOptions}
+                metricSources={metricSources}
+                defaultLevel={activeLevel}
+                defaultPeriod={defaultPeriodForLevel(activeLevel, `${year}-01-01`)}
+                submitLabel="Add goal"
+                sheetDescription="Name the goal, pick its period and choose how progress is tracked."
+              />
             </div>
-          )}
-        </>
+          }
+        />
+      </div>
+
+      <div data-tour="goals-levels">
+        <ScrollTabs
+          ariaLabel="Goal levels"
+          activeKey={activeLevel}
+          className="mb-6"
+          items={GOAL_LEVEL_ORDER.map((level) => ({
+            key: level,
+            label: `${GOAL_LEVEL_LABELS[level]} goals`,
+            href: level === "year" ? "/goals" : `/goals?level=${level}`,
+            meta: counts[level] > 0 ? counts[level] : undefined,
+          }))}
+        />
+      </div>
+
+      <div data-tour="goals-list">
+      {snapshot.goals.length === 0 ? (
+        <EmptyState
+          icon={Target}
+          title={`No goals for ${year} yet.`}
+          action={
+            <GoalFormCollapsible
+              triggerLabel="Add your first goal"
+              triggerVariant="default"
+              areas={areaOptions}
+              parents={parentOptions}
+              metricSources={metricSources}
+              defaultLevel="year"
+              defaultPeriod={defaultPeriodForLevel("year", `${year}-01-01`)}
+              submitLabel="Add goal"
+              sheetDescription="Name the goal, pick its period and choose how progress is tracked."
+            />
+          }
+        />
+      ) : groups.length === 0 ? (
+        <EmptyState
+          icon={Target}
+          title={`No ${GOAL_LEVEL_LABELS[activeLevel].toLowerCase()} goals yet.`}
+          action={
+            activeLevel !== "year" ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href="/goals">View year goals</Link>
+              </Button>
+            ) : (
+              <GoalFormCollapsible
+                triggerLabel="Add a year goal"
+                triggerVariant="outline"
+                areas={areaOptions}
+                parents={parentOptions}
+                metricSources={metricSources}
+                defaultLevel="year"
+                defaultPeriod={defaultPeriodForLevel("year", `${year}-01-01`)}
+                submitLabel="Add goal"
+                sheetDescription="Name the goal, pick its period and choose how progress is tracked."
+              />
+            )
+          }
+        />
+      ) : (
+        <div className="space-y-8 md:space-y-12">
+          {groups.map((group) => {
+            const area = group.areaId ? areaById.get(group.areaId) : undefined;
+            const nodes = buildGoalTree(snapshot.goals, group.roots, snapshot.progress, areaById);
+            return (
+              <section key={group.key}>
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <h2 className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-text">
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{
+                        backgroundColor: areaColorVar(area?.color ?? "gray"),
+                      }}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{area?.name ?? "Unassigned"}</span>
+                  </h2>
+                  <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-bg-muted px-1.5 text-[11px] font-medium tabular-nums text-text-muted">
+                    {group.roots.length}
+                  </span>
+                </div>
+                <GoalTree
+                  nodes={nodes}
+                  defaultOpenDepth={1}
+                  formContext={{ areas: areaOptions, parents: parentOptions, metricSources }}
+                />
+              </section>
+            );
+          })}
+        </div>
       )}
+      </div>
     </Page>
   );
 }

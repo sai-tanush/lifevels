@@ -4,53 +4,54 @@ import * as React from "react";
 import { Check, Pencil, Repeat, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
-import { areaColorVar } from "@/lib/area-colors";
-import { formatDate } from "@/lib/dates";
-import { resolveIcon } from "@/lib/icons";
-import { formatINR, parseRupeesToPaise } from "@/lib/money";
-import { updateTransactionAction } from "@/app/(lifeos)/finance/actions";
-import type { CategoryOption, FinType, TransactionRow } from "./types";
-import { ACCOUNTS, paiseToInput, sanitizeAmountInput } from "./utils";
+import { formatINR } from "@/lib/money";
+import type { AccountOption, CategoryOption, FinType, TransactionRow } from "./types";
+import { paiseToInput, parseAmountToPaise } from "./utils";
+import { CategoryIcon } from "./category-icon";
+import { MoneyInput } from "./money-input";
+import { AccountPicker } from "./accounts/account-picker";
 
-function shortDate(date: string): string {
-  return formatDate(date).replace(/\s\d{4}$/, "");
-}
+export type TransactionDraft = {
+  date: string;
+  amountPaise: number;
+  type: FinType;
+  categoryId: string | null;
+  account: string | null;
+  accountId: string | null;
+  pocketId: string | null;
+  note: string | null;
+};
 
 export function TransactionRowItem({
   tx,
   categories,
+  accounts,
   variant,
   onRequestDelete,
-  onSaved,
+  onUpdate,
 }: {
   tx: TransactionRow;
   categories: CategoryOption[];
+  accounts: AccountOption[];
   variant: "table" | "list";
   onRequestDelete: (tx: TransactionRow) => void;
-  onSaved: (message: string) => void;
+  onUpdate: (tx: TransactionRow, values: TransactionDraft) => void;
 }) {
   const [editing, setEditing] = React.useState(false);
-  const Icon = resolveIcon(tx.categoryIcon);
   const isIncome = tx.type === "income";
 
   const categoryLabel = tx.categoryName ?? "Uncategorized";
   const amountLabel = `${isIncome ? "+" : "−"}${formatINR(tx.amountPaise)}`;
+  const accountLabel = [tx.account, tx.pocketName].filter(Boolean).join(" · ");
 
   const categoryNode = (
     <span className="flex min-w-0 items-center gap-2">
-      <span
-        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px]"
-        style={{
-          backgroundColor: `color-mix(in srgb, ${areaColorVar(tx.categoryColor ?? undefined)} 16%, transparent)`,
-        }}
-        aria-hidden="true"
-      >
-        <Icon
-          className="h-3 w-3"
-          strokeWidth={1.75}
-          style={{ color: areaColorVar(tx.categoryColor ?? undefined) }}
-        />
-      </span>
+      <CategoryIcon
+        name={tx.categoryName}
+        icon={tx.categoryIcon}
+        color={tx.categoryColor}
+        size="sm"
+      />
       <span
         className={
           categoryLabel === "Uncategorized" ? "truncate text-text-muted" : "truncate text-text"
@@ -73,21 +74,22 @@ export function TransactionRowItem({
     </span>
   );
 
-  const finishEdit = (message: string) => {
+  const handleSubmitEdit = (values: TransactionDraft) => {
     setEditing(false);
-    onSaved(message);
+    onUpdate(tx, values);
   };
 
   if (variant === "table") {
     if (editing) {
       return (
         <tr>
-          <td colSpan={6} className="px-2 py-3">
+          <td colSpan={5} className="px-2 py-3">
             <EditTransactionForm
               tx={tx}
               categories={categories}
+              accounts={accounts}
               onCancel={() => setEditing(false)}
-              onSaved={finishEdit}
+              onSubmit={handleSubmitEdit}
             />
           </td>
         </tr>
@@ -98,12 +100,6 @@ export function TransactionRowItem({
         className="cursor-text transition-colors duration-150 ease-out hover:bg-bg-subtle"
         onClick={() => setEditing(true)}
       >
-        <td
-          className="whitespace-nowrap px-2 py-2.5 text-[12px] tabular-nums text-text-muted"
-          title={formatDate(tx.date)}
-        >
-          {shortDate(tx.date)}
-        </td>
         <td className="max-w-[180px] px-2 py-2.5 text-[13px]">{categoryNode}</td>
         <td className="max-w-0 px-2 py-2.5 text-[13px]">
           <span className="flex items-center gap-1.5">
@@ -120,7 +116,7 @@ export function TransactionRowItem({
           </span>
         </td>
         <td className="whitespace-nowrap px-2 py-2.5 text-[12px] text-text-muted">
-          {tx.account || "—"}
+          {accountLabel || "—"}
         </td>
         <td className="whitespace-nowrap px-2 py-2.5 text-right">{amountNode}</td>
         <td className="px-2 py-2.5">
@@ -132,7 +128,7 @@ export function TransactionRowItem({
                 event.stopPropagation();
                 setEditing(true);
               }}
-              className="flex h-9 w-9 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:h-8 md:w-8"
+              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8 lg:w-8"
             >
               <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -143,7 +139,7 @@ export function TransactionRowItem({
                 event.stopPropagation();
                 onRequestDelete(tx);
               }}
-              className="flex h-9 w-9 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:h-8 md:w-8"
+              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger lg:h-8 lg:w-8"
             >
               <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -159,8 +155,9 @@ export function TransactionRowItem({
         <EditTransactionForm
           tx={tx}
           categories={categories}
+          accounts={accounts}
           onCancel={() => setEditing(false)}
-          onSaved={finishEdit}
+          onSubmit={handleSubmitEdit}
         />
       </li>
     );
@@ -174,13 +171,13 @@ export function TransactionRowItem({
         className="min-h-11 min-w-0 flex-1 rounded-md px-1 py-2 text-left transition-colors duration-150 ease-out hover:bg-bg-subtle active:bg-bg-subtle"
       >
         <span className="flex items-baseline justify-between gap-3">
-          <span className="min-w-0 text-[13.5px]">{categoryNode}</span>
+          <span className="min-w-0 text-[14px]">{categoryNode}</span>
           {amountNode}
         </span>
         <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-text-muted">
-          <span className="shrink-0 tabular-nums">{shortDate(tx.date)}</span>
-          {tx.note ? <span className="truncate">· {tx.note}</span> : null}
-          {tx.account ? <span className="shrink-0">· {tx.account}</span> : null}
+          {tx.note ? <span className="truncate">{tx.note}</span> : null}
+          {tx.note && accountLabel ? <span className="shrink-0">·</span> : null}
+          {accountLabel ? <span className="shrink-0">{accountLabel}</span> : null}
           {tx.recurringId ? (
             <Repeat className="h-3 w-3 shrink-0" strokeWidth={1.75} aria-label="Recurring" />
           ) : null}
@@ -201,22 +198,24 @@ export function TransactionRowItem({
 function EditTransactionForm({
   tx,
   categories,
+  accounts,
   onCancel,
-  onSaved,
+  onSubmit,
 }: {
   tx: TransactionRow;
   categories: CategoryOption[];
+  accounts: AccountOption[];
   onCancel: () => void;
-  onSaved: (message: string) => void;
+  onSubmit: (values: TransactionDraft) => void;
 }) {
   const [amount, setAmount] = React.useState(paiseToInput(tx.amountPaise));
   const [type, setType] = React.useState<FinType>(tx.type);
   const [categoryId, setCategoryId] = React.useState(tx.categoryId ?? "");
   const [date, setDate] = React.useState(tx.date);
-  const [account, setAccount] = React.useState(tx.account ?? "UPI");
+  const [accountId, setAccountId] = React.useState<string | null>(tx.accountId);
+  const [pocketId, setPocketId] = React.useState<string | null>(tx.pocketId);
   const [note, setNote] = React.useState(tx.note ?? "");
   const [error, setError] = React.useState<string | null>(null);
-  const [pending, setPending] = React.useState(false);
 
   const typeCategories = categories.filter((category) => category.type === type);
 
@@ -226,39 +225,35 @@ function EditTransactionForm({
     }
   }, [type, categoryId, typeCategories]);
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const amountPaise = parseRupeesToPaise(amount);
+    const amountPaise = parseAmountToPaise(amount, true);
     if (amountPaise === null || amountPaise <= 0) {
       setError("Enter a valid amount.");
       return;
     }
-    setPending(true);
     setError(null);
-    const result = await updateTransactionAction(tx.id, {
+    const selectedAccount = accounts.find((account) => account.id === accountId);
+    onSubmit({
       date,
       amountPaise,
       type,
       categoryId: categoryId || null,
-      account: account || null,
+      account: selectedAccount?.name ?? (tx.accountId ? null : (tx.account ?? null)),
+      accountId: selectedAccount ? selectedAccount.id : null,
+      pocketId: selectedAccount ? pocketId : null,
       note: note.trim() || null,
     });
-    setPending(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    onSaved("Transaction saved");
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-2 rounded-md bg-bg-subtle p-3">
       <div className="grid grid-cols-2 gap-2 md:grid-cols-[110px_112px_152px_132px_112px_minmax(0,1fr)] md:items-center">
-        <Input
+        <MoneyInput
           aria-label="Amount in rupees"
-          inputMode="decimal"
+          allowMath
           value={amount}
-          onChange={(event) => setAmount(sanitizeAmountInput(event.target.value))}
+          onChange={setAmount}
           placeholder="Amount"
           required
         />
@@ -289,18 +284,6 @@ function EditTransactionForm({
           onChange={(event) => setDate(event.target.value)}
           required
         />
-        <NativeSelect
-          aria-label="Account"
-          value={account}
-          onChange={(event) => setAccount(event.target.value)}
-        >
-          <option value="">None</option>
-          {ACCOUNTS.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </NativeSelect>
         <Input
           aria-label="Note"
           value={note}
@@ -310,19 +293,31 @@ function EditTransactionForm({
           className="col-span-2 md:col-span-1"
         />
       </div>
+      <div className="min-w-0 basis-[220px] sm:max-w-[440px]">
+        <AccountPicker
+          accounts={accounts}
+          accountId={accountId}
+          pocketId={pocketId}
+          onChange={(next) => {
+            setAccountId(next.accountId);
+            setPocketId(next.pocketId);
+          }}
+          allowNone
+        />
+      </div>
       <div className="flex flex-wrap items-center justify-end gap-2">
         {error ? (
           <span role="alert" className="mr-auto text-[12px] text-danger">
             {error}
           </span>
         ) : null}
-        <Button type="button" variant="ghost" size="sm" onClick={onCancel} disabled={pending}>
+        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
           <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           Cancel
         </Button>
-        <Button type="submit" size="sm" disabled={pending}>
+        <Button type="submit" size="sm">
           <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-          {pending ? "Saving…" : "Save"}
+          Save
         </Button>
       </div>
     </form>

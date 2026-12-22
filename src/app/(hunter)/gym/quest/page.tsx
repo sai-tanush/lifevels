@@ -31,17 +31,20 @@ export default async function GymQuestPage() {
   ]);
 
   return (
-    <QuestBoard
-      today={today}
-      initialQuest={quest ? serializeQuestView(quest) : null}
-      dungeons={dungeons.map(serializeDungeonView)}
-      template={template}
-      rank={player.rank}
-      rankTitle={player.title}
-      rankScale={rankScaleFor(player.rank)}
-      exerciseNames={exerciseRows.map((exercise) => exercise.name)}
-      weekVolumeKg={week.volumeKg}
-      weekSessions={week.sessions}
-    />
+    <>
+      <h1 className="sr-only">Daily Quest</h1>
+      <QuestBoard
+        today={today}
+        initialQuest={quest ? serializeQuestView(quest) : null}
+        dungeons={dungeons.map(serializeDungeonView)}
+        template={template}
+        rank={player.rank}
+        rankTitle={player.title}
+        rankScale={rankScaleFor(player.rank)}
+        exerciseNames={exerciseRows.map((exercise) => exercise.name)}
+        weekVolumeKg={week.volumeKg}
+        weekSessions={week.sessions}
+      />
+    </>
   );
 }

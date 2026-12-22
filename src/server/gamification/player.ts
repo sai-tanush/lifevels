@@ -1,5 +1,5 @@
 import { eq, sql } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { xpEvents } from "@/server/db/schema";
 import { levelProgress, type Rank } from "./curve";
 import { getStatAllocations, type StatMap } from "./hunterSettings";
@@ -22,6 +22,7 @@ export type Player = {
 };
 
 export async function getTotalXp(module?: XpModule): Promise<number> {
+  const db = await getDb();
   const query = db
     .select({ total: sql<number>`coalesce(sum(${xpEvents.xp}), 0)` })
     .from(xpEvents);

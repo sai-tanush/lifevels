@@ -1,7 +1,12 @@
+import { ThemeToggle } from "@/components/lifeos/theme-toggle";
+
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-bg px-6 py-12 text-text">
+    <main className="relative flex min-h-dvh items-center justify-center bg-bg-subtle px-4 pb-10 pt-[calc(2.5rem+env(safe-area-inset-top))] text-text">
+      <div className="fixed right-3 top-[calc(0.5rem+env(safe-area-inset-top))] z-20 md:right-4 md:top-[calc(1rem+env(safe-area-inset-top))]">
+        <ThemeToggle />
+      </div>
       {children}
-    </div>
+    </main>
   );
 }

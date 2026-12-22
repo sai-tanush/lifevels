@@ -6,7 +6,7 @@ import {
   type RecurrenceRule,
 } from "@/components/planning/task-utils";
 import { todayISO, type ISODate } from "@/lib/dates";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { tasks, type Task, type TaskPriority, type TaskStatus } from "@/server/db/schema";
 import { award } from "@/server/gamification/award";
 
@@ -35,6 +35,7 @@ function normalizeInput(input: TaskInput) {
 }
 
 export async function createTask(input: TaskInput): Promise<Task> {
+  const db = await getDb();
   const [maxRow] = await db
     .select({ max: sql<number>`coalesce(max(${tasks.sortOrder}), 0)` })
     .from(tasks);
@@ -54,6 +55,7 @@ export async function createTask(input: TaskInput): Promise<Task> {
 }
 
 export async function updateTask(id: string, input: TaskInput): Promise<Task | null> {
+  const db = await getDb();
   const [existing] = await db.select().from(tasks).where(eq(tasks.id, id)).limit(1);
   if (!existing) return null;
   const values = normalizeInput(input);
@@ -77,6 +79,7 @@ export async function updateTask(id: string, input: TaskInput): Promise<Task | n
 }
 
 export async function setTaskStatus(id: string, status: TaskStatus): Promise<void> {
+  const db = await getDb();
   const [task] = await db.select().from(tasks).where(eq(tasks.id, id)).limit(1);
   if (!task || task.status === status) return;
 
@@ -102,15 +105,55 @@ export async function toggleTaskDone(id: string, done: boolean): Promise<void> {
   await setTaskStatus(id, done ? "done" : "todo");
 }
 
-export async function deleteTask(id: string): Promise<void> {
-  await db.delete(tasks).where(eq(tasks.id, id));
+export async function deleteTask(id: string): Promise<Task | null> {
+  const db = await getDb();
+  const [row] = await db.delete(tasks).where(eq(tasks.id, id)).returning();
+  return row ?? null;
+}
+
+export type TaskRestoreInput = {
+  id: string;
+  title: string;
+  description: string | null;
+  goalId: string | null;
+  areaId: string | null;
+  priority: TaskPriority;
+  dueDate: ISODate | null;
+  status: TaskStatus;
+  recurrenceRule: string | null;
+  sortOrder: number;
+  doneAt: Date | null;
+};
+
+export async function restoreTask(input: TaskRestoreInput): Promise<void> {
+  const db = await getDb();
+  await db
+    .insert(tasks)
+    .values({
+      id: input.id,
+      title: input.title,
+      description: input.description,
+      goalId: input.goalId,
+      areaId: input.areaId,
+      priority: input.priority,
+      dueDate: input.dueDate,
+      status: input.status,
+      recurrenceRule: input.recurrenceRule,
+      sortOrder: input.sortOrder,
+      doneAt: input.doneAt,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .onConflictDoNothing();
 }
 
 export async function setTaskDueDate(id: string, dueDate: ISODate | null): Promise<void> {
+  const db = await getDb();
   await db.update(tasks).set({ dueDate, updatedAt: new Date() }).where(eq(tasks.id, id));
 }
 
 export async function createNextInstance(task: Task, rule: RecurrenceRule): Promise<Task | null> {
+  const db = await getDb();
   const base = task.dueDate ?? todayISO();
   const dueDate = nextOccurrenceDate(rule, base);
 

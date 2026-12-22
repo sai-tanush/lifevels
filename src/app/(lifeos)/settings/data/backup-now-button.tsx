@@ -36,7 +36,7 @@ export function BackupNowButton() {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Button type="button" size="sm" onClick={runBackup} disabled={pending}>
-        <DatabaseBackup className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+        <DatabaseBackup className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         {pending ? "Backing up…" : "Download DB backup now"}
       </Button>
       {message ? (

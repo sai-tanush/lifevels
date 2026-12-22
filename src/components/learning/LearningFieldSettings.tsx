@@ -13,6 +13,7 @@ export function LearningFieldSettings({
 }: {
   field: { id: string; name: string; icon: string; color: string };
 }) {
+  const uid = React.useId();
   const [state, formAction, pending] = React.useActionState(updateFieldAction, undefined);
   const [confirming, setConfirming] = React.useState(false);
 
@@ -22,9 +23,9 @@ export function LearningFieldSettings({
         <input type="hidden" name="id" value={field.id} />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="edit-field-name">Name</Label>
+            <Label htmlFor={`${uid}-edit-field-name`}>Name</Label>
             <Input
-              id="edit-field-name"
+              id={`${uid}-edit-field-name`}
               name="name"
               defaultValue={field.name}
               required
@@ -33,9 +34,9 @@ export function LearningFieldSettings({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="edit-field-icon">Icon</Label>
+            <Label htmlFor={`${uid}-edit-field-icon`}>Icon</Label>
             <NativeSelect
-              id="edit-field-icon"
+              id={`${uid}-edit-field-icon`}
               name="icon"
               defaultValue={field.icon}
               disabled={pending}
@@ -48,9 +49,9 @@ export function LearningFieldSettings({
             </NativeSelect>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="edit-field-color">Color</Label>
+            <Label htmlFor={`${uid}-edit-field-color`}>Color</Label>
             <NativeSelect
-              id="edit-field-color"
+              id={`${uid}-edit-field-color`}
               name="color"
               defaultValue={field.color}
               disabled={pending}
@@ -89,7 +90,7 @@ export function LearningFieldSettings({
             <span className="text-[12px] text-text-muted">Delete this field?</span>
             <form action={deleteFieldAction}>
               <input type="hidden" name="id" value={field.id} />
-              <Button type="submit" variant="destructive" size="sm" className="h-11 md:h-8">
+              <Button type="submit" variant="destructive" size="sm" className="h-11 lg:h-8">
                 Delete field
               </Button>
             </form>
@@ -97,7 +98,7 @@ export function LearningFieldSettings({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-11 md:h-8"
+              className="h-11 lg:h-8"
               onClick={() => setConfirming(false)}
             >
               Cancel
@@ -108,7 +109,7 @@ export function LearningFieldSettings({
             type="button"
             variant="ghost"
             size="sm"
-            className="h-11 text-text-muted hover:text-danger md:h-8"
+            className="h-11 text-text-muted hover:text-danger lg:h-8"
             onClick={() => setConfirming(true)}
           >
             Delete field

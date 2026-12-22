@@ -3,35 +3,75 @@
 import * as React from "react";
 import { ArrowLeft, Delete, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input, NativeSelect } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { areaColorVar } from "@/lib/area-colors";
-import { resolveIcon } from "@/lib/icons";
 import { formatINR } from "@/lib/money";
 import { createTransactionAction } from "@/app/(lifeos)/finance/actions";
-import type { CategoryOption, FinType } from "./types";
-import { ACCOUNTS, sanitizeAmountInput } from "./utils";
+import { useToast } from "@/components/lifeos/toast";
+import type { AccountOption, CategoryOption, FinType } from "./types";
+import {
+  hasMathExpression,
+  parseAmountToPaise,
+  sanitizeMoneyInput,
+} from "./utils";
+import { AccountPicker } from "./accounts/account-picker";
+import {
+  pickInitialAccountId,
+  readLastAccountId,
+  writeLastAccountId,
+} from "./accounts/last-account";
+import { categoryVisual } from "./category-visuals";
+import { MoneyInput } from "./money-input";
+
+export type QuickAddDraft = {
+  date: string;
+  amountPaise: number;
+  type: FinType;
+  categoryId: string | null;
+  account: string | null;
+  accountId: string | null;
+  pocketId: string | null;
+  note: string | null;
+};
 
 export function QuickAddTransaction({
   categories,
+  accounts,
   today,
   focusTick = 0,
   autoFocus = false,
+  idPrefix = "quick",
   onSaved,
+  onCreate,
 }: {
   categories: CategoryOption[];
+  accounts: AccountOption[];
   today: string;
   /** Increment to move focus to the amount field (e.g. pressing `n`). */
   focusTick?: number;
   autoFocus?: boolean;
+  /** Keeps element ids unique when the inline and sheet forms are both mounted. */
+  idPrefix?: string;
   onSaved: (message: string) => void;
+  /** Performs the save; the workspace adds an optimistic row and rolls it back on error. */
+  onCreate?: (values: QuickAddDraft) => Promise<{ ok: true } | { ok: false; error: string }>;
 }) {
+  const toast = useToast();
+  const ids = {
+    amount: `${idPrefix}-amount`,
+    date: `${idPrefix}-date`,
+    note: `${idPrefix}-note`,
+    error: `${idPrefix}-amount-error`,
+  };
   const [type, setType] = React.useState<FinType>("expense");
   const [amount, setAmount] = React.useState("");
   const [categoryId, setCategoryId] = React.useState<string | null>(null);
   const [date, setDate] = React.useState(today);
   const [note, setNote] = React.useState("");
-  const [account, setAccount] = React.useState<string>("UPI");
+  const [accountId, setAccountId] = React.useState<string | null>(
+    () => accounts.find((account) => !account.archived)?.id ?? null,
+  );
+  const [pocketId, setPocketId] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
   const amountRef = React.useRef<HTMLInputElement>(null);
@@ -43,14 +83,16 @@ export function QuickAddTransaction({
 
   const focusAmount = React.useCallback(() => {
     const el = amountRef.current;
-    if (!el) return;
+    if (!el || el.offsetParent === null) return;
     el.focus({ preventScroll: true });
     el.scrollIntoView({ block: "center", behavior: "smooth" });
   }, []);
 
   React.useEffect(() => {
     if (autoFocus) {
-      const timer = window.setTimeout(() => amountRef.current?.focus(), 60);
+      const timer = window.setTimeout(() => {
+        if (amountRef.current?.offsetParent !== null) amountRef.current?.focus();
+      }, 60);
       return () => window.clearTimeout(timer);
     }
   }, [autoFocus]);
@@ -58,6 +100,24 @@ export function QuickAddTransaction({
   React.useEffect(() => {
     if (focusTick > 0) focusAmount();
   }, [focusTick, focusAmount]);
+
+  const accountSignature = accounts.map((account) => account.id).join(",");
+  React.useEffect(() => {
+    const storage = typeof window !== "undefined" ? window.localStorage : null;
+    const active = accounts.filter((account) => !account.archived);
+    const stored = readLastAccountId(storage);
+    setAccountId(pickInitialAccountId(active, stored));
+    setPocketId(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountSignature]);
+
+  function handleAccountChange(next: { accountId: string | null; pocketId: string | null }) {
+    setAccountId(next.accountId);
+    setPocketId(next.pocketId);
+    if (next.accountId && typeof window !== "undefined") {
+      writeLastAccountId(window.localStorage, next.accountId);
+    }
+  }
 
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -85,34 +145,57 @@ export function QuickAddTransaction({
     setCategoryId(null);
   }
 
+  const preview = React.useMemo(() => {
+    if (!amount) return { paise: 0, isExpression: false, valid: true };
+    const paise = parseAmountToPaise(amount, true);
+    return {
+      paise: paise ?? 0,
+      isExpression: hasMathExpression(amount),
+      valid: paise !== null && paise > 0,
+    };
+  }, [amount]);
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsed = Number(amount);
-    if (!amount || !Number.isFinite(parsed) || parsed <= 0) {
-      setError("Enter an amount first.");
+    const amountPaise = parseAmountToPaise(amount, true);
+    if (!amount || amountPaise === null || amountPaise <= 0) {
+      setError(
+        hasMathExpression(amount) ? "Check the amount expression." : "Enter an amount first.",
+      );
       amountRef.current?.focus();
       return;
     }
-    const amountPaise = Math.round(parsed * 100);
-    setError(null);
-    setPending(true);
-    const result = await createTransactionAction({
+    const selectedAccount = accounts.find((account) => account.id === accountId);
+    const draft: QuickAddDraft = {
       date,
       amountPaise,
       type,
       categoryId,
-      account: account || null,
+      account: selectedAccount?.name ?? null,
+      accountId: selectedAccount ? accountId : null,
+      pocketId: selectedAccount ? pocketId : null,
       note: note.trim() || null,
-    });
+    };
+    setError(null);
+    setPending(true);
+    let result: { ok: true } | { ok: false; error: string };
+    try {
+      result = onCreate ? await onCreate(draft) : await createTransactionAction(draft);
+    } catch {
+      result = { ok: false, error: "Could not save the transaction." };
+    }
     setPending(false);
     if (!result.ok) {
-      setError(result.error);
+      toast.error(result.error);
       return;
+    }
+    if (draft.accountId && typeof window !== "undefined") {
+      writeLastAccountId(window.localStorage, draft.accountId);
     }
     setAmount("");
     setNote("");
     onSaved(`${type === "income" ? "Income" : "Expense"} of ${formatINR(amountPaise)} logged`);
-    amountRef.current?.focus();
+    if (amountRef.current?.offsetParent !== null) amountRef.current?.focus();
   }
 
   function pressKey(key: string) {
@@ -122,40 +205,41 @@ export function QuickAddTransaction({
     } else if (key === "clear") {
       setAmount("");
     } else {
-      setAmount((prev) => sanitizeAmountInput(prev + key));
+      setAmount((prev) => sanitizeMoneyInput(prev + key, true));
     }
   }
-
-  const amountPaisePreview = amount ? Math.round(Number(amount) * 100) : 0;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1 basis-[220px] space-y-1.5">
-          <Label htmlFor="quick-amount">Amount (₹)</Label>
+          <Label htmlFor={ids.amount}>Amount (₹)</Label>
           <div className="flex items-baseline gap-1.5 border-b border-border pb-1 transition-colors duration-150 ease-out focus-within:border-accent">
-            <span className="text-[22px] font-medium text-text-muted" aria-hidden="true">
+            <span className="text-[20px] font-medium text-text-muted" aria-hidden="true">
               ₹
             </span>
-            <input
+            <MoneyInput
               ref={amountRef}
-              id="quick-amount"
+              id={ids.amount}
               name="amount"
+              allowMath
               value={amount}
-              onChange={(event) => {
-                setAmount(sanitizeAmountInput(event.target.value));
+              onChange={(next) => {
+                setAmount(next);
                 setError(null);
               }}
-              inputMode="decimal"
               enterKeyHint="done"
-              autoComplete="off"
               placeholder="0"
-              aria-describedby={error ? "quick-amount-error" : undefined}
-              className="h-11 w-full min-w-0 bg-transparent text-[26px] font-semibold tracking-[-0.01em] tabular-nums text-text outline-none placeholder:text-text-muted/50"
+              aria-describedby={error ? ids.error : undefined}
+              className="h-11 w-full min-w-0 rounded-none border-0 border-b border-transparent bg-transparent px-0 text-[20px] font-semibold tracking-[-0.01em] hover:border-transparent focus-visible:border-transparent focus-visible:ring-0"
             />
           </div>
           <p className="h-4 text-[12px] tabular-nums text-text-muted">
-            {amountPaisePreview > 0 ? formatINR(amountPaisePreview, { decimals: true }) : ""}
+            {preview.paise > 0 && preview.valid
+              ? `${preview.isExpression ? "= " : ""}${formatINR(preview.paise, { decimals: true })}`
+              : preview.isExpression && amount && !preview.valid
+                ? "Keep going…"
+                : ""}
           </p>
         </div>
 
@@ -174,47 +258,14 @@ export function QuickAddTransaction({
                 onClick={() => switchType(option)}
                 className={
                   type === option
-                    ? "inline-flex h-11 items-center rounded-[4px] bg-bg-muted px-3 text-[13px] font-medium text-text md:h-8"
-                    : "inline-flex h-11 items-center rounded-[4px] px-3 text-[13px] text-text-muted transition-colors duration-150 ease-out hover:text-text md:h-8"
+                    ? "inline-flex h-11 items-center rounded-[4px] bg-bg-muted px-3 text-[13px] font-medium text-text lg:h-8"
+                    : "inline-flex h-11 items-center rounded-[4px] px-3 text-[13px] text-text-muted transition-colors duration-150 ease-out hover:text-text lg:h-8"
                 }
               >
                 {option === "expense" ? "Expense" : "Income"}
               </button>
             ))}
           </div>
-        </div>
-      </div>
-
-      <div className="space-y-1.5">
-        <span className="block text-[12px] font-medium text-text-muted">
-          Category {categoryId ? "" : "· optional"}
-        </span>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Category">
-          {typeCategories.map((category) => {
-            const Icon = resolveIcon(category.icon);
-            const selected = categoryId === category.id;
-            return (
-              <button
-                key={category.id}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => setCategoryId(selected ? null : category.id)}
-                className={
-                  selected
-                    ? "inline-flex min-h-11 items-center gap-1.5 rounded-md border border-accent bg-accent/5 px-3 text-[13px] font-medium text-text transition-colors duration-150 ease-out md:min-h-8 md:py-1"
-                    : "inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border px-3 text-[13px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:min-h-8 md:py-1"
-                }
-              >
-                <Icon
-                  className="h-3.5 w-3.5 shrink-0"
-                  strokeWidth={1.75}
-                  style={{ color: areaColorVar(category.color) }}
-                  aria-hidden="true"
-                />
-                {category.name}
-              </button>
-            );
-          })}
         </div>
       </div>
 
@@ -225,7 +276,7 @@ export function QuickAddTransaction({
             key={key}
             type="button"
             onClick={() => pressKey(key)}
-            className="h-12 rounded-md border border-border bg-bg text-[17px] font-medium tabular-nums text-text transition-colors duration-150 ease-out active:bg-bg-muted"
+            className="h-12 rounded-md border border-border bg-bg text-[16px] font-medium tabular-nums text-text transition-colors duration-150 ease-out active:bg-bg-muted"
           >
             {key}
           </button>
@@ -233,7 +284,7 @@ export function QuickAddTransaction({
         <button
           type="button"
           onClick={() => pressKey(".")}
-          className="h-12 rounded-md border border-border bg-bg text-[17px] font-medium tabular-nums text-text transition-colors duration-150 ease-out active:bg-bg-muted"
+          className="h-12 rounded-md border border-border bg-bg text-[16px] font-medium tabular-nums text-text transition-colors duration-150 ease-out active:bg-bg-muted"
           aria-label="Decimal point"
         >
           .
@@ -241,7 +292,7 @@ export function QuickAddTransaction({
         <button
           type="button"
           onClick={() => pressKey("0")}
-          className="h-12 rounded-md border border-border bg-bg text-[17px] font-medium tabular-nums text-text transition-colors duration-150 ease-out active:bg-bg-muted"
+          className="h-12 rounded-md border border-border bg-bg text-[16px] font-medium tabular-nums text-text transition-colors duration-150 ease-out active:bg-bg-muted"
         >
           0
         </button>
@@ -255,11 +306,45 @@ export function QuickAddTransaction({
         </button>
       </div>
 
+      <div className="space-y-1.5">
+        <span className="block text-[12px] font-medium text-text-muted">
+          Category {categoryId ? "" : "· optional"}
+        </span>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Category">
+          {typeCategories.map((category) => {
+            const visual = categoryVisual(category);
+            const Icon = visual.Icon;
+            const selected = categoryId === category.id;
+            return (
+              <button
+                key={category.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setCategoryId(selected ? null : category.id)}
+                className={
+                  selected
+                    ? "inline-flex min-h-11 items-center gap-1.5 rounded-md border border-accent bg-accent/5 px-3 text-[13px] font-medium text-text transition-colors duration-150 ease-out lg:min-h-8 md:py-1"
+                    : "inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border px-3 text-[13px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:min-h-8 md:py-1"
+                }
+              >
+                <Icon
+                  className="h-3.5 w-3.5 shrink-0"
+                  strokeWidth={1.75}
+                  style={{ color: visual.colorVar }}
+                  aria-hidden="true"
+                />
+                {category.name}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="quick-date">Date</Label>
+          <Label htmlFor={ids.date}>Date</Label>
           <Input
-            id="quick-date"
+            id={ids.date}
             type="date"
             value={date}
             onChange={(event) => setDate(event.target.value)}
@@ -267,9 +352,9 @@ export function QuickAddTransaction({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="quick-note">Note</Label>
+          <Label htmlFor={ids.note}>Note</Label>
           <Input
-            id="quick-note"
+            id={ids.note}
             value={note}
             onChange={(event) => setNote(event.target.value)}
             placeholder="e.g. Lunch with team"
@@ -279,20 +364,14 @@ export function QuickAddTransaction({
       </div>
 
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="quick-account">Account</Label>
-          <NativeSelect
-            id="quick-account"
-            value={account}
-            onChange={(event) => setAccount(event.target.value)}
-            className="w-[120px]"
-          >
-            {ACCOUNTS.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </NativeSelect>
+        <div className="min-w-0 flex-1 basis-[200px] sm:max-w-[380px]">
+          <AccountPicker
+            accounts={accounts}
+            accountId={accountId}
+            pocketId={pocketId}
+            onChange={handleAccountChange}
+            disabled={pending}
+          />
         </div>
         <div className="flex flex-1 flex-wrap items-center justify-end gap-3">
           {amount ? (
@@ -317,7 +396,7 @@ export function QuickAddTransaction({
       </div>
 
       {error ? (
-        <p id="quick-amount-error" role="alert" className="text-[12px] text-danger">
+        <p id={ids.error} role="alert" className="text-[12px] text-danger">
           {error}
         </p>
       ) : null}

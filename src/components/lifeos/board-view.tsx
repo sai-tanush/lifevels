@@ -36,7 +36,7 @@ export function BoardView<T>({
             <span className="text-[12px] tabular-nums text-text-muted">{column.items.length}</span>
           </div>
           {column.items.length === 0 ? (
-            <p className="py-3 text-[12.5px] text-text-muted">
+            <p className="py-3 text-[12px] text-text-muted">
               {column.emptyLabel ?? "Nothing here."}
             </p>
           ) : (

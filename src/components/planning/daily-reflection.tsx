@@ -42,9 +42,16 @@ export function ReflectionPanel({
     current: number | null,
     ariaPrefix: string,
   ) => (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <span className="w-14 text-[13px] text-text">{label}</span>
-      <div className="flex items-center gap-1.5" role="group" aria-label={label}>
+    <div className="w-full max-w-[420px]">
+      <div className="mb-1.5 flex items-baseline justify-between gap-2">
+        <span className="text-[13px] font-medium text-text">{label}</span>
+        {pending ? <span className="text-[12px] text-text-muted">Saving…</span> : null}
+      </div>
+      <div
+        role="group"
+        aria-label={label}
+        className="flex items-center gap-1 rounded-md bg-bg-muted p-1"
+      >
         {SCALE.map((value) => {
           const selected = current === value;
           return (
@@ -60,10 +67,8 @@ export function ReflectionPanel({
                 })
               }
               className={cn(
-                "h-11 w-11 rounded-md text-[13px] font-medium tabular-nums transition-colors duration-150 ease-out md:h-9 md:w-9",
-                selected
-                  ? "bg-accent text-white"
-                  : "bg-bg-muted text-text-muted hover:bg-bg-subtle hover:text-text",
+                "h-11 min-w-0 flex-1 rounded-[4px] text-[13px] font-medium tabular-nums transition-colors duration-150 ease-out",
+                selected ? "bg-accent-solid text-on-accent" : "text-text-muted hover:bg-bg hover:text-text",
               )}
             >
               {value}
@@ -71,12 +76,15 @@ export function ReflectionPanel({
           );
         })}
       </div>
-      {pending ? <span className="text-[12px] text-text-muted">Saving…</span> : null}
+      <div className="mt-1 flex items-center justify-between px-0.5 text-[11px] text-text-muted">
+        <span>Low</span>
+        <span>High</span>
+      </div>
     </div>
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {row("Mood", "mood", state.mood, "Mood")}
       {row("Energy", "energy", state.energy, "Energy")}
       {error ? (
@@ -97,13 +105,7 @@ function statusLabel(status: JournalStatus): string | null {
   return null;
 }
 
-export function JournalEditor({
-  date,
-  initialJournal,
-}: {
-  date: string;
-  initialJournal: string;
-}) {
+export function JournalEditor({ date, initialJournal }: { date: string; initialJournal: string }) {
   const [value, setValue] = React.useState(initialJournal);
   const [status, setStatus] = React.useState<JournalStatus>("idle");
   const [error, setError] = React.useState<string | null>(null);
@@ -142,7 +144,7 @@ export function JournalEditor({
         onChange={(event) => setValue(event.target.value)}
         rows={10}
         maxLength={20000}
-        placeholder="How did the day go? What happened, what are you thinking about?"
+        placeholder="How did the day go?"
         aria-label={`Journal for ${date}`}
         className="min-h-[220px] resize-y leading-relaxed"
       />

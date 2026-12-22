@@ -11,9 +11,13 @@ import { LearningBoard } from "@/components/learning/LearningBoard";
 import { LearningFieldSettings } from "@/components/learning/LearningFieldSettings";
 import { LearningHoursChart } from "@/components/learning/LearningHoursChart";
 import { LearningSessionLogger } from "@/components/learning/LearningSessionLogger";
+import { LearningSessionsList } from "@/components/learning/LearningSessionsList";
+import { LearningSessionsProvider } from "@/components/learning/LearningSessionsContext";
+import { LearningSessionSheetButton } from "@/components/learning/LearningSessionSheetButton";
+import { StartSessionButton } from "@/components/learning/StartSessionButton";
 import { formatHours, formatMinutesHours } from "@/components/learning/format";
 import { areaColorVar } from "@/lib/area-colors";
-import { formatDate, todayISO } from "@/lib/dates";
+import { todayISO } from "@/lib/dates";
 import { resolveIcon } from "@/lib/icons";
 import { getFieldDetail } from "@/server/services/learning";
 import { getAppSettings } from "@/server/settings";
@@ -37,51 +41,94 @@ export default async function LearningFieldPage({ params }: { params: Params }) 
   const { field, items, weekly, counts, heatmap, monthly, recentSessions, year } = detail;
   const Icon = resolveIcon(field.icon);
   const color = areaColorVar(field.color);
-  const description = `${formatHours(weekly.weekMinutes)} this week · ${formatHours(weekly.monthMinutes)} this month · ${
+  const weekEmpty = weekly.weekMinutes === 0;
+  const monthEmpty = weekly.monthMinutes === 0;
+  const description =
     counts.total === 0
-      ? "no items yet"
-      : `${counts.completed} of ${counts.total} ${counts.total === 1 ? "item" : "items"} done`
-  }`;
+      ? "No items yet."
+      : `${counts.completed} of ${counts.total} ${counts.total === 1 ? "item" : "items"} done.`;
+  const sessionItems = recentSessions.map((session) => ({
+    id: session.id,
+    date: session.date,
+    minutes: session.minutes,
+    itemTitle: session.itemTitle,
+    notes: session.notes,
+  }));
 
   return (
-    <Page>
+    <Page className="@container">
+      <LearningSessionsProvider initialSessions={sessionItems}>
       <div className="mb-4 flex items-center gap-1.5 text-[12px] text-text-muted">
         <Link
           href="/learning"
-          className="inline-flex h-11 items-center gap-1.5 transition-colors duration-150 ease-out hover:text-text md:h-8"
+          className="inline-flex h-11 items-center gap-1.5 transition-colors duration-150 ease-out hover:text-text lg:h-8"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           Learning
         </Link>
-        <ChevronRight className="h-3.5 w-3.5 text-text-muted/70" strokeWidth={1.75} aria-hidden="true" />
+        <ChevronRight
+          className="h-3.5 w-3.5 text-text-muted/70"
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
         <span className="truncate text-text">{field.name}</span>
       </div>
 
       <PageHeader icon={Icon} title={field.name} description={description} />
 
-      <Section title="Study at a glance" description="Time logged in this field and where the items stand.">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4">
+      <Section
+        title="Study at a glance"
+        action={
+          <div className="md:hidden">
+            <LearningSessionSheetButton
+              fieldId={field.id}
+              items={items.map((item) => ({ id: item.id, title: item.title }))}
+              today={today}
+            />
+          </div>
+        }
+      >
+        <div className="flex flex-wrap items-start gap-x-10 gap-y-6">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <StatTile
+              className="min-w-[112px]"
+              label="This week"
+              value={
+                weekEmpty ? (
+                  <span className="text-text-muted">—</span>
+                ) : (
+                  formatHours(weekly.weekMinutes)
+                )
+              }
+              hint={weekEmpty ? "No study this week yet." : "Monday to Sunday."}
+            />
+            {weekEmpty ? <StartSessionButton /> : null}
+          </div>
           <StatTile
-            label="This week"
-            value={formatHours(weekly.weekMinutes)}
-            hint="Monday to Sunday, Asia/Kolkata."
-          />
-          <StatTile
+            className="min-w-[112px]"
             label="This month"
-            value={formatHours(weekly.monthMinutes)}
-            hint="Sessions logged so far this month."
+            value={
+              monthEmpty ? (
+                <span className="text-text-muted">—</span>
+              ) : (
+                formatHours(weekly.monthMinutes)
+              )
+            }
+            hint={monthEmpty ? "No study this month yet." : "Sessions logged this month."}
           />
           <StatTile
+            className="min-w-[112px]"
             label={`Total in ${year}`}
             value={formatHours(weekly.yearMinutes)}
             hint={`${weekly.activeDays} active ${weekly.activeDays === 1 ? "day" : "days"}`}
           />
           <StatTile
+            className="min-w-[112px]"
             label="Items done"
             value={`${counts.completed} / ${counts.total}`}
             hint={
               counts.total === 0
-                ? "Add an item below to start."
+                ? "Add an item below."
                 : `${counts.inProgress} in progress · ${counts.planned} planned`
             }
           />
@@ -89,8 +136,10 @@ export default async function LearningFieldPage({ params }: { params: Params }) 
       </Section>
 
       <Section
+        id="study-session"
         title="Study session"
-        description="Start the timer when you begin, or log minutes by hand. Sessions award XP."
+        description="Start the timer or log minutes."
+        className="hidden md:block"
       >
         <LearningSessionLogger
           fieldId={field.id}
@@ -99,10 +148,7 @@ export default async function LearningFieldPage({ params }: { params: Params }) 
         />
       </Section>
 
-      <Section
-        title="Items"
-        description="Planned, in progress and done. Edit an item to update progress or status."
-      >
+      <Section title="Items" description="Planned, in progress and done.">
         <LearningBoard
           fieldId={field.id}
           fieldColor={color}
@@ -120,11 +166,11 @@ export default async function LearningFieldPage({ params }: { params: Params }) 
         />
       </Section>
 
-      <section className="border-t border-border py-8">
+      <section className="border-t border-border py-8 md:py-12">
         <LearningHoursChart data={monthly} color={color} year={year} />
       </section>
 
-      <section className="border-t border-border py-8">
+      <section className="border-t border-border py-8 md:py-12">
         <div className="mb-3">
           <h3 className="text-[14px] font-semibold leading-snug text-text">Year heatmap</h3>
           <p className="text-[12px] text-text-muted">
@@ -137,41 +183,16 @@ export default async function LearningFieldPage({ params }: { params: Params }) 
 
       <Section
         title="Recent sessions"
-        description={`${recentSessions.length === 0 ? "No sessions logged yet." : "Latest study sessions in this field."}`}
+        description={
+          recentSessions.length === 0
+            ? "Nothing logged yet."
+            : `${recentSessions.length} ${recentSessions.length === 1 ? "session" : "sessions"}, newest first.`
+        }
       >
-        {recentSessions.length > 0 ? (
-          <ul className="divide-y divide-border">
-            {recentSessions.map((session) => (
-              <li key={session.id} className="py-3 first:pt-1">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                    <span className="text-[13px] font-medium tabular-nums text-text">
-                      {formatDate(session.date)}
-                    </span>
-                    <span className="text-[13px] tabular-nums text-text">
-                      {formatMinutesHours(session.minutes)}
-                    </span>
-                    <span className="text-[12px] text-text-muted">
-                      {session.itemTitle ?? "General study"}
-                    </span>
-                  </div>
-                </div>
-                {session.notes ? (
-                  <p className="mt-1 max-w-[600px] whitespace-pre-wrap text-[13px] leading-relaxed text-text-muted">
-                    {session.notes}
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-[13px] text-text-muted">
-            Nothing yet. Start the timer above or log a session manually.
-          </p>
-        )}
+        <LearningSessionsList sessions={sessionItems} />
       </Section>
 
-      <Section title="Field settings" description="Rename, recolor, or remove this field.">
+      <Section title="Field settings" description="Rename, recolor or remove.">
         <details className="group">
           <summary className="inline-flex cursor-pointer list-none items-center gap-2 text-[13px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text [&::-webkit-details-marker]:hidden">
             <Settings2
@@ -188,6 +209,7 @@ export default async function LearningFieldPage({ params }: { params: Params }) 
           </div>
         </details>
       </Section>
+      </LearningSessionsProvider>
     </Page>
   );
 }

@@ -39,12 +39,8 @@ export default async function FinanceBudgetsPage({
   const budgetRows: BudgetRow[] = rows;
 
   return (
-    <Page>
-      <PageHeader
-        icon={Target}
-        title="Budgets"
-        description="A monthly limit per expense category. Bars turn amber at 80% and red at 100%."
-      />
+    <Page className="@container">
+      <PageHeader icon={Target} title="Budgets" description="Monthly limits per category." />
       <FinanceNav />
       <div className="mb-8">
         <MonthSwitcher month={month} currentMonth={current} basePath="/finance/budgets" />

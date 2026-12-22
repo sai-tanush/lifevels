@@ -53,7 +53,7 @@ export function GoalStatusControl({
         aria-label="Goal status"
         value={current}
         onChange={(event) => change(event.target.value as GoalStatus)}
-        className="h-11 w-auto min-w-[132px] md:h-8"
+        className="h-11 w-auto min-w-[132px] lg:h-9"
       >
         {STATUS_OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>
@@ -116,7 +116,7 @@ export function ManualProgressControl({
         onPointerUp={(event) => save(Number(event.currentTarget.value))}
         onKeyUp={(event) => save(Number(event.currentTarget.value))}
         onBlur={(event) => save(Number(event.currentTarget.value))}
-        className="h-11 w-full max-w-[240px] cursor-pointer accent-[var(--accent)] md:h-8"
+        className="h-11 w-full max-w-[240px] cursor-pointer accent-[var(--accent)] lg:h-8"
       />
       <span className="w-12 text-[12px] tabular-nums text-text-muted">{current}%</span>
       {saving ? <span className="text-[12px] text-text-muted">Saving…</span> : null}

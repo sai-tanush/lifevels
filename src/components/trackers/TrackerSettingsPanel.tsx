@@ -25,6 +25,7 @@ export function TrackerSettingsPanel({
   /** Presets that back other features (Badminton) stay around. */
   canDelete: boolean;
 }) {
+  const uid = React.useId();
   const [state, formAction, pending] = React.useActionState(updateTrackerAction, undefined);
   const [kind, setKind] = React.useState<string>(tracker.kind);
   const [confirming, setConfirming] = React.useState(false);
@@ -35,9 +36,9 @@ export function TrackerSettingsPanel({
         <input type="hidden" name="id" value={tracker.id} />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="edit-tracker-name">Name</Label>
+            <Label htmlFor={`${uid}-edit-tracker-name`}>Name</Label>
             <Input
-              id="edit-tracker-name"
+              id={`${uid}-edit-tracker-name`}
               name="name"
               defaultValue={tracker.name}
               required
@@ -46,9 +47,9 @@ export function TrackerSettingsPanel({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="edit-tracker-kind">Kind</Label>
+            <Label htmlFor={`${uid}-edit-tracker-kind`}>Kind</Label>
             <NativeSelect
-              id="edit-tracker-kind"
+              id={`${uid}-edit-tracker-kind`}
               name="kind"
               value={kind}
               onChange={(event) => setKind(event.target.value)}
@@ -62,9 +63,9 @@ export function TrackerSettingsPanel({
             </NativeSelect>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="edit-tracker-icon">Icon</Label>
+            <Label htmlFor={`${uid}-edit-tracker-icon`}>Icon</Label>
             <NativeSelect
-              id="edit-tracker-icon"
+              id={`${uid}-edit-tracker-icon`}
               name="icon"
               defaultValue={tracker.icon}
               disabled={pending}
@@ -77,9 +78,9 @@ export function TrackerSettingsPanel({
             </NativeSelect>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="edit-tracker-area">Area</Label>
+            <Label htmlFor={`${uid}-edit-tracker-area`}>Area</Label>
             <NativeSelect
-              id="edit-tracker-area"
+              id={`${uid}-edit-tracker-area`}
               name="areaId"
               defaultValue={tracker.areaId ?? ""}
               disabled={pending}
@@ -97,6 +98,7 @@ export function TrackerSettingsPanel({
               <input type="hidden" name="unit" value="" />
               <input type="hidden" name="targetValue" value="1" />
               <input type="hidden" name="targetPeriod" value="day" />
+              <input type="hidden" name="targetDirection" value="at_least" />
               <div className="flex items-end sm:col-span-2 lg:col-span-3">
                 <p className="pb-2 text-[12px] leading-snug text-text-muted">
                   Done trackers count one check-in per day, with a weekly target of seven days.
@@ -106,9 +108,9 @@ export function TrackerSettingsPanel({
           ) : (
             <>
               <div className="space-y-1.5">
-                <Label htmlFor="edit-tracker-unit">Unit</Label>
+                <Label htmlFor={`${uid}-edit-tracker-unit`}>Unit</Label>
                 <Input
-                  id="edit-tracker-unit"
+                  id={`${uid}-edit-tracker-unit`}
                   name="unit"
                   defaultValue={tracker.unit}
                   placeholder="min, pages, km"
@@ -117,9 +119,9 @@ export function TrackerSettingsPanel({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="edit-tracker-target">Target</Label>
+                <Label htmlFor={`${uid}-edit-tracker-target`}>Target</Label>
                 <Input
-                  id="edit-tracker-target"
+                  id={`${uid}-edit-tracker-target`}
                   name="targetValue"
                   type="number"
                   inputMode="decimal"
@@ -131,9 +133,9 @@ export function TrackerSettingsPanel({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="edit-tracker-period">Per</Label>
+                <Label htmlFor={`${uid}-edit-tracker-period`}>Per</Label>
                 <NativeSelect
-                  id="edit-tracker-period"
+                  id={`${uid}-edit-tracker-period`}
                   name="targetPeriod"
                   defaultValue={tracker.targetPeriod}
                   disabled={pending}
@@ -141,6 +143,18 @@ export function TrackerSettingsPanel({
                   <option value="day">Day</option>
                   <option value="week">Week</option>
                   <option value="month">Month</option>
+                </NativeSelect>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor={`${uid}-edit-tracker-direction`}>Direction</Label>
+                <NativeSelect
+                  id={`${uid}-edit-tracker-direction`}
+                  name="targetDirection"
+                  defaultValue={tracker.targetDirection ?? "at_least"}
+                  disabled={pending}
+                >
+                  <option value="at_least">At least (build up)</option>
+                  <option value="at_most">At most (limit)</option>
                 </NativeSelect>
               </div>
             </>
@@ -171,7 +185,7 @@ export function TrackerSettingsPanel({
         </p>
         <form action={toggleTrackerActiveAction}>
           <input type="hidden" name="id" value={tracker.id} />
-          <Button type="submit" variant="outline" size="sm" className="h-11 md:h-8">
+          <Button type="submit" variant="outline" size="sm" className="h-11 lg:h-8">
             {tracker.active ? "Archive tracker" : "Restore tracker"}
           </Button>
         </form>
@@ -187,7 +201,7 @@ export function TrackerSettingsPanel({
               <span className="text-[12px] text-text-muted">Delete permanently?</span>
               <form action={deleteTrackerAction}>
                 <input type="hidden" name="id" value={tracker.id} />
-                <Button type="submit" variant="destructive" size="sm" className="h-11 md:h-8">
+                <Button type="submit" variant="destructive" size="sm" className="h-11 lg:h-8">
                   Delete tracker
                 </Button>
               </form>
@@ -195,7 +209,7 @@ export function TrackerSettingsPanel({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-11 md:h-8"
+                className="h-11 lg:h-8"
                 onClick={() => setConfirming(false)}
               >
                 Cancel
@@ -206,7 +220,7 @@ export function TrackerSettingsPanel({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-11 text-text-muted hover:text-danger md:h-8"
+              className="h-11 text-text-muted hover:text-danger lg:h-8"
               onClick={() => setConfirming(true)}
             >
               Delete tracker

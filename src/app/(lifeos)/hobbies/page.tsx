@@ -1,25 +1,39 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity, ArchiveRestore, Plus } from "lucide-react";
+import { Activity, ArchiveRestore, ArrowRight } from "lucide-react";
 import { asc } from "drizzle-orm";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
 import { Section } from "@/components/lifeos/section";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { TrackerCard } from "@/components/trackers/TrackerCard";
-import { TrackerCreateForm } from "@/components/trackers/TrackerCreateForm";
-import { toggleTrackerActiveAction } from "@/components/trackers/actions";
+import { TrackerCreateButton } from "@/components/trackers/TrackerCreateButton";
+import { ScreenTimeLogSheet } from "@/components/trackers/ScreenTimeLogSheet";
+import {
+  createScreenTimeTemplateAction,
+  toggleTrackerActiveAction,
+} from "@/components/trackers/actions";
 import { Button } from "@/components/ui/button";
 import { todayISO } from "@/lib/dates";
 import { resolveIcon } from "@/lib/icons";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { areas } from "@/server/db/schema";
-import { getTrackersOverview } from "@/server/services/trackers";
+import {
+  getTrackersOverview,
+  isScreenTimeTracker,
+  SCREEN_TIME_TEMPLATE,
+} from "@/server/services/trackers";
 import { getAppSettings } from "@/server/settings";
 
 export const metadata: Metadata = { title: "Hobbies" };
 
-export default async function HobbiesPage() {
+export default async function HobbiesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ screenTime?: string }>;
+}) {
+  const db = await getDb();
+  const params = await searchParams;
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
   const [overview, areaRows] = await Promise.all([
@@ -33,18 +47,45 @@ export default async function HobbiesPage() {
   const active = overview.filter((tracker) => tracker.active);
   const archived = overview.filter((tracker) => !tracker.active);
   const hasBadminton = overview.some((tracker) => /badminton/i.test(tracker.name));
+  const screenTimeTrackers = active.filter((tracker) => isScreenTimeTracker(tracker));
+  const templateNames = new Set(overview.map((tracker) => tracker.name));
+  const needsScreenTimeTemplate = SCREEN_TIME_TEMPLATE.some(
+    (preset) => !templateNames.has(preset.name),
+  );
 
   return (
     <Page>
-      <PageHeader
-        icon={Activity}
-        title="Hobbies"
-        description="Badminton, reading, meditation and anything else worth tracking. Log today, see this week against target and watch the streaks build."
-      />
+      <PageHeader icon={Activity} title="Hobbies" description="Things you do for joy." />
 
       <Section
         title="Trackers"
-        description="One-tap log for today. Weeks run Monday to Sunday."
+        description="One-tap log for today."
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            {active.length > 0 ? (
+              <TrackerCreateButton areas={areaRows} hasBadminton={hasBadminton} primary />
+            ) : null}
+            {needsScreenTimeTemplate ? (
+              <form action={createScreenTimeTemplateAction}>
+                <Button type="submit" variant="ghost" size="sm" className="h-11 lg:h-8">
+                  Add screen-time trackers
+                </Button>
+              </form>
+            ) : null}
+            <ScreenTimeLogSheet
+              trackers={screenTimeTrackers.map((tracker) => ({
+                id: tracker.id,
+                name: tracker.name,
+                unit: tracker.unit,
+                kind: tracker.kind,
+                targetValue: tracker.targetValue,
+              }))}
+              today={today}
+              initialOpen={params.screenTime === "1"}
+              showTrigger={screenTimeTrackers.length > 0}
+            />
+          </div>
+        }
       >
         {active.length > 0 ? (
           <ul className="divide-y divide-border">
@@ -53,43 +94,35 @@ export default async function HobbiesPage() {
             ))}
           </ul>
         ) : (
-          <EmptyState
-            icon={Activity}
-            title="No active trackers yet."
-            action={
+          <div className="space-y-3">
+            <EmptyState
+              icon={Activity}
+              title="No active trackers yet. Log anything you do for joy — reading, badminton, guitar."
+              action={
+                <TrackerCreateButton
+                  areas={areaRows}
+                  hasBadminton={hasBadminton}
+                  label="Add a tracker"
+                  primary
+                />
+              }
+            />
+            <p className="text-[12px] text-text-muted">
+              Looking for workouts?{" "}
               <Link
-                href="#new-tracker"
-                className="inline-flex h-11 items-center gap-2 rounded-md bg-accent px-3.5 text-[13px] font-medium text-white transition-colors duration-150 ease-out hover:bg-accent-hover md:h-9"
+                href="/gym"
+                className="inline-flex items-center gap-1 font-medium text-accent-text underline-offset-4 hover:underline"
               >
-                <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                Add a tracker
+                Gym lives in Hunter mode
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               </Link>
-            }
-          />
+            </p>
+          </div>
         )}
       </Section>
 
-      <Section title="New tracker" description="Bool, count, duration or plain numbers.">
-        <details id="new-tracker" className="group" open={active.length === 0}>
-          <summary className="inline-flex cursor-pointer list-none items-center gap-2 text-[13px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text [&::-webkit-details-marker]:hidden">
-            <Plus
-              className="h-4 w-4 transition-transform duration-150 ease-out group-open:rotate-45"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-            Add a tracker
-          </summary>
-          <div className="mt-4">
-            <TrackerCreateForm areas={areaRows} hasBadminton={hasBadminton} />
-          </div>
-        </details>
-      </Section>
-
       {archived.length > 0 ? (
-        <Section
-          title="Archived"
-          description="Kept for history. Restore a tracker to log it from the list again."
-        >
+        <Section title="Archived" description="Kept for history.">
           <ul className="divide-y divide-border">
             {archived.map((tracker) => {
               const Icon = resolveIcon(tracker.icon);
@@ -107,7 +140,7 @@ export default async function HobbiesPage() {
                   </Link>
                   <form action={toggleTrackerActiveAction}>
                     <input type="hidden" name="id" value={tracker.id} />
-                    <Button type="submit" variant="outline" size="sm" className="h-11 md:h-8">
+                    <Button type="submit" variant="outline" size="sm" className="h-11 lg:h-8">
                       <ArchiveRestore className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                       Restore
                     </Button>

@@ -33,7 +33,7 @@ export function TimelineList({
             aria-hidden="true"
           />
           <div className="min-w-0 flex-1">
-            <p className="text-[13.5px] leading-snug text-text">{item.title}</p>
+            <p className="text-[14px] leading-snug text-text">{item.title}</p>
             <p className="mt-0.5 flex flex-wrap gap-x-2 text-[12px] text-text-muted">
               <span className="sm:hidden">{formatDate(item.date)}</span>
               {item.meta ? <span>{item.meta}</span> : null}

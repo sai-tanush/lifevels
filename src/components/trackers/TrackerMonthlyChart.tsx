@@ -11,6 +11,15 @@ import {
   type TooltipContentProps,
 } from "recharts";
 import type { TrackerMonthTotal } from "@/server/services/trackers";
+import {
+  AXIS_TICK,
+  CHART_HEIGHT_CLASS,
+  TooltipCard,
+  TooltipRow,
+  summarizePoints,
+  useChartMotion,
+} from "@/components/charts/chart-primitives";
+import { cn } from "@/lib/utils";
 import { formatValue } from "./format";
 
 function compactNumber(value: number): string {
@@ -25,14 +34,9 @@ function MonthlyTooltip({ active, payload, unit }: TooltipContentProps & { unit:
   const row = entry?.payload as TrackerMonthTotal | undefined;
   if (!row) return null;
   return (
-    <div className="rounded-md border border-border bg-bg px-2 py-1 text-[12px] leading-snug text-text shadow-[var(--shadow-popover)] tabular-nums">
-      <span className="text-text-muted">{row.label}</span>
-      <span className="mx-1.5 text-text-muted">·</span>
-      <span className="font-medium">
-        {formatValue(row.value)}
-        {unit ? ` ${unit}` : ""}
-      </span>
-    </div>
+    <TooltipCard heading={row.label}>
+      <TooltipRow label="Total" value={`${formatValue(row.value)}${unit ? ` ${unit}` : ""}`} />
+    </TooltipCard>
   );
 }
 
@@ -51,6 +55,12 @@ export function TrackerMonthlyChart({
     if (!best || item.value > best.value) best = item;
   }
   const hasData = total > 0;
+  const motion = useChartMotion();
+  const summary = summarizePoints(
+    data.map((item) => ({ label: item.label, value: item.value })),
+    "decimal",
+    unit || undefined,
+  );
 
   return (
     <div className="min-w-0">
@@ -63,45 +73,52 @@ export function TrackerMonthlyChart({
         </p>
       </div>
       {hasData ? (
-        <div className="h-[220px] w-full min-w-0 md:h-[260px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={data}
-              margin={{ top: 8, right: 4, left: -6, bottom: 0 }}
-              barCategoryGap="28%"
-            >
-              <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
-              <XAxis
-                dataKey="label"
-                tickLine={false}
-                axisLine={false}
-                tick={{ fill: "var(--text-muted)", fontSize: 11 }}
-                dy={6}
-                interval="preserveStartEnd"
-              />
-              <YAxis
-                tickLine={false}
-                axisLine={false}
-                tick={{ fill: "var(--text-muted)", fontSize: 11 }}
-                width={44}
-                tickFormatter={(value) => compactNumber(Number(value))}
-              />
-              <Tooltip
-                cursor={{ fill: "var(--bg-subtle)" }}
-                content={(props) => <MonthlyTooltip {...props} unit={unit} />}
-              />
-              <Bar
-                dataKey="value"
-                fill={color}
-                radius={[2, 2, 0, 0]}
-                maxBarSize={28}
-                isAnimationActive={false}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+        <>
+          <div
+            role="img"
+            aria-label="Monthly totals bar chart"
+            className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={data}
+                margin={{ top: 8, right: 4, left: -6, bottom: 0 }}
+                barCategoryGap="28%"
+              >
+                <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={AXIS_TICK}
+                  tickMargin={8}
+                  interval="preserveStartEnd"
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  tick={AXIS_TICK}
+                  width={44}
+                  tickFormatter={(value) => compactNumber(Number(value))}
+                />
+                <Tooltip
+                  cursor={{ fill: "var(--bg-subtle)", stroke: "none" }}
+                  content={(props) => <MonthlyTooltip {...props} unit={unit} />}
+                />
+                <Bar
+                  dataKey="value"
+                  fill={color}
+                  radius={[2, 2, 0, 0]}
+                  maxBarSize={28}
+                  {...motion}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <p className="sr-only">{summary}</p>
+        </>
       ) : (
-        <p className="text-[13px] text-text-muted">Nothing to plot yet.</p>
+        <p className="text-[13px] text-text-muted">Log an entry above to start the chart.</p>
       )}
     </div>
   );

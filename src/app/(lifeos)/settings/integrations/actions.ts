@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getCurrentUserId, getDb } from "@/server/db/context";
 import { calendarEventsCache } from "@/server/db/schema";
 import {
   CALENDAR_SOURCE,
@@ -15,6 +15,12 @@ import {
   syncGoogleCalendar,
   updateGoogleSettings,
 } from "@/server/integrations/google";
+import {
+  disconnectStrava,
+  isStravaConfigured,
+  mergeStravaDuplicate,
+  syncStrava,
+} from "@/server/integrations/strava";
 
 function revalidateCalendar() {
   revalidatePath("/settings/integrations");
@@ -22,7 +28,19 @@ function revalidateCalendar() {
   revalidatePath("/today");
 }
 
+function revalidateStrava() {
+  revalidatePath("/settings/integrations");
+  revalidatePath("/dashboard");
+  revalidatePath("/today");
+  revalidatePath("/daily");
+  revalidatePath("/gym");
+  revalidatePath("/gym/log");
+  revalidatePath("/gym/records");
+  revalidatePath("/hobbies");
+}
+
 export async function disconnectGoogleAction(): Promise<void> {
+  const db = await getDb();
   await deleteGoogleIntegration();
   await db.delete(calendarEventsCache).where(eq(calendarEventsCache.source, CALENDAR_SOURCE));
   revalidateCalendar();
@@ -60,6 +78,35 @@ export async function saveCalendarsAction(formData: FormData): Promise<void> {
   revalidateCalendar();
   if (!result.ok) redirect("/settings/integrations?error=sync");
   redirect("/settings/integrations?success=calendars");
+}
+
+export async function syncStravaAction(): Promise<void> {
+  if (!isStravaConfigured()) redirect("/settings/integrations?error=strava_not_configured");
+  const result = await syncStrava();
+  revalidateStrava();
+  if (!result.ok) redirect("/settings/integrations?error=strava_sync");
+  redirect(
+    `/settings/integrations?success=strava_synced&imported=${result.imported}&updated=${result.updated}`,
+  );
+}
+
+export async function disconnectStravaAction(formData: FormData): Promise<void> {
+  const keepImported = formData.get("keepImported") != null;
+  const userId = await getCurrentUserId();
+  const result = await disconnectStrava({ keepImported, userId });
+  revalidateStrava();
+  const removed = result.removedImports > 0 ? `&removed=${result.removedImports}` : "";
+  redirect(`/settings/integrations?success=strava_disconnected${removed}`);
+}
+
+export async function mergeStravaDuplicateAction(formData: FormData): Promise<void> {
+  const importedWorkoutId = String(formData.get("importedWorkoutId") ?? "").trim();
+  const manualWorkoutId = String(formData.get("manualWorkoutId") ?? "").trim() || null;
+  if (!importedWorkoutId) redirect("/settings/integrations?error=strava_merge");
+  const merged = await mergeStravaDuplicate(importedWorkoutId, manualWorkoutId);
+  revalidateStrava();
+  if (!merged) redirect("/settings/integrations?error=strava_merge");
+  redirect("/settings/integrations?success=strava_merged");
 }
 
 export async function refreshCalendarsAction(): Promise<void> {

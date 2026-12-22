@@ -1,8 +1,10 @@
 import { asc, lt } from "drizzle-orm";
 import { google } from "googleapis";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { calendarEventsCache } from "@/server/db/schema";
 import { addDays, startOfDayTimestamp, type ISODate } from "@/lib/dates";
+import { getAppSettings } from "@/server/settings";
+import { safeTimeZone } from "@/server/jobs/schedule";
 import { getAuthorizedClient } from "./client";
 import { isGoogleConfigured } from "./config";
 import { getGoogleSettings } from "./store";
@@ -18,10 +20,13 @@ export type CalendarEventItem = {
   source: string;
 };
 
-/** Cached events that overlap the given calendar date (Asia/Kolkata). */
+/** Cached events that overlap the given calendar date in the user's timezone. */
 export async function getEventsForDate(date: ISODate): Promise<CalendarEventItem[]> {
-  const dayStart = startOfDayTimestamp(date, "Asia/Kolkata");
-  const dayEnd = startOfDayTimestamp(addDays(date, 1), "Asia/Kolkata");
+  const db = await getDb();
+  const { timezone } = await getAppSettings();
+  const timeZone = safeTimeZone(timezone);
+  const dayStart = startOfDayTimestamp(date, timeZone);
+  const dayEnd = startOfDayTimestamp(addDays(date, 1), timeZone);
   const rows = await db
     .select()
     .from(calendarEventsCache)
@@ -87,6 +92,8 @@ export async function createCalendarEvent(
   }
 
   const settings = await getGoogleSettings();
+  const { timezone } = await getAppSettings();
+  const timeZone = safeTimeZone(timezone);
   const calendarId = input.calendarId ?? settings.selectedCalendarIds?.[0] ?? "primary";
   const start = input.start instanceof Date ? input.start : new Date(input.start);
   const end = input.end
@@ -105,8 +112,8 @@ export async function createCalendarEvent(
       requestBody: {
         summary: input.title,
         description: input.description,
-        start: { dateTime: start.toISOString(), timeZone: "Asia/Kolkata" },
-        end: { dateTime: end.toISOString(), timeZone: "Asia/Kolkata" },
+        start: { dateTime: start.toISOString(), timeZone },
+        end: { dateTime: end.toISOString(), timeZone },
       },
     });
     return {

@@ -1,5 +1,5 @@
 export type DailyHookContext = {
-  /** "YYYY-MM-DD" in Asia/Kolkata. */
+  /** "YYYY-MM-DD" in the current user's timezone. */
   date: string;
 };
 

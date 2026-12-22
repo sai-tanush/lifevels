@@ -3,19 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  ArrowRight,
-  Check,
-  Dumbbell,
-  Play,
-  Plus,
-  Search,
-  Square,
-  Trash2,
-} from "lucide-react";
+import { ArrowRight, Check, Dumbbell, Play, Plus, Search, Square, Trash2 } from "lucide-react";
 import type { Rank } from "@/lib/xp";
 import { formatDate } from "@/lib/dates";
-import type { WorkoutSummary } from "@/server/services/gym";
+import type { RecentWorkout, WorkoutSummary } from "@/server/services/gym";
 import {
   addSetAction,
   discardWorkoutAction,
@@ -24,14 +15,15 @@ import {
   startWorkoutAction,
 } from "@/app/(hunter)/gym/actions";
 import { SystemPanel } from "./system-panel";
+import { StatChip } from "./stat-chip";
+import { StatusTag } from "./status-tag";
+import { playCue } from "./sound";
+import { CountUp } from "./count-up";
 import { LevelUpOverlay } from "./level-up-overlay";
+import { RankUpOverlay } from "./rank-up-overlay";
 import { useHunterSystem } from "./system-provider";
-import {
-  METRIC_LABELS,
-  formatMetricValue,
-  formatNumber,
-  formatSetSummary,
-} from "./format";
+import { METRIC_LABELS, formatMetricValue, formatNumber, formatSetSummary } from "./format";
+import { FromStravaBadge, useStravaImportMarks } from "./strava-badge";
 import { STAT_KEYS, type SetRowClient, type StatKey, type WorkoutClient } from "./types";
 
 type ExerciseProp = {
@@ -72,12 +64,145 @@ function isMobilityGroup(muscleGroup: string | null | undefined): boolean {
   return muscleGroup === "mobility";
 }
 
+function NumberStepper({
+  id,
+  label,
+  value,
+  onChange,
+  step,
+  min = 0,
+  placeholder,
+  disabled = false,
+  hint,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (next: string) => void;
+  step: number;
+  min?: number;
+  placeholder?: string;
+  disabled?: boolean;
+  hint?: string;
+}) {
+  const numeric = value.trim() === "" ? null : Number(value);
+  const atMin = numeric !== null && Number.isFinite(numeric) && numeric <= min;
+  const adjust = (direction: 1 | -1) => {
+    const base = numeric !== null && Number.isFinite(numeric) ? numeric : min > 0 ? min - step : 0;
+    const next = Math.max(min, Math.round((base + direction * step) * 100) / 100);
+    onChange(String(next));
+  };
+  return (
+    <div className="set-stepper">
+      <label htmlFor={id} className="hp-label set-stepper-label">
+        {label}
+        {hint ? <span className="normal-case opacity-70"> — {hint}</span> : null}
+      </label>
+      <div className="set-stepper-row">
+        <button
+          type="button"
+          onClick={() => adjust(-1)}
+          disabled={disabled || numeric === null || atMin}
+          aria-label={`Decrease ${label}`}
+          className="hp-btn hp-btn-ghost set-stepper-btn"
+        >
+          <span aria-hidden="true">−</span>
+        </button>
+        <input
+          id={id}
+          type="number"
+          inputMode="decimal"
+          min={min}
+          step={step}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          disabled={disabled}
+          placeholder={placeholder}
+          className="hp-input set-stepper-input"
+        />
+        <button
+          type="button"
+          onClick={() => adjust(1)}
+          disabled={disabled}
+          aria-label={`Increase ${label}`}
+          className="hp-btn hp-btn-ghost set-stepper-btn"
+        >
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function RestTimerRing({
+  remaining,
+  duration,
+  onExtend,
+  onSkip,
+  onSelectDuration,
+}: {
+  remaining: number;
+  duration: number;
+  onExtend: () => void;
+  onSkip: () => void;
+  onSelectDuration: (seconds: number) => void;
+}) {
+  const radius = 30;
+  const circumference = 2 * Math.PI * radius;
+  const progress = Math.max(0, Math.min(1, remaining / Math.max(1, duration)));
+  const dashOffset = circumference * (1 - progress);
+  return (
+    <SystemPanel className="rest-panel" aria-label="Rest timer">
+      <div className="rest-ring">
+        <svg viewBox="0 0 72 72" className="rest-ring-svg" aria-hidden="true">
+          <circle cx="36" cy="36" r={radius} className="rest-ring-track" />
+          <circle
+            cx="36"
+            cy="36"
+            r={radius}
+            className="rest-ring-progress"
+            strokeDasharray={circumference}
+            strokeDashoffset={dashOffset}
+          />
+        </svg>
+        <span className="rest-ring-time hunter-mono">{formatElapsed(remaining)}</span>
+      </div>
+      <div className="min-w-0 flex-1">
+        <span className="hp-label block">Rest timer</span>
+        <p className="hunter-mono mt-1 text-[11px] text-[#8FA9CC]">
+          Recover before the next set.
+        </p>
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          {[60, 90, 120].map((seconds) => (
+            <button
+              key={seconds}
+              type="button"
+              className="hp-chip"
+              data-active={duration === seconds}
+              onClick={() => onSelectDuration(seconds)}
+            >
+              {seconds}s
+            </button>
+          ))}
+          <button type="button" onClick={onExtend} className="hp-btn hp-btn-ghost hp-btn-sm px-3">
+            +15s
+          </button>
+          <button type="button" onClick={onSkip} className="hp-btn hp-btn-ghost hp-btn-sm px-3">
+            Skip
+          </button>
+        </div>
+      </div>
+    </SystemPanel>
+  );
+}
+
 export function WorkoutLogger({
   exercises,
   initialActive,
   templates,
   muscleLabels,
   workoutTypes,
+  recent,
   initialPlayer,
 }: {
   exercises: ExerciseProp[];
@@ -85,10 +210,13 @@ export function WorkoutLogger({
   templates: TemplateProp[];
   muscleLabels: Record<string, string>;
   workoutTypes: readonly string[];
+  recent: RecentWorkout[];
   initialPlayer: { level: number; rank: Rank };
 }) {
   const router = useRouter();
-  const { notify } = useHunterSystem();
+  const { notify, haptic } = useHunterSystem();
+  const recentIds = React.useMemo(() => recent.map((workout) => workout.id), [recent]);
+  const stravaMarks = useStravaImportMarks(recentIds);
 
   const [active, setActive] = React.useState<ActiveState | null>(initialActive);
   const [suggested, setSuggested] = React.useState<string[]>([]);
@@ -114,6 +242,7 @@ export function WorkoutLogger({
     level: number;
     rank: Rank;
     rankUp: boolean;
+    previousRank?: Rank;
   } | null>(null);
 
   React.useEffect(() => {
@@ -133,6 +262,13 @@ export function WorkoutLogger({
 
   const muscleKeys = React.useMemo(() => Object.keys(muscleLabels), [muscleLabels]);
 
+  const sessionTypeOptions = React.useMemo(() => {
+    const preferred = ["strength", "cardio", "mobility"].filter((type) =>
+      workoutTypes.includes(type),
+    );
+    return preferred.length > 0 ? preferred : [...workoutTypes].slice(0, 3);
+  }, [workoutTypes]);
+
   const filteredExercises = React.useMemo(() => {
     const query = search.trim().toLowerCase();
     return exercises.filter((exercise) => {
@@ -145,8 +281,7 @@ export function WorkoutLogger({
     });
   }, [exercises, muscleFilter, search, muscleLabels]);
 
-  const selectedExercise =
-    exercises.find((exercise) => exercise.id === selectedExerciseId) ?? null;
+  const selectedExercise = exercises.find((exercise) => exercise.id === selectedExerciseId) ?? null;
 
   const lastSetForSelected = React.useMemo(() => {
     if (!active || !selectedExerciseId) return null;
@@ -165,14 +300,17 @@ export function WorkoutLogger({
     restEndsAt !== null && now !== null ? Math.max(0, Math.ceil((restEndsAt - now) / 1000)) : null;
 
   const sessionVolume = active
-    ? Math.round(
-        active.sets.reduce((sum, set) => sum + (set.reps ?? 0) * (set.weightKg ?? 0), 0),
-      )
+    ? Math.round(active.sets.reduce((sum, set) => sum + (set.reps ?? 0) * (set.weightKg ?? 0), 0))
     : 0;
 
   const exerciseCount = active
     ? new Set(active.sets.map((set) => set.exerciseId ?? set.exerciseName)).size
     : 0;
+
+  const selectedSets = React.useMemo(() => {
+    if (!active || !selectedExerciseId) return [];
+    return active.sets.filter((set) => set.exerciseId === selectedExerciseId);
+  }, [active, selectedExerciseId]);
 
   const groupedSets = React.useMemo(() => {
     const groups: Array<{ key: string; exerciseName: string; sets: SetRowClient[] }> = [];
@@ -206,11 +344,19 @@ export function WorkoutLogger({
     );
   };
 
+  React.useEffect(() => {
+    if (!active || selectedExerciseId) return;
+    const last = [...active.sets].reverse().find((set) => set.exerciseId);
+    if (!last?.exerciseId) return;
+    setSelectedExerciseId(last.exerciseId);
+    prefillFromSet(last);
+  }, [active, selectedExerciseId]);
+
   const selectExercise = (exerciseId: string) => {
     setSelectedExerciseId(exerciseId);
     setError(null);
     const last = active
-      ? [...active.sets].reverse().find((set) => set.exerciseId === exerciseId) ?? null
+      ? ([...active.sets].reverse().find((set) => set.exerciseId === exerciseId) ?? null)
       : null;
     prefillFromSet(last);
   };
@@ -240,6 +386,7 @@ export function WorkoutLogger({
         setDiscardConfirm(false);
         setSearch("");
         setMuscleFilter("all");
+        window.scrollTo(0, 0);
         const firstSuggested = result.suggested.find((name) =>
           exercises.some((exercise) => exercise.name === name),
         );
@@ -266,29 +413,31 @@ export function WorkoutLogger({
   ) => {
     for (const pr of result.prs) {
       const label = METRIC_LABELS[pr.metric] ?? pr.metric;
-      const previous =
-        pr.previous != null ? ` · previous ${formatMetricValue(pr.metric, pr.previous)}` : "";
       notify({
-        title: "New Personal Record",
-        message: `${exerciseName} — ${label}: ${formatMetricValue(pr.metric, pr.value)}${previous}. +100 XP`,
+        title: "Personal Record",
+        message: `[New record — ${exerciseName}: ${label} ${formatMetricValue(pr.metric, pr.value)}.]`,
         tone: "success",
-        autoDismissMs: 3600,
+        autoDismissMs: 4000,
       });
     }
     if (result.questCleared) {
+      haptic("clear");
       notify({
         title: "Quest Cleared",
-        message: `Daily quest cleared. +${result.xpGained} XP banked.`,
+        message: "[You have completed the Daily Quest.]",
         tone: "success",
-        autoDismissMs: 3600,
+        cue: "clear",
+        autoDismissMs: 4000,
       });
     }
     for (const dungeon of result.dungeonsCleared) {
+      haptic("clear");
       notify({
         title: "Dungeon Cleared",
-        message: `${dungeon} complete. +500 XP banked.`,
+        message: `[Dungeon cleared: ${dungeon}.]`,
         tone: "success",
-        autoDismissMs: 3600,
+        cue: "clear",
+        autoDismissMs: 4000,
       });
     }
   };
@@ -304,7 +453,7 @@ export function WorkoutLogger({
     if (isCardioGroup(selectedExercise.muscleGroup)) {
       const km = distanceInput.trim() === "" ? 0 : Number(distanceInput);
       const minutes = minutesInput.trim() === "" ? 0 : Number(minutesInput);
-      if ((!Number.isFinite(km) || km < 0) || (!Number.isFinite(minutes) || minutes < 0)) {
+      if (!Number.isFinite(km) || km < 0 || !Number.isFinite(minutes) || minutes < 0) {
         setError("Enter valid distance and minutes.");
         return;
       }
@@ -352,9 +501,7 @@ export function WorkoutLogger({
           setError(result.error);
           return;
         }
-        setActive((current) =>
-          current ? { ...current, sets: result.sets } : current,
-        );
+        setActive((current) => (current ? { ...current, sets: result.sets } : current));
         if (result.prs.length > 0) {
           setPrSetIds((current) =>
             current.includes(result.setId) ? current : [...current, result.setId],
@@ -384,9 +531,7 @@ export function WorkoutLogger({
           setError(result.error);
           return;
         }
-        setActive((current) =>
-          current ? { ...current, sets: result.sets } : current,
-        );
+        setActive((current) => (current ? { ...current, sets: result.sets } : current));
         if (result.prs.length > 0) {
           setPrSetIds((current) =>
             current.includes(result.setId) ? current : [...current, result.setId],
@@ -433,6 +578,7 @@ export function WorkoutLogger({
         setPrSetIds([]);
         setDiscardConfirm(false);
         prefillFromSet(null);
+        window.scrollTo(0, 0);
         router.refresh();
       })
       .catch(() => setError("Could not discard the workout."))
@@ -458,32 +604,37 @@ export function WorkoutLogger({
         setPrSetIds([]);
         setDiscardConfirm(false);
         prefillFromSet(null);
+        window.scrollTo(0, 0);
 
         const leveled = finished.levelAfter > baseline.level;
         const rankedUp = finished.rankAfter !== baseline.rank;
         setBaseline({ level: finished.levelAfter, rank: finished.rankAfter });
         if (leveled || rankedUp) {
+          haptic("levelup");
+          playCue("levelup");
           setLevelUp({
             open: true,
             level: finished.levelAfter,
             rank: finished.rankAfter,
             rankUp: rankedUp,
+            previousRank: finished.rankBefore,
           });
         }
         for (const achievement of finished.achievements) {
           notify({
             title: "Achievement Unlocked",
-            message: `${achievement.name} — ${achievement.description}`,
+            message: `[Achievement unlocked: ${achievement.name}.]`,
             tone: "success",
-            autoDismissMs: 4200,
+            autoDismissMs: 4000,
           });
         }
         if (rankedUp) {
           notify({
             title: "Rank Up",
-            message: `Rank ${finished.rankAfter} attained. New title unlocked.`,
+            message: `[Rank ${finished.rankAfter} attained. New title unlocked.]`,
             tone: "warn",
-            autoDismissMs: 4200,
+            playSound: false,
+            autoDismissMs: 4000,
           });
         }
         router.refresh();
@@ -501,18 +652,21 @@ export function WorkoutLogger({
   if (summary) {
     const statGains = summary.statGains as Partial<Record<StatKey, number>>;
     return (
-      <div className="space-y-5">
+      <div className="mx-auto w-full max-w-[820px] space-y-5">
         <SystemPanel
           eyebrow="Workout Complete"
           title="Session Summary"
           tone="gold"
           headerRight={
             <span className="hunter-mono text-[22px] leading-none font-bold text-[#F5C451]">
-              +{summary.xpTotal} XP
+              +<CountUp value={summary.xpTotal} /> XP
             </span>
           }
         >
-          <p className="hunter-mono text-[11px] text-[#8FA9CC]">
+          <p className="sys-msg" data-tone="gold">
+            [Workout complete. Rewards have been recorded.]
+          </p>
+          <p className="hunter-mono mt-1 text-[11px] text-[#8FA9CC]">
             {formatDate(summary.date)} · {summary.setCount} set
             {summary.setCount === 1 ? "" : "s"} logged
           </p>
@@ -520,19 +674,21 @@ export function WorkoutLogger({
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
               { label: "Duration", value: `${summary.durationMin} min` },
-              { label: "Volume", value: `${formatNumber(summary.volumeKg)} kg` },
+              {
+                label: "Volume",
+                value: summary.volumeKg > 0 ? `${formatNumber(summary.volumeKg)} kg` : "Bodyweight",
+              },
               { label: "Sets", value: formatNumber(summary.setCount) },
-              { label: "XP gained", value: `+${summary.xpTotal}` },
+              {
+                label: "XP gained",
+                value: (
+                  <>
+                    +<CountUp value={summary.xpTotal} />
+                  </>
+                ),
+              },
             ].map((tile) => (
-              <div
-                key={tile.label}
-                className="border border-[#3FA9FF]/18 bg-[#05070F]/50 px-3 py-2.5"
-              >
-                <span className="hp-label block">{tile.label}</span>
-                <span className="hunter-mono mt-1 block text-[16px] font-bold text-[#DCEBFF]">
-                  {tile.value}
-                </span>
-              </div>
+              <StatChip key={tile.label} label={tile.label} value={tile.value} />
             ))}
           </div>
 
@@ -554,7 +710,7 @@ export function WorkoutLogger({
                     >
                       <span className="text-[#8FA9CC]">{item.label}</span>
                       <span style={{ color: item.xp > 0 ? "#F5C451" : "#8FA9CC" }}>
-                        +{item.xp} XP
+                        +<CountUp value={item.xp} /> XP
                       </span>
                     </li>
                   ))}
@@ -565,25 +721,27 @@ export function WorkoutLogger({
               <p className="hp-label mb-2">Stat gains</p>
               <div className="grid grid-cols-4 gap-2">
                 {STAT_KEYS.map((stat) => (
-                  <div
+                  <StatChip
                     key={stat}
-                    className="border border-[#3FA9FF]/18 bg-[#05070F]/50 px-2 py-2 text-center"
-                  >
-                    <span className="hunter-mono block text-[9.5px] uppercase tracking-[0.12em] text-[#8FA9CC]">
-                      {stat}
-                    </span>
-                    <span
-                      className="hunter-mono mt-1 block text-[16px] font-bold"
-                      style={{ color: (statGains[stat] ?? 0) > 0 ? "#F5C451" : "#8FA9CC" }}
-                    >
-                      +{statGains[stat] ?? 0}
-                    </span>
-                  </div>
+                    label={stat}
+                    size="sm"
+                    align="center"
+                    value={
+                      <>
+                        +<CountUp value={statGains[stat] ?? 0} />
+                      </>
+                    }
+                    valueClassName={
+                      (statGains[stat] ?? 0) > 0 ? "text-[#F5C451]" : "text-[#8FA9CC]"
+                    }
+                  />
                 ))}
               </div>
-              <p className="hunter-mono mt-2 text-[10px] text-[#8FA9CC]">
-                Level {summary.levelBefore} → {summary.levelAfter} · Rank {summary.rankBefore} →{" "}
-                {summary.rankAfter}
+              <p className="hunter-mono mt-2 text-[11px] text-[#8FA9CC]">
+                Level {summary.levelBefore} → {summary.levelAfter}
+                {summary.rankBefore !== summary.rankAfter
+                  ? ` · Rank ${summary.rankBefore} → ${summary.rankAfter}`
+                  : ""}
               </p>
             </div>
           </div>
@@ -608,12 +766,14 @@ export function WorkoutLogger({
             </div>
           ) : null}
 
-          {summary.questCleared || summary.dungeonsCleared.length > 0 || summary.achievements.length > 0 ? (
+          {summary.questCleared ||
+          summary.dungeonsCleared.length > 0 ||
+          summary.achievements.length > 0 ? (
             <div className="mt-4 space-y-2">
               {summary.questCleared ? (
                 <p className="hunter-mono flex items-center gap-2 border border-[#4ADE80]/35 bg-[#4ADE80]/8 px-3 py-2 text-[11px] text-[#4ADE80]">
                   <Check className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
-                  Daily quest cleared
+                  Daily Quest cleared
                 </p>
               ) : null}
               {summary.dungeonsCleared.map((name) => (
@@ -651,15 +811,28 @@ export function WorkoutLogger({
           </div>
         </SystemPanel>
 
-        {levelUp ? (
-          <LevelUpOverlay
-            open={levelUp.open}
-            level={levelUp.level}
-            rank={levelUp.rank}
-            rankUp={levelUp.rankUp}
-            statGains={statGains}
-            onClose={() => setLevelUp((current) => (current ? { ...current, open: false } : null))}
-          />
+        {levelUp?.open ? (
+          levelUp.rankUp ? (
+            <RankUpOverlay
+              open={levelUp.open}
+              rank={levelUp.rank}
+              previousRank={levelUp.previousRank}
+              level={levelUp.level}
+              onClose={() =>
+                setLevelUp((current) => (current ? { ...current, open: false } : null))
+              }
+            />
+          ) : (
+            <LevelUpOverlay
+              open={levelUp.open}
+              level={levelUp.level}
+              rank={levelUp.rank}
+              statGains={statGains}
+              onClose={() =>
+                setLevelUp((current) => (current ? { ...current, open: false } : null))
+              }
+            />
+          )
         ) : null}
       </div>
     );
@@ -669,10 +842,9 @@ export function WorkoutLogger({
     const selectedIsCardio = isCardioGroup(selectedExercise?.muscleGroup);
     const selectedIsMobility = isMobilityGroup(selectedExercise?.muscleGroup);
     const timerLabel = formatElapsed(elapsedSeconds);
-    const restLabel = restRemaining !== null ? formatElapsed(restRemaining) : null;
 
     const library = (
-      <SystemPanel eyebrow="Exercise Library" title="Add exercise" tone="quiet">
+      <SystemPanel eyebrow="Exercise Library" title="Add exercise">
         <div className="relative">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8FA9CC]"
@@ -684,7 +856,7 @@ export function WorkoutLogger({
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search exercises or muscle group…"
             aria-label="Search exercises"
-            className="hp-input pl-9"
+            className="hp-input !pl-9"
           />
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5">
@@ -716,7 +888,7 @@ export function WorkoutLogger({
                 key={exercise.id}
                 type="button"
                 onClick={() => selectExercise(exercise.id)}
-                className="flex min-h-11 items-center justify-between gap-2 border px-3 py-2 text-left transition-colors duration-150"
+                className="flex min-h-11 items-center justify-between gap-2 border px-3 py-2 text-left transition-colors duration-200 ease-out"
                 style={{
                   borderColor: selected ? "#3FA9FF" : "rgba(63,169,255,0.16)",
                   backgroundColor: selected ? "rgba(63,169,255,0.16)" : "rgba(5,7,15,0.45)",
@@ -726,11 +898,11 @@ export function WorkoutLogger({
                   <span className="hunter-mono block truncate text-[12px] text-[#DCEBFF]">
                     {exercise.name}
                   </span>
-                  <span className="hunter-mono block text-[9.5px] uppercase tracking-[0.08em] text-[#8FA9CC]">
+                  <span className="hunter-mono block text-[11px] uppercase tracking-[0.14em] text-[#8FA9CC]">
                     {muscleLabels[exercise.muscleGroup] ?? exercise.muscleGroup}
                   </span>
                 </span>
-                <span className="hunter-mono shrink-0 border border-[#3FA9FF]/25 px-1.5 py-0.5 text-[9.5px] text-[#5CB8FF]">
+                <span className="hunter-mono shrink-0 border border-[#3FA9FF]/25 px-1.5 py-0.5 text-[11px] text-[#5CB8FF]">
                   {exercise.stat}
                 </span>
               </button>
@@ -746,409 +918,428 @@ export function WorkoutLogger({
     );
 
     return (
-      <div className="space-y-5">
-        <SystemPanel
-          eyebrow="Active Workout"
-          title={`${active.workout.type} session`}
-          tone="gold"
-          headerRight={
-            <div className="text-right">
-              <span className="hp-label block">Elapsed</span>
-              <span className="hunter-mono text-[26px] leading-none font-bold text-[#F5C451]">
-                {timerLabel}
-              </span>
-            </div>
-          }
-        >
-          <p className="hunter-mono text-[11px] text-[#8FA9CC]">
-            {formatDate(active.workout.date)}
-            {active.workout.notes ? ` · ${active.workout.notes}` : ""}
-          </p>
-
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            {[
-              { label: "Sets", value: formatNumber(active.sets.length) },
-              { label: "Volume", value: `${formatNumber(sessionVolume)} kg` },
-              { label: "Exercises", value: formatNumber(exerciseCount) },
-            ].map((tile) => (
-              <div
-                key={tile.label}
-                className="border border-[#3FA9FF]/18 bg-[#05070F]/50 px-2.5 py-2"
-              >
-                <span className="hp-label block text-[9.5px]">{tile.label}</span>
-                <span className="hunter-mono mt-1 block text-[14px] font-bold text-[#DCEBFF]">
-                  {tile.value}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          {suggested.length > 0 ? (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="hp-label">Template pick</span>
-              {suggested.map((name) => {
-                const match = exercises.find((exercise) => exercise.name === name);
-                return (
-                  <button
-                    key={name}
-                    type="button"
-                    onClick={() => (match ? selectExercise(match.id) : undefined)}
-                    disabled={!match}
-                    className="hp-chip"
-                    data-active={match?.id === selectedExerciseId}
-                  >
-                    {name}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-
-          <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-            {discardConfirm ? (
-              <>
-                <span className="hunter-mono text-[10.5px] text-[#FF8A95]">
-                  Discard this session?
-                </span>
-                <button
-                  type="button"
-                  onClick={handleDiscard}
-                  disabled={pending}
-                  className="hp-btn hp-btn-danger"
-                >
-                  Yes, discard
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDiscardConfirm(false)}
-                  disabled={pending}
-                  className="hp-btn hp-btn-ghost"
-                >
-                  Keep
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setDiscardConfirm(true)}
-                disabled={pending}
-                className="hp-btn hp-btn-ghost"
-              >
-                <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                Discard
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handleFinish}
-              disabled={pending}
-              className="hp-btn hp-btn-gold"
-            >
-              <Square className="h-3.5 w-3.5 fill-current" strokeWidth={2} aria-hidden="true" />
-              {pending ? "Saving…" : "Finish workout"}
-            </button>
-          </div>
-
-          {error ? (
-            <p role="alert" className="hunter-mono mt-3 text-[11px] text-[#FF8A95]">
-              {error}
-            </p>
-          ) : null}
-        </SystemPanel>
-
-        {!selectedExercise ? library : null}
-
-        {selectedExercise ? (
-          <SystemPanel
-            eyebrow="Set Logger"
-            title={selectedExercise.name}
-            headerRight={
-              <div className="flex items-center gap-2">
-                <span className="hunter-mono border border-[#3FA9FF]/25 px-1.5 py-0.5 text-[9.5px] text-[#5CB8FF]">
-                  {selectedExercise.stat}
-                </span>
-                <span className="hunter-mono text-[10px] text-[#8FA9CC]">
-                  {muscleLabels[selectedExercise.muscleGroup] ?? selectedExercise.muscleGroup}
-                </span>
-              </div>
-            }
-          >
-            {lastSetForSelected ? (
-              <p className="hunter-mono mb-3 text-[10px] text-[#8FA9CC]">
-                Prefilled from your last set ({formatSetSummary(lastSetForSelected)}). Adjust to
-                change.
-              </p>
-            ) : null}
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              {selectedIsCardio ? (
-                <>
-                  <div>
-                    <label htmlFor="set-distance" className="hp-label mb-1.5 block">
-                      Distance (km)
-                    </label>
-                    <input
-                      id="set-distance"
-                      type="number"
-                      inputMode="decimal"
-                      min="0"
-                      step="0.01"
-                      value={distanceInput}
-                      onChange={(event) => setDistanceInput(event.target.value)}
-                      disabled={pending}
-                      placeholder="0"
-                      className="hp-input"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="set-minutes" className="hp-label mb-1.5 block">
-                      Minutes
-                    </label>
-                    <input
-                      id="set-minutes"
-                      type="number"
-                      inputMode="decimal"
-                      min="0"
-                      step="0.1"
-                      value={minutesInput}
-                      onChange={(event) => setMinutesInput(event.target.value)}
-                      disabled={pending}
-                      placeholder="0"
-                      className="hp-input"
-                    />
-                  </div>
-                </>
-              ) : selectedIsMobility ? (
-                <div>
-                  <label htmlFor="set-minutes" className="hp-label mb-1.5 block">
-                    Minutes
-                  </label>
-                  <input
-                    id="set-minutes"
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    step="0.1"
-                    value={minutesInput}
-                    onChange={(event) => setMinutesInput(event.target.value)}
-                    disabled={pending}
-                    placeholder="0"
-                    className="hp-input"
+      <div className="space-y-4">
+        <div className="grid gap-5 min-[1100px]:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] min-[1100px]:items-start">
+          <div className="min-w-0 space-y-5 min-[1100px]:col-start-1 min-[1100px]:row-start-1">
+            <SystemPanel
+              eyebrow="Active Workout"
+              title={`${active.workout.type} session`}
+              tone="gold"
+              headerRight={
+                <span className="hunter-mono inline-flex items-center gap-1.5 text-[11px] tracking-[0.14em] text-[#F5C451] uppercase">
+                  <span
+                    className="hp-notif-pulse inline-block h-1.5 w-1.5 bg-[#F5C451] shadow-[0_0_8px_rgba(245,196,81,0.9)]"
+                    aria-hidden="true"
                   />
+                  Live
+                </span>
+              }
+            >
+              <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
+                <div className="min-w-0">
+                  <span className="hp-label block">Elapsed</span>
+                  <span className="sys-timer block">
+                    <span className="sr-only">Elapsed {timerLabel}</span>
+                    <span aria-hidden="true">{timerLabel}</span>
+                  </span>
+                  <p className="hunter-mono mt-1.5 text-[11px] text-[#8FA9CC]">
+                    {formatDate(active.workout.date)}
+                    {active.workout.notes ? ` · ${active.workout.notes}` : ""}
+                  </p>
                 </div>
-              ) : (
-                <>
-                  <div>
-                    <label htmlFor="set-reps" className="hp-label mb-1.5 block">
-                      Reps
-                    </label>
-                    <input
-                      id="set-reps"
-                      type="number"
-                      inputMode="numeric"
-                      min="1"
-                      step="1"
-                      value={repsInput}
-                      onChange={(event) => setRepsInput(event.target.value)}
-                      disabled={pending}
-                      placeholder="10"
-                      className="hp-input"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="set-weight" className="hp-label mb-1.5 block">
-                      Weight (kg) <span className="normal-case opacity-70">— optional</span>
-                    </label>
-                    <input
-                      id="set-weight"
-                      type="number"
-                      inputMode="decimal"
-                      min="0"
-                      step="0.5"
-                      value={weightInput}
-                      onChange={(event) => setWeightInput(event.target.value)}
-                      disabled={pending}
-                      placeholder="Bodyweight"
-                      className="hp-input"
-                    />
-                  </div>
-                </>
-              )}
-            </div>
+                <div className="grid w-full grid-cols-3 gap-2 sm:w-auto sm:min-w-[280px]">
+                  {[
+                    { label: "Sets", value: formatNumber(active.sets.length) },
+                    {
+                      label: "Volume",
+                      value:
+                        active.sets.length === 0
+                          ? "0 kg"
+                          : sessionVolume > 0
+                            ? `${formatNumber(sessionVolume)} kg`
+                            : "Bodyweight",
+                    },
+                    { label: "Exercises", value: formatNumber(exerciseCount) },
+                  ].map((tile) => (
+                    <StatChip key={tile.label} label={tile.label} value={tile.value} size="sm" />
+                  ))}
+                </div>
+              </div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleAddSet}
-                disabled={pending}
-                className="hp-btn hp-btn-gold"
-              >
-                <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
-                {pending ? "Adding…" : "Add set"}
-              </button>
-              {lastSetForSelected ? (
-                <button
-                  type="button"
-                  onClick={() => handleRepeatSet(lastSetForSelected)}
-                  disabled={pending}
-                  className="hp-btn hp-btn-ghost"
-                >
-                  + Set (copy last)
-                </button>
-              ) : null}
-            </div>
-
-            {error ? (
-              <p role="alert" className="hunter-mono mt-3 text-[11px] text-[#FF8A95]">
-                {error}
-              </p>
-            ) : null}
-          </SystemPanel>
-        ) : null}
-
-        {restEndsAt !== null ? (
-          <section className="hp-panel hp-panel-gold flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <span className="hp-label block">Rest timer</span>
-              <span className="hunter-mono text-[26px] leading-none font-bold text-[#F5C451]">
-                {restLabel ?? "00:00"}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {[60, 90, 120].map((seconds) => (
-                <button
-                  key={seconds}
-                  type="button"
-                  className="hp-chip"
-                  data-active={restDuration === seconds}
-                  onClick={() => {
-                    setRestDuration(seconds);
-                    setRestEndsAt(Date.now() + seconds * 1000);
-                  }}
-                >
-                  {seconds}s
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() =>
-                  setRestEndsAt((current) => (current ? current + 15_000 : Date.now() + 15_000))
-                }
-                className="hp-btn hp-btn-ghost px-3"
-              >
-                +15s
-              </button>
-              <button
-                type="button"
-                onClick={() => setRestEndsAt(null)}
-                className="hp-btn hp-btn-ghost px-3"
-              >
-                Skip
-              </button>
-            </div>
-          </section>
-        ) : null}
-
-        {active.sets.length > 0 ? (
-          <SystemPanel eyebrow="Session" title="Logged sets" headerRight={<span className="hunter-mono text-[10.5px] text-[#8FA9CC]">{active.sets.length} total</span>}>
-            <div className="space-y-3">
-              {groupedSets.map((group) => (
-                <div
-                  key={group.key}
-                  className="border border-[#3FA9FF]/15 bg-[#05070F]/45"
-                >
-                  <div className="flex items-center justify-between gap-2 border-b border-[#3FA9FF]/12 px-3 py-2">
-                    <span className="hunter-display text-[14px] font-semibold text-[#DCEBFF]">
-                      {group.exerciseName}
-                    </span>
-                    <span className="hunter-mono text-[10px] text-[#8FA9CC]">
-                      {group.sets.length} set{group.sets.length === 1 ? "" : "s"}
-                    </span>
-                  </div>
-                  <ul className="divide-y divide-[#3FA9FF]/10">
-                    {group.sets.map((set) => (
-                      <li
-                        key={set.id}
-                        className="flex items-center justify-between gap-2 px-3 py-1.5"
+              {suggested.length > 0 ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="hp-label">Template pick</span>
+                  {suggested.map((name) => {
+                    const match = exercises.find((exercise) => exercise.name === name);
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        onClick={() => (match ? selectExercise(match.id) : undefined)}
+                        disabled={!match}
+                        className="hp-chip"
+                        data-active={match?.id === selectedExerciseId}
                       >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="hunter-mono text-[10px] text-[#8FA9CC]">
-                            #{set.setNo}
-                          </span>
-                          <span className="hunter-mono truncate text-[12px] text-[#DCEBFF]">
+                        {name}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+
+              {error ? (
+                <p role="alert" className="hunter-mono mt-3 text-[11px] text-[#FF8A95]">
+                  {error}
+                </p>
+              ) : null}
+            </SystemPanel>
+
+            {selectedExercise ? (
+              <SystemPanel
+                eyebrow="Set Logger"
+                title="Current Exercise"
+                headerRight={<StatusTag status="active" />}
+              >
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="hunter-display text-[22px] leading-none font-bold text-[#DCEBFF] md:text-[26px]">
+                      {selectedExercise.name}
+                    </h3>
+                    <p className="hunter-mono mt-1.5 text-[11px] tracking-[0.14em] text-[#8FA9CC] uppercase">
+                      {muscleLabels[selectedExercise.muscleGroup] ?? selectedExercise.muscleGroup}
+                    </p>
+                  </div>
+                  <span className="hunter-mono shrink-0 border border-[#3FA9FF]/40 bg-[#3FA9FF]/8 px-2 py-1 text-[11px] font-bold text-[#7CC7FF]">
+                    {selectedExercise.stat}
+                  </span>
+                </div>
+                {selectedSets.length > 0 ? (
+                  <div className="sets-mini mb-4">
+                    <div className="sets-mini-head">
+                      <span>Sets</span>
+                      <span>{selectedSets.length} logged</span>
+                    </div>
+                    <ul className="sets-mini-list">
+                      {selectedSets.map((set) => (
+                        <li key={set.id} className="sets-mini-row">
+                          <span className="sets-mini-no">#{set.setNo}</span>
+                          <span className="hunter-mono min-w-0 flex-1 truncate text-[12px] text-[#DCEBFF]">
                             {formatSetSummary(set)}
                           </span>
                           {prSetIds.includes(set.id) ? (
-                            <span className="hunter-mono shrink-0 border border-[#F5C451]/60 bg-[#F5C451]/12 px-1.5 py-0.5 text-[9px] font-bold text-[#F5C451]">
-                              PR
-                            </span>
+                            <span className="sets-mini-pr">PR</span>
                           ) : null}
-                        </div>
-                        <div className="flex shrink-0 items-center">
-                          <button
-                            type="button"
-                            onClick={() => handleRepeatSet(set)}
-                            disabled={pending}
-                            aria-label={`Add another set like set ${set.setNo} of ${set.exerciseName}`}
-                            className="hp-btn hp-btn-ghost h-11 w-11 px-0"
-                          >
-                            <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveSet(set.id)}
-                            disabled={pending}
-                            aria-label={`Remove set ${set.setNo} of ${set.exerciseName}`}
-                            className="hp-btn hp-btn-ghost h-11 w-11 px-0"
-                          >
-                            <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                          </button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </SystemPanel>
-        ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
 
-        {selectedExercise ? library : null}
+                {lastSetForSelected ? (
+                  <p className="hunter-mono mb-3 text-[11px] text-[#8FA9CC]">
+                    Prefilled from your last set ({formatSetSummary(lastSetForSelected)}). Adjust to
+                    change.
+                  </p>
+                ) : null}
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {selectedIsCardio ? (
+                    <>
+                      <div>
+                        <label htmlFor="set-distance" className="hp-label mb-1.5 block">
+                          Distance (km)
+                        </label>
+                        <input
+                          id="set-distance"
+                          type="number"
+                          inputMode="decimal"
+                          min="0"
+                          step="0.01"
+                          value={distanceInput}
+                          onChange={(event) => setDistanceInput(event.target.value)}
+                          disabled={pending}
+                          placeholder="0"
+                          className="hp-input"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="set-minutes" className="hp-label mb-1.5 block">
+                          Minutes
+                        </label>
+                        <input
+                          id="set-minutes"
+                          type="number"
+                          inputMode="decimal"
+                          min="0"
+                          step="0.1"
+                          value={minutesInput}
+                          onChange={(event) => setMinutesInput(event.target.value)}
+                          disabled={pending}
+                          placeholder="0"
+                          className="hp-input"
+                        />
+                      </div>
+                    </>
+                  ) : selectedIsMobility ? (
+                    <div>
+                      <label htmlFor="set-minutes" className="hp-label mb-1.5 block">
+                        Minutes
+                      </label>
+                      <input
+                        id="set-minutes"
+                        type="number"
+                        inputMode="decimal"
+                        min="0"
+                        step="0.1"
+                        value={minutesInput}
+                        onChange={(event) => setMinutesInput(event.target.value)}
+                        disabled={pending}
+                        placeholder="0"
+                        className="hp-input"
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      <NumberStepper
+                        id="set-reps"
+                        label="Reps"
+                        value={repsInput}
+                        onChange={setRepsInput}
+                        step={1}
+                        min={1}
+                        placeholder="10"
+                        disabled={pending}
+                      />
+                      <NumberStepper
+                        id="set-weight"
+                        label="Weight (kg)"
+                        hint="optional"
+                        value={weightInput}
+                        onChange={setWeightInput}
+                        step={2.5}
+                        min={0}
+                        placeholder="Bodyweight"
+                        disabled={pending}
+                      />
+                    </>
+                  )}
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleAddSet}
+                    disabled={pending}
+                    className="hp-btn hp-btn-gold set-add-btn"
+                  >
+                    <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
+                    {pending ? "Adding…" : "Set"}
+                  </button>
+                  {lastSetForSelected ? (
+                    <button
+                      type="button"
+                      onClick={() => handleRepeatSet(lastSetForSelected)}
+                      disabled={pending}
+                      className="hp-btn hp-btn-ghost"
+                    >
+                      + Set (copy last)
+                    </button>
+                  ) : null}
+                </div>
+
+                {error ? (
+                  <p role="alert" className="hunter-mono mt-3 text-[11px] text-[#FF8A95]">
+                    {error}
+                  </p>
+                ) : null}
+              </SystemPanel>
+            ) : null}
+
+            {restEndsAt !== null ? (
+              <RestTimerRing
+                remaining={restRemaining ?? 0}
+                duration={restDuration}
+                onExtend={() =>
+                  setRestEndsAt((current) => (current ? current + 15_000 : Date.now() + 15_000))
+                }
+                onSkip={() => setRestEndsAt(null)}
+                onSelectDuration={(seconds) => {
+                  setRestDuration(seconds);
+                  setRestEndsAt(Date.now() + seconds * 1000);
+                }}
+              />
+            ) : null}
+
+            {active.sets.length > 0 ? (
+              <SystemPanel
+                eyebrow="Session"
+                title="Logged sets"
+                headerRight={
+                  <span className="hunter-mono text-[11px] text-[#8FA9CC]">
+                    {active.sets.length} total
+                  </span>
+                }
+              >
+                <div className="space-y-3">
+                  {groupedSets.map((group) => (
+                    <div key={group.key} className="border border-[#3FA9FF]/15 bg-[#05070F]/45">
+                      <div className="flex items-center justify-between gap-2 border-b border-[#3FA9FF]/12 px-3 py-2">
+                        <span className="hunter-display text-[14px] font-semibold text-[#DCEBFF]">
+                          {group.exerciseName}
+                        </span>
+                        <span className="hunter-mono text-[11px] text-[#8FA9CC]">
+                          {group.sets.length} set{group.sets.length === 1 ? "" : "s"}
+                        </span>
+                      </div>
+                      <ul className="divide-y divide-[#3FA9FF]/10">
+                        {group.sets.map((set) => (
+                          <li
+                            key={set.id}
+                            className="set-row border-t border-[#3FA9FF]/10 first:border-t-0"
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span className="hunter-mono flex h-8 w-8 shrink-0 items-center justify-center border border-[#3FA9FF]/20 bg-[#05070F]/70 text-[11px] text-[#8FA9CC]">
+                                #{set.setNo}
+                              </span>
+                              <span className="hunter-mono truncate text-[13px] text-[#DCEBFF]">
+                                {formatSetSummary(set)}
+                              </span>
+                              {prSetIds.includes(set.id) ? (
+                                <span className="hunter-mono shrink-0 border border-[#F5C451]/60 bg-[#F5C451]/12 px-1.5 py-0.5 text-[11px] font-bold text-[#F5C451] shadow-[0_0_8px_rgba(245,196,81,0.3)]">
+                                  PR
+                                </span>
+                              ) : null}
+                            </div>
+                            <div className="set-row-actions">
+                              <button
+                                type="button"
+                                onClick={() => handleRepeatSet(set)}
+                                disabled={pending}
+                                aria-label={`Add another set like set ${set.setNo} of ${set.exerciseName}`}
+                                className="hp-btn hp-btn-ghost px-0"
+                              >
+                                <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveSet(set.id)}
+                                disabled={pending}
+                                aria-label={`Remove set ${set.setNo} of ${set.exerciseName}`}
+                                className="hp-btn hp-btn-ghost px-0"
+                              >
+                                <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                              </button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </SystemPanel>
+            ) : null}
+          </div>
+          <div className="min-w-0 min-[1100px]:col-start-2 min-[1100px]:row-start-1 min-[1100px]:sticky min-[1100px]:top-20">
+            {library}
+          </div>
+        </div>
+
+        <div className="active-finish-bar">
+          {error ? (
+            <p
+              role="alert"
+              className="hunter-mono hidden min-w-0 flex-1 truncate text-[11px] text-[#FF8A95] sm:block"
+            >
+              {error}
+            </p>
+          ) : (
+            <span className="hunter-mono hidden min-w-0 flex-1 text-[11px] tracking-[0.14em] text-[#8FA9CC] uppercase sm:block">
+              {active.sets.length} set{active.sets.length === 1 ? "" : "s"} ·{" "}
+              {active.sets.length > 0 && sessionVolume === 0
+                ? "bodyweight"
+                : `${formatNumber(sessionVolume)} kg`}
+            </span>
+          )}
+          {discardConfirm ? (
+            <>
+              <span className="hunter-mono text-[11px] text-[#FF8A95]">Discard session?</span>
+              <button
+                type="button"
+                onClick={handleDiscard}
+                disabled={pending}
+                className="hp-btn hp-btn-danger"
+              >
+                Yes, discard
+              </button>
+              <button
+                type="button"
+                onClick={() => setDiscardConfirm(false)}
+                disabled={pending}
+                className="hp-btn hp-btn-ghost"
+              >
+                Keep
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setDiscardConfirm(true)}
+              disabled={pending}
+              className="hp-btn hp-btn-ghost active-discard"
+              aria-label="Discard workout"
+            >
+              <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span className="hidden sm:inline">Discard</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleFinish}
+            disabled={pending}
+            className="hp-btn hp-btn-gold active-finish-btn"
+          >
+            <Square className="h-3.5 w-3.5 fill-current" strokeWidth={2} aria-hidden="true" />
+            {pending ? "Saving…" : "Finish"}
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <SystemPanel eyebrow="Hunter System" title="Workout Logger">
-        <p className="hunter-mono text-[11.5px] leading-relaxed text-[#8FA9CC]">
-          Start a session, log sets as you go, and finish to bank XP, daily quest progress and
-          personal records.
+    <div className="grid gap-6 min-[1100px]:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] min-[1100px]:items-start">
+      <SystemPanel
+        eyebrow="Hunter System"
+        title="Workout Logger"
+        className="min-w-0 min-[1100px]:col-start-1 min-[1100px]:row-start-1"
+      >
+        <p className="hunter-mono text-[11.5px] text-[#8FA9CC]">
+          Log sets. Earn XP. Break records.
         </p>
         <div className="mt-4 flex flex-wrap items-end gap-3">
-          <div className="w-full max-w-[190px]">
-            <label htmlFor="start-type" className="hp-label mb-1.5 block">
-              Session type
-            </label>
-            <select
-              id="start-type"
-              value={startType}
-              onChange={(event) => setStartType(event.target.value)}
-              disabled={pending}
-              className="hp-input"
-            >
-              {workoutTypes.map((type) => (
-                <option key={type} value={type}>
+          <div className="w-full sm:w-auto">
+            <span className="hp-label mb-1.5 block">Session type</span>
+            <div className="sys-segment" role="group" aria-label="Session type">
+              {sessionTypeOptions.map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => setStartType(type)}
+                  disabled={pending}
+                  aria-pressed={startType === type}
+                  data-active={startType === type}
+                  className="sys-segment-btn"
+                >
                   {type}
-                </option>
+                </button>
               ))}
-            </select>
+            </div>
           </div>
           <button
             type="button"
             onClick={() => handleStart(null)}
             disabled={pending}
-            className="hp-btn hp-btn-gold"
+            className="hp-btn hp-btn-gold w-full sm:w-auto"
           >
             <Play className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
             {pending ? "Starting…" : "Start empty workout"}
@@ -1161,13 +1352,13 @@ export function WorkoutLogger({
         ) : null}
       </SystemPanel>
 
-      <section>
+      <section className="min-w-0 min-[1100px]:col-start-2 min-[1100px]:row-start-1">
         <div className="flex items-end justify-between gap-3">
           <div>
             <h2 className="hunter-display text-[20px] leading-tight font-bold text-[#DCEBFF]">
               Templates
             </h2>
-            <p className="hunter-mono mt-1 text-[10.5px] text-[#8FA9CC]">
+            <p className="hunter-mono mt-1 text-[11px] text-[#8FA9CC]">
               Start a routine with suggested exercises ready to pick.
             </p>
           </div>
@@ -1178,37 +1369,111 @@ export function WorkoutLogger({
           />
         </div>
 
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          {templates.map((template) => (
-            <SystemPanel
-              key={template.key}
-              tone="quiet"
-              eyebrow={template.type}
-              title={template.name}
-            >
-              <ul className="flex flex-wrap gap-1.5">
-                {template.exercises.map((exercise) => (
-                  <li
-                    key={exercise}
-                    className="hunter-mono border border-[#3FA9FF]/18 bg-[#05070F]/50 px-2 py-1 text-[10.5px] text-[#8FA9CC]"
-                  >
-                    {exercise}
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                onClick={() => handleStart(template)}
-                disabled={pending}
-                className="hp-btn mt-4 w-full sm:w-auto"
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2 min-[1100px]:grid-cols-1">
+          {templates.map((template) => {
+            const visibleExercises = template.exercises.slice(0, 3);
+            const extraCount = template.exercises.length - visibleExercises.length;
+            return (
+              <li
+                key={template.key}
+                className="flex min-w-0 items-center gap-2.5 border border-[#3FA9FF]/20 bg-[#05070F]/45 py-2 pr-2 pl-3"
               >
-                <Play className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                {pending ? "Starting…" : `Start ${template.name}`}
-              </button>
-            </SystemPanel>
-          ))}
-        </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 items-baseline gap-1.5">
+                    <span className="hunter-mono shrink-0 text-[11px] tracking-[0.14em] text-[#7CC7FF] uppercase">
+                      {template.type}
+                    </span>
+                    <span className="hunter-display truncate text-[14px] leading-tight font-semibold text-[#DCEBFF]">
+                      {template.name}
+                    </span>
+                  </div>
+                  <ul className="mt-1 flex min-w-0 flex-wrap items-center gap-1">
+                    {visibleExercises.map((exercise) => (
+                      <li
+                        key={exercise}
+                        className="hunter-mono border border-[#3FA9FF]/16 bg-[#05070F]/50 px-1.5 py-0.5 text-[11px] leading-tight text-[#8FA9CC]"
+                      >
+                        {exercise}
+                      </li>
+                    ))}
+                    {extraCount > 0 ? (
+                      <li
+                        className="hunter-mono border border-[#3FA9FF]/25 px-1.5 py-0.5 text-[11px] leading-tight text-[#7CC7FF]"
+                        aria-label={`${extraCount} more exercise${extraCount === 1 ? "" : "s"}`}
+                      >
+                        +{extraCount}
+                      </li>
+                    ) : null}
+                  </ul>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleStart(template)}
+                  disabled={pending}
+                  aria-label={`Start ${template.name}`}
+                  className="hp-btn hp-btn-gold hp-btn-sm shrink-0"
+                >
+                  <Play className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                  {pending ? "…" : "Start"}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </section>
+
+      <SystemPanel
+        eyebrow="Activity Log"
+        title="Recent Sessions"
+        className="min-w-0 min-[1100px]:col-span-2"
+        headerRight={
+          <Link href="/gym/records" className="hp-btn hp-btn-ghost hp-btn-sm">
+            View all
+            <ArrowRight className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+          </Link>
+        }
+      >
+        {recent.length === 0 ? (
+          <p className="hunter-mono text-[12px] text-[#8FA9CC]">
+            No sessions logged yet. Start a workout above and finish it to see it here.
+          </p>
+        ) : (
+          <ul className="divide-y divide-[#3FA9FF]/12">
+            {recent.map((workout) => (
+              <li
+                key={workout.id}
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-3 first:pt-0 last:pb-0"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <Dumbbell
+                    className="h-4 w-4 shrink-0 text-[#3FA9FF]"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <p className="hunter-display truncate text-[14px] font-semibold text-[#DCEBFF]">
+                      {workout.type} · {formatDate(workout.date)}
+                    </p>
+                    <p className="hunter-mono text-[11px] text-[#8FA9CC]">
+                      {workout.durationMin ?? 0} min · {workout.setCount} set
+                      {workout.setCount === 1 ? "" : "s"} ·{" "}
+                      {workout.volumeKg > 0 ? `${formatNumber(workout.volumeKg)} kg` : "bodyweight"}
+                    </p>
+                    {stravaMarks[workout.id]?.imported ? (
+                      <span className="mt-1 block">
+                        <FromStravaBadge duplicate={stravaMarks[workout.id]?.duplicate} />
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+                <span className="hunter-mono shrink-0 text-[11px] font-bold text-[#F5C451]">
+                  +{workout.xpAwarded} XP
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SystemPanel>
     </div>
   );
 }

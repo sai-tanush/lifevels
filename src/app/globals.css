@@ -7,13 +7,21 @@
   --bg-subtle: #f7f7f5;
   --bg-muted: #f1f1ef;
   --border: #e9e9e7;
+  --chart-grid: #e4e4e1;
+  --overlay: rgba(0, 0, 0, 0.32);
+  --hunter-accent: #3fa9ff;
   --text: #37352f;
-  --text-muted: #787774;
+  --text-muted: #6b6a66;
   --accent: #2383e2;
   --accent-hover: #1b74cc;
+  --accent-solid: #1b6fc4;
+  --accent-solid-hover: #175fae;
+  --accent-text: #1b6fc4;
+  --on-accent: #ffffff;
+  --on-danger: #ffffff;
   --success: #0f7b6c;
-  --warning: #d9730d;
-  --danger: #e03e3e;
+  --warning: #a95607;
+  --danger: #c93434;
 
   --area-gray: #9b9b98;
   --area-brown: #a2775e;
@@ -33,10 +41,17 @@
   --bg-subtle: #202020;
   --bg-muted: #2a2a2a;
   --border: #2f2f2f;
+  --chart-grid: #3a3a3a;
+  --overlay: rgba(0, 0, 0, 0.5);
   --text: #e6e6e4;
   --text-muted: #9b9b98;
   --accent: #3b95ee;
   --accent-hover: #5aa6f2;
+  --accent-solid: #3b95ee;
+  --accent-solid-hover: #5aa6f2;
+  --accent-text: #3b95ee;
+  --on-accent: #08131f;
+  --on-danger: #1a0b0b;
   --success: #4dab9a;
   --warning: #ffa344;
   --danger: #ff6b6b;
@@ -63,10 +78,18 @@
   --color-bg-subtle: var(--bg-subtle);
   --color-bg-muted: var(--bg-muted);
   --color-border: var(--border);
+  --color-chart-grid: var(--chart-grid);
+  --color-overlay: var(--overlay);
+  --color-hunter-accent: var(--hunter-accent);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
+  --color-accent-solid: var(--accent-solid);
+  --color-accent-text: var(--accent-text);
+  --color-accent-solid-hover: var(--accent-solid-hover);
+  --color-on-accent: var(--on-accent);
+  --color-on-danger: var(--on-danger);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
@@ -115,6 +138,9 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    overscroll-behavior-y: none;
   }
 
   body {
@@ -123,6 +149,13 @@
     font-family: var(--font-sans);
     font-size: 15px;
     line-height: 1.5;
+    letter-spacing: -0.011em;
+    font-feature-settings: "cv11", "ss01", "ss03";
+    overscroll-behavior-y: none;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
   }
 
   @media (min-width: 768px) {
@@ -136,7 +169,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
     outline-offset: 2px;
   }
 
@@ -152,7 +185,7 @@
   h3,
   h4 {
     font-weight: 600;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -227,4 +260,202 @@
 
 .overlay-panel {
   animation: overlay-in 140ms ease-out;
+}
+
+@keyframes check-pop {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.check-pop {
+  animation: check-pop 150ms ease-out;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: page-enter 150ms ease-out;
+}
+
+@keyframes row-enter {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+.motion-row {
+  transition-property: grid-template-rows, opacity;
+  transition-duration: 180ms;
+  transition-timing-function: ease-out;
+}
+
+.motion-row-enter {
+  animation: row-enter 180ms ease-out;
+}
+
+@keyframes sheet-slide {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 767px) {
+  .responsive-sheet-content {
+    animation: sheet-slide 200ms ease-out;
+  }
+
+  .menu-surface[data-state="open"] {
+    animation: sheet-slide 200ms ease-out;
+  }
+}
+
+@media (min-width: 768px) {
+  .responsive-sheet-content {
+    animation: overlay-in 140ms ease-out;
+  }
+}
+
+.command-dialog [cmdk-root] {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+@media (max-width: 767px) {
+  .command-dialog [cmdk-root] {
+    flex: 1;
+  }
+}
+
+.command-input:focus-visible {
+  outline: none;
+}
+
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.skeleton-pulse {
+  animation: skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+/* Consistent focus ring across inputs, buttons and links. Unlayered so it wins over utilities. */
+:where(
+  a,
+  button,
+  input,
+  textarea,
+  select,
+  summary,
+  [role="button"],
+  [role="checkbox"],
+  [role="switch"],
+  [tabindex]
+):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  outline-offset: 2px;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  box-shadow: none;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.toast-enter {
+  animation: toast-in 150ms ease-out;
+}
+
+@keyframes vt-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+::view-transition-old(root) {
+  animation: vt-fade-out 160ms ease-out both;
+}
+
+::view-transition-new(root) {
+  animation: vt-fade-in 160ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+/* Installed PWA: hide the breadcrumb bar and give pages room under the status bar. */
+@media (display-mode: standalone) {
+  .lifeos-topbar {
+    display: none !important;
+  }
+
+  .lifeos-main {
+    padding-top: 2rem;
+  }
+}
+
+@media (display-mode: standalone) and (min-width: 768px) {
+  .lifeos-main {
+    padding-top: 3rem;
+  }
 }

@@ -1,5 +1,5 @@
 import JSZip from "jszip";
-import { sqlite } from "@/server/db/client";
+import { getUserDb } from "@/server/db/context";
 import { todayISO } from "@/lib/dates";
 
 export type ExportRow = Record<string, unknown>;
@@ -8,7 +8,14 @@ function quoteIdent(name: string): string {
   return `"${name.replace(/"/g, '""')}"`;
 }
 
-export function listExportTables(): string[] {
+/** Credentials that stay in the database/backups and never go into shared exports. */
+const SECRET_COLUMNS: Record<string, readonly string[]> = {
+  integrations: ["tokens_encrypted"],
+  push_subscriptions: ["p256dh", "auth"],
+};
+
+export async function listExportTables(): Promise<string[]> {
+  const sqlite = (await getUserDb()).sqlite;
   const rows = sqlite
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
     .all() as Array<{ name: string }>;
@@ -17,27 +24,33 @@ export function listExportTables(): string[] {
     .filter((name) => !name.startsWith("sqlite_") && !name.startsWith("__drizzle"));
 }
 
-export function exportTableColumns(table: string): string[] {
+export async function exportTableColumns(table: string): Promise<string[]> {
+  const sqlite = (await getUserDb()).sqlite;
   const rows = sqlite.prepare(`PRAGMA table_info(${quoteIdent(table)})`).all() as Array<{
     name: string;
   }>;
-  return rows.map((row) => row.name);
+  const secret = new Set(SECRET_COLUMNS[table] ?? []);
+  return rows.map((row) => row.name).filter((name) => !secret.has(name));
 }
 
-export function exportTableRows(table: string): ExportRow[] {
-  return sqlite.prepare(`SELECT * FROM ${quoteIdent(table)}`).all() as ExportRow[];
+export async function exportTableRows(table: string): Promise<ExportRow[]> {
+  const sqlite = (await getUserDb()).sqlite;
+  const columns = await exportTableColumns(table);
+  if (columns.length === 0) return [];
+  const select = columns.map(quoteIdent).join(", ");
+  return sqlite.prepare(`SELECT ${select} FROM ${quoteIdent(table)}`).all() as ExportRow[];
 }
 
-export function exportAllTables(): {
+export async function exportAllTables(): Promise<{
   app: string;
   exportedAt: string;
   tables: Record<string, ExportRow[]>;
-} {
+}> {
   const tables: Record<string, ExportRow[]> = {};
-  for (const table of listExportTables()) {
-    tables[table] = exportTableRows(table);
+  for (const table of await listExportTables()) {
+    tables[table] = await exportTableRows(table);
   }
-  return { app: "Year Planner", exportedAt: new Date().toISOString(), tables };
+  return { app: "Planvell", exportedAt: new Date().toISOString(), tables };
 }
 
 function csvCell(value: unknown): string {
@@ -56,10 +69,10 @@ function csvCell(value: unknown): string {
   return text;
 }
 
-export function tableToCsv(table: string): string {
-  const columns = exportTableColumns(table);
+export async function tableToCsv(table: string): Promise<string> {
+  const columns = await exportTableColumns(table);
   if (columns.length === 0) return "";
-  const rows = exportTableRows(table);
+  const rows = await exportTableRows(table);
   const lines = [columns.map(csvCell).join(",")];
   for (const row of rows) {
     lines.push(columns.map((column) => csvCell(row[column])).join(","));
@@ -69,8 +82,8 @@ export function tableToCsv(table: string): string {
 
 export async function exportCsvZip(): Promise<Uint8Array> {
   const zip = new JSZip();
-  for (const table of listExportTables()) {
-    zip.file(`${table}.csv`, tableToCsv(table));
+  for (const table of await listExportTables()) {
+    zip.file(`${table}.csv`, await tableToCsv(table));
   }
   return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
 }

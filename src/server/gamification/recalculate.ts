@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   personalRecords,
   workoutSets,
@@ -25,6 +25,7 @@ export async function recalculateAll(): Promise<{
   achievements: number;
   gymXp: number;
 }> {
+  const db = await getDb();
   const workoutRows = await db.select({ id: workouts.id }).from(workouts);
   const xpRows = await db
     .select({ sourceId: xpEvents.sourceId, xp: xpEvents.xp })

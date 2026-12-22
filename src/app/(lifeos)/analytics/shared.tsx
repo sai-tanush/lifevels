@@ -1,5 +1,5 @@
 import { formatINR } from "@/lib/money";
-import type { BucketKind } from "@/server/services/analytics";
+import { formatPercent } from "@/lib/format";
 
 export type DeltaTone = "positive" | "negative" | "muted";
 
@@ -10,28 +10,26 @@ export function fmtNum(value: number, decimals = 0): string {
   return decimals > 0 ? decimalFormat.format(value) : numberFormat.format(value);
 }
 
+export const NOT_ENOUGH_DATA = "Not enough data yet. Log a few days to see trends.";
+
 export function fmtHours(minutes: number): string {
   if (!(minutes > 0)) return "0 h";
-  const hours = minutes / 60;
-  return `${decimalFormat.format(hours)} h`;
+  if (minutes < 1) return "<1 min";
+  const rounded = Math.round(minutes);
+  if (rounded < 60) return `${numberFormat.format(rounded)} min`;
+  return `${decimalFormat.format(minutes / 60)} h`;
 }
 
 export function fmtHoursValue(hours: number): string {
   if (!(hours > 0)) return "0 h";
+  if (hours < 1 / 60) return "<1 min";
+  if (hours < 1) return `${numberFormat.format(Math.round(hours * 60))} min`;
   return `${decimalFormat.format(hours)} h`;
 }
 
 export function capitalize(value: string): string {
   if (!value) return value;
-  return value
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}
-
-export function bucketWord(bucket: BucketKind): string {
-  if (bucket === "day") return "daily";
-  if (bucket === "week") return "weekly";
-  return "monthly";
+  return value.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
 export function deltaText(
@@ -66,7 +64,7 @@ export function deltaText(
   const pct = Math.round((diff / Math.abs(previous)) * 100);
   if (pct === 0) return { text: `No change vs ${previousShort}`, tone: "muted" };
   return {
-    text: `${pct > 0 ? "+" : ""}${pct}% vs ${previousShort}`,
+    text: `${pct > 0 ? "+" : ""}${formatPercent(pct)} vs ${previousShort}`,
     tone,
   };
 }
@@ -80,12 +78,12 @@ export function savingsRateDelta(
   if (!compare) return { text: undefined, tone: "muted" };
   if (current == null) {
     return {
-      text: previous == null ? "No income logged" : `Was ${previous}% ${previousShort}`,
+      text: previous == null ? "No income logged" : `Was ${formatPercent(previous)} ${previousShort}`,
       tone: "muted",
     };
   }
   if (previous == null) return { text: `No income ${previousShort}`, tone: "muted" };
-  const diff = Math.round((current - previous) * 10) / 10;
+  const diff = Math.round(current - previous);
   if (diff === 0) return { text: `Same as ${previousShort}`, tone: "muted" };
   return {
     text: `${diff > 0 ? "+" : ""}${diff} pp vs ${previousShort}`,
@@ -93,10 +91,22 @@ export function savingsRateDelta(
   };
 }
 
-export function ordinalSuffix(n: number): string {
-  if (n % 100 >= 11 && n % 100 <= 13) return `${n}th`;
-  if (n % 10 === 1) return `${n}st`;
-  if (n % 10 === 2) return `${n}nd`;
-  if (n % 10 === 3) return `${n}rd`;
-  return `${n}th`;
+/** Trailing rolling average over up to `windowSize` non-null observations. */
+export function rollingAverage(values: (number | null)[], windowSize = 7): (number | null)[] {
+  const result: (number | null)[] = new Array(values.length).fill(null);
+  const window: number[] = [];
+  let sum = 0;
+  for (let index = 0; index < values.length; index += 1) {
+    const value = values[index];
+    if (value != null && Number.isFinite(value)) {
+      window.push(value);
+      sum += value;
+      if (window.length > windowSize) {
+        sum -= window.shift() as number;
+      }
+    }
+    result[index] = window.length > 0 ? Math.round((sum / window.length) * 100) / 100 : null;
+  }
+  return result;
 }
+

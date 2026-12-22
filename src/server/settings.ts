@@ -1,4 +1,5 @@
-import { db } from "@/server/db/client";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/server/db/context";
 import { settings } from "@/server/db/schema";
 import { DEFAULT_TIMEZONE } from "@/lib/dates";
 
@@ -17,6 +18,7 @@ export type AppSettings = {
 };
 
 export async function getAppSettings(): Promise<AppSettings> {
+  const db = await getDb();
   const rows = await db.select().from(settings);
   const map = new Map(rows.map((row) => [row.key, row.value]));
   return {
@@ -26,7 +28,23 @@ export async function getAppSettings(): Promise<AppSettings> {
   };
 }
 
+export async function getSetting(key: string): Promise<string | null> {
+  const db = await getDb();
+  const [row] = await db
+    .select({ value: settings.value })
+    .from(settings)
+    .where(eq(settings.key, key))
+    .limit(1);
+  return row?.value ?? null;
+}
+
+export async function deleteSetting(key: string): Promise<void> {
+  const db = await getDb();
+  await db.delete(settings).where(eq(settings.key, key));
+}
+
 export async function setSetting(key: string, value: string): Promise<void> {
+  const db = await getDb();
   await db
     .insert(settings)
     .values({ key, value })

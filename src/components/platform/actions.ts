@@ -3,8 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/server/db/client";
-import { bodyMetrics, finCategories, tasks, transactions, wins } from "@/server/db/schema";
+import { getDb } from "@/server/db/context";
+import {
+  bodyMetrics,
+  finAccounts,
+  finCategories,
+  finPockets,
+  tasks,
+  transactions,
+  wins,
+} from "@/server/db/schema";
 import { isValidISODate, todayISO } from "@/lib/dates";
 import { parseRupeesToPaise } from "@/lib/money";
 import { award } from "@/server/gamification/award";
@@ -22,6 +30,7 @@ function fail(error: string): QuickActionResult {
 }
 
 export async function getQuickAddOptionsAction(): Promise<QuickAddOptions> {
+  const db = await getDb();
   const rows = await db
     .select({ id: finCategories.id, name: finCategories.name })
     .from(finCategories)
@@ -41,6 +50,7 @@ export async function createQuickTaskAction(input: {
   priority?: string;
   dueDate?: string;
 }): Promise<QuickActionResult> {
+  const db = await getDb();
   const parsed = taskInputSchema.safeParse(input);
   if (!parsed.success) {
     return fail(parsed.error.issues[0]?.message ?? "Check the task details.");
@@ -76,6 +86,7 @@ export async function createQuickWinAction(input: {
   text: string;
   date?: string;
 }): Promise<QuickActionResult> {
+  const db = await getDb();
   const parsed = winInputSchema.safeParse(input);
   if (!parsed.success) {
     return fail(parsed.error.issues[0]?.message ?? "Check the win details.");
@@ -104,6 +115,8 @@ const expenseInputSchema = z.object({
   categoryId: z.string().trim().optional(),
   date: z.string().trim().optional(),
   note: z.string().trim().max(200, "Keep the note under 200 characters.").optional(),
+  accountId: z.string().trim().max(80).optional(),
+  pocketId: z.string().trim().max(80).optional(),
 });
 
 export async function createQuickExpenseAction(input: {
@@ -111,7 +124,10 @@ export async function createQuickExpenseAction(input: {
   categoryId?: string;
   date?: string;
   note?: string;
+  accountId?: string;
+  pocketId?: string;
 }): Promise<QuickActionResult> {
+  const db = await getDb();
   const parsed = expenseInputSchema.safeParse(input);
   if (!parsed.success) {
     return fail(parsed.error.issues[0]?.message ?? "Check the expense details.");
@@ -136,6 +152,34 @@ export async function createQuickExpenseAction(input: {
     categoryId = category.id;
   }
 
+  let accountId: string | null = null;
+  let pocketId: string | null = null;
+  let accountName: string | null = null;
+  if (parsed.data.accountId) {
+    const [account] = await db
+      .select({ id: finAccounts.id, name: finAccounts.name })
+      .from(finAccounts)
+      .where(eq(finAccounts.id, parsed.data.accountId))
+      .limit(1);
+    if (account) {
+      accountId = account.id;
+      accountName = account.name;
+      if (parsed.data.pocketId) {
+        const [pocket] = await db
+          .select({ id: finPockets.id })
+          .from(finPockets)
+          .where(
+            and(
+              eq(finPockets.id, parsed.data.pocketId),
+              eq(finPockets.accountId, account.id),
+            ),
+          )
+          .limit(1);
+        if (pocket) pocketId = pocket.id;
+      }
+    }
+  }
+
   try {
     const row = await db
       .insert(transactions)
@@ -144,14 +188,18 @@ export async function createQuickExpenseAction(input: {
         amountPaise,
         type: "expense",
         categoryId,
+        account: accountName,
+        accountId,
+        pocketId,
         note: parsed.data.note || null,
       })
       .returning({ id: transactions.id })
       .get();
     if (row?.id) {
-      await award({ module: "finance", sourceId: row.id, reason: "expense.logged" });
+      await award({ module: "finance", sourceId: row.id, reason: "transaction.log" });
     }
     revalidatePath("/finance");
+    revalidatePath("/finance/accounts");
     revalidatePath("/dashboard");
     revalidatePath("/today");
     return { ok: true, id: row?.id };
@@ -169,6 +217,7 @@ export async function createQuickWeightAction(input: {
   weight: string;
   date?: string;
 }): Promise<QuickActionResult> {
+  const db = await getDb();
   const parsed = weightInputSchema.safeParse(input);
   if (!parsed.success) {
     return fail(parsed.error.issues[0]?.message ?? "Check the weight.");

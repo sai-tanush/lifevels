@@ -1,4 +1,4 @@
-# Year Planner 2027 — Plan & Architecture
+# Planvell 2027 — Plan & Architecture
 
 Personal, single-user life planner. Notion Life OS–style UI for everything,
 plus a gamified "Hunter System" RPG mode for the gym tracker.
@@ -64,7 +64,7 @@ Design rules:
 ## 3. Project structure
 
 ```
-year_planner/
+planvell/
 ├─ docker-compose.yml, Dockerfile, Caddyfile, .env.example
 ├─ drizzle/                    # migrations
 ├─ src/
@@ -203,7 +203,7 @@ Google Fit / Health Connect, bank CSV import.
 
 ```bash
 # on VM
-git clone <repo> && cd year_planner
+git clone <repo> && cd planvell
 cp .env.example .env      # APP_PASSWORD_HASH, SESSION_SECRET, GOOGLE_* (later)
 docker compose up -d      # served on http://<vm-ip>
 ```

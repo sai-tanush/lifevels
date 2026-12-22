@@ -2,16 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { and, eq, ne, sql } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { areas } from "@/server/db/schema";
 import { areaSchema } from "@/lib/schemas/common";
 import type { FormState } from "@/lib/form-state";
 import { TIMEZONE_VALUES } from "@/lib/timezones";
 import { SETTING_KEYS, setSetting } from "@/server/settings";
+import { ONBOARDING_KEYS } from "@/lib/onboarding";
 
 function revalidateApp() {
   revalidatePath("/settings");
   revalidatePath("/dashboard");
+  revalidatePath("/", "layout");
 }
 
 export async function updatePreferencesAction(
@@ -27,6 +29,10 @@ export async function updatePreferencesAction(
     // Week start is Monday and currency is INR for now (DESIGN.md / PLAN.md).
     await setSetting(SETTING_KEYS.weekStart, "1");
     await setSetting(SETTING_KEYS.currency, "INR");
+    await setSetting(
+      ONBOARDING_KEYS.hunterEnabled,
+      formData.get("hunterEnabled") ? "true" : "false",
+    );
   } catch {
     return { error: "Could not save preferences. Try again." };
   }
@@ -44,6 +50,7 @@ function parseAreaForm(formData: FormData) {
 }
 
 export async function createAreaAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const db = await getDb();
   const parsed = parseAreaForm(formData);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Check the area details." };
@@ -75,6 +82,7 @@ export async function createAreaAction(_prev: FormState, formData: FormData): Pr
 }
 
 export async function updateAreaAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const db = await getDb();
   const id = String(formData.get("id") ?? "").trim();
   if (!id) return { error: "Missing area." };
   const parsed = parseAreaForm(formData);
@@ -110,6 +118,7 @@ export async function updateAreaAction(_prev: FormState, formData: FormData): Pr
 }
 
 export async function deleteAreaAction(formData: FormData): Promise<void> {
+  const db = await getDb();
   const id = String(formData.get("id") ?? "").trim();
   if (!id) return;
   await db.delete(areas).where(eq(areas.id, id));

@@ -14,27 +14,21 @@ import {
   parseISODate,
   startOfDayTimestamp,
   todayISO,
+  yearOf,
 } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { db } from "@/server/db/client";
-import {
-  tasks as tasksTable,
-  trackerLogs,
-  wins as winsTable,
-} from "@/server/db/schema";
 import { plannerYear } from "@/components/planning/goal-periods";
+import { getDb } from "@/server/db/context";
+import { tasks as tasksTable, trackerLogs, wins as winsTable } from "@/server/db/schema";
 
 export const metadata: Metadata = { title: "Calendar" };
 
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
-const DOT_COLORS = [
-  "var(--bg-muted)",
-  "color-mix(in srgb, var(--accent) 28%, var(--bg-muted))",
-  "color-mix(in srgb, var(--accent) 48%, var(--bg-muted))",
-  "color-mix(in srgb, var(--accent) 74%, var(--bg-muted))",
-  "var(--accent)",
-];
+const HEAT_ALPHA = [0, 8, 18, 32, 52];
+const HEAT_COLORS = HEAT_ALPHA.map((alpha) =>
+  alpha === 0 ? "transparent" : `color-mix(in srgb, var(--accent) ${alpha}%, transparent)`,
+);
 
 function pad2(value: number): string {
   return String(value).padStart(2, "0");
@@ -59,13 +53,16 @@ export default async function CalendarPage({
 }: {
   searchParams: Promise<CalendarSearchParams>;
 }) {
+  const db = await getDb();
   const params = await searchParams;
   const today = todayISO();
+  const currentYear = yearOf(today);
+  const planningYear = plannerYear(today);
   const parsedYear = Number(params.year);
   const year =
     Number.isInteger(parsedYear) && parsedYear >= 2020 && parsedYear <= 2100
       ? parsedYear
-      : plannerYear(today);
+      : currentYear;
   const yearStart = `${year}-01-01`;
   const yearEnd = `${year}-12-31`;
   const startTs = new Date(startOfDayTimestamp(yearStart));
@@ -117,7 +114,7 @@ export default async function CalendarPage({
       <PageHeader
         icon={CalendarDays}
         title="Calendar"
-        description={`${year} at a glance. Each dot shades a day by completed tasks, wins and tracker logs — open any day to plan or reflect.`}
+        description="Your year, one square a day."
         actions={
           <div className="flex items-center gap-1.5">
             <Button asChild variant="outline" size="icon">
@@ -125,28 +122,63 @@ export default async function CalendarPage({
                 <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </Button>
+            <span className="inline-flex h-11 min-w-[48px] items-center justify-center text-[13px] font-medium tabular-nums text-text lg:h-8">
+              {year}
+            </span>
             <Button asChild variant="outline" size="icon">
               <Link href={`/calendar?year=${year + 1}`} aria-label={`Next year (${year + 1})`}>
                 <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </Button>
+            {year !== planningYear ? (
+              <Button asChild variant="ghost" size="sm" className="px-2 text-[12px]">
+                <Link
+                  href={`/calendar?year=${planningYear}`}
+                  aria-label={`Jump to ${planningYear}`}
+                >
+                  {planningYear}
+                </Link>
+              </Button>
+            ) : null}
           </div>
         }
       />
 
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="text-[12.5px] text-text-muted">
-          <span className="tabular-nums text-text">{totalActivity}</span>{" "}
-          {totalActivity === 1 ? "entry" : "entries"} logged in {year} · {tasksDone} tasks done ·{" "}
-          {winRows.length} wins · {logRows.length} logs
-        </p>
-        <div className="flex items-center gap-1.5 text-[11.5px] text-text-muted">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        {totalActivity === 0 ? (
+          <p className="text-[12px] leading-relaxed text-text-muted">
+            Nothing logged in {year} yet.
+            {year === currentYear ? (
+              <>
+                {" "}
+                <Link
+                  href={`/daily/${today}`}
+                  className="font-medium text-accent-text underline underline-offset-2 hover:text-accent-hover"
+                >
+                  Log today&apos;s first entry
+                </Link>
+                .
+              </>
+            ) : null}
+          </p>
+        ) : (
+          <p className="text-[12px] text-text-muted">
+            <span className="tabular-nums text-text">
+              {totalActivity.toLocaleString("en-IN")}
+            </span>{" "}
+            {totalActivity === 1 ? "entry" : "entries"} · {tasksDone} task
+            {tasksDone === 1 ? "" : "s"} done · {winRows.length} win
+            {winRows.length === 1 ? "" : "s"} · {logRows.length} log
+            {logRows.length === 1 ? "" : "s"} in {year}
+          </p>
+        )}
+        <div className="flex items-center gap-1 text-[11px] text-text-muted">
           <span>Less</span>
           {[0, 1, 2, 3, 4].map((level) => (
             <span
               key={level}
-              className="h-1.5 w-1.5 rounded-full"
-              style={{ backgroundColor: DOT_COLORS[level] }}
+              className={cn("h-2.5 w-2.5 rounded-[2px]", level === 0 && "border border-border")}
+              style={level > 0 ? { backgroundColor: HEAT_COLORS[level] } : undefined}
               aria-hidden="true"
             />
           ))}
@@ -154,30 +186,41 @@ export default async function CalendarPage({
         </div>
       </div>
 
-      <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-8 lg:grid-cols-3">
         {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => {
           const monthLabel = formatMonth(`${year}-${pad2(month)}`, "long");
           const total = daysInMonth(year, month);
           const firstIso = isoDate(year, month, 1);
           const firstDow = parseISODate(firstIso).getUTCDay();
           const offset = (firstDow + 6) % 7;
+          let monthTotal = 0;
+          for (let day = 1; day <= total; day += 1) {
+            monthTotal += activity.get(isoDate(year, month, day)) ?? 0;
+          }
           return (
-            <section key={month} aria-label={monthLabel}>
-              <h2 className="mb-2.5 text-[14px] font-semibold leading-snug text-text">
-                {monthLabel}
-              </h2>
-              <div className="grid grid-cols-7 gap-y-0.5">
+            <section key={month} aria-label={monthLabel} className="min-w-0">
+              <div className="sticky top-12 z-10 -mx-4 mb-2 flex items-baseline justify-between gap-2 bg-bg px-4 py-2 sm:static sm:mx-0 sm:mb-2.5 sm:bg-transparent sm:px-0 sm:py-0 lg:max-w-[248px]">
+                <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.02em] text-text">
+                  {monthLabel}
+                </h2>
+                {monthTotal > 0 ? (
+                  <span className="shrink-0 text-[11px] tabular-nums text-text-muted">
+                    {monthTotal} {monthTotal === 1 ? "entry" : "entries"}
+                  </span>
+                ) : null}
+              </div>
+              <div className="grid grid-cols-7 gap-[3px] lg:max-w-[248px]">
                 {WEEKDAYS.map((weekday) => (
                   <span
                     key={weekday}
-                    className="pb-1 text-center text-[10.5px] font-medium uppercase tracking-[0.04em] text-text-muted"
+                    className="pb-1 text-center text-[11px] font-medium uppercase tracking-[0.04em] text-text-muted"
                     aria-hidden="true"
                   >
                     {weekday}
                   </span>
                 ))}
                 {Array.from({ length: offset }, (_, i) => (
-                  <span key={`blank-${i}`} className="h-11" aria-hidden="true" />
+                  <span key={`blank-${i}`} className="aspect-square" aria-hidden="true" />
                 ))}
                 {Array.from({ length: total }, (_, i) => {
                   const day = i + 1;
@@ -196,22 +239,16 @@ export default async function CalendarPage({
                         count === 1 ? "entry" : "entries"
                       }`}
                       className={cn(
-                        "flex h-11 flex-col items-center justify-center gap-0.5 rounded-md border border-transparent text-[12px] tabular-nums transition-colors duration-150 ease-out hover:bg-bg-subtle",
-                        isToday
-                          ? "border-accent text-text"
-                          : count > 0
-                            ? "text-text"
-                            : "text-text-muted/80",
+                        "relative flex aspect-square items-center justify-center rounded-md border text-[11px] tabular-nums transition-[filter,background-color,border-color] duration-150 ease-out focus-visible:outline-offset-1 md:text-[11px]",
+                        count > 0
+                          ? "border-transparent text-text hover:brightness-[0.97] dark:hover:brightness-110"
+                          : "border-border bg-transparent text-text-muted hover:bg-bg-subtle",
+                        isToday &&
+                          "font-medium text-text ring-2 ring-accent ring-offset-1 ring-offset-bg",
                       )}
+                      style={count > 0 ? { backgroundColor: HEAT_COLORS[level] } : undefined}
                     >
-                      <span>{day}</span>
-                      <span
-                        className="h-1.5 w-1.5 rounded-full"
-                        style={{
-                          backgroundColor: count > 0 ? DOT_COLORS[level] : "transparent",
-                        }}
-                        aria-hidden="true"
-                      />
+                      {day}
                     </Link>
                   );
                 })}

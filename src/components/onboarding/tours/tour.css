@@ -1,0 +1,166 @@
+.driver-popover.planvell-tour-popover {
+  --driver-popover-font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  position: fixed;
+  z-index: 1000000000;
+  width: 320px;
+  max-width: min(340px, calc(100vw - 24px));
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  box-shadow: var(--shadow-dialog);
+}
+
+.driver-popover.planvell-tour-popover .driver-popover-arrow {
+  display: none;
+}
+
+.driver-popover.planvell-tour-popover .driver-popover-title {
+  margin: 0 24px 4px 0;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+
+.driver-popover.planvell-tour-popover .driver-popover-description {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.driver-popover.planvell-tour-popover .driver-popover-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.driver-popover.planvell-tour-popover .driver-popover-progress-text {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.driver-popover.planvell-tour-popover .driver-popover-navigation-btns {
+  display: flex;
+  flex-grow: 1;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.driver-popover.planvell-tour-popover .driver-popover-navigation-btns button + button {
+  margin-inline-start: 0;
+}
+
+.driver-popover.planvell-tour-popover .driver-popover-footer-btn {
+  all: unset;
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background-color: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.driver-popover.planvell-tour-popover .driver-popover-footer-btn:hover,
+.driver-popover.planvell-tour-popover .driver-popover-footer-btn:focus-visible {
+  background-color: var(--bg-subtle);
+  outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  outline-offset: 2px;
+}
+
+.driver-popover.planvell-tour-popover .driver-popover-next-btn {
+  border-color: transparent;
+  background-color: var(--accent-solid);
+  color: var(--on-accent);
+}
+
+.driver-popover.planvell-tour-popover .driver-popover-next-btn:hover,
+.driver-popover.planvell-tour-popover .driver-popover-next-btn:focus-visible {
+  background-color: var(--accent-solid-hover);
+}
+
+.driver-popover.planvell-tour-popover .driver-popover-btn-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.driver-popover.planvell-tour-popover .driver-popover-close-btn {
+  all: unset;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.driver-popover.planvell-tour-popover .driver-popover-close-btn:hover,
+.driver-popover.planvell-tour-popover .driver-popover-close-btn:focus-visible {
+  background-color: var(--bg-muted);
+  color: var(--text);
+  outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .driver-popover.planvell-tour-popover {
+    position: fixed !important;
+    top: auto !important;
+    right: 8px !important;
+    bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+    left: 8px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 14px 16px;
+  }
+
+  .driver-popover.planvell-tour-popover.planvell-tour-top {
+    top: calc(12px + env(safe-area-inset-top)) !important;
+    bottom: auto !important;
+  }
+
+  .driver-popover.planvell-tour-popover .driver-popover-close-btn {
+    width: 44px;
+    height: 44px;
+    top: 2px;
+    right: 2px;
+  }
+
+  .driver-popover.planvell-tour-popover .driver-popover-footer-btn {
+    min-height: 44px;
+    padding: 8px 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .driver-popover.planvell-tour-popover,
+  .driver-popover.planvell-tour-popover * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -23,18 +23,92 @@ const rajdhani = Rajdhani({
   display: "swap",
 });
 
+const SPLASH_IMAGES = [
+  {
+    url: "/splash/ipad-9-7-portrait.png",
+    media:
+      "(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/ipad-pro-11-portrait.png",
+    media:
+      "(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/ipad-pro-12-9-portrait.png",
+    media:
+      "(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/iphone-se-portrait.png",
+    media:
+      "(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/iphone-8-plus-portrait.png",
+    media:
+      "(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/iphone-x-portrait.png",
+    media:
+      "(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/iphone-xr-portrait.png",
+    media:
+      "(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/iphone-xs-max-portrait.png",
+    media:
+      "(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/iphone-12-portrait.png",
+    media:
+      "(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/iphone-12-pro-max-portrait.png",
+    media:
+      "(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/iphone-14-pro-portrait.png",
+    media:
+      "(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/iphone-14-pro-max-portrait.png",
+    media:
+      "(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/iphone-16-pro-portrait.png",
+    media:
+      "(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
+  },
+  {
+    url: "/splash/iphone-16-pro-max-portrait.png",
+    media:
+      "(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)",
+  },
+];
+
 export const metadata: Metadata = {
   title: {
-    default: "Year Planner",
-    template: "%s · Year Planner",
+    default: "Planvell",
+    template: "%s · Planvell",
   },
   description: "Personal life planner for goals, days, money, learning and the gym.",
-  applicationName: "Year Planner",
+  applicationName: "Planvell",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "Year Planner",
-    statusBarStyle: "default",
+    title: "Planvell",
+    statusBarStyle: "black-translucent",
+    startupImage: SPLASH_IMAGES,
   },
   icons: {
     icon: [
@@ -52,10 +126,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
     { media: "(prefers-color-scheme: dark)", color: "#191919" },
   ],
 };

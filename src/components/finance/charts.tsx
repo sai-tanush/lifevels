@@ -15,10 +15,21 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { areaColorVar } from "@/lib/area-colors";
-import { formatMonth } from "@/lib/dates";
+import { formatMonth, formatMonthShort } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
-import { shortMonthLabel } from "./utils";
+import {
+  AXIS_TICK,
+  CHART_HEIGHT_CLASS,
+  CROSSHAIR_CURSOR,
+  TooltipCard,
+  TooltipRow,
+  summarizePoints,
+  useChartMotion,
+} from "@/components/charts/chart-primitives";
+import { entityColors } from "@/components/charts/entity-colors";
+import { cn } from "@/lib/utils";
+import { CategoryIcon } from "./category-icon";
+import { categoryVisual } from "./category-visuals";
 
 /* -------------------------------------------------------------------------- */
 /* Shared tooltip                                                             */
@@ -49,36 +60,25 @@ function ChartTooltip({ active, payload, label, kind = "month" }: ChartTooltipPr
         ? String(label)
         : "";
   return (
-    <div className="rounded-lg border border-border bg-popover px-3 py-2 text-[12px] text-popover-foreground shadow-[var(--shadow-popover)]">
-      {heading ? <p className="mb-1 font-medium text-text">{heading}</p> : null}
-      <div className="space-y-0.5 tabular-nums">
-        {payload.map((row, index) => (
-          <div key={index} className="flex items-center justify-between gap-4">
-            <span className="flex items-center gap-1.5 text-text-muted">
-              {row.color ? (
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: row.color }}
-                  aria-hidden="true"
-                />
-              ) : null}
-              {kind === "category"
-                ? String(row.payload?.name ?? row.name ?? "")
-                : String(row.name ?? "")}
-            </span>
-            <span className="text-text">
-              {typeof row.value === "number" ? formatINR(row.value) : String(row.value ?? "")}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
+    <TooltipCard heading={heading}>
+      {payload.map((row, index) => (
+        <TooltipRow
+          key={index}
+          color={row.color}
+          label={
+            kind === "category"
+              ? String(row.payload?.name ?? row.name ?? "")
+              : String(row.name ?? "")
+          }
+          value={typeof row.value === "number" ? formatINR(row.value) : String(row.value ?? "")}
+        />
+      ))}
+    </TooltipCard>
   );
 }
 
-const INCOME_COLOR = "var(--area-green)";
-const EXPENSE_COLOR = "var(--area-orange)";
-const AXIS_TICK = { fill: "var(--text-muted)", fontSize: 11 };
+const INCOME_COLOR = entityColors.income;
+const EXPENSE_COLOR = entityColors.expense;
 
 /* -------------------------------------------------------------------------- */
 /* Income vs expense bar chart                                                */
@@ -91,6 +91,14 @@ export type IncomeExpensePoint = {
 };
 
 export function IncomeExpenseChart({ data }: { data: IncomeExpensePoint[] }) {
+  const motion = useChartMotion();
+  const summary = `Income: ${summarizePoints(
+    data.map((point) => ({ label: formatMonth(point.month, "short"), value: point.income })),
+    "inr",
+  )} Expense: ${summarizePoints(
+    data.map((point) => ({ label: formatMonth(point.month, "short"), value: point.expense })),
+    "inr",
+  )}`;
   return (
     <div>
       <div className="mb-3 flex items-center gap-4 text-[12px] text-text-muted">
@@ -111,13 +119,17 @@ export function IncomeExpenseChart({ data }: { data: IncomeExpensePoint[] }) {
           Expense
         </span>
       </div>
-      <div className="h-[220px] w-full md:h-[260px]">
+      <div
+        role="img"
+        aria-label="Monthly income versus expense bar chart"
+        className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -8 }} barGap={4}>
-            <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
+            <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
             <XAxis
               dataKey="month"
-              tickFormatter={(value: string) => shortMonthLabel(value)}
+              tickFormatter={(value: string) => formatMonthShort(value)}
               tick={AXIS_TICK}
               axisLine={false}
               tickLine={false}
@@ -133,7 +145,7 @@ export function IncomeExpenseChart({ data }: { data: IncomeExpensePoint[] }) {
               tickCount={4}
             />
             <Tooltip
-              cursor={{ fill: "var(--bg-subtle)" }}
+              cursor={{ fill: "var(--bg-subtle)", stroke: "none" }}
               content={<ChartTooltip kind="month" />}
             />
             <Bar
@@ -142,7 +154,7 @@ export function IncomeExpenseChart({ data }: { data: IncomeExpensePoint[] }) {
               fill={INCOME_COLOR}
               radius={[2, 2, 0, 0]}
               maxBarSize={22}
-              animationDuration={180}
+              {...motion}
             />
             <Bar
               dataKey="expense"
@@ -150,11 +162,12 @@ export function IncomeExpenseChart({ data }: { data: IncomeExpensePoint[] }) {
               fill={EXPENSE_COLOR}
               radius={[2, 2, 0, 0]}
               maxBarSize={22}
-              animationDuration={180}
+              {...motion}
             />
           </BarChart>
         </ResponsiveContainer>
       </div>
+      <p className="sr-only">{summary}</p>
     </div>
   );
 }
@@ -167,78 +180,95 @@ export type DonutSlice = {
   categoryId: string | null;
   name: string;
   color: string;
+  icon?: string;
   total: number;
 };
 
 export function CategoryDonutChart({ data }: { data: DonutSlice[] }) {
+  const motion = useChartMotion();
   const slices = React.useMemo(() => {
     const top = data.slice(0, 5);
     const restTotal = data.slice(5).reduce((total, row) => total + row.total, 0);
     const withRest: Array<DonutSlice & { fill: string }> = top.map((row) => ({
       ...row,
-      fill: areaColorVar(row.color),
+      fill: categoryVisual({ name: row.name, icon: row.icon, color: row.color }).colorVar,
     }));
     if (restTotal > 0) {
       withRest.push({
         categoryId: null,
         name: "Other",
         color: "gray",
+        icon: "circle",
         total: restTotal,
-        fill: areaColorVar("gray"),
+        fill: categoryVisual({ name: "Other", color: "gray" }).colorVar,
       });
     }
     return withRest;
   }, [data]);
 
   const total = slices.reduce((sum, row) => sum + row.total, 0);
+  const summary = `${formatINR(total)} across ${slices.length} ${slices.length === 1 ? "category" : "categories"}: ${slices
+    .map(
+      (slice) =>
+        `${slice.name} ${total > 0 ? Math.round((slice.total / total) * 100) : 0}% (${formatINR(slice.total)})`,
+    )
+    .join(", ")}.`;
 
   return (
-    <div className="grid items-center gap-5 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)]">
-      <div className="relative mx-auto h-[200px] w-full max-w-[220px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={slices}
-              dataKey="total"
-              nameKey="name"
-              innerRadius={58}
-              outerRadius={86}
-              paddingAngle={1}
-              stroke="none"
-              animationDuration={180}
-            >
-              {slices.map((slice) => (
-                <Cell key={slice.name} fill={slice.fill} />
-              ))}
-            </Pie>
-            <Tooltip content={<ChartTooltip kind="category" />} />
-          </PieChart>
-        </ResponsiveContainer>
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-[11px] text-text-muted">Total</span>
-          <span className="text-[14px] font-semibold tabular-nums text-text">
-            {formatINR(total, { compact: true })}
-          </span>
+    <div className="@container">
+      <div className="grid items-center gap-5 @min-[460px]:grid-cols-[minmax(0,200px)_minmax(0,1fr)]">
+        <div
+          role="img"
+          aria-label="Expense by category donut chart"
+          className={cn("relative mx-auto w-full max-w-[200px]", CHART_HEIGHT_CLASS)}
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={slices}
+                dataKey="total"
+                nameKey="name"
+                innerRadius={58}
+                outerRadius={86}
+                paddingAngle={1}
+                stroke="none"
+                {...motion}
+              >
+                {slices.map((slice) => (
+                  <Cell key={slice.name} fill={slice.fill} />
+                ))}
+              </Pie>
+              <Tooltip content={<ChartTooltip kind="category" />} />
+            </PieChart>
+          </ResponsiveContainer>
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+            <span className="text-[11px] text-text-muted">Total</span>
+            <span className="text-[14px] font-semibold tabular-nums text-text">
+              {formatINR(total, { compact: true })}
+            </span>
+          </div>
         </div>
+        <ul className="mx-auto min-w-0 w-full max-w-[320px] space-y-1.5 @min-[460px]:mx-0 @min-[460px]:max-w-none">
+          {slices.map((slice) => (
+            <li key={slice.name} className="flex items-center gap-2 text-[13px]">
+              <CategoryIcon
+                name={slice.name}
+                icon={slice.icon}
+                color={slice.color}
+                size="xs"
+              />
+              <span className="min-w-0 flex-1 truncate text-text">{slice.name}</span>
+              <span className="shrink-0 text-[12px] tabular-nums text-text-muted">
+                {total > 0 ? Math.round((slice.total / total) * 100) : 0}%
+              </span>
+              <span className="w-[74px] shrink-0 text-right text-[12px] tabular-nums text-text sm:w-[84px]">
+                {formatINR(slice.total)}
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
-      <ul className="min-w-0 space-y-1.5">
-        {slices.map((slice) => (
-          <li key={slice.name} className="flex items-center gap-2 text-[13px]">
-            <span
-              className="h-2 w-2 shrink-0 rounded-full"
-              style={{ backgroundColor: slice.fill }}
-              aria-hidden="true"
-            />
-            <span className="min-w-0 flex-1 truncate text-text">{slice.name}</span>
-            <span className="shrink-0 text-[12px] tabular-nums text-text-muted">
-              {total > 0 ? Math.round((slice.total / total) * 100) : 0}%
-            </span>
-            <span className="w-[84px] shrink-0 text-right text-[12px] tabular-nums text-text">
-              {formatINR(slice.total)}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <p className="sr-only">{summary}</p>
     </div>
   );
 }
@@ -254,14 +284,24 @@ export type SavingsCurveDatum = {
 };
 
 export function SavingsCurveChart({ data }: { data: SavingsCurveDatum[] }) {
+  const motion = useChartMotion();
+  const summary = summarizePoints(
+    data.map((point) => ({ label: formatMonth(point.month, "short"), value: point.totalPaise })),
+    "inr",
+  );
   return (
-    <div className="h-[220px] w-full md:h-[240px]">
+    <div className="min-w-0">
+    <div
+      role="img"
+      aria-label="Savings over time line chart"
+      className={cn("w-full min-w-0", CHART_HEIGHT_CLASS)}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: -8 }}>
-          <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
+          <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
           <XAxis
             dataKey="month"
-            tickFormatter={(value: string) => shortMonthLabel(value)}
+            tickFormatter={(value: string) => formatMonthShort(value)}
             tick={AXIS_TICK}
             axisLine={false}
             tickLine={false}
@@ -276,7 +316,7 @@ export function SavingsCurveChart({ data }: { data: SavingsCurveDatum[] }) {
             width={56}
             tickCount={4}
           />
-          <Tooltip content={<ChartTooltip kind="month" />} />
+          <Tooltip cursor={CROSSHAIR_CURSOR} content={<ChartTooltip kind="month" />} />
           <Line
             type="monotone"
             dataKey="totalPaise"
@@ -285,10 +325,12 @@ export function SavingsCurveChart({ data }: { data: SavingsCurveDatum[] }) {
             strokeWidth={2}
             dot={false}
             activeDot={{ r: 3, strokeWidth: 0, fill: "var(--accent)" }}
-            animationDuration={180}
+            {...motion}
           />
         </LineChart>
       </ResponsiveContainer>
+    </div>
+    <p className="sr-only">{summary}</p>
     </div>
   );
 }

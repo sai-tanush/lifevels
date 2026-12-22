@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   exercises,
   personalRecords,
@@ -13,13 +13,7 @@ import {
   type MuscleGroup,
   type Workout,
 } from "@/server/db/schema";
-import {
-  addDays,
-  endOfISOWeek,
-  formatInTimeZone,
-  startOfISOWeek,
-  todayISO,
-} from "@/lib/dates";
+import { addDays, endOfISOWeek, formatInTimeZone, startOfISOWeek, todayISO } from "@/lib/dates";
 import { getAppSettings } from "@/server/settings";
 import {
   award,
@@ -36,6 +30,8 @@ import {
   getStatBreakdown,
   getStatPointBudget,
   getWeekSummary,
+  RANKS,
+  RANK_TITLES,
   derivedStatFromLoad,
   levelProgress,
   setLoad,
@@ -51,6 +47,7 @@ import {
 } from "@/server/gamification";
 import { computeWeekStreak } from "@/server/gamification/streak";
 import { getClearedQuestDates } from "@/server/gamification/streakData";
+import { getHunterTitle } from "@/server/gamification/hunterSettings";
 
 export type WorkoutType = (typeof WORKOUT_TYPES)[number];
 
@@ -64,7 +61,7 @@ export const WORKOUT_TEMPLATES: Array<{
     key: "push",
     name: "Push",
     type: "strength",
-    exercises: ["Bench Press", "Overhead Press", "Lateral Raise", "Tricep Pushdown"],
+    exercises: ["Push-ups", "Bench Press", "Overhead Press", "Lateral Raise"],
   },
   {
     key: "pull",
@@ -140,10 +137,12 @@ function sanitizeDuration(value: number | null | undefined, fallback: number): n
 }
 
 export async function listExercises(): Promise<Exercise[]> {
+  const db = await getDb();
   return db.select().from(exercises).orderBy(asc(exercises.muscleGroup), asc(exercises.name));
 }
 
 export async function getWorkoutSets(workoutId: string): Promise<SetRow[]> {
+  const db = await getDb();
   const rows = await db
     .select({
       id: workoutSets.id,
@@ -168,6 +167,7 @@ export async function getWorkoutSets(workoutId: string): Promise<SetRow[]> {
 }
 
 export async function getActiveWorkout(date?: string): Promise<ActiveWorkout | null> {
+  const db = await getDb();
   const today = date ?? todayISO((await getAppSettings()).timezone);
   const workout = db
     .select()
@@ -184,6 +184,7 @@ export async function startWorkout(input: {
   type?: WorkoutType;
   notes?: string;
 }): Promise<Workout> {
+  const db = await getDb();
   const type: WorkoutType = WORKOUT_TYPES.includes(input.type as WorkoutType)
     ? (input.type as WorkoutType)
     : "strength";
@@ -205,6 +206,7 @@ async function upsertPr(
   value: number,
   date: string,
 ): Promise<PrHit | null> {
+  const db = await getDb();
   if (!Number.isFinite(value) || value <= 0) return null;
   const existing = db
     .select()
@@ -238,13 +240,15 @@ export async function addWorkoutSet(input: {
   questCleared: boolean;
   dungeonsCleared: string[];
 }> {
+  const db = await getDb();
   const workout = db.select().from(workouts).where(eq(workouts.id, input.workoutId)).get();
   if (!workout) throw new Error("Workout not found.");
   if (workout.durationMin != null) throw new Error("Workout is already finished.");
   const exercise = db.select().from(exercises).where(eq(exercises.id, input.exerciseId)).get();
   if (!exercise) throw new Error("Exercise not found.");
 
-  const reps = input.reps != null && Number.isFinite(input.reps) ? Math.max(0, Math.round(input.reps)) : null;
+  const reps =
+    input.reps != null && Number.isFinite(input.reps) ? Math.max(0, Math.round(input.reps)) : null;
   const weightKg =
     input.weightKg != null && Number.isFinite(input.weightKg)
       ? Math.max(0, Math.round(input.weightKg * 100) / 100)
@@ -286,7 +290,8 @@ export async function addWorkoutSet(input: {
   if (reps && reps > 0) candidates.push({ metric: "reps", value: reps });
   if (weightKg && weightKg > 0) {
     candidates.push({ metric: "weight", value: weightKg });
-    if (reps && reps > 0) candidates.push({ metric: "one_rm", value: estimateOneRm(weightKg, reps) });
+    if (reps && reps > 0)
+      candidates.push({ metric: "one_rm", value: estimateOneRm(weightKg, reps) });
   }
   if (distanceKm && distanceKm > 0) candidates.push({ metric: "distance", value: distanceKm });
 
@@ -306,6 +311,7 @@ export async function addWorkoutSet(input: {
 
   const completion = await completeReadyQuests(workout.date);
   xpGained += completion.xpGained;
+  await checkAchievements();
 
   return {
     setId: set.id,
@@ -318,6 +324,7 @@ export async function addWorkoutSet(input: {
 }
 
 export async function removeWorkoutSet(setId: string): Promise<void> {
+  const db = await getDb();
   await db.delete(workoutSets).where(eq(workoutSets.id, setId));
 }
 
@@ -348,6 +355,7 @@ export async function finishWorkout(input: {
   workoutId: string;
   durationMin?: number | null;
 }): Promise<WorkoutSummary> {
+  const db = await getDb();
   const workout = db.select().from(workouts).where(eq(workouts.id, input.workoutId)).get();
   if (!workout) throw new Error("Workout not found.");
   if (workout.durationMin != null) throw new Error("Workout is already finished.");
@@ -509,6 +517,7 @@ export async function finishWorkout(input: {
 }
 
 export async function discardWorkout(workoutId: string): Promise<void> {
+  const db = await getDb();
   const workout = db.select().from(workouts).where(eq(workouts.id, workoutId)).get();
   if (!workout) return;
   if (workout.durationMin != null) throw new Error("Finished workouts cannot be discarded.");
@@ -516,6 +525,7 @@ export async function discardWorkout(workoutId: string): Promise<void> {
 }
 
 export async function getRecentWorkouts(limit = 5): Promise<RecentWorkout[]> {
+  const db = await getDb();
   const rows = await db
     .select({
       id: workouts.id,
@@ -565,33 +575,49 @@ export type GymDashboard = {
 };
 
 export async function getGymDashboard(): Promise<GymDashboard> {
+  const db = await getDb();
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
   const system = await ensureGymSystem(today);
+  await checkAchievements();
 
-  const [name, player, streak, clearedDates, week, quest, dungeons, recent, penalty, breakdown, statBudget, lastWorkout] =
-    await Promise.all([
-      getHunterName(),
-      getPlayer("gym"),
-      getGymStreak(today),
-      getClearedQuestDates(),
-      getWeekSummary(today),
-      getDailyQuest(today),
-      getDungeons(today),
-      getRecentWorkouts(4),
-      getPenaltyState(today),
-      getStatBreakdown(),
-      getStatPointBudget(),
-      db
-        .select({ date: workouts.date })
-        .from(workouts)
-        .where(sql`${workouts.durationMin} is not null`)
-        .orderBy(desc(workouts.date))
-        .limit(1)
-        .get(),
-    ]);
+  const [
+    name,
+    player,
+    streak,
+    clearedDates,
+    week,
+    quest,
+    dungeons,
+    recent,
+    penalty,
+    breakdown,
+    statBudget,
+    lastWorkout,
+  ] = await Promise.all([
+    getHunterName(),
+    getPlayer("gym"),
+    getGymStreak(today),
+    getClearedQuestDates(),
+    getWeekSummary(today),
+    getDailyQuest(today),
+    getDungeons(today),
+    getRecentWorkouts(4),
+    getPenaltyState(today),
+    getStatBreakdown(),
+    getStatPointBudget(),
+    db
+      .select({ date: workouts.date })
+      .from(workouts)
+      .where(sql`${workouts.durationMin} is not null`)
+      .orderBy(desc(workouts.date))
+      .limit(1)
+      .get(),
+  ]);
 
-  const weekStarts = [...new Set(clearedDates.filter((d) => d <= today).map((d) => startOfISOWeek(d)))];
+  const weekStarts = [
+    ...new Set(clearedDates.filter((d) => d <= today).map((d) => startOfISOWeek(d))),
+  ];
   const weeklyStreak = computeWeekStreak(weekStarts, startOfISOWeek(today));
   const lastWorkoutDate = lastWorkout?.date ?? null;
   let daysSinceLastWorkout: number | null = null;
@@ -618,7 +644,11 @@ export async function getGymDashboard(): Promise<GymDashboard> {
     lastWorkoutDate,
     trainedToday: lastWorkoutDate === today,
     daysSinceLastWorkout,
-    system: { dailyCreated: system.dailyCreated, dungeonsCreated: system.dungeonsCreated, failed: system.failed },
+    system: {
+      dailyCreated: system.dailyCreated,
+      dungeonsCreated: system.dungeonsCreated,
+      failed: system.failed,
+    },
   };
 }
 
@@ -628,18 +658,24 @@ export type GymLogData = {
   active: ActiveWorkout | null;
   templates: typeof WORKOUT_TEMPLATES;
   muscleLabels: typeof MUSCLE_LABELS;
+  recent: RecentWorkout[];
 };
 
 export async function getGymLogData(): Promise<GymLogData> {
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
-  const [exerciseRows, active] = await Promise.all([listExercises(), getActiveWorkout(today)]);
+  const [exerciseRows, active, recent] = await Promise.all([
+    listExercises(),
+    getActiveWorkout(today),
+    getRecentWorkouts(5),
+  ]);
   return {
     today,
     exercises: exerciseRows,
     active,
     templates: WORKOUT_TEMPLATES,
     muscleLabels: MUSCLE_LABELS,
+    recent,
   };
 }
 
@@ -658,14 +694,17 @@ export type RecordsData = {
   history: RecentWorkout[];
   achievements: AchievementState[];
   titles: Array<{ title: string; source: string; unlockedAt: string | null }>;
+  activeTitle: string;
   xpSeries: Array<{ date: string; xp: number; total: number; level: number }>;
   muscleVolume: Array<{ muscle: string; label: string; loadKg: number; sets: number }>;
   totals: { workouts: number; prs: number; gymXp: number; volumeKg: number };
 };
 
 export async function getGymRecords(): Promise<RecordsData> {
+  const db = await getDb();
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
+  await checkAchievements();
 
   const [player, prRows, history, achievements, xpRows, setRows, workoutCountRow, volumeRow] =
     await Promise.all([
@@ -752,9 +791,12 @@ export async function getGymRecords(): Promise<RecordsData> {
     }))
     .sort((a, b) => b.loadKg - a.loadKg);
 
-  const titles: RecordsData["titles"] = [
-    { title: player.title, source: `Rank ${player.rank} title`, unlockedAt: new Date().toISOString() },
-  ];
+  const rankIndex = RANKS.indexOf(player.rank);
+  const titles: RecordsData["titles"] = RANKS.slice(0, rankIndex + 1).map((rank) => ({
+    title: RANK_TITLES[rank],
+    source: `Rank ${rank}`,
+    unlockedAt: null,
+  }));
   for (const achievement of achievements) {
     if (!achievement.def.title || !achievement.unlockedAt) continue;
     if (titles.some((item) => item.title === achievement.def.title)) continue;
@@ -764,6 +806,11 @@ export async function getGymRecords(): Promise<RecordsData> {
       unlockedAt: achievement.unlockedAt,
     });
   }
+  const selectedTitle = await getHunterTitle();
+  const activeTitle =
+    selectedTitle && titles.some((item) => item.title === selectedTitle)
+      ? selectedTitle
+      : player.title;
 
   return {
     today,
@@ -772,6 +819,7 @@ export async function getGymRecords(): Promise<RecordsData> {
     history,
     achievements,
     titles,
+    activeTitle,
     xpSeries,
     muscleVolume,
     totals: {

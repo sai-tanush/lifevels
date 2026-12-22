@@ -8,6 +8,7 @@ import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import { Button } from "@/components/ui/button";
 import { addDays, addMonths, formatDate, formatInTimeZone, isValidISODate } from "@/lib/dates";
+import { formatPercent } from "@/lib/format";
 import {
   REVIEW_TEMPLATES,
   getReview,
@@ -71,13 +72,21 @@ export default async function ReviewDetailPage({
   const nextHref = `/reviews/${type}/${shiftPeriodStart(type, period.start, 1)}`;
   const unit = UNIT_LABELS[type];
   const signedDelta = `${stats.goalsProgressDelta > 0 ? "+" : ""}${stats.goalsProgressDelta} pts`;
+  const hasStats =
+    stats.tasksDone > 0 ||
+    stats.tasksCreated > 0 ||
+    stats.goalsAvgProgress > 0 ||
+    stats.goalsCompleted > 0 ||
+    stats.wins > 0 ||
+    stats.xpEarned > 0 ||
+    (stats.screenTime?.daysLogged ?? 0) > 0;
 
   return (
-    <Page>
+    <Page width="reading">
       <PageHeader
         icon={NotebookPen}
         title={template.label}
-        description={`${periodTitle} · ${template.description}`}
+        description={`${periodTitle} · Look back, plan forward.`}
         actions={
           <Button asChild variant="outline" size="sm">
             <Link href="/reviews">All reviews</Link>
@@ -89,17 +98,17 @@ export default async function ReviewDetailPage({
         <div className="flex items-center gap-1">
           <Link
             href={prevHref}
-            className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-8"
+            className="inline-flex h-11 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:h-8"
           >
-            <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             Previous {unit}
           </Link>
           <Link
             href={nextHref}
-            className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text md:h-8"
+            className="inline-flex h-11 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:h-8"
           >
             Next {unit}
-            <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </Link>
         </div>
         <span className="text-[12px] tabular-nums text-text-muted">
@@ -109,43 +118,68 @@ export default async function ReviewDetailPage({
 
       <Section
         title="Auto-filled stats"
-        description="Pulled from tasks, goals, wins and XP for this period."
+        description="The numbers for this period."
       >
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <StatTile
-            label="Tasks completed"
-            value={stats.tasksDone}
-            hint={`${stats.tasksCreated} task${stats.tasksCreated === 1 ? "" : "s"} created in period`}
-          />
-          <StatTile
-            label="Goals progress"
-            value={`${stats.goalsAvgProgress}%`}
-            delta={`${signedDelta} vs start`}
-            deltaTone={
-              stats.goalsProgressDelta > 0
-                ? "positive"
-                : stats.goalsProgressDelta < 0
-                  ? "negative"
-                  : "muted"
-            }
-            hint={`${stats.goalsCompleted} goal${stats.goalsCompleted === 1 ? "" : "s"} completed`}
-          />
-          <StatTile
-            label="Wins logged"
-            value={stats.wins}
-            hint="Recorded in the daily pages"
-          />
-          <StatTile
-            label="XP earned"
-            value={stats.xpEarned.toLocaleString("en-IN")}
-            hint="Across all modules"
-          />
-        </div>
+        {hasStats ? (
+          <div className="space-y-4">
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              <StatTile
+                label="Tasks completed"
+                value={stats.tasksDone}
+                hint={`${stats.tasksCreated} task${stats.tasksCreated === 1 ? "" : "s"} created in period`}
+              />
+              <StatTile
+                label="Goals progress"
+                value={formatPercent(stats.goalsAvgProgress)}
+                delta={stats.goalsProgressDelta !== 0 ? `${signedDelta} vs start` : undefined}
+                deltaTone={
+                  stats.goalsProgressDelta > 0
+                    ? "positive"
+                    : stats.goalsProgressDelta < 0
+                      ? "negative"
+                      : "muted"
+                }
+                hint={
+                  stats.goalsTracked === 0
+                    ? "No goals in this period"
+                    : `${stats.goalsCompleted} of ${stats.goalsTracked} goal${
+                        stats.goalsTracked === 1 ? "" : "s"
+                      } completed`
+                }
+              />
+              <StatTile
+                label="Wins logged"
+                value={stats.wins}
+                hint="Recorded in the daily pages"
+              />
+              <StatTile
+                label="XP earned"
+                value={stats.xpEarned.toLocaleString("en-IN")}
+                hint="Across all modules"
+              />
+            </div>
+            {stats.screenTime ? (
+              <p className="text-[13px] leading-relaxed text-text-muted">
+                Screen time:{" "}
+                {stats.screenTime.daysLogged > 0
+                  ? `${stats.screenTime.daysWithinLimit} of ${stats.screenTime.daysLogged} logged ${
+                      stats.screenTime.daysLogged === 1 ? "day" : "days"
+                    } stayed within every limit.`
+                  : "No screen time logged in this period."}
+              </p>
+            ) : null}
+          </div>
+        ) : (
+          <p className="text-[13px] leading-relaxed text-text-muted">
+            No activity logged in this period yet. The numbers will appear as you complete tasks,
+            log wins and move goals forward.
+          </p>
+        )}
       </Section>
 
       <Section
         title="Reflection"
-        description="Save as many times as you like. Answers stay in your review history."
+        description="Write what mattered. Save anytime."
       >
         <ReviewForm
           key={`${type}-${period.start}`}

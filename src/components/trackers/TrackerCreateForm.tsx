@@ -20,43 +20,107 @@ const KIND_OPTIONS = [
 export function TrackerCreateForm({
   areas,
   hasBadminton,
+  onDone,
 }: {
   areas: AreaOption[];
   hasBadminton: boolean;
+  onDone?: () => void;
 }) {
+  const uid = React.useId();
   const [state, formAction, pending] = React.useActionState(createTrackerAction, undefined);
   const [kind, setKind] = React.useState("duration");
+  const [fieldError, setFieldError] = React.useState<{
+    field: "name" | "targetValue";
+    message: string;
+  } | null>(null);
   const formRef = React.useRef<HTMLFormElement>(null);
+  const nameRef = React.useRef<HTMLInputElement>(null);
+  const targetRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
     if (state?.success) {
       formRef.current?.reset();
       setKind("duration");
+      setFieldError(null);
+      onDone?.();
     }
-  }, [state]);
+  }, [state, onDone]);
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    const data = new FormData(event.currentTarget);
+    const name = String(data.get("name") ?? "").trim();
+    if (!name) {
+      event.preventDefault();
+      setFieldError({ field: "name", message: "Give this tracker a name, like Reading or Water." });
+      nameRef.current?.focus();
+      return;
+    }
+    if (kind !== "bool") {
+      const rawTarget = String(data.get("targetValue") ?? "").trim();
+      if (rawTarget) {
+        const target = Number(rawTarget);
+        if (!Number.isFinite(target) || target < 0) {
+          event.preventDefault();
+          setFieldError({
+            field: "targetValue",
+            message: "Target should be a positive number, or leave it blank.",
+          });
+          targetRef.current?.focus();
+          return;
+        }
+      }
+    }
+    setFieldError(null);
+  }
 
   return (
     <div className="space-y-5">
-      <form ref={formRef} action={formAction} className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="tracker-name">Name</Label>
+      <form
+        ref={formRef}
+        action={formAction}
+        onSubmit={handleSubmit}
+        noValidate
+        className="space-y-3"
+      >
+        <div className="grid grid-cols-2 gap-3">
+          <div className="col-span-2 space-y-1.5">
+            <Label htmlFor={`${uid}-tracker-name`}>Name</Label>
             <Input
-              id="tracker-name"
+              ref={nameRef}
+              id={`${uid}-tracker-name`}
               name="name"
               placeholder="e.g. Reading, Guitar, Water"
               required
               maxLength={60}
               disabled={pending}
+              aria-invalid={fieldError?.field === "name" ? true : undefined}
+              aria-describedby={
+                fieldError?.field === "name" ? `${uid}-tracker-name-error` : undefined
+              }
+              onChange={() => {
+                if (fieldError?.field === "name") setFieldError(null);
+              }}
             />
+            {fieldError?.field === "name" ? (
+              <p
+                id={`${uid}-tracker-name-error`}
+                role="alert"
+                className="text-[12px] leading-snug text-danger"
+              >
+                {fieldError.message}
+              </p>
+            ) : null}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="tracker-kind">Kind</Label>
+            <Label htmlFor={`${uid}-tracker-kind`}>Kind</Label>
             <NativeSelect
-              id="tracker-kind"
+              id={`${uid}-tracker-kind`}
               name="kind"
               value={kind}
-              onChange={(event) => setKind(event.target.value)}
+              onChange={(event) => {
+                setKind(event.target.value);
+                setFieldError(null);
+              }}
               disabled={pending}
             >
               {KIND_OPTIONS.map((option) => (
@@ -67,8 +131,13 @@ export function TrackerCreateForm({
             </NativeSelect>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="tracker-icon">Icon</Label>
-            <NativeSelect id="tracker-icon" name="icon" defaultValue="activity" disabled={pending}>
+            <Label htmlFor={`${uid}-tracker-icon`}>Icon</Label>
+            <NativeSelect
+              id={`${uid}-tracker-icon`}
+              name="icon"
+              defaultValue="activity"
+              disabled={pending}
+            >
               {ICON_OPTIONS.map((option) => (
                 <option key={option.name} value={option.name}>
                   {option.label}
@@ -77,8 +146,13 @@ export function TrackerCreateForm({
             </NativeSelect>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="tracker-area">Area</Label>
-            <NativeSelect id="tracker-area" name="areaId" defaultValue="" disabled={pending}>
+            <Label htmlFor={`${uid}-tracker-area`}>Area</Label>
+            <NativeSelect
+              id={`${uid}-tracker-area`}
+              name="areaId"
+              defaultValue=""
+              disabled={pending}
+            >
               <option value="">No area</option>
               {areas.map((area) => (
                 <option key={area.id} value={area.id}>
@@ -88,7 +162,7 @@ export function TrackerCreateForm({
             </NativeSelect>
           </div>
           {kind === "bool" ? (
-            <div className="flex items-end sm:col-span-2 lg:col-span-1">
+            <div className="col-span-2 flex items-end">
               <p className="text-[12px] leading-snug text-text-muted">
                 One tap marks the day done. Weekly progress counts days out of seven.
               </p>
@@ -96,9 +170,9 @@ export function TrackerCreateForm({
           ) : (
             <>
               <div className="space-y-1.5">
-                <Label htmlFor="tracker-unit">Unit</Label>
+                <Label htmlFor={`${uid}-tracker-unit`}>Unit</Label>
                 <Input
-                  id="tracker-unit"
+                  id={`${uid}-tracker-unit`}
                   name="unit"
                   placeholder="min, pages, km"
                   maxLength={24}
@@ -106,9 +180,10 @@ export function TrackerCreateForm({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="tracker-target">Target</Label>
+                <Label htmlFor={`${uid}-tracker-target`}>Target</Label>
                 <Input
-                  id="tracker-target"
+                  ref={targetRef}
+                  id={`${uid}-tracker-target`}
                   name="targetValue"
                   type="number"
                   inputMode="decimal"
@@ -116,12 +191,28 @@ export function TrackerCreateForm({
                   min="0"
                   placeholder="Optional"
                   disabled={pending}
+                  aria-invalid={fieldError?.field === "targetValue" ? true : undefined}
+                  aria-describedby={
+                    fieldError?.field === "targetValue" ? `${uid}-tracker-target-error` : undefined
+                  }
+                  onChange={() => {
+                    if (fieldError?.field === "targetValue") setFieldError(null);
+                  }}
                 />
+                {fieldError?.field === "targetValue" ? (
+                  <p
+                    id={`${uid}-tracker-target-error`}
+                    role="alert"
+                    className="text-[12px] leading-snug text-danger"
+                  >
+                    {fieldError.message}
+                  </p>
+                ) : null}
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="tracker-period">Per</Label>
+                <Label htmlFor={`${uid}-tracker-period`}>Per</Label>
                 <NativeSelect
-                  id="tracker-period"
+                  id={`${uid}-tracker-period`}
                   name="targetPeriod"
                   defaultValue="week"
                   disabled={pending}
@@ -129,6 +220,18 @@ export function TrackerCreateForm({
                   <option value="day">Day</option>
                   <option value="week">Week</option>
                   <option value="month">Month</option>
+                </NativeSelect>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor={`${uid}-tracker-direction`}>Direction</Label>
+                <NativeSelect
+                  id={`${uid}-tracker-direction`}
+                  name="targetDirection"
+                  defaultValue="at_least"
+                  disabled={pending}
+                >
+                  <option value="at_least">At least (build up)</option>
+                  <option value="at_most">At most (limit)</option>
                 </NativeSelect>
               </div>
             </>
@@ -139,6 +242,7 @@ export function TrackerCreateForm({
             <input type="hidden" name="unit" value="" />
             <input type="hidden" name="targetValue" value="1" />
             <input type="hidden" name="targetPeriod" value="day" />
+            <input type="hidden" name="targetDirection" value="at_least" />
           </>
         ) : null}
         <div className="flex flex-wrap items-center gap-3">

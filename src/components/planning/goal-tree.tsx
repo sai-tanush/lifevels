@@ -6,7 +6,19 @@ import { ChevronRight } from "lucide-react";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { areaColorVar } from "@/lib/area-colors";
 import { cn } from "@/lib/utils";
+import {
+  GoalSourceWarning,
+  type GoalAreaOption,
+  type GoalParentOption,
+  type MetricOption,
+} from "./goal-form";
 import type { GoalTreeNode } from "./goal-tree-data";
+
+export type GoalTreeFormContext = {
+  areas: GoalAreaOption[];
+  parents: GoalParentOption[];
+  metricSources: MetricOption[];
+};
 
 function statusHint(status: GoalTreeNode["status"]): string | null {
   if (status === "completed") return "Completed";
@@ -25,10 +37,12 @@ function GoalTreeRows({
   nodes,
   depth,
   defaultOpenDepth,
+  formContext,
 }: {
   nodes: GoalTreeNode[];
   depth: number;
   defaultOpenDepth: number;
+  formContext?: GoalTreeFormContext;
 }) {
   return (
     <div className={cn(depth > 0 && "ml-4 border-l border-border pl-3 md:ml-5 md:pl-4")}>
@@ -39,6 +53,7 @@ function GoalTreeRows({
             node={node}
             depth={depth}
             defaultOpenDepth={defaultOpenDepth}
+            formContext={formContext}
           />
         ))}
       </ul>
@@ -50,10 +65,12 @@ function GoalTreeRow({
   node,
   depth,
   defaultOpenDepth,
+  formContext,
 }: {
   node: GoalTreeNode;
   depth: number;
   defaultOpenDepth: number;
+  formContext?: GoalTreeFormContext;
 }) {
   const hasChildren = node.children.length > 0;
   const [open, setOpen] = React.useState(depth < defaultOpenDepth);
@@ -61,19 +78,20 @@ function GoalTreeRow({
   const color = node.areaColor ? areaColorVar(node.areaColor) : "var(--accent)";
 
   return (
-    <li className="border-b border-border/70 last:border-b-0">
-      <div className="flex items-start gap-1.5 py-2.5 md:gap-2">
+    <li className="motion-row motion-row-enter grid grid-rows-[1fr] border-b border-border last:border-b-0">
+      <div className="min-h-0 overflow-hidden">
+      <div className="flex items-start gap-1">
         {hasChildren ? (
           <button
             type="button"
             onClick={() => setOpen((value) => !value)}
             aria-expanded={open}
             aria-label={open ? `Collapse ${node.title}` : `Expand ${node.title}`}
-            className="-ml-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:ml-0 md:h-7 md:w-7"
+            className="-ml-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8 lg:w-8"
           >
             <ChevronRight
               className={cn(
-                "h-3.5 w-3.5 transition-transform duration-150 ease-out",
+                "h-4 w-4 transition-transform duration-150 ease-out",
                 open && "rotate-90",
               )}
               strokeWidth={1.75}
@@ -81,19 +99,19 @@ function GoalTreeRow({
             />
           </button>
         ) : (
-          <span className="h-9 w-6 shrink-0 md:h-7 md:w-5" aria-hidden="true" />
+          <span className="h-11 w-5 shrink-0 lg:h-8 md:w-4" aria-hidden="true" />
         )}
 
-        <div className="min-w-0 flex-1">
+        <Link
+          href={`/goals/${node.id}`}
+          className="group/row -mx-1 min-w-0 flex-1 rounded-md px-2 py-2.5 transition-colors duration-150 ease-out hover:bg-bg-subtle"
+        >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <Link
-                href={`/goals/${node.id}`}
-                className="text-[14px] font-medium leading-snug text-text transition-colors duration-150 ease-out hover:text-accent"
-              >
+              <span className="block text-[14px] font-medium leading-snug text-text">
                 {node.title}
-              </Link>
-              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] text-text-muted">
+              </span>
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-text-muted">
                 <span className="tabular-nums">{node.periodLabel}</span>
                 <span aria-hidden="true">·</span>
                 <span>{SOURCE_LABELS[node.source]}</span>
@@ -118,24 +136,40 @@ function GoalTreeRow({
                 ) : null}
               </div>
             </div>
-            <span className="shrink-0 pt-0.5 text-[12px] tabular-nums text-text-muted">
+            <span className="shrink-0 whitespace-nowrap pt-0.5 text-right text-[12px] tabular-nums text-text-muted">
               {node.valueLabel}
             </span>
           </div>
-          <div className="mt-2">
-            <ProgressBar
-              value={node.pct}
-              max={100}
-              hideLabel
-              label={node.title}
-              color={color}
-            />
-          </div>
-        </div>
+          <ProgressBar
+            value={node.pct}
+            max={100}
+            hideLabel
+            size="thin"
+            label={node.title}
+            color={color}
+            className="mt-2 w-full"
+          />
+        </Link>
       </div>
-      {hasChildren && open ? (
-        <GoalTreeRows nodes={node.children} depth={depth + 1} defaultOpenDepth={defaultOpenDepth} />
+      {node.sourceMissing && formContext ? (
+        <div className="mb-2 ml-8 md:ml-7">
+          <GoalSourceWarning
+            goal={node.editGoal}
+            areas={formContext.areas}
+            parents={formContext.parents}
+            metricSources={formContext.metricSources}
+          />
+        </div>
       ) : null}
+      {hasChildren && open ? (
+        <GoalTreeRows
+          nodes={node.children}
+          depth={depth + 1}
+          defaultOpenDepth={defaultOpenDepth}
+          formContext={formContext}
+        />
+      ) : null}
+      </div>
     </li>
   );
 }
@@ -143,10 +177,19 @@ function GoalTreeRow({
 export function GoalTree({
   nodes,
   defaultOpenDepth = 1,
+  formContext,
 }: {
   nodes: GoalTreeNode[];
   defaultOpenDepth?: number;
+  formContext?: GoalTreeFormContext;
 }) {
   if (nodes.length === 0) return null;
-  return <GoalTreeRows nodes={nodes} depth={0} defaultOpenDepth={defaultOpenDepth} />;
+  return (
+    <GoalTreeRows
+      nodes={nodes}
+      depth={0}
+      defaultOpenDepth={defaultOpenDepth}
+      formContext={formContext}
+    />
+  );
 }

@@ -1,8 +1,10 @@
 import { google } from "googleapis";
 import { eq } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { calendarEventsCache } from "@/server/db/schema";
-import { addDays, startOfDayTimestamp, todayISO } from "@/lib/dates";
+import { addDays, formatInTimeZone, startOfDayTimestamp } from "@/lib/dates";
+import { getAppSettings } from "@/server/settings";
+import { safeTimeZone } from "@/server/jobs/schedule";
 import { getAuthorizedClient, type GoogleOAuthClient } from "./client";
 import { isGoogleConfigured } from "./config";
 import {
@@ -48,7 +50,19 @@ type CachedEvent = {
   allDay: boolean;
 };
 
+export function calendarSyncRange(
+  timezone: string | null | undefined,
+  now: Date = new Date(),
+): { timeZone: string; today: string; timeMin: Date; timeMax: Date } {
+  const timeZone = safeTimeZone(timezone);
+  const today = formatInTimeZone(now, timeZone);
+  const timeMin = new Date(startOfDayTimestamp(today, timeZone));
+  const timeMax = new Date(startOfDayTimestamp(addDays(today, 30), timeZone));
+  return { timeZone, today, timeMin, timeMax };
+}
+
 export async function syncGoogleCalendar(): Promise<CalendarSyncResult> {
+  const db = await getDb();
   if (!isGoogleConfigured()) {
     return {
       ok: false,
@@ -98,9 +112,8 @@ export async function syncGoogleCalendar(): Promise<CalendarSyncResult> {
         : available.filter((item) => item.primary).map((item) => item.id);
     const calendarIds = selected.length > 0 ? selected : ["primary"];
 
-    const today = todayISO("Asia/Kolkata");
-    const timeMin = new Date(startOfDayTimestamp(today, "Asia/Kolkata"));
-    const timeMax = new Date(startOfDayTimestamp(addDays(today, 30), "Asia/Kolkata"));
+    const { timezone } = await getAppSettings();
+    const { timeZone, timeMin, timeMax } = calendarSyncRange(timezone);
 
     const collected: CachedEvent[] = [];
     for (const calendarId of calendarIds) {
@@ -126,14 +139,14 @@ export async function syncGoogleCalendar(): Promise<CalendarSyncResult> {
             const parsed = new Date(event.start.dateTime);
             if (!Number.isNaN(parsed.getTime())) startMs = parsed.getTime();
           } else if (event.start?.date) {
-            startMs = startOfDayTimestamp(event.start.date, "Asia/Kolkata");
+            startMs = startOfDayTimestamp(event.start.date, timeZone);
             allDay = true;
           }
           if (event.end?.dateTime) {
             const parsed = new Date(event.end.dateTime);
             if (!Number.isNaN(parsed.getTime())) endMs = parsed.getTime();
           } else if (event.end?.date) {
-            endMs = startOfDayTimestamp(event.end.date, "Asia/Kolkata");
+            endMs = startOfDayTimestamp(event.end.date, timeZone);
           }
           if (startMs == null) continue;
 

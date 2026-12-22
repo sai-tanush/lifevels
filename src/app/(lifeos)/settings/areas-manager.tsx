@@ -3,6 +3,8 @@
 import * as React from "react";
 import { Check, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/lifeos/empty-state";
+import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AREA_COLORS, AREA_COLOR_NAMES, areaColorVar } from "@/lib/area-colors";
@@ -41,14 +43,22 @@ function IconOptions() {
   );
 }
 
-function CreateAreaForm() {
+function CreateAreaForm({ onDone }: { onDone?: () => void }) {
   const [state, formAction, pending] = React.useActionState(createAreaAction, undefined);
+  const doneRef = React.useRef(false);
+
+  React.useEffect(() => {
+    if (state?.success && !doneRef.current) {
+      doneRef.current = true;
+      onDone?.();
+    }
+  }, [state, onDone]);
 
   return (
     <form action={formAction} className="space-y-2">
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_132px_112px_auto] sm:items-end">
+      <div className="space-y-3">
         <div className="space-y-1.5">
-          <Label htmlFor="new-area-name">New area</Label>
+          <Label htmlFor="new-area-name">Name</Label>
           <Input
             id="new-area-name"
             name="name"
@@ -58,22 +68,26 @@ function CreateAreaForm() {
             disabled={pending}
           />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="new-area-icon">Icon</Label>
-          <NativeSelect id="new-area-icon" name="icon" defaultValue="circle" disabled={pending}>
-            <IconOptions />
-          </NativeSelect>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="new-area-icon">Icon</Label>
+            <NativeSelect id="new-area-icon" name="icon" defaultValue="circle" disabled={pending}>
+              <IconOptions />
+            </NativeSelect>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="new-area-color">Color</Label>
+            <NativeSelect id="new-area-color" name="color" defaultValue="gray" disabled={pending}>
+              <ColorOptions />
+            </NativeSelect>
+          </div>
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="new-area-color">Color</Label>
-          <NativeSelect id="new-area-color" name="color" defaultValue="gray" disabled={pending}>
-            <ColorOptions />
-          </NativeSelect>
+        <div className="pt-1">
+          <Button type="submit" disabled={pending}>
+            <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            {pending ? "Adding…" : "Add area"}
+          </Button>
         </div>
-        <Button type="submit" disabled={pending} className="sm:h-9">
-          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-          {pending ? "Adding…" : "Add area"}
-        </Button>
       </div>
       {state?.error ? (
         <p role="alert" className="text-[12px] text-danger">
@@ -96,7 +110,10 @@ function AreaRow({ area }: { area: AreaItem }) {
 
   return (
     <li className="py-4 first:pt-3">
-      <form action={formAction} className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <form
+        action={formAction}
+        className="flex flex-col gap-3 @min-[640px]:flex-row @min-[640px]:items-center"
+      >
         <input type="hidden" name="id" value={area.id} />
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <span
@@ -112,10 +129,10 @@ function AreaRow({ area }: { area: AreaItem }) {
             required
             maxLength={60}
             disabled={pending}
-            className="max-w-[240px]"
+            className="@min-[640px]:max-w-[240px]"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2 pl-[42px] sm:pl-0">
+        <div className="flex flex-wrap items-center gap-2 pl-[42px] @min-[640px]:pl-0">
           <NativeSelect
             aria-label={`${area.name} icon`}
             name="icon"
@@ -142,13 +159,13 @@ function AreaRow({ area }: { area: AreaItem }) {
             </NativeSelect>
           </div>
           <Button type="submit" variant="outline" size="sm" disabled={pending}>
-            <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             {pending ? "Saving…" : "Save"}
           </Button>
         </div>
       </form>
 
-      <div className="mt-1.5 flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1 pl-[42px] text-[12px] sm:pl-[42px]">
+      <div className="mt-1.5 flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1 pl-[42px] text-[12px]">
         {state?.error ? (
           <span role="alert" className="text-danger">
             {state.error}
@@ -178,9 +195,9 @@ function AreaRow({ area }: { area: AreaItem }) {
           <button
             type="button"
             onClick={() => setConfirming(true)}
-            className="inline-flex items-center gap-1.5 text-text-muted transition-colors duration-150 ease-out hover:text-danger"
+            className="relative inline-flex items-center gap-1.5 text-text-muted transition-colors duration-150 ease-out after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-[''] hover:text-danger"
           >
-            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             Delete
           </button>
         )}
@@ -190,11 +207,39 @@ function AreaRow({ area }: { area: AreaItem }) {
 }
 
 export function AreasManager({ areas }: { areas: AreaItem[] }) {
+  const [open, setOpen] = React.useState(false);
+
   return (
-    <div className="space-y-5">
-      <CreateAreaForm />
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[12px] tabular-nums text-text-muted">
+          {areas.length} area{areas.length === 1 ? "" : "s"}
+        </p>
+        <ResponsiveSheet
+          open={open}
+          onOpenChange={setOpen}
+          trigger={
+            <Button type="button" variant="outline" size="sm">
+              <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              New area
+            </Button>
+          }
+          title="New area"
+          description="Name, icon and color for a life area."
+        >
+          <CreateAreaForm onDone={() => setOpen(false)} />
+        </ResponsiveSheet>
+      </div>
+
       {areas.length === 0 ? (
-        <p className="text-[13px] text-text-muted">No areas yet. Add one above.</p>
+        <EmptyState
+          title="No areas yet."
+          action={
+            <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
+              Add your first area
+            </Button>
+          }
+        />
       ) : (
         <ul className="divide-y divide-border border-t border-border">
           {areas.map((area) => (

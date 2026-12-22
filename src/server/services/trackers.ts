@@ -2,21 +2,24 @@ import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import type { AreaColor } from "@/lib/area-colors";
 import {
   addDays,
+  addMonthsToMonth,
   daysInMonth,
   diffDays,
   monthKeyPeriod,
   startOfISOWeek,
   yearOf,
 } from "@/lib/dates";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   areas,
   trackerLogs,
   trackers,
   type Tracker,
+  type TrackerDirection,
   type TrackerLog,
   type TrackerLogMeta,
 } from "@/server/db/schema";
+import { award } from "@/server/gamification/award";
 
 export type TrackerWithArea = Tracker & {
   areaName: string | null;
@@ -25,12 +28,15 @@ export type TrackerWithArea = Tracker & {
 
 export type HeatDatum = { date: string; value: number };
 
+export type StreakUnit = "day" | "week" | "month";
+
 export type TrackerSummary = TrackerWithArea & {
   weekTotal: number;
   weekTarget: number | null;
   weekPercent: number;
   currentStreak: number;
   bestStreak: number;
+  streakUnit: StreakUnit;
   loggedToday: boolean;
   todayTotal: number;
   mini: HeatDatum[];
@@ -51,7 +57,7 @@ export type BadmintonStats = {
 export type TrackerDetail = {
   tracker: TrackerWithArea;
   logs: TrackerLog[];
-  streaks: { current: number; best: number };
+  streaks: { current: number; best: number; unit: StreakUnit };
   period: {
     start: string;
     end: string;
@@ -86,6 +92,85 @@ const MONTH_LABELS = [
 export function isBadmintonTracker(tracker: Pick<Tracker, "name">): boolean {
   return /badminton/i.test(tracker.name);
 }
+
+export function normalizeTargetDirection(
+  direction: Tracker["targetDirection"] | undefined,
+): TrackerDirection {
+  return direction === "at_most" ? "at_most" : "at_least";
+}
+
+export function isAtMostTracker(tracker: Pick<Tracker, "targetDirection">): boolean {
+  return normalizeTargetDirection(tracker.targetDirection) === "at_most";
+}
+
+/** Limit trackers (at_most) with a numeric daily value, such as screen time. */
+export function isScreenTimeTracker(
+  tracker: Pick<Tracker, "targetDirection" | "kind">,
+): boolean {
+  return isAtMostTracker(tracker) && tracker.kind !== "bool";
+}
+
+export function isTargetMet(
+  value: number,
+  target: number,
+  direction: TrackerDirection,
+): boolean {
+  if (direction === "at_most") return value <= target + 1e-9;
+  return value >= target - 1e-9;
+}
+
+export type TrackerDayInput = {
+  value: number;
+  target: number | null;
+  direction: TrackerDirection;
+  hasLog: boolean;
+  date: string;
+  today: string;
+};
+
+/**
+ * Whether a single day counts for a tracker.
+ * - at_least: an entry was logged.
+ * - at_most: the value is within the limit and either a log exists or the day ended.
+ */
+export function isTrackerDayMet(input: TrackerDayInput): boolean {
+  if (input.direction === "at_most") {
+    if (input.target == null || !(input.target > 0)) return input.hasLog;
+    if (!input.hasLog) return input.date < input.today;
+    return isTargetMet(input.value, input.target, "at_most");
+  }
+  return input.hasLog && input.value > 0;
+}
+
+export const SCREEN_TIME_TEMPLATE = [
+  {
+    name: "YouTube",
+    icon: "laptop",
+    kind: "duration",
+    unit: "min",
+    targetValue: 60,
+    targetPeriod: "day",
+    targetDirection: "at_most",
+  },
+  {
+    name: "Instagram",
+    icon: "camera",
+    kind: "duration",
+    unit: "min",
+    targetValue: 45,
+    targetPeriod: "day",
+    targetDirection: "at_most",
+  },
+  {
+    name: "Shorts & Reels",
+    icon: "gamepad",
+    kind: "count",
+    unit: "videos",
+    targetValue: 30,
+    targetPeriod: "day",
+    targetDirection: "at_most",
+  },
+] as const;
 
 export function trackerKindLabel(kind: Tracker["kind"]): string {
   switch (kind) {
@@ -158,6 +243,195 @@ export function computeStreaks(dates: string[], today: string): { current: numbe
   return { current, best };
 }
 
+export function streakUnitFor(tracker: Pick<Tracker, "targetValue" | "targetPeriod">): StreakUnit {
+  if (tracker.targetValue != null && tracker.targetValue > 0 && tracker.targetPeriod !== "day") {
+    return tracker.targetPeriod;
+  }
+  return "day";
+}
+
+export function streakUnitLabel(unit: StreakUnit, count: number): string {
+  return `${count} ${unit}${count === 1 ? "" : "s"}`;
+}
+
+function isNextMonth(previous: string, next: string): boolean {
+  const [prevYear, prevMonth] = previous.split("-").map(Number);
+  const [nextYear, nextMonth] = next.split("-").map(Number);
+  return nextYear * 12 + nextMonth === prevYear * 12 + prevMonth + 1;
+}
+
+/**
+ * Streaks honour the tracker's target period:
+ * - day: consecutive days with an entry
+ * - week/month: consecutive weeks/months whose total met the target
+ */
+function periodEndFor(unit: "week" | "month", key: string): string {
+  return unit === "week" ? addDays(key, 6) : monthKeyPeriod(key).end;
+}
+
+function stepPeriod(unit: "week" | "month", key: string, direction: 1 | -1): string {
+  if (unit === "week") return addDays(key, direction * 7);
+  return addMonthsToMonth(
+    key as Parameters<typeof addMonthsToMonth>[0],
+    direction,
+  );
+}
+
+function computeAtMostDayStreaks(
+  logs: Pick<TrackerLog, "date" | "value">[],
+  target: number,
+  today: string,
+): { current: number; best: number } {
+  const totals = new Map<string, number>();
+  for (const log of logs) {
+    totals.set(log.date, (totals.get(log.date) ?? 0) + log.value);
+  }
+  const dates = [...totals.keys()].sort();
+  if (dates.length === 0) return { current: 0, best: 0 };
+  const anchor = dates[0];
+  if (anchor > today) return { current: 0, best: 0 };
+
+  const hasLog = (date: string) => totals.has(date);
+  const met = (date: string) => {
+    const total = totals.get(date);
+    if (total == null) return date < today;
+    return total <= target + 1e-9;
+  };
+
+  let cursor: string | null;
+  if (hasLog(today)) cursor = met(today) ? today : null;
+  else cursor = addDays(today, -1);
+  let current = 0;
+  while (cursor && cursor >= anchor && met(cursor)) {
+    current += 1;
+    cursor = addDays(cursor, -1);
+  }
+
+  let best = 0;
+  let run = 0;
+  for (let date = anchor; date <= today; date = addDays(date, 1)) {
+    if (date === today && !hasLog(today)) break;
+    if (met(date)) {
+      run += 1;
+      if (run > best) best = run;
+    } else {
+      run = 0;
+    }
+  }
+  return { current, best };
+}
+
+function computeAtMostPeriodStreaks(
+  logs: Pick<TrackerLog, "date" | "value">[],
+  target: number,
+  unit: "week" | "month",
+  today: string,
+): { current: number; best: number } {
+  const totals = new Map<string, number>();
+  const logged = new Set<string>();
+  for (const log of logs) {
+    const key = unit === "week" ? startOfISOWeek(log.date) : log.date.slice(0, 7);
+    totals.set(key, (totals.get(key) ?? 0) + log.value);
+    logged.add(key);
+  }
+  const keys = [...totals.keys()].sort();
+  if (keys.length === 0) return { current: 0, best: 0 };
+  const anchor = keys[0];
+  const met = (key: string) => {
+    const total = totals.get(key) ?? 0;
+    if (!(total <= target + 1e-9)) return false;
+    return logged.has(key) || periodEndFor(unit, key) < today;
+  };
+
+  const currentKey = unit === "week" ? startOfISOWeek(today) : today.slice(0, 7);
+  let cursor: string | null;
+  if (logged.has(currentKey)) cursor = met(currentKey) ? currentKey : null;
+  else cursor = stepPeriod(unit, currentKey, -1);
+  let current = 0;
+  while (cursor && cursor >= anchor && met(cursor)) {
+    current += 1;
+    cursor = stepPeriod(unit, cursor, -1);
+  }
+
+  let best = 0;
+  let run = 0;
+  for (
+    let key = anchor;
+    key <= currentKey;
+    key = stepPeriod(unit, key, 1)
+  ) {
+    if (key === currentKey && !logged.has(currentKey)) break;
+    if (met(key)) {
+      run += 1;
+      if (run > best) best = run;
+    } else {
+      run = 0;
+    }
+  }
+  return { current, best };
+}
+
+export function computeTrackerStreaks(
+  logs: Pick<TrackerLog, "date" | "value">[],
+  tracker: Pick<Tracker, "targetValue" | "targetPeriod"> & {
+    targetDirection?: Tracker["targetDirection"];
+  },
+  today: string,
+): { current: number; best: number; unit: StreakUnit } {
+  const unit = streakUnitFor(tracker);
+  const direction = normalizeTargetDirection(tracker.targetDirection);
+  const limit = tracker.targetValue;
+  if (direction === "at_most" && limit != null && limit > 0) {
+    if (unit === "day") {
+      return { ...computeAtMostDayStreaks(logs, limit, today), unit };
+    }
+    return { ...computeAtMostPeriodStreaks(logs, limit, unit, today), unit };
+  }
+  if (unit === "day") {
+    const dates = logs.filter((log) => log.value > 0).map((log) => log.date);
+    const result = computeStreaks(dates, today);
+    return { ...result, unit };
+  }
+
+  const target = tracker.targetValue ?? 0;
+  const totals = new Map<string, number>();
+  for (const log of logs) {
+    if (!(log.value > 0)) continue;
+    const key = unit === "week" ? startOfISOWeek(log.date) : log.date.slice(0, 7);
+    totals.set(key, (totals.get(key) ?? 0) + log.value);
+  }
+  const met = new Set<string>();
+  for (const [key, total] of totals) {
+    if (total >= target - 1e-9) met.add(key);
+  }
+
+  const keys = [...met].sort();
+  let best = 0;
+  let run = 0;
+  let previous: string | null = null;
+  for (const key of keys) {
+    const consecutive =
+      previous != null &&
+      (unit === "week" ? diffDays(key, previous) === 7 : isNextMonth(previous, key));
+    run = consecutive ? run + 1 : 1;
+    if (run > best) best = run;
+    previous = key;
+  }
+
+  const stepBack = (key: string): string =>
+    unit === "week"
+      ? addDays(key, -7)
+      : addMonthsToMonth(key as Parameters<typeof addMonthsToMonth>[0], -1);
+  const currentKey = unit === "week" ? startOfISOWeek(today) : today.slice(0, 7);
+  let cursor = met.has(currentKey) ? currentKey : stepBack(currentKey);
+  let current = 0;
+  while (met.has(cursor)) {
+    current += 1;
+    cursor = stepBack(cursor);
+  }
+  return { current, best, unit };
+}
+
 function sumRange(logs: Pick<TrackerLog, "date" | "value">[], start: string, end: string): number {
   let total = 0;
   for (const log of logs) {
@@ -177,6 +451,7 @@ function groupLogsByTracker(logs: TrackerLog[]): Map<string, TrackerLog[]> {
 }
 
 async function selectTrackersWithArea(whereId?: string): Promise<TrackerWithArea[]> {
+  const db = await getDb();
   const base = db
     .select({
       tracker: trackers,
@@ -205,6 +480,7 @@ export async function getTrackerWithArea(id: string): Promise<TrackerWithArea | 
 }
 
 export async function listTrackerLogs(trackerId: string): Promise<TrackerLog[]> {
+  const db = await getDb();
   return db
     .select()
     .from(trackerLogs)
@@ -213,6 +489,7 @@ export async function listTrackerLogs(trackerId: string): Promise<TrackerLog[]> 
 }
 
 export async function getTrackersOverview(today: string): Promise<TrackerSummary[]> {
+  const db = await getDb();
   const trackerRows = await listTrackersWithArea();
   if (trackerRows.length === 0) return [];
   const allLogs = await db.select().from(trackerLogs).orderBy(asc(trackerLogs.date));
@@ -226,7 +503,7 @@ export async function getTrackersOverview(today: string): Promise<TrackerSummary
     const weekTotal = sumRange(logs, weekStart, weekEnd);
     const target = weeklyTarget(tracker, today);
     const dates = logs.map((log) => log.date);
-    const streaks = computeStreaks(dates, today);
+    const streaks = computeTrackerStreaks(logs, tracker, today);
     const todayLogs = logs.filter((log) => log.date === today);
     const todayTotal = todayLogs.reduce((total, log) => total + log.value, 0);
     const miniMap = new Map<string, number>();
@@ -245,6 +522,7 @@ export async function getTrackersOverview(today: string): Promise<TrackerSummary
       weekPercent: target ? Math.min(100, (weekTotal / target) * 100) : 0,
       currentStreak: streaks.current,
       bestStreak: streaks.best,
+      streakUnit: streaks.unit,
       loggedToday: todayLogs.length > 0,
       todayTotal,
       mini,
@@ -311,10 +589,7 @@ export async function getTrackerDetail(
   const completionPct =
     target != null && target > 0 ? Math.round((periodTotal / target) * 100) : null;
 
-  const streaks = computeStreaks(
-    logs.map((log) => log.date),
-    today,
-  );
+  const streaks = computeTrackerStreaks(logs, tracker, today);
 
   const monthly: TrackerMonthTotal[] = monthlyValues.map((value, index) => ({
     month: index + 1,
@@ -342,6 +617,7 @@ export async function getTrackerDetail(
 }
 
 export async function listTrackerLogDates(trackerId: string): Promise<string[]> {
+  const db = await getDb();
   const rows = await db
     .select({ date: trackerLogs.date })
     .from(trackerLogs)
@@ -354,6 +630,7 @@ export async function listTrackerLogsInRange(
   start: string,
   end: string,
 ): Promise<TrackerLog[]> {
+  const db = await getDb();
   return db
     .select()
     .from(trackerLogs)
@@ -365,4 +642,47 @@ export async function listTrackerLogsInRange(
       ),
     )
     .orderBy(asc(trackerLogs.date));
+}
+
+/**
+ * Day-end hook: award focus.day_under_limit (once per day) when at least one
+ * screen-time tracker has a log for the day and every logged one stays within
+ * its limit. Going over only skips the XP.
+ */
+export async function awardScreenTimeDayXP(
+  date: string,
+): Promise<{ awarded: boolean; xp: number }> {
+  const db = await getDb();
+  const screenTimeTrackers = (await listTrackersWithArea()).filter(
+    (tracker) => tracker.active && isScreenTimeTracker(tracker),
+  );
+  if (screenTimeTrackers.length === 0) return { awarded: false, xp: 0 };
+
+  const ids = new Set(screenTimeTrackers.map((tracker) => tracker.id));
+  const logs = await db.select().from(trackerLogs).where(eq(trackerLogs.date, date));
+  const totals = new Map<string, number>();
+  for (const log of logs) {
+    if (!ids.has(log.trackerId)) continue;
+    totals.set(log.trackerId, (totals.get(log.trackerId) ?? 0) + log.value);
+  }
+  if (totals.size === 0) return { awarded: false, xp: 0 };
+
+  for (const tracker of screenTimeTrackers) {
+    const total = totals.get(tracker.id);
+    if (total == null) continue;
+    if (
+      tracker.targetValue != null &&
+      tracker.targetValue > 0 &&
+      !isTargetMet(total, tracker.targetValue, "at_most")
+    ) {
+      return { awarded: false, xp: 0 };
+    }
+  }
+
+  const result = await award({
+    module: "hobbies",
+    sourceId: date,
+    reason: "focus.day_under_limit",
+  });
+  return { awarded: result.created, xp: result.xp };
 }

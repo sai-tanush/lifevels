@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { ArrowLeft } from "lucide-react";
 import { addDays, diffDays, formatDate, yearOf } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
@@ -94,7 +95,49 @@ export type YearHeatmapProps = {
 
 export function YearHeatmap({ data, year, color, unit, className }: YearHeatmapProps) {
   const wrapRef = React.useRef<HTMLDivElement>(null);
+  const scrollerRef = React.useRef<HTMLDivElement>(null);
+  const initialScrollRef = React.useRef(false);
+  const [edges, setEdges] = React.useState({ left: false, right: false });
+  const [scrollable, setScrollable] = React.useState(false);
   const [tip, setTip] = React.useState<TooltipState | null>(null);
+
+  const updateEdges = React.useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const left = el.scrollLeft > 1;
+    const right = el.scrollWidth - el.clientWidth - el.scrollLeft > 1;
+    const canScroll = el.scrollWidth - el.clientWidth > 1;
+    setScrollable((current) => (current === canScroll ? current : canScroll));
+    setEdges((current) =>
+      current.left === left && current.right === right ? current : { left, right },
+    );
+  }, []);
+
+  React.useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const frame = window.requestAnimationFrame(() => {
+      if (!initialScrollRef.current) {
+        initialScrollRef.current = true;
+        el.scrollLeft = el.scrollWidth;
+      }
+      updateEdges();
+    });
+    const observer = new ResizeObserver(() => {
+      if (!initialScrollRef.current) {
+        initialScrollRef.current = true;
+        el.scrollLeft = el.scrollWidth;
+      }
+      updateEdges();
+    });
+    observer.observe(el);
+    el.addEventListener("scroll", updateEdges, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer.disconnect();
+      el.removeEventListener("scroll", updateEdges);
+    };
+  }, [updateEdges]);
   const { cells, max, total, activeDays } = React.useMemo(
     () => buildCells(data, year),
     [data, year],
@@ -133,48 +176,102 @@ export function YearHeatmap({ data, year, color, unit, className }: YearHeatmapP
   }
 
   const unitLabel = unit.trim();
+  const monthlyTotals = monthLabels
+    .map((month) => {
+      const prefix = `${year}-${pad2(month.month)}`;
+      const totalForMonth = data
+        .filter((entry) => entry.date.startsWith(prefix) && entry.value > 0)
+        .reduce((sum, entry) => sum + entry.value, 0);
+      return { label: month.label, total: totalForMonth };
+    })
+    .filter((entry) => entry.total > 0);
+  const srSummary =
+    monthlyTotals.length > 0
+      ? `Monthly totals: ${monthlyTotals
+          .map(
+            (entry) =>
+              `${entry.label} ${formatValue(entry.total)}${unitLabel ? ` ${unitLabel}` : ""}`,
+          )
+          .join(", ")}.`
+      : `No activity recorded in ${year}.`;
 
   return (
     <div ref={wrapRef} className={cn("relative w-full min-w-0", className)}>
-      <div className="overflow-x-auto pb-1">
-        <svg
-          width={WIDTH}
-          height={HEIGHT}
-          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-          role="img"
-          aria-label={`${year} activity heatmap: ${activeDays} active days, ${formatValue(total)} ${unitLabel} total`}
-          className="block max-w-none select-none"
+      {scrollable ? (
+        <div className="mb-1 flex h-6 items-center">
+          {edges.left ? (
+            <button
+              type="button"
+              onClick={() => {
+                scrollerRef.current?.scrollTo({ left: 0, behavior: "smooth" });
+              }}
+              className="relative -ml-1 inline-flex h-6 items-center gap-0.5 rounded-md px-1 text-[11px] font-medium text-text-muted transition-colors duration-150 ease-out after:absolute after:-inset-x-2 after:-inset-y-2.5 after:content-[''] hover:text-text"
+            >
+              <ArrowLeft className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+              Earlier
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="relative">
+        <div
+          ref={scrollerRef}
+          tabIndex={0}
+          role="group"
+          aria-label={`${year} activity heatmap, scroll horizontally for earlier months`}
+          className="overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
         >
-          {Object.entries(WEEKDAY_LABELS).map(([row, label]) => (
-            <text
-              key={label}
-              x={0}
-              y={TOP + Number(row) * STEP + CELL - 1.5}
-              fontSize={10}
-              fill="var(--text-muted)"
-              style={{ fontFamily: "var(--font-sans)" }}
-            >
-              {label}
-            </text>
-          ))}
+          <svg
+            width={WIDTH}
+            height={HEIGHT}
+            viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+            role="img"
+            aria-label={`${year} activity heatmap: ${activeDays} active days, ${formatValue(total)} ${unitLabel} total`}
+            className="block max-w-none select-none"
+          >
+            {Object.entries(WEEKDAY_LABELS).map(([row, label]) => (
+              <text
+                key={label}
+                x={0}
+                y={TOP + Number(row) * STEP + CELL - 1.5}
+                fontSize={11}
+                fill="var(--text-muted)"
+                style={{ fontFamily: "var(--font-sans)" }}
+              >
+                {label}
+              </text>
+            ))}
 
-          {monthLabels.map((month) => (
-            <text
-              key={month.month}
-              x={LEFT + month.week * STEP}
-              y={10}
-              fontSize={11}
-              fill="var(--text-muted)"
-              style={{ fontFamily: "var(--font-sans)" }}
-            >
-              {month.label}
-            </text>
-          ))}
+            {monthLabels.map((month) => (
+              <text
+                key={month.month}
+                x={LEFT + month.week * STEP}
+                y={10}
+                fontSize={11}
+                fill="var(--text-muted)"
+                style={{ fontFamily: "var(--font-sans)" }}
+              >
+                {month.label}
+              </text>
+            ))}
 
-          {cells.map((cell) => {
-            const x = LEFT + cell.week * STEP;
-            const y = TOP + cell.day * STEP;
-            if (!cell.date) {
+            {cells.map((cell) => {
+              const x = LEFT + cell.week * STEP;
+              const y = TOP + cell.day * STEP;
+              if (!cell.date) {
+                return (
+                  <rect
+                    key={cell.key}
+                    x={x}
+                    y={y}
+                    width={CELL}
+                    height={CELL}
+                    rx={2}
+                    fill="transparent"
+                  />
+                );
+              }
+              const label = `${formatDate(cell.date)}: ${cell.value > 0 ? `${formatValue(cell.value)}${unitLabel ? ` ${unitLabel}` : ""}` : "no entry"}`;
               return (
                 <rect
                   key={cell.key}
@@ -183,40 +280,40 @@ export function YearHeatmap({ data, year, color, unit, className }: YearHeatmapP
                   width={CELL}
                   height={CELL}
                   rx={2}
-                  fill="transparent"
-                />
+                  fill={rampFill(cell.value, max, color)}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse") showTooltip(event, cell.date!, cell.value);
+                  }}
+                  onPointerDown={(event) => showTooltip(event, cell.date!, cell.value)}
+                  onPointerLeave={(event) => {
+                    if (event.pointerType === "mouse") setTip(null);
+                  }}
+                  className="cursor-default"
+                >
+                  <title>{label}</title>
+                </rect>
               );
-            }
-            const label = `${formatDate(cell.date)}: ${cell.value > 0 ? `${formatValue(cell.value)}${unitLabel ? ` ${unitLabel}` : ""}` : "no entry"}`;
-            return (
-              <rect
-                key={cell.key}
-                x={x}
-                y={y}
-                width={CELL}
-                height={CELL}
-                rx={2}
-                fill={rampFill(cell.value, max, color)}
-                onPointerEnter={(event) => {
-                  if (event.pointerType === "mouse") showTooltip(event, cell.date!, cell.value);
-                }}
-                onPointerDown={(event) => showTooltip(event, cell.date!, cell.value)}
-                onPointerLeave={(event) => {
-                  if (event.pointerType === "mouse") setTip(null);
-                }}
-                className="cursor-default"
-              >
-                <title>{label}</title>
-              </rect>
-            );
-          })}
-        </svg>
+            })}
+          </svg>
+        </div>
+        {edges.left ? (
+          <div
+            className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-bg via-bg/70 to-transparent"
+            aria-hidden="true"
+          />
+        ) : null}
+        {edges.right ? (
+          <div
+            className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-bg to-transparent"
+            aria-hidden="true"
+          />
+        ) : null}
       </div>
 
       {tip ? (
         <div
           role="status"
-          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-border bg-bg px-2 py-1 text-[12px] leading-snug text-text shadow-[var(--shadow-popover)] tabular-nums"
+          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg border border-border bg-popover px-3 py-2 text-[12px] leading-snug text-popover-foreground shadow-[var(--shadow-popover)] tabular-nums"
           style={{ left: tip.x, top: tip.y }}
         >
           <span className="text-text-muted">{formatDate(tip.date)}</span>
@@ -248,6 +345,7 @@ export function YearHeatmap({ data, year, color, unit, className }: YearHeatmapP
           <span>More</span>
         </span>
       </div>
+      <p className="sr-only">{srSummary}</p>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-# Year Planner 2027 — Epics & Progress
+# Planvell 2027 — Epics & Progress
 
 Status: ⬜ todo · 🟨 in progress · ✅ done
 Update this file as work lands. See PLAN.md for architecture.
@@ -16,10 +16,11 @@ Update this file as work lands. See PLAN.md for architecture.
 | E9 | Hunter System (gym) | Dec 25–26 | ✅ | 10/10 |
 | E10 | Analytics | Dec 26 | ✅ | 8/8 |
 | E11 | Reviews | Dec 26 | ✅ | 3/3 |
-| E12 | PWA, backups & deploy | Dec 27 | 🟨 | 6/7 |
+| E12 | PWA, backups & deploy | Dec 27 | 🟨 | 5/7 (VM deploy pending) |
 | E13 | Google Calendar integration | Week 2 | ✅ | 5/5 |
-| E14 | Polish & 2027 launch | Week 2 | ⬜ | 0/5 |
-| E15 | Productivity UX (gap fill) | Dec 22–27 | 🟨 | 6/7 |
+| E14 | Polish & 2027 launch | Week 2 | 🟨 | 3/5 (your data + go-live) |
+| E15 | Productivity UX (gap fill) | Dec 22–27 | ✅ | 7/7 |
+| E16 | Accounts, spending & investments | Dec 21 | ✅ | 7/7 |
 
 ---
 
@@ -153,7 +154,7 @@ Update this file as work lands. See PLAN.md for architecture.
 - ✅ E12.3 Nightly SQLite backup, keep 30
 - ✅ E12.4 Data export (JSON/CSV)
 - ✅ E12.5 Caddyfile: HTTP on IP now, domain + HTTPS later
-- ✅ E12.6 Deploy to VM, firewall / Tailscale guidance
+- ⬜ E12.6 Deploy to VM, firewall / Tailscale guidance
 - ⬜ E12.7 Smoke test on VM (phone + desktop)
 
 ## E13 · Google Calendar integration (week 2)
@@ -165,9 +166,9 @@ Update this file as work lands. See PLAN.md for architecture.
 
 ## E14 · Polish & 2027 launch
 - ⬜ E14.1 Enter 2027 goals, trackers, budgets, daily quest template
-- ⬜ E14.2 Empty states, loading states, error handling
-- ⬜ E14.3 Performance pass (phone)
-- ⬜ E14.4 Bug bash
+- ✅ E14.2 Empty states, loading states, error handling
+- ✅ E14.3 Performance pass (phone)
+- ✅ E14.4 Bug bash
 - ⬜ E14.5 🚀 Go live: 1 Jan 2027
 
 ---
@@ -178,8 +179,17 @@ Update this file as work lands. See PLAN.md for architecture.
 - ✅ E15.3 Recurring tasks & habits (daily / weekdays / weekly / custom)
 - ✅ E15.4 Reminders: browser/PWA push for daily quest, habits, evening journal, budget alerts
 - ✅ E15.5 Year calendar view (365-day grid; click a day to open its daily page)
-- 🟨 E15.6 Settings: profile, timezone (Asia/Kolkata), week start (Mon), currency (₹), password change
+- ✅ E15.6 Settings: profile, timezone (Asia/Kolkata), week start (Mon), currency (₹), password change
 - ✅ E15.7 Vision / "2027 theme" page: one-line year theme, vision statements per area, pinned on dashboard
+
+## E16 · Accounts, spending & investments
+- ✅ E16.1 Accounts (savings, current, credit card, cash, wallet) with opening balance and live balance
+- ✅ E16.2 Parts (pockets) inside an account, owned by me or held for others (e.g. a friends-group fund)
+- ✅ E16.3 Transfers between accounts and parts; card bill payments; never counted as spending
+- ✅ E16.4 Account (and part) on every transaction, recurring rule and CSV import; assign old labels
+- ✅ E16.5 Spending by day, week and month with account and category filters
+- ✅ E16.6 Investments of any type (SIP/MF, stocks, FD, PPF, EPF, NPS, gold, custom): add money, withdraw, update value, SIP rules
+- ✅ E16.7 Net worth (excludes money held for others, subtracts card dues) on Finance, Dashboard and Analytics
 
 ## Backlog (post-launch)
 - Bank integration (Account Aggregator) or **bank statement PDF upload → auto-extract transactions**

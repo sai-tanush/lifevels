@@ -2,19 +2,9 @@ import type { Metadata } from "next";
 import { BarChart3 } from "lucide-react";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
-import {
-  getAnalyticsData,
-  type AnalyticsSearchParams,
-} from "@/server/services/analytics";
-import { AnalyticsControls } from "./controls";
-import { OverviewTab } from "./overview-tab";
-import { GoalsTab } from "./goals-tab";
-import { HabitsTab } from "./habits-tab";
-import { BodyTab } from "./body-tab";
-import { LearningTab } from "./learning-tab";
-import { FinanceTab } from "./finance-tab";
-import { GymTab } from "./gym-tab";
-import { MoodTab } from "./mood-tab";
+import { getAnalyticsData, type AnalyticsSearchParams } from "@/server/services/analytics";
+import { AnalyticsShell } from "./analytics-shell";
+import type { QueryState } from "./query";
 
 export const metadata: Metadata = { title: "Analytics" };
 
@@ -38,25 +28,13 @@ export default async function AnalyticsPage({
     compare: first(params.compare),
   };
   const data = await getAnalyticsData(search);
-  const query = { range: data.range, tab: data.tab };
+  const query: QueryState = { range: data.range, tab: data.tab };
+  const shellKey = `${data.range.key}:${data.range.start}:${data.range.end}:${data.range.compare ? 1 : 0}:${data.tab}`;
 
   return (
-    <Page wide>
-      <PageHeader
-        icon={BarChart3}
-        title="Analytics"
-        description="One page for the whole year: goals, habits, money, body, learning, gym and mood. Pick a range, then explore each area."
-      />
-      <AnalyticsControls range={data.range} tab={data.tab} />
-
-      {data.tab === "overview" ? <OverviewTab data={data} query={query} /> : null}
-      {data.tab === "goals" ? <GoalsTab data={data} query={query} /> : null}
-      {data.tab === "habits" ? <HabitsTab data={data} /> : null}
-      {data.tab === "body" ? <BodyTab data={data} /> : null}
-      {data.tab === "learning" ? <LearningTab data={data} /> : null}
-      {data.tab === "finance" ? <FinanceTab data={data} /> : null}
-      {data.tab === "gym" ? <GymTab data={data} /> : null}
-      {data.tab === "mood" ? <MoodTab data={data} /> : null}
+    <Page wide className="@container">
+      <PageHeader icon={BarChart3} title="Analytics" description="How the year is really going." />
+      <AnalyticsShell key={shellKey} initialData={data} query={query} />
     </Page>
   );
 }

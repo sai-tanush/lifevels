@@ -34,14 +34,14 @@ export async function DashboardGoals() {
   return (
     <Section
       title={`${year} Goals`}
-      description={`${year} goals by life area.`}
+      description="The year, by area."
       action={
         <Link
           href="/goals"
           className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
         >
           Open goals
-          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         </Link>
       }
     >
@@ -56,12 +56,12 @@ export async function DashboardGoals() {
               Edit vision
             </Link>
           </div>
-          <p className="mt-1 max-w-[720px] text-[15px] leading-snug text-text">{theme}</p>
+          <p className="mt-1 max-w-[720px] text-[16px] leading-snug text-text">{theme}</p>
         </div>
       ) : (
-        <p className="mb-6 text-[12.5px] text-text-muted">
+        <p className="mb-6 text-[12px] text-text-muted">
           No {year} theme set yet.{" "}
-          <Link href="/vision" className="text-accent hover:underline">
+          <Link href="/vision" className="text-accent-text underline underline-offset-2 hover:text-accent-hover">
             Set a theme
           </Link>
         </p>
@@ -81,9 +81,13 @@ export async function DashboardGoals() {
         <div>
           <p className="mb-4 text-[13px] text-text-muted">
             <span className="font-medium tabular-nums text-text">{activeGoals.length}</span> active
-            {" · "}
-            <span className="font-medium tabular-nums text-text">{completedGoals.length}</span>{" "}
-            completed
+            {completedGoals.length > 0 ? (
+              <>
+                {" · "}
+                <span className="font-medium tabular-nums text-text">{completedGoals.length}</span>{" "}
+                completed
+              </>
+            ) : null}
           </p>
           {topGoals.length === 0 ? (
             <EmptyState
@@ -107,27 +111,30 @@ export async function DashboardGoals() {
                   childCount: 0,
                   taskCount: 0,
                   doneTaskCount: 0,
+                  sourceMissing: false,
                 };
                 const color = area ? areaColorVar(area.color) : "var(--accent)";
                 return (
-                  <li key={goal.id} className="space-y-1.5">
+                  <li key={goal.id}>
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          className="h-2 w-2 shrink-0 rounded-full"
-                          style={{ backgroundColor: areaColorVar(area?.color ?? "gray") }}
-                          aria-hidden="true"
-                        />
+                      <div className="min-w-0">
                         <Link
                           href={`/goals/${goal.id}`}
-                          className="truncate text-[13.5px] text-text transition-colors duration-150 ease-out hover:text-accent"
+                          className="flex min-w-0 items-center gap-2 text-[14px] text-text transition-colors duration-150 ease-out hover:text-accent-text"
                         >
-                          {goal.title}
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-full"
+                            style={{ backgroundColor: areaColorVar(area?.color ?? "gray") }}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">{goal.title}</span>
                         </Link>
+                        {area ? (
+                          <p className="mt-0.5 pl-4 text-[12px] text-text-muted">{area.name}</p>
+                        ) : null}
                       </div>
-                      <span className="shrink-0 text-[12px] tabular-nums text-text-muted">
+                      <span className="shrink-0 whitespace-nowrap pt-0.5 text-right text-[12px] tabular-nums text-text-muted">
                         {progressValueLabel(goal, progress)}
-                        {area ? ` · ${area.name}` : ""}
                       </span>
                     </div>
                     <ProgressBar
@@ -136,6 +143,7 @@ export async function DashboardGoals() {
                       hideLabel
                       label={goal.title}
                       color={color}
+                      className="mt-2 w-full"
                     />
                   </li>
                 );

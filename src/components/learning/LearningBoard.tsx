@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatDate } from "@/lib/dates";
+import { formatPercent } from "@/lib/format";
 import {
   BOARD_STATUSES,
   ITEM_STATUS_FORM_OPTIONS,
@@ -28,6 +29,7 @@ export type BoardItem = {
 };
 
 function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string }) {
+  const uid = React.useId();
   const [editing, setEditing] = React.useState(false);
   const [confirming, setConfirming] = React.useState(false);
   const [state, formAction, pending] = React.useActionState(updateItemAction, undefined);
@@ -42,9 +44,9 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
         <form action={formAction} className="space-y-3">
           <input type="hidden" name="id" value={item.id} />
           <div className="space-y-1.5">
-            <Label htmlFor={`item-title-${item.id}`}>Title</Label>
+            <Label htmlFor={`${uid}-item-title-${item.id}`}>Title</Label>
             <Input
-              id={`item-title-${item.id}`}
+              id={`${uid}-item-title-${item.id}`}
               name="title"
               defaultValue={item.title}
               required
@@ -54,9 +56,9 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor={`item-type-${item.id}`}>Type</Label>
+              <Label htmlFor={`${uid}-item-type-${item.id}`}>Type</Label>
               <NativeSelect
-                id={`item-type-${item.id}`}
+                id={`${uid}-item-type-${item.id}`}
                 name="type"
                 defaultValue={item.type}
                 disabled={pending}
@@ -69,9 +71,9 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
               </NativeSelect>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor={`item-status-${item.id}`}>Status</Label>
+              <Label htmlFor={`${uid}-item-status-${item.id}`}>Status</Label>
               <NativeSelect
-                id={`item-status-${item.id}`}
+                id={`${uid}-item-status-${item.id}`}
                 name="status"
                 defaultValue={item.status}
                 disabled={pending}
@@ -84,9 +86,9 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
               </NativeSelect>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor={`item-progress-${item.id}`}>Progress %</Label>
+              <Label htmlFor={`${uid}-item-progress-${item.id}`}>Progress %</Label>
               <Input
-                id={`item-progress-${item.id}`}
+                id={`${uid}-item-progress-${item.id}`}
                 name="progressPct"
                 type="number"
                 inputMode="numeric"
@@ -99,9 +101,9 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor={`item-started-${item.id}`}>Started</Label>
+              <Label htmlFor={`${uid}-item-started-${item.id}`}>Started</Label>
               <Input
-                id={`item-started-${item.id}`}
+                id={`${uid}-item-started-${item.id}`}
                 name="startedAt"
                 type="date"
                 defaultValue={item.startedAt ?? ""}
@@ -109,9 +111,9 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
               />
             </div>
             <div className="col-span-2 space-y-1.5">
-              <Label htmlFor={`item-finished-${item.id}`}>Finished</Label>
+              <Label htmlFor={`${uid}-item-finished-${item.id}`}>Finished</Label>
               <Input
-                id={`item-finished-${item.id}`}
+                id={`${uid}-item-finished-${item.id}`}
                 name="finishedAt"
                 type="date"
                 defaultValue={item.finishedAt ?? ""}
@@ -120,9 +122,9 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor={`item-url-${item.id}`}>URL</Label>
+            <Label htmlFor={`${uid}-item-url-${item.id}`}>URL</Label>
             <Input
-              id={`item-url-${item.id}`}
+              id={`${uid}-item-url-${item.id}`}
               name="url"
               type="url"
               placeholder="https://…"
@@ -132,9 +134,9 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor={`item-notes-${item.id}`}>Notes</Label>
+            <Label htmlFor={`${uid}-item-notes-${item.id}`}>Notes</Label>
             <Textarea
-              id={`item-notes-${item.id}`}
+              id={`${uid}-item-notes-${item.id}`}
               name="notes"
               defaultValue={item.notes ?? ""}
               maxLength={1000}
@@ -146,7 +148,7 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
             Marking done sets progress to 100% and fills in the finished date.
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" disabled={pending} className="h-11 md:h-9">
+            <Button type="submit" disabled={pending} className="h-11 lg:h-9">
               {pending ? "Saving…" : "Save item"}
             </Button>
             <Button
@@ -154,7 +156,7 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
               variant="ghost"
               onClick={() => setEditing(false)}
               disabled={pending}
-              className="h-11 md:h-9"
+              className="h-11 lg:h-9"
             >
               Cancel
             </Button>
@@ -170,14 +172,14 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
             <form action={deleteItemAction} className="flex flex-wrap items-center gap-2">
               <input type="hidden" name="id" value={item.id} />
               <span className="text-[12px] text-text-muted">Delete item and its sessions?</span>
-              <Button type="submit" variant="destructive" size="sm" className="h-11 md:h-8">
+              <Button type="submit" variant="destructive" size="sm" className="h-11 lg:h-8">
                 Delete
               </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-11 md:h-8"
+                className="h-11 lg:h-8"
                 onClick={() => setConfirming(false)}
               >
                 Cancel
@@ -188,7 +190,7 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
               type="button"
               variant="ghost"
               size="sm"
-              className="h-11 text-text-muted hover:text-danger md:h-8"
+              className="h-11 text-text-muted hover:text-danger lg:h-8"
               onClick={() => setConfirming(true)}
             >
               Delete item
@@ -214,7 +216,7 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
           type="button"
           variant="ghost"
           size="sm"
-          className="h-11 shrink-0 px-2 md:h-8"
+          className="h-11 shrink-0 px-2 lg:h-8"
           onClick={() => setEditing(true)}
         >
           Edit
@@ -232,7 +234,7 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
           />
         </div>
         <span className="shrink-0 text-[11px] tabular-nums text-text-muted">
-          {item.progressPct}%
+          {formatPercent(item.progressPct)}
         </span>
       </div>
 
@@ -247,7 +249,7 @@ function ItemCard({ item, fieldColor }: { item: BoardItem; fieldColor: string })
             href={item.url}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-[12px] text-accent underline-offset-2 hover:underline"
+            className="inline-flex items-center gap-1 text-[12px] text-accent-text underline underline-offset-2 hover:text-accent-hover"
           >
             Open link
             <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -267,6 +269,7 @@ export function LearningBoard({
   fieldColor: string;
   items: BoardItem[];
 }) {
+  const uid = React.useId();
   const [state, formAction, pending] = React.useActionState(createItemAction, undefined);
   const formRef = React.useRef<HTMLFormElement>(null);
 
@@ -291,9 +294,9 @@ export function LearningBoard({
           <input type="hidden" name="fieldId" value={fieldId} />
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-1.5 sm:col-span-2 lg:col-span-2">
-              <Label htmlFor="new-item-title">Title</Label>
+              <Label htmlFor={`${uid}-new-item-title`}>Title</Label>
               <Input
-                id="new-item-title"
+                id={`${uid}-new-item-title`}
                 name="title"
                 placeholder="e.g. Designing Data-Intensive Applications"
                 required
@@ -302,8 +305,13 @@ export function LearningBoard({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="new-item-type">Type</Label>
-              <NativeSelect id="new-item-type" name="type" defaultValue="course" disabled={pending}>
+              <Label htmlFor={`${uid}-new-item-type`}>Type</Label>
+              <NativeSelect
+                id={`${uid}-new-item-type`}
+                name="type"
+                defaultValue="course"
+                disabled={pending}
+              >
                 {LEARNING_TYPE_OPTIONS.map((type) => (
                   <option key={type} value={type}>
                     {TYPE_LABELS[type]}
@@ -312,9 +320,9 @@ export function LearningBoard({
               </NativeSelect>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="new-item-status">Status</Label>
+              <Label htmlFor={`${uid}-new-item-status`}>Status</Label>
               <NativeSelect
-                id="new-item-status"
+                id={`${uid}-new-item-status`}
                 name="status"
                 defaultValue="planned"
                 disabled={pending}
@@ -327,9 +335,9 @@ export function LearningBoard({
               </NativeSelect>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="new-item-progress">Progress %</Label>
+              <Label htmlFor={`${uid}-new-item-progress`}>Progress %</Label>
               <Input
-                id="new-item-progress"
+                id={`${uid}-new-item-progress`}
                 name="progressPct"
                 type="number"
                 inputMode="numeric"
@@ -342,9 +350,9 @@ export function LearningBoard({
               />
             </div>
             <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
-              <Label htmlFor="new-item-url">URL (optional)</Label>
+              <Label htmlFor={`${uid}-new-item-url`}>URL (optional)</Label>
               <Input
-                id="new-item-url"
+                id={`${uid}-new-item-url`}
                 name="url"
                 type="url"
                 placeholder="https://…"
@@ -353,9 +361,9 @@ export function LearningBoard({
               />
             </div>
             <div className="space-y-1.5 sm:col-span-2 lg:col-span-4">
-              <Label htmlFor="new-item-notes">Notes (optional)</Label>
+              <Label htmlFor={`${uid}-new-item-notes`}>Notes (optional)</Label>
               <Textarea
-                id="new-item-notes"
+                id={`${uid}-new-item-notes`}
                 name="notes"
                 placeholder="Why this, what you want out of it"
                 maxLength={1000}
@@ -365,7 +373,7 @@ export function LearningBoard({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" disabled={pending} className="h-11 md:h-9">
+            <Button type="submit" disabled={pending} className="h-11 lg:h-9">
               <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               {pending ? "Adding…" : "Add item"}
             </Button>
@@ -383,7 +391,7 @@ export function LearningBoard({
         </form>
       </details>
 
-      <div className="grid gap-x-5 gap-y-6 md:grid-cols-3">
+      <div className="grid gap-x-5 gap-y-6 @min-[720px]:grid-cols-3">
         {BOARD_STATUSES.map((column) => {
           const columnItems = items.filter((item) => item.status === column.status);
           return (

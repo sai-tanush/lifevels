@@ -1,17 +1,26 @@
 import Link from "next/link";
-import { ChartEmpty, ChartFrame } from "@/components/charts/chart-frame";
+import { Wallet } from "lucide-react";
+import { ChartFrame } from "@/components/charts/chart-frame";
 import { BudgetBulletList } from "@/components/charts/budget-bullet";
 import { entityColors } from "@/components/charts/entity-colors";
-import { LineTrendChart } from "@/components/charts/line-trend-chart";
-import { CashflowBarChart, NetWorthChart } from "@/components/charts/managed-charts";
+import {
+  CashflowBarChart,
+  CategoryDonutChart,
+  LineTrendChart,
+  NetWorthChart,
+} from "@/components/charts/lazy";
 import { DataTable } from "@/components/lifeos/data-table";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
-import { CategoryDonutChart } from "@/components/finance/charts";
+import { ResponsiveMoney } from "@/components/finance/money-value";
+import { FinanceInsightsSection } from "@/components/finance/networth/finance-insights-section";
+import { CategoryIcon } from "@/components/finance/category-icon";
 import { formatDate, formatMonth } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
+import { formatPercent } from "@/lib/format";
 import type { AnalyticsPageData, FinanceAnalytics } from "@/server/services/analytics";
-import { bucketWord, deltaText, savingsRateDelta } from "./shared";
+import { deltaText, savingsRateDelta } from "./shared";
 
 type CategoryRow = FinanceAnalytics["categories"]["rows"][number];
 
@@ -21,6 +30,30 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
   const { tiles, cashflow, netWorth, categories, budgets, savingsRate } = finance;
   const prev = range.previousShort;
   const compare = range.compare;
+
+  const hasAnyFinance =
+    tiles.incomePaise !== 0 ||
+    tiles.expensePaise !== 0 ||
+    categories.rows.length > 0 ||
+    budgets.rows.length > 0 ||
+    netWorth.points.some((point) => point.netWorthPaise !== 0 || point.savingsPaise !== 0) ||
+    cashflow.points.some((point) => point.incomePaise > 0 || point.expensePaise > 0);
+  if (!hasAnyFinance) {
+    return (
+      <EmptyState
+        icon={Wallet}
+        title={`No transactions logged in ${range.label} yet.`}
+        action={
+          <Link
+            href="/finance/transactions?new=1"
+            className="text-[13px] font-medium text-accent-text hover:underline"
+          >
+            Add a transaction
+          </Link>
+        }
+      />
+    );
+  }
 
   const incomeDelta = deltaText(tiles.incomePaise, tiles.previousIncomePaise, {
     kind: "inr",
@@ -38,12 +71,7 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
     compare,
     previousShort: prev,
   });
-  const rateDelta = savingsRateDelta(
-    tiles.savingsRate,
-    tiles.previousSavingsRate,
-    compare,
-    prev,
-  );
+  const rateDelta = savingsRateDelta(tiles.savingsRate, tiles.previousSavingsRate, compare, prev);
 
   const net = tiles.incomePaise - tiles.expensePaise;
   const bucketLabel =
@@ -56,9 +84,10 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
   );
 
   const lastNetWorth = netWorth.points[netWorth.points.length - 1];
-  const hasNetWorth =
-    netWorth.points.length > 0 &&
-    netWorth.points.some((point) => point.netWorthPaise !== 0 || point.savingsPaise !== 0);
+  const netWorthPeriods = netWorth.points.filter(
+    (point) => point.netWorthPaise !== 0 || point.savingsPaise !== 0,
+  ).length;
+  const hasNetWorth = netWorthPeriods >= 2;
   const netWorthTakeaway = lastNetWorth
     ? `Net saved ${formatINR(lastNetWorth.netWorthPaise)} and ${formatINR(lastNetWorth.savingsPaise)} moved into savings goals by ${formatDate(range.end)}.`
     : "No income, expenses or savings entries yet.";
@@ -66,12 +95,13 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
   const topCategory = categories.rows[0];
   const donutTakeaway =
     topCategory && categories.totalPaise > 0
-      ? `${topCategory.name} is the biggest expense at ${Math.round(topCategory.total / categories.totalPaise * 100)}% of spending.`
+      ? `${topCategory.name} is the biggest expense at ${formatPercent((topCategory.total / categories.totalPaise) * 100)} of spending.`
       : `No expenses logged in ${range.label}.`;
   const donutData = categories.rows.map((row) => ({
     categoryId: row.categoryId,
     name: row.name,
     color: row.color,
+    icon: row.icon,
     total: row.total,
   }));
 
@@ -88,43 +118,57 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
   const nonNullRates = ratePoints
     .map((point) => point.rate)
     .filter((rate): rate is number => rate != null);
+  const hasRateTrend = nonNullRates.length >= 2;
   const latestRate = nonNullRates.length > 0 ? nonNullRates[nonNullRates.length - 1] : null;
   const avgRate =
     nonNullRates.length > 0
-      ? Math.round((nonNullRates.reduce((sum, rate) => sum + rate, 0) / nonNullRates.length) * 10) / 10
+      ? Math.round((nonNullRates.reduce((sum, rate) => sum + rate, 0) / nonNullRates.length) * 10) /
+        10
       : null;
   const rateTakeaway =
     latestRate != null && avgRate != null
-      ? `Latest ${latestRate}% · average ${avgRate}% across ${nonNullRates.length} ${nonNullRates.length === 1 ? "period" : "periods"} with income.`
+      ? `Latest ${formatPercent(latestRate)} · average ${formatPercent(avgRate)} across ${nonNullRates.length} ${nonNullRates.length === 1 ? "period" : "periods"} with income.`
       : `Log income in ${range.label} to chart the savings rate.`;
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-4">
+    <div>
+      <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 @min-[640px]:grid-cols-4 md:mb-12">
         <StatTile
           label="Income"
-          value={formatINR(tiles.incomePaise)}
+          value={<ResponsiveMoney paise={tiles.incomePaise} />}
           delta={incomeDelta.text}
           deltaTone={incomeDelta.tone}
-          hint={compare ? `${formatINR(tiles.previousIncomePaise)} in ${prev}` : range.label}
+          hint={
+            compare && tiles.previousIncomePaise > 0
+              ? `${formatINR(tiles.previousIncomePaise)} in ${prev}`
+              : range.label
+          }
         />
         <StatTile
           label="Expense"
-          value={formatINR(tiles.expensePaise)}
+          value={<ResponsiveMoney paise={tiles.expensePaise} />}
           delta={expenseDelta.text}
           deltaTone={expenseDelta.tone}
-          hint={compare ? `${formatINR(tiles.previousExpensePaise)} in ${prev}` : range.label}
+          hint={
+            compare && tiles.previousExpensePaise > 0
+              ? `${formatINR(tiles.previousExpensePaise)} in ${prev}`
+              : range.label
+          }
         />
         <StatTile
           label="Net saved"
-          value={formatINR(tiles.netPaise)}
+          value={<ResponsiveMoney paise={tiles.netPaise} />}
           delta={netDelta.text}
           deltaTone={netDelta.tone}
-          hint={compare ? `${formatINR(tiles.previousNetPaise)} in ${prev}` : range.label}
+          hint={
+            compare && tiles.previousNetPaise > 0
+              ? `${formatINR(tiles.previousNetPaise)} in ${prev}`
+              : range.label
+          }
         />
         <StatTile
           label="Savings rate"
-          value={tiles.savingsRate == null ? "—" : `${tiles.savingsRate}%`}
+          value={tiles.savingsRate == null ? "—" : formatPercent(tiles.savingsRate)}
           delta={rateDelta.text}
           deltaTone={rateDelta.tone}
           hint={
@@ -133,55 +177,56 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
         />
       </div>
 
-      <Section title="Cash flow" description="Money in and out over the selected range.">
-        <ChartFrame title="Income vs expense" takeaway={cashflowTakeaway}>
-          {hasCashflow ? (
-            <CashflowBarChart data={cashflow.points} height={250} />
-          ) : (
-            <ChartEmpty
-              message={`No transactions logged in ${range.label}.`}
-              action={
-                <Link href="/finance" className="text-[13px] font-medium text-accent hover:underline">
-                  Add a transaction
-                </Link>
-              }
-            />
-          )}
-        </ChartFrame>
-      </Section>
-
-      <Section
-        title="Wealth"
-        description="Cumulative net saved alongside contributions to savings goals."
-      >
-        <ChartFrame title="Net worth and savings" takeaway={netWorthTakeaway}>
-          {hasNetWorth ? (
-            <NetWorthChart data={netWorth.points} height={250} />
-          ) : (
-            <ChartEmpty
-              message={`No income, expenses or savings entries in ${range.label}.`}
-              action={
-                <Link href="/finance" className="text-[13px] font-medium text-accent hover:underline">
-                  Open finance
-                </Link>
-              }
-            />
-          )}
-        </ChartFrame>
-      </Section>
-
-      <Section
-        title="Spending"
-        description="Where the money went in the selected range."
-      >
-        <div className="space-y-8">
-          <ChartFrame title="Category donut" takeaway={donutTakeaway}>
+      {hasCashflow || donutData.length > 0 ? (
+        <Section title="Cash flow" description="Money in and out.">
+          <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
+            {hasCashflow ? (
+              <ChartFrame title="Income vs expense" takeaway={cashflowTakeaway}>
+                <CashflowBarChart data={cashflow.points} height={250} />
+              </ChartFrame>
+            ) : null}
             {donutData.length > 0 ? (
-              <CategoryDonutChart data={donutData} />
-            ) : (
-              <ChartEmpty message={`No expenses logged in ${range.label}.`} />
-            )}
-          </ChartFrame>
+              <ChartFrame title="Category donut" takeaway={donutTakeaway}>
+                <CategoryDonutChart data={donutData} />
+              </ChartFrame>
+            ) : null}
+          </div>
+        </Section>
+      ) : null}
+
+      {hasNetWorth || hasRateTrend ? (
+        <Section title="Wealth" description="Net saved and savings rate.">
+          <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
+            {hasNetWorth ? (
+              <ChartFrame title="Net worth and savings" takeaway={netWorthTakeaway}>
+                <NetWorthChart data={netWorth.points} height={250} />
+              </ChartFrame>
+            ) : null}
+            {hasRateTrend ? (
+              <ChartFrame title="Savings rate trend" takeaway={rateTakeaway}>
+                <LineTrendChart
+                  data={ratePoints.map((point) => ({
+                    label: point.label,
+                    full: point.full,
+                    rate: point.rate,
+                  }))}
+                  series={[{ key: "rate", name: "Savings rate", color: entityColors.savingsRate }]}
+                  format="percent"
+                  height={220}
+                />
+              </ChartFrame>
+            ) : null}
+          </div>
+          {hasRateTrend ? (
+            <p className="mt-3 text-[11px] text-text-muted">Periods without income are left blank.</p>
+          ) : null}
+        </Section>
+      ) : null}
+
+      {categories.rows.length > 0 || budgets.rows.length > 0 ? (
+      <Section title="Spending" description="Top categories and budgets.">
+        <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
+          {categories.rows.length > 0 ? (
           <ChartFrame
             title="Top categories"
             takeaway={
@@ -201,10 +246,11 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
                   header: "Category",
                   render: (row) => (
                     <span className="flex min-w-0 items-center gap-2">
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: `var(--area-${row.color})` }}
-                        aria-hidden="true"
+                      <CategoryIcon
+                        name={row.name}
+                        icon={row.icon}
+                        color={row.color}
+                        size="xs"
                       />
                       <span className="truncate text-text">{row.name}</span>
                     </span>
@@ -222,84 +268,39 @@ export function FinanceTab({ data }: { data: AnalyticsPageData }) {
                   align: "right",
                   render: (row) =>
                     categories.totalPaise > 0
-                      ? `${Math.round((row.total / categories.totalPaise) * 100)}%`
+                      ? formatPercent((row.total / categories.totalPaise) * 100)
                       : "—",
                 },
               ]}
             />
           </ChartFrame>
+          ) : null}
+
+          {budgets.rows.length > 0 ? (
+          <ChartFrame
+            title={`Budget vs actual · ${budgetMonthLabel}`}
+            takeaway={budgetTakeaway}
+            action={
+              <Link
+                href={`/finance/budgets?month=${budgets.month}`}
+                className="font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
+              >
+                Manage budgets
+              </Link>
+            }
+          >
+            <BudgetBulletList rows={budgets.rows} />
+          </ChartFrame>
+          ) : null}
         </div>
       </Section>
+      ) : null}
 
-      <Section
-        title="Budgets"
-        description="Actual spending against the monthly limit, with a tick marking the budget."
-      >
-        <ChartFrame
-          title={`Budget vs actual · ${budgetMonthLabel}`}
-          takeaway={budgetTakeaway}
-          action={
-            <Link
-              href={`/finance/budgets?month=${budgets.month}`}
-              className="font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
-            >
-              Manage budgets
-            </Link>
-          }
-        >
-          {budgets.rows.length > 0 ? (
-            <BudgetBulletList rows={budgets.rows} />
-          ) : (
-            <ChartEmpty
-              message={`No budgets set for ${budgetMonthLabel}.`}
-              action={
-                <Link
-                  href={`/finance/budgets?month=${budgets.month}`}
-                  className="text-[13px] font-medium text-accent hover:underline"
-                >
-                  Set budgets
-                </Link>
-              }
-            />
-          )}
-        </ChartFrame>
-      </Section>
-
-      <Section
-        title="Savings rate"
-        description={`Share of income kept each ${bucketWord(range.bucket)} period.`}
-      >
-        <ChartFrame title="Savings rate trend" takeaway={rateTakeaway}>
-          {nonNullRates.length > 0 ? (
-            <LineTrendChart
-              data={ratePoints.map((point) => ({
-                label: point.label,
-                full: point.full,
-                rate: point.rate,
-              }))}
-              series={[
-                { key: "rate", name: "Savings rate", color: entityColors.savingsRate },
-              ]}
-              format="percent"
-              height={220}
-            />
-          ) : (
-            <ChartEmpty
-              message={`Log income in ${range.label} to see the savings rate trend.`}
-              action={
-                <Link href="/finance" className="text-[13px] font-medium text-accent hover:underline">
-                  Open finance
-                </Link>
-              }
-            />
-          )}
-        </ChartFrame>
-        {nonNullRates.length > 0 ? (
-          <p className="mt-2 text-[11px] text-text-muted">
-            Ratios show latest vs average; periods without income are left blank.
-          </p>
-        ) : null}
-      </Section>
+      <FinanceInsightsSection
+        start={range.start}
+        end={range.end}
+        rangeLabel={range.label}
+      />
     </div>
   );
 }

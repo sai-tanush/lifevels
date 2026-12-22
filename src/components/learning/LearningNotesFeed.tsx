@@ -6,8 +6,9 @@ import { areaColorVar } from "@/lib/area-colors";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { createNoteAction, deleteNoteAction } from "./actions";
-import { shortDateLabel } from "./format";
+import { formatDayMonth, formatMonth } from "@/lib/dates";
 
 export type FeedNote = {
   id: string;
@@ -25,11 +26,11 @@ function fieldDot(color: string | null): string {
 function NoteRow({ note, showDate }: { note: FeedNote; showDate: boolean }) {
   const [confirming, setConfirming] = React.useState(false);
   return (
-    <li className="flex items-start justify-between gap-3 py-3 first:pt-1">
+    <li className="flex items-start justify-between gap-3 py-2 first:pt-1">
       <div className="min-w-0 flex-1">
         <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-text">{note.text}</p>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-text-muted">
-          {showDate ? <span className="tabular-nums">{shortDateLabel(note.date)}</span> : null}
+          {showDate ? <span className="tabular-nums">{formatDayMonth(note.date)}</span> : null}
           {note.fieldName ? (
             <span className="inline-flex items-center gap-1.5">
               <span
@@ -46,14 +47,14 @@ function NoteRow({ note, showDate }: { note: FeedNote; showDate: boolean }) {
         <form action={deleteNoteAction} className="flex shrink-0 items-center gap-1">
           <input type="hidden" name="id" value={note.id} />
           <span className="text-[12px] text-text-muted">Delete?</span>
-          <Button type="submit" variant="ghost" size="sm" className="h-11 text-danger md:h-8">
+          <Button type="submit" variant="ghost" size="sm" className="h-11 text-danger lg:h-8">
             Yes
           </Button>
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="h-11 md:h-8"
+            className="h-11 lg:h-8"
             onClick={() => setConfirming(false)}
           >
             No
@@ -64,7 +65,7 @@ function NoteRow({ note, showDate }: { note: FeedNote; showDate: boolean }) {
           type="button"
           variant="ghost"
           size="sm"
-          className="h-11 shrink-0 text-text-muted hover:text-danger md:h-8"
+          className="h-11 shrink-0 text-text-muted hover:text-danger lg:h-8"
           onClick={() => setConfirming(true)}
           aria-label="Delete note"
         >
@@ -73,6 +74,17 @@ function NoteRow({ note, showDate }: { note: FeedNote; showDate: boolean }) {
       )}
     </li>
   );
+}
+
+function groupNotesByMonth(notes: FeedNote[]): { key: string; label: string; notes: FeedNote[] }[] {
+  const groups: { key: string; label: string; notes: FeedNote[] }[] = [];
+  for (const note of notes) {
+    const key = note.date.slice(0, 7);
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) last.notes.push(note);
+    else groups.push({ key, label: formatMonth(note.date.slice(0, 7)), notes: [note] });
+  }
+  return groups;
 }
 
 export function LearningNotesFeed({
@@ -86,6 +98,7 @@ export function LearningNotesFeed({
   todayNotes: FeedNote[];
   recentNotes: FeedNote[];
 }) {
+  const uid = React.useId();
   const [state, formAction, pending] = React.useActionState(createNoteAction, undefined);
   const formRef = React.useRef<HTMLFormElement>(null);
 
@@ -98,9 +111,9 @@ export function LearningNotesFeed({
       <form ref={formRef} action={formAction} className="space-y-2.5">
         <input type="hidden" name="date" value={today} />
         <div className="space-y-1.5">
-          <Label htmlFor="note-text">One thing you learned today</Label>
+          <Label htmlFor={`${uid}-note-text`}>One thing you learned today</Label>
           <Input
-            id="note-text"
+            id={`${uid}-note-text`}
             name="text"
             placeholder="e.g. Compound interest is the eighth wonder of the world."
             required
@@ -123,7 +136,7 @@ export function LearningNotesFeed({
               </option>
             ))}
           </NativeSelect>
-          <Button type="submit" disabled={pending} className="h-11 md:h-9">
+          <Button type="submit" disabled={pending} className="h-11 lg:h-9">
             <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             {pending ? "Saving…" : "Add note"}
           </Button>
@@ -149,20 +162,22 @@ export function LearningNotesFeed({
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-[13px] text-text-muted">
-            Nothing noted today yet. Write one line above when something clicks.
-          </p>
+          <EmptyState title="Nothing noted today yet. Write one line above when something clicks." />
         )}
       </div>
 
       {recentNotes.length > 0 ? (
-        <div>
-          <h3 className="text-[13px] font-medium text-text-muted">Earlier</h3>
-          <ul className="mt-2 divide-y divide-border border-t border-border">
-            {recentNotes.map((note) => (
-              <NoteRow key={note.id} note={note} showDate />
-            ))}
-          </ul>
+        <div className="space-y-5">
+          {groupNotesByMonth(recentNotes).map((group) => (
+            <div key={group.key}>
+              <h3 className="text-[12px] font-medium text-text-muted">{group.label}</h3>
+              <ul className="mt-1.5 divide-y divide-border border-t border-border">
+                {group.notes.map((note) => (
+                  <NoteRow key={note.id} note={note} showDate />
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       ) : null}
     </div>

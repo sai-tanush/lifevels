@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { GYM_STATS, settings, type GymStat } from "@/server/db/schema";
 
 export const HUNTER_NAME_KEY = "profile_name";
 export const STAT_ALLOCATIONS_KEY = "hunter.stat_allocations";
+export const HUNTER_TITLE_KEY = "hunter.selected_title";
 export const DEFAULT_HUNTER_NAME = "Hunter";
 
 export type StatMap = Record<GymStat, number>;
@@ -13,11 +14,13 @@ export function emptyStatMap(): StatMap {
 }
 
 export async function getSettingValue(key: string): Promise<string | null> {
+  const db = await getDb();
   const row = db.select({ value: settings.value }).from(settings).where(eq(settings.key, key)).get();
   return row?.value ?? null;
 }
 
 export async function setSettingValue(key: string, value: string): Promise<void> {
+  const db = await getDb();
   await db
     .insert(settings)
     .values({ key, value })
@@ -32,6 +35,16 @@ export async function getHunterName(): Promise<string> {
 
 export async function setHunterName(name: string): Promise<void> {
   await setSettingValue(HUNTER_NAME_KEY, name.trim().slice(0, 40));
+}
+
+export async function getHunterTitle(): Promise<string | null> {
+  const raw = await getSettingValue(HUNTER_TITLE_KEY);
+  const title = raw?.trim();
+  return title ? title.slice(0, 40) : null;
+}
+
+export async function setHunterTitle(title: string): Promise<void> {
+  await setSettingValue(HUNTER_TITLE_KEY, title.trim().slice(0, 40));
 }
 
 export async function getStatAllocations(): Promise<StatMap> {

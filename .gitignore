@@ -16,6 +16,7 @@ next-env.d.ts
 
 # database
 data/
+data/ui-audit/
 *.db
 *.db-*
 *.sqlite
@@ -29,3 +30,6 @@ yarn-error.log*
 .vercel
 .orca
 .orca/
+e2e/.auth/
+playwright-report/
+test-results/

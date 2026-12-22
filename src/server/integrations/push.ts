@@ -1,6 +1,6 @@
 import { sendNotification, setVapidDetails } from "web-push";
 import { eq } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import { pushSubscriptions } from "@/server/db/schema";
 
 export type PushSubscriptionInput = {
@@ -46,6 +46,7 @@ function configureWebPush(): boolean {
 export async function savePushSubscription(
   input: PushSubscriptionInput & { userAgent?: string | null },
 ): Promise<void> {
+  const db = await getDb();
   const values = {
     endpoint: input.endpoint,
     p256dh: input.keys.p256dh,
@@ -62,10 +63,12 @@ export async function savePushSubscription(
 }
 
 export async function removePushSubscription(endpoint: string): Promise<void> {
+  const db = await getDb();
   await db.delete(pushSubscriptions).where(eq(pushSubscriptions.endpoint, endpoint));
 }
 
 export async function countPushSubscriptions(): Promise<number> {
+  const db = await getDb();
   const rows = await db.select({ id: pushSubscriptions.id }).from(pushSubscriptions);
   return rows.length;
 }
@@ -75,6 +78,7 @@ export async function sendPush(
   body: string,
   url = "/dashboard",
 ): Promise<PushResult> {
+  const db = await getDb();
   const result: PushResult = { sent: 0, failed: 0, removed: 0, skipped: false };
   if (!configureWebPush()) {
     return { ...result, skipped: true, reason: "VAPID keys are not configured" };

@@ -1,8 +1,11 @@
 import { and, asc, desc, eq, gte, like, lte, or, sql } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   budgets,
+  finAccounts,
   finCategories,
+  finPockets,
+  finTransfers,
   recurringTransactions,
   savingsEntries,
   savingsGoals,
@@ -77,6 +80,7 @@ export type TransactionFilters = {
   type?: FinType;
   search?: string;
   account?: string;
+  accountId?: string;
   limit?: number;
   offset?: number;
 };
@@ -134,7 +138,7 @@ async function todayInAppTz(): Promise<ISODate> {
 }
 
 export function budgetStatus(pct: number): BudgetStatus {
-  if (pct >= 100) return "over";
+  if (pct > 100) return "over";
   if (pct >= 80) return "warning";
   return "ok";
 }
@@ -161,6 +165,7 @@ function monthKeysInRange(range: Period): ISOMonth[] {
 /* -------------------------------------------------------------------------- */
 
 export async function listCategories(type?: FinType): Promise<FinCategory[]> {
+  const db = await getDb();
   const rows = await db
     .select()
     .from(finCategories)
@@ -182,6 +187,7 @@ function transactionFilters(filters: TransactionFilters) {
   if (filters.categoryId) conditions.push(eq(transactions.categoryId, filters.categoryId));
   if (filters.type) conditions.push(eq(transactions.type, filters.type));
   if (filters.account) conditions.push(eq(transactions.account, filters.account));
+  if (filters.accountId) conditions.push(eq(transactions.accountId, filters.accountId));
   if (filters.search) {
     const needle = `%${filters.search.trim()}%`;
     conditions.push(or(like(transactions.note, needle), like(transactions.account, needle)));
@@ -192,6 +198,7 @@ function transactionFilters(filters: TransactionFilters) {
 export async function listTransactions(
   filters: TransactionFilters = {},
 ): Promise<TransactionWithCategory[]> {
+  const db = await getDb();
   const where = transactionFilters(filters);
   const rows = await db
     .select({
@@ -201,8 +208,11 @@ export async function listTransactions(
       type: transactions.type,
       categoryId: transactions.categoryId,
       account: transactions.account,
+      accountId: transactions.accountId,
+      pocketId: transactions.pocketId,
       note: transactions.note,
       recurringId: transactions.recurringId,
+      importKey: transactions.importKey,
       createdAt: transactions.createdAt,
       updatedAt: transactions.updatedAt,
       categoryName: finCategories.name,
@@ -219,6 +229,7 @@ export async function listTransactions(
 }
 
 export async function getTransaction(id: string): Promise<TransactionWithCategory | null> {
+  const db = await getDb();
   const [row] = await db
     .select({
       id: transactions.id,
@@ -227,8 +238,11 @@ export async function getTransaction(id: string): Promise<TransactionWithCategor
       type: transactions.type,
       categoryId: transactions.categoryId,
       account: transactions.account,
+      accountId: transactions.accountId,
+      pocketId: transactions.pocketId,
       note: transactions.note,
       recurringId: transactions.recurringId,
+      importKey: transactions.importKey,
       createdAt: transactions.createdAt,
       updatedAt: transactions.updatedAt,
       categoryName: finCategories.name,
@@ -247,15 +261,48 @@ export type TransactionInput = {
   amountPaise: number;
   type: FinType;
   categoryId: string | null;
+  /** Legacy label; replaced by the linked account's name when accountId is set. */
   account: string | null;
+  accountId?: string | null;
+  pocketId?: string | null;
   note: string | null;
 };
+
+/** Resolves account/pocket links and keeps the legacy label in sync with them. */
+async function resolveAccountFields(input: {
+  account: string | null;
+  accountId?: string | null;
+  pocketId?: string | null;
+}): Promise<{ account: string | null; accountId: string | null; pocketId: string | null }> {
+  const db = await getDb();
+  const accountId = input.accountId ?? null;
+  if (!accountId) return { account: input.account, accountId: null, pocketId: null };
+  const [row] = await db
+    .select({ name: finAccounts.name })
+    .from(finAccounts)
+    .where(eq(finAccounts.id, accountId))
+    .limit(1);
+  if (!row) return { account: input.account, accountId: null, pocketId: null };
+  let pocketId = input.pocketId ?? null;
+  if (pocketId) {
+    // A part only counts when it belongs to the chosen account.
+    const [pocket] = await db
+      .select({ accountId: finPockets.accountId })
+      .from(finPockets)
+      .where(eq(finPockets.id, pocketId))
+      .limit(1);
+    if (pocket?.accountId !== accountId) pocketId = null;
+  }
+  return { account: row.name, accountId, pocketId };
+}
 
 /* -------------------------------------------------------------------------- */
 /* Writes — transactions                                                      */
 /* -------------------------------------------------------------------------- */
 
 export async function createTransaction(input: TransactionInput): Promise<Transaction> {
+  const db = await getDb();
+  const links = await resolveAccountFields(input);
   const [row] = await db
     .insert(transactions)
     .values({
@@ -263,7 +310,7 @@ export async function createTransaction(input: TransactionInput): Promise<Transa
       amountPaise: input.amountPaise,
       type: input.type,
       categoryId: input.categoryId,
-      account: input.account,
+      ...links,
       note: input.note,
     })
     .returning();
@@ -275,6 +322,8 @@ export async function updateTransaction(
   id: string,
   input: TransactionInput,
 ): Promise<Transaction | null> {
+  const db = await getDb();
+  const links = await resolveAccountFields(input);
   const [row] = await db
     .update(transactions)
     .set({
@@ -282,7 +331,7 @@ export async function updateTransaction(
       amountPaise: input.amountPaise,
       type: input.type,
       categoryId: input.categoryId,
-      account: input.account,
+      ...links,
       note: input.note,
       updatedAt: new Date(),
     })
@@ -292,11 +341,13 @@ export async function updateTransaction(
 }
 
 export async function deleteTransaction(id: string): Promise<Transaction | null> {
+  const db = await getDb();
   const [row] = await db.delete(transactions).where(eq(transactions.id, id)).returning();
   return row ?? null;
 }
 
 export async function restoreTransaction(row: Transaction): Promise<void> {
+  const db = await getDb();
   await db
     .insert(transactions)
     .values({
@@ -306,8 +357,11 @@ export async function restoreTransaction(row: Transaction): Promise<void> {
       type: row.type,
       categoryId: row.categoryId,
       account: row.account,
+      accountId: row.accountId,
+      pocketId: row.pocketId,
       note: row.note,
       recurringId: row.recurringId,
+      importKey: row.importKey,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     })
@@ -315,16 +369,29 @@ export async function restoreTransaction(row: Transaction): Promise<void> {
 }
 
 export async function createManyTransactions(inputs: TransactionInput[]): Promise<number> {
+  const db = await getDb();
   if (inputs.length === 0) return 0;
+  const accountNames = new Map(
+    (await db.select({ id: finAccounts.id, name: finAccounts.name }).from(finAccounts)).map((a) => [
+      a.id,
+      a.name,
+    ]),
+  );
   await db.insert(transactions).values(
-    inputs.map((input) => ({
-      date: input.date,
-      amountPaise: input.amountPaise,
-      type: input.type,
-      categoryId: input.categoryId,
-      account: input.account,
-      note: input.note,
-    })),
+    inputs.map((input) => {
+      const accountId =
+        input.accountId && accountNames.has(input.accountId) ? input.accountId : null;
+      return {
+        date: input.date,
+        amountPaise: input.amountPaise,
+        type: input.type,
+        categoryId: input.categoryId,
+        account: accountId ? (accountNames.get(accountId) ?? null) : input.account,
+        accountId,
+        pocketId: accountId ? (input.pocketId ?? null) : null,
+        note: input.note,
+      };
+    }),
   );
   const dates = [...new Set(inputs.map((input) => input.date))].sort().reverse();
   for (const date of dates.slice(0, 3)) {
@@ -339,6 +406,7 @@ export async function createManyTransactions(inputs: TransactionInput[]): Promis
 
 /** Consecutive days with at least one transaction ending on `anchor` (inclusive). */
 export async function getTransactionDayStreak(anchor: ISODate): Promise<number> {
+  const db = await getDb();
   const since = addDays(anchor, -366);
   const rows = await db
     .selectDistinct({ date: transactions.date })
@@ -369,7 +437,7 @@ export async function handleTransactionLogged(
     const logged = await award({
       module: "finance",
       sourceId: `log:${date}`,
-      reason: "finance.transaction_logged",
+      reason: "transaction.log",
     });
     if (logged.created) awarded += logged.xp;
     const streak = await getTransactionDayStreak(anchor);
@@ -392,6 +460,7 @@ export async function handleTransactionLogged(
 /* -------------------------------------------------------------------------- */
 
 export async function listRecurring(): Promise<RecurringWithCategory[]> {
+  const db = await getDb();
   return db
     .select({
       id: recurringTransactions.id,
@@ -404,6 +473,9 @@ export async function listRecurring(): Promise<RecurringWithCategory[]> {
       startDate: recurringTransactions.startDate,
       endDate: recurringTransactions.endDate,
       account: recurringTransactions.account,
+      accountId: recurringTransactions.accountId,
+      pocketId: recurringTransactions.pocketId,
+      holdingId: recurringTransactions.holdingId,
       note: recurringTransactions.note,
       active: recurringTransactions.active,
       lastRunDate: recurringTransactions.lastRunDate,
@@ -428,12 +500,25 @@ export type RecurringInput = {
   startDate: ISODate;
   endDate: ISODate | null;
   account: string | null;
+  accountId?: string | null;
+  pocketId?: string | null;
+  /** Makes each occurrence a transfer from the account into this investment. */
+  holdingId?: string | null;
   note: string | null;
   active: boolean;
 };
 
+async function recurringValues(input: RecurringInput) {
+  const links = await resolveAccountFields(input);
+  return { ...input, ...links, holdingId: input.holdingId ?? null };
+}
+
 export async function createRecurring(input: RecurringInput): Promise<RecurringTransaction> {
-  const [row] = await db.insert(recurringTransactions).values(input).returning();
+  const db = await getDb();
+  const [row] = await db
+    .insert(recurringTransactions)
+    .values(await recurringValues(input))
+    .returning();
   return row;
 }
 
@@ -441,15 +526,17 @@ export async function updateRecurring(
   id: string,
   input: RecurringInput,
 ): Promise<RecurringTransaction | null> {
+  const db = await getDb();
   const [row] = await db
     .update(recurringTransactions)
-    .set({ ...input, updatedAt: new Date() })
+    .set({ ...(await recurringValues(input)), updatedAt: new Date() })
     .where(eq(recurringTransactions.id, id))
     .returning();
   return row ?? null;
 }
 
 export async function deleteRecurring(id: string): Promise<void> {
+  const db = await getDb();
   await db.delete(recurringTransactions).where(eq(recurringTransactions.id, id));
 }
 
@@ -459,10 +546,7 @@ function pad2(value: number): string {
 
 /** Occurrence dates for a recurring rule between its start and `until` (inclusive). */
 export function recurringOccurrences(
-  rule: Pick<
-    RecurringTransaction,
-    "frequency" | "dayOfMonth" | "startDate" | "endDate"
-  >,
+  rule: Pick<RecurringTransaction, "frequency" | "dayOfMonth" | "startDate" | "endDate">,
   until: ISODate,
 ): ISODate[] {
   const start = rule.startDate;
@@ -508,10 +592,7 @@ export function recurringOccurrences(
   const wantedDay = rule.dayOfMonth ?? Number(start.slice(8, 10));
   let year = startYear;
   let month = startMonth;
-  while (
-    (year < endYear || (year === endYear && month <= endMonth)) &&
-    out.length < guardLimit
-  ) {
+  while ((year < endYear || (year === endYear && month <= endMonth)) && out.length < guardLimit) {
     const day = Math.min(Math.max(1, wantedDay), daysInMonth(year, month));
     const candidate = `${year}-${pad2(month)}-${pad2(day)}`;
     if (candidate >= start && candidate <= end) out.push(candidate);
@@ -531,6 +612,7 @@ export function recurringOccurrences(
 export async function materializeRecurring(
   today?: ISODate,
 ): Promise<{ created: number; dates: ISODate[] }> {
+  const db = await getDb();
   const day = today ?? (await todayInAppTz());
   const activeRules = await db
     .select()
@@ -546,27 +628,52 @@ export async function materializeRecurring(
     );
     if (occurrences.length === 0) continue;
 
-    const existingRows = await db
-      .select({ date: transactions.date })
-      .from(transactions)
-      .where(eq(transactions.recurringId, rule.id));
-    const existing = new Set(existingRows.map((row) => row.date));
+    if (rule.holdingId) {
+      // Investment rules (SIPs) move money into the holding; they are not spending.
+      const existingTransfers = await db
+        .select({ date: finTransfers.date })
+        .from(finTransfers)
+        .where(eq(finTransfers.recurringId, rule.id));
+      const done = new Set(existingTransfers.map((row) => row.date));
+      const due = occurrences.filter((date) => !done.has(date));
+      if (due.length > 0) {
+        await db.insert(finTransfers).values(
+          due.map((date) => ({
+            date,
+            amountPaise: rule.amountPaise,
+            fromAccountId: rule.accountId,
+            fromPocketId: rule.accountId ? rule.pocketId : null,
+            toHoldingId: rule.holdingId,
+            note: rule.note ?? rule.name,
+            recurringId: rule.id,
+          })),
+        );
+      }
+    } else {
+      const existingRows = await db
+        .select({ date: transactions.date })
+        .from(transactions)
+        .where(eq(transactions.recurringId, rule.id));
+      const existing = new Set(existingRows.map((row) => row.date));
 
-    const missing = occurrences.filter((date) => !existing.has(date));
-    if (missing.length > 0) {
-      await db.insert(transactions).values(
-        missing.map((date) => ({
-          date,
-          amountPaise: rule.amountPaise,
-          type: rule.type,
-          categoryId: rule.categoryId,
-          account: rule.account,
-          note: rule.note ?? rule.name,
-          recurringId: rule.id,
-        })),
-      );
-      created += missing.length;
-      createdDates.push(...missing);
+      const missing = occurrences.filter((date) => !existing.has(date));
+      if (missing.length > 0) {
+        await db.insert(transactions).values(
+          missing.map((date) => ({
+            date,
+            amountPaise: rule.amountPaise,
+            type: rule.type,
+            categoryId: rule.categoryId,
+            account: rule.account,
+            accountId: rule.accountId,
+            pocketId: rule.pocketId,
+            note: rule.note ?? rule.name,
+            recurringId: rule.id,
+          })),
+        );
+        created += missing.length;
+        createdDates.push(...missing);
+      }
     }
 
     const latest = occurrences[occurrences.length - 1];
@@ -590,6 +697,7 @@ export async function upsertBudget(
   month: ISOMonth,
   limitPaise: number,
 ): Promise<void> {
+  const db = await getDb();
   await db
     .insert(budgets)
     .values({ categoryId, month, limitPaise })
@@ -600,13 +708,12 @@ export async function upsertBudget(
 }
 
 export async function updateBudgetById(id: string, limitPaise: number): Promise<void> {
-  await db
-    .update(budgets)
-    .set({ limitPaise, updatedAt: new Date() })
-    .where(eq(budgets.id, id));
+  const db = await getDb();
+  await db.update(budgets).set({ limitPaise, updatedAt: new Date() }).where(eq(budgets.id, id));
 }
 
 export async function deleteBudget(id: string): Promise<void> {
+  const db = await getDb();
   await db.delete(budgets).where(eq(budgets.id, id));
 }
 
@@ -614,6 +721,7 @@ export async function copyBudgetsFromMonth(
   fromMonth: ISOMonth,
   toMonth: ISOMonth,
 ): Promise<number> {
+  const db = await getDb();
   const source = await db.select().from(budgets).where(eq(budgets.month, fromMonth));
   if (source.length === 0) return 0;
   const targetExisting = await db
@@ -630,6 +738,7 @@ export async function copyBudgetsFromMonth(
 }
 
 export async function getBudgetVsActual(month: ISOMonth): Promise<BudgetVsActualRow[]> {
+  const db = await getDb();
   const { start, end } = monthKeyPeriod(month);
   const rows = await db
     .select({
@@ -674,7 +783,7 @@ export async function getBudgetVsActual(month: ISOMonth): Promise<BudgetVsActual
       limitPaise: row.limitPaise,
       spentPaise,
       pct: Math.round(pct * 10) / 10,
-      status: budgetStatus(pct),
+      status: spentPaise > row.limitPaise ? "over" : budgetStatus(pct),
     };
   });
   result.sort((a, b) => b.pct - a.pct || a.name.localeCompare(b.name));
@@ -716,9 +825,14 @@ export async function checkMonthBudgetXP(
     const result = await award({
       module: "finance",
       sourceId: month,
-      reason: "finance.month_within_budget",
+      reason: "budget.month_kept",
     });
-    return { awarded: result.created, underBudget: true, xp: result.created ? result.xp : 0, month };
+    return {
+      awarded: result.created,
+      underBudget: true,
+      xp: result.created ? result.xp : 0,
+      month,
+    };
   } catch {
     return { awarded: false, underBudget: true, xp: 0, month };
   }
@@ -729,10 +843,12 @@ export async function checkMonthBudgetXP(
 /* -------------------------------------------------------------------------- */
 
 export async function listSavingsGoals(): Promise<SavingsGoal[]> {
+  const db = await getDb();
   return db.select().from(savingsGoals).orderBy(asc(savingsGoals.createdAt));
 }
 
 export async function listSavingsEntries(goalId?: string): Promise<SavingsEntry[]> {
+  const db = await getDb();
   return db
     .select()
     .from(savingsEntries)
@@ -748,6 +864,7 @@ export type SavingsGoalInput = {
 };
 
 export async function createSavingsGoal(input: SavingsGoalInput): Promise<SavingsGoal> {
+  const db = await getDb();
   const [row] = await db.insert(savingsGoals).values(input).returning();
   return row;
 }
@@ -756,6 +873,7 @@ export async function updateSavingsGoal(
   id: string,
   input: SavingsGoalInput,
 ): Promise<SavingsGoal | null> {
+  const db = await getDb();
   const [row] = await db
     .update(savingsGoals)
     .set({ ...input, updatedAt: new Date() })
@@ -765,6 +883,7 @@ export async function updateSavingsGoal(
 }
 
 export async function deleteSavingsGoal(id: string): Promise<void> {
+  const db = await getDb();
   await db.delete(savingsGoals).where(eq(savingsGoals.id, id));
 }
 
@@ -774,6 +893,7 @@ export async function addSavingsEntry(
   amountPaise: number,
   note: string | null,
 ): Promise<SavingsEntry> {
+  const db = await getDb();
   const [row] = await db
     .insert(savingsEntries)
     .values({ goalId, date, amountPaise, note })
@@ -782,12 +902,11 @@ export async function addSavingsEntry(
 }
 
 export async function deleteSavingsEntry(id: string): Promise<void> {
+  const db = await getDb();
   await db.delete(savingsEntries).where(eq(savingsEntries.id, id));
 }
 
-export async function getSavingsGoalsWithProgress(
-  today?: ISODate,
-): Promise<SavingsGoalProgress[]> {
+export async function getSavingsGoalsWithProgress(today?: ISODate): Promise<SavingsGoalProgress[]> {
   const day = today ?? (await todayInAppTz());
   const goals = await listSavingsGoals();
   if (goals.length === 0) return [];
@@ -850,6 +969,7 @@ export async function getSavingsGoalsWithProgress(
 /* -------------------------------------------------------------------------- */
 
 export async function getMonthlyTotals(range: Period): Promise<MonthlyTotal[]> {
+  const db = await getDb();
   const rows = await db
     .select({
       month: sql<string>`substr(${transactions.date}, 1, 7)`,
@@ -881,6 +1001,7 @@ export async function getCategoryBreakdown(
   range: Period,
   type: FinType = "expense",
 ): Promise<CategoryBreakdownRow[]> {
+  const db = await getDb();
   const rows = await db
     .select({
       categoryId: transactions.categoryId,
@@ -913,6 +1034,7 @@ export async function getCategoryBreakdown(
 }
 
 export async function getSavingsCurve(range: Period): Promise<SavingsCurvePoint[]> {
+  const db = await getDb();
   const months = monthKeysInRange(range);
   if (months.length === 0) return [];
   const rows = await db
@@ -945,6 +1067,7 @@ export async function getSavingsCurve(range: Period): Promise<SavingsCurvePoint[
 /* -------------------------------------------------------------------------- */
 
 export async function getMonthSummary(month: ISOMonth): Promise<MonthSummary> {
+  const db = await getDb();
   const { start, end } = monthKeyPeriod(month);
   const rows = await db
     .select({
@@ -983,7 +1106,7 @@ export async function getFinanceOverview(month: ISOMonth): Promise<FinanceOvervi
       getMonthlyTotals(chartRange),
       getCategoryBreakdown(range, "expense"),
       getBudgetVsActual(month),
-      listTransactions({ month, limit: 8 }),
+      listTransactions({ month, limit: 6 }),
     ]);
   return {
     month,

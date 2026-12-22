@@ -1,7 +1,7 @@
 import { asc, desc, eq } from "drizzle-orm";
 import type { AreaColor } from "@/lib/area-colors";
 import { addDays, monthKeyPeriod, startOfISOWeek, yearOf } from "@/lib/dates";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   LEARNING_ITEM_TYPES,
   LEARNING_STATUSES,
@@ -114,6 +114,7 @@ export const LEARNING_TYPE_LABELS: Record<LearningItemType, string> = {
 };
 
 export async function listLearningFields(): Promise<LearningField[]> {
+  const db = await getDb();
   return db
     .select()
     .from(learningFields)
@@ -121,6 +122,7 @@ export async function listLearningFields(): Promise<LearningField[]> {
 }
 
 export async function listFieldItems(fieldId: string): Promise<LearningItem[]> {
+  const db = await getDb();
   return db
     .select()
     .from(learningItems)
@@ -129,6 +131,7 @@ export async function listFieldItems(fieldId: string): Promise<LearningItem[]> {
 }
 
 export async function getFieldById(id: string): Promise<LearningField | null> {
+  const db = await getDb();
   const [row] = await db.select().from(learningFields).where(eq(learningFields.id, id)).limit(1);
   return row ?? null;
 }
@@ -146,6 +149,7 @@ function fieldMeta(
 }
 
 export async function getLearningOverview(today: string): Promise<LearningOverview> {
+  const db = await getDb();
   const week = { start: startOfISOWeek(today), end: addDays(startOfISOWeek(today), 6) };
   const month = monthKeyPeriod(today.slice(0, 7));
   const rangeStart = week.start < month.start ? week.start : month.start;
@@ -254,6 +258,7 @@ export async function getLearningOverview(today: string): Promise<LearningOvervi
 }
 
 export async function getFieldDetail(fieldId: string, today: string): Promise<FieldDetail | null> {
+  const db = await getDb();
   const field = await getFieldById(fieldId);
   if (!field) return null;
   const year = yearOf(today);
@@ -326,13 +331,17 @@ export async function getFieldDetail(fieldId: string, today: string): Promise<Fi
     counts,
     heatmap,
     monthly,
-    recentSessions: sessions.slice(0, 12),
+    recentSessions: sessions,
     year,
   };
 }
 
 export function formatLearningHours(minutes: number): string {
   if (!(minutes > 0)) return "0 h";
+  if (minutes < 1) return "<1 min";
+  const rounded = Math.round(minutes);
+  if (rounded < 60)
+    return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(rounded)} min`;
   const hours = minutes / 60;
   return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(hours)} h`;
 }

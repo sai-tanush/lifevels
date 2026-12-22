@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   Bar,
+  BarChart,
   CartesianGrid,
   ComposedChart,
   Line,
@@ -12,7 +13,17 @@ import {
   YAxis,
 } from "recharts";
 import { formatINR } from "@/lib/money";
-import { AXIS_TICK, SeriesTooltip } from "./chart-primitives";
+import {
+  AXIS_TICK,
+  CHART_HEIGHT_CLASS,
+  CROSSHAIR_CURSOR,
+  SeriesTooltip,
+  TooltipCard,
+  TooltipRow,
+  summarizePoints,
+  useChartMotion,
+} from "./chart-primitives";
+import { cn } from "@/lib/utils";
 import { ChartLegend } from "./chart-frame";
 import { entityColors } from "./entity-colors";
 import { axisFormatter } from "./line-trend-chart";
@@ -30,13 +41,32 @@ export type CashflowPoint = {
   expensePaise: number;
 };
 
-export function CashflowBarChart({
-  data,
-  height = 240,
-}: {
-  data: CashflowPoint[];
-  height?: number;
-}) {
+export function CashflowBarChart({ data, height }: { data: CashflowPoint[]; height?: number }) {
+  const motion = useChartMotion();
+  const wrapRef = React.useRef<HTMLDivElement>(null);
+  const [width, setWidth] = React.useState(0);
+
+  React.useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const update = () => setWidth(el.clientWidth);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const narrow = width > 0 && width < 520;
+  const summary = [
+    `Income: ${summarizePoints(
+      data.map((point) => ({ label: point.full, value: point.incomePaise })),
+      "inr",
+    )}`,
+    `Expense: ${summarizePoints(
+      data.map((point) => ({ label: point.full, value: point.expensePaise })),
+      "inr",
+    )}`,
+  ].join(" ");
   return (
     <div className="w-full min-w-0">
       <ChartLegend
@@ -45,10 +75,21 @@ export function CashflowBarChart({
           { label: "Expense", color: entityColors.expense },
         ]}
       />
-      <div style={{ height }}>
+      <div
+        ref={wrapRef}
+        role="img"
+        aria-label="Income vs expense bar chart"
+        className={cn("w-full min-w-0", !height && CHART_HEIGHT_CLASS)}
+        style={height ? { height } : undefined}
+      >
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 4, right: 4, left: -8, bottom: 0 }} barGap={4}>
-            <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+          <BarChart
+            data={data}
+            margin={{ top: 4, right: 4, left: narrow ? 0 : -8, bottom: 0 }}
+            barGap={narrow ? 2 : 4}
+            barCategoryGap={narrow ? "18%" : "10%"}
+          >
+            <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="label"
               tick={AXIS_TICK}
@@ -62,12 +103,12 @@ export function CashflowBarChart({
               tick={AXIS_TICK}
               tickLine={false}
               axisLine={false}
-              width={56}
+              width={narrow ? 44 : 56}
               tickCount={4}
               tickFormatter={(value: number) => formatINR(Number(value), { compact: true })}
             />
             <Tooltip
-              cursor={{ fill: "var(--bg-subtle)" }}
+              cursor={{ fill: "var(--bg-subtle)", stroke: "none" }}
               content={<SeriesTooltip format="inr" />}
             />
             <Bar
@@ -75,20 +116,21 @@ export function CashflowBarChart({
               name="Income"
               fill={entityColors.income}
               radius={[2, 2, 0, 0]}
-              maxBarSize={22}
-              isAnimationActive={false}
+              maxBarSize={narrow ? 14 : 22}
+              {...motion}
             />
             <Bar
               dataKey="expensePaise"
               name="Expense"
               fill={entityColors.expense}
               radius={[2, 2, 0, 0]}
-              maxBarSize={22}
-              isAnimationActive={false}
+              maxBarSize={narrow ? 14 : 22}
+              {...motion}
             />
-          </ComposedChart>
+          </BarChart>
         </ResponsiveContainer>
       </div>
+      <p className="sr-only">{summary}</p>
     </div>
   );
 }
@@ -100,13 +142,18 @@ export type NetWorthPoint = {
   savingsPaise: number;
 };
 
-export function NetWorthChart({
-  data,
-  height = 240,
-}: {
-  data: NetWorthPoint[];
-  height?: number;
-}) {
+export function NetWorthChart({ data, height }: { data: NetWorthPoint[]; height?: number }) {
+  const motion = useChartMotion();
+  const summary = [
+    `Net saved: ${summarizePoints(
+      data.map((point) => ({ label: point.full, value: point.netWorthPaise })),
+      "inr",
+    )}`,
+    `Savings contributions: ${summarizePoints(
+      data.map((point) => ({ label: point.full, value: point.savingsPaise })),
+      "inr",
+    )}`,
+  ].join(" ");
   return (
     <div className="w-full min-w-0">
       <ChartLegend
@@ -115,10 +162,15 @@ export function NetWorthChart({
           { label: "Savings contributions", color: entityColors.savings },
         ]}
       />
-      <div style={{ height }}>
+      <div
+        role="img"
+        aria-label="Net saved and savings contributions line chart"
+        className={cn("w-full min-w-0", !height && CHART_HEIGHT_CLASS)}
+        style={height ? { height } : undefined}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 4, right: 8, left: -8, bottom: 0 }}>
-            <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+            <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="label"
               tick={AXIS_TICK}
@@ -136,10 +188,7 @@ export function NetWorthChart({
               tickCount={4}
               tickFormatter={(value: number) => formatINR(Number(value), { compact: true })}
             />
-            <Tooltip
-              cursor={{ stroke: "var(--border)" }}
-              content={<SeriesTooltip format="inr" />}
-            />
+            <Tooltip cursor={CROSSHAIR_CURSOR} content={<SeriesTooltip format="inr" />} />
             <Line
               type="monotone"
               dataKey="netWorthPaise"
@@ -148,7 +197,7 @@ export function NetWorthChart({
               strokeWidth={1.75}
               dot={false}
               activeDot={{ r: 4, strokeWidth: 0, fill: entityColors.netWorth }}
-              isAnimationActive={false}
+              {...motion}
             />
             <Line
               type="monotone"
@@ -158,11 +207,12 @@ export function NetWorthChart({
               strokeWidth={1.75}
               dot={false}
               activeDot={{ r: 4, strokeWidth: 0, fill: entityColors.savings }}
-              isAnimationActive={false}
+              {...motion}
             />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
+      <p className="sr-only">{summary}</p>
     </div>
   );
 }
@@ -190,53 +240,46 @@ function GymXpTooltip({
   const point = payload[0]?.payload;
   if (!point) return null;
   return (
-    <div className="rounded-lg border border-border bg-popover px-3 py-2 text-[12px] text-popover-foreground shadow-[var(--shadow-popover)] tabular-nums">
-      <p className="mb-1 font-medium text-text">{point.full}</p>
-      <div className="flex items-center justify-between gap-4">
-        <span className="flex items-center gap-1.5 text-text-muted">
-          <span
-            className="h-2 w-2 rounded-full"
-            style={{ backgroundColor: entityColors.xp }}
-            aria-hidden="true"
-          />
-          XP earned
-        </span>
-        <span className="text-text">{compactNumber(point.xp)} XP</span>
-      </div>
-      <div className="flex items-center justify-between gap-4">
-        <span className="flex items-center gap-1.5 text-text-muted">
-          <span
-            className="h-2 w-2 rounded-full"
-            style={{ backgroundColor: entityColors.level }}
-            aria-hidden="true"
-          />
-          Level
-        </span>
-        <span className="text-text">Lv {point.level}</span>
-      </div>
-    </div>
+    <TooltipCard heading={point.full}>
+      <TooltipRow
+        color={entityColors.xp}
+        label="XP earned"
+        value={`${compactNumber(point.xp)} XP`}
+      />
+      <TooltipRow color={entityColors.level} label="Gym level" value={`Lv ${point.level}`} />
+    </TooltipCard>
   );
 }
 
-export function GymXpChart({
-  data,
-  height = 240,
-}: {
-  data: GymXpPoint[];
-  height?: number;
-}) {
+export function GymXpChart({ data, height }: { data: GymXpPoint[]; height?: number }) {
+  const motion = useChartMotion();
+  const summary = [
+    `XP earned: ${summarizePoints(
+      data.map((point) => ({ label: point.full, value: point.xp })),
+      "xp",
+    )}`,
+    `Gym level: ${summarizePoints(
+      data.map((point) => ({ label: point.full, value: point.level })),
+      "number",
+    )}`,
+  ].join(" ");
   return (
     <div className="w-full min-w-0">
       <ChartLegend
         items={[
           { label: "XP earned", color: entityColors.xp },
-          { label: "Level", color: entityColors.level },
+          { label: "Gym level (right axis)", color: entityColors.level },
         ]}
       />
-      <div style={{ height }}>
+      <div
+        role="img"
+        aria-label="XP earned and Gym level over time"
+        className={cn("w-full min-w-0", !height && CHART_HEIGHT_CLASS)}
+        style={height ? { height } : undefined}
+      >
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 4, right: 0, left: -8, bottom: 0 }}>
-            <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+          <ComposedChart data={data} margin={{ top: 4, right: 10, left: -8, bottom: 0 }}>
+            <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="label"
               tick={AXIS_TICK}
@@ -261,12 +304,25 @@ export function GymXpChart({
               tick={AXIS_TICK}
               tickLine={false}
               axisLine={false}
-              width={32}
+              width={40}
               tickCount={4}
               allowDecimals={false}
               tickFormatter={(value: number) => `L${Number(value)}`}
+              label={{
+                value: "Level",
+                angle: 90,
+                position: "insideRight",
+                style: {
+                  fill: "var(--text-muted)",
+                  fontSize: 11,
+                  textAnchor: "middle",
+                },
+              }}
             />
-            <Tooltip content={<GymXpTooltip />} cursor={{ fill: "var(--bg-subtle)" }} />
+            <Tooltip
+              content={<GymXpTooltip />}
+              cursor={{ fill: "var(--bg-subtle)", stroke: "none" }}
+            />
             <Bar
               yAxisId="xp"
               dataKey="xp"
@@ -274,22 +330,23 @@ export function GymXpChart({
               fill={entityColors.xp}
               radius={[2, 2, 0, 0]}
               maxBarSize={20}
-              isAnimationActive={false}
+              {...motion}
             />
             <Line
               yAxisId="level"
-              type="monotone"
+              type="stepAfter"
               dataKey="level"
               name="Level"
               stroke={entityColors.level}
               strokeWidth={1.75}
               dot={false}
               activeDot={{ r: 3.5, strokeWidth: 0, fill: entityColors.level }}
-              isAnimationActive={false}
+              {...motion}
             />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
+      <p className="sr-only">{summary}</p>
     </div>
   );
 }

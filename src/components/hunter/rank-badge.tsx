@@ -3,10 +3,10 @@ import type { Rank } from "@/lib/xp";
 import { RANK_COLORS, RANK_TITLES } from "@/server/gamification/curve";
 import { cn } from "@/lib/utils";
 
-const SIZES = {
-  sm: "h-6 min-w-6 px-1.5 text-[11px]",
-  md: "h-8 min-w-8 px-2 text-[13px]",
-  lg: "h-14 min-w-14 px-3 text-[26px]",
+const SIZE_CLASS = {
+  sm: "rank-chip-sm",
+  md: "rank-chip-md",
+  lg: "rank-chip-lg",
 } as const;
 
 export function RankBadge({
@@ -16,34 +16,29 @@ export function RankBadge({
   className,
 }: {
   rank: Rank;
-  size?: keyof typeof SIZES;
+  size?: keyof typeof SIZE_CLASS;
   showTitle?: boolean;
   className?: string;
 }) {
   const color = RANK_COLORS[rank];
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
+    <span className={cn("inline-flex min-w-0 items-center gap-2.5", className)}>
       <span
-        className={cn(
-          "hunter-mono inline-flex items-center justify-center border font-bold leading-none tracking-normal",
-          SIZES[size],
-        )}
-        style={{
-          color,
-          borderColor: `${color}AA`,
-          backgroundColor: `${color}1A`,
-          boxShadow: `0 0 10px ${color}44, inset 0 0 8px ${color}18`,
-        }}
+        role="img"
+        className={cn("rank-chip", SIZE_CLASS[size])}
+        style={{ ["--rank-color" as string]: color }}
         aria-label={`Rank ${rank}`}
       >
-        {rank}
+        <span className="rank-chip-frame">
+          <span className="rank-chip-inner hunter-mono">{rank}</span>
+        </span>
       </span>
       {showTitle ? (
-        <span className="min-w-0">
-          <span className="hunter-mono block text-[10px] uppercase tracking-[0.14em] text-[#8FA9CC]">
+        <span className="min-w-0 text-left">
+          <span className="hunter-mono block text-[11px] tracking-[0.14em] text-[#8FA9CC] uppercase">
             Rank {rank}
           </span>
-          <span className="hunter-display block text-[15px] font-semibold text-[#DCEBFF]">
+          <span className="hunter-display block truncate text-[15px] font-semibold text-[#DCEBFF]">
             {RANK_TITLES[rank]}
           </span>
         </span>

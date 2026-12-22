@@ -56,7 +56,7 @@ export default async function FinanceSavingsPage() {
       <PageHeader
         icon={PiggyBank}
         title="Savings goals"
-        description="Track what you are setting aside, what it takes each month, and when you will get there."
+        description="What you're setting aside."
       />
       <FinanceNav />
       <SavingsManager goals={goals} today={today} />

@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, lt, ne } from "drizzle-orm";
 import type { ISODate } from "@/lib/dates";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   dailyEntries,
   tasks,
@@ -32,19 +32,14 @@ export type DailyPageData = {
 };
 
 export async function getDailyPageData(date: ISODate): Promise<DailyPageData> {
+  const db = await getDb();
   const [entryRows, taskRows, overdueRows, trackerRows, logRows, winRows] = await Promise.all([
     db.select().from(dailyEntries).where(eq(dailyEntries.date, date)).limit(1),
     db.select().from(tasks).where(eq(tasks.dueDate, date)),
     db
       .select()
       .from(tasks)
-      .where(
-        and(
-          lt(tasks.dueDate, date),
-          ne(tasks.status, "done"),
-          ne(tasks.status, "cancelled"),
-        ),
-      ),
+      .where(and(lt(tasks.dueDate, date), ne(tasks.status, "done"), ne(tasks.status, "cancelled"))),
     db
       .select()
       .from(trackers)
@@ -92,10 +87,8 @@ export type DailyEntryPatch = {
   journal?: string | null;
 };
 
-export async function saveDailyEntry(
-  date: ISODate,
-  patch: DailyEntryPatch,
-): Promise<void> {
+export async function saveDailyEntry(date: ISODate, patch: DailyEntryPatch): Promise<void> {
+  const db = await getDb();
   const values: Record<string, unknown> = { updatedAt: new Date() };
   if (patch.top3 !== undefined) {
     values.top3 = patch.top3
@@ -116,11 +109,8 @@ export async function saveDailyEntry(
     .onConflictDoUpdate({ target: dailyEntries.date, set: values });
 }
 
-export async function addWin(
-  date: ISODate,
-  text: string,
-  areaId?: string | null,
-): Promise<Win> {
+export async function addWin(date: ISODate, text: string, areaId?: string | null): Promise<Win> {
+  const db = await getDb();
   const [row] = await db
     .insert(wins)
     .values({ date, text: text.trim(), areaId: areaId || null })
@@ -130,6 +120,7 @@ export async function addWin(
 }
 
 export async function deleteWin(id: string): Promise<void> {
+  const db = await getDb();
   await db.delete(wins).where(eq(wins.id, id));
 }
 
@@ -138,6 +129,7 @@ export async function setTrackerLogValue(
   date: ISODate,
   value: number,
 ): Promise<void> {
+  const db = await getDb();
   const safeValue = Math.max(0, value);
   const [existing] = await db
     .select()
@@ -156,10 +148,7 @@ export async function setTrackerLogValue(
   }
 
   if (existing) {
-    await db
-      .update(trackerLogs)
-      .set({ value: safeValue })
-      .where(eq(trackerLogs.id, existing.id));
+    await db.update(trackerLogs).set({ value: safeValue }).where(eq(trackerLogs.id, existing.id));
     return;
   }
 
@@ -169,5 +158,3 @@ export async function setTrackerLogValue(
     .returning();
   await award({ module: "hobbies", sourceId: row.id, reason: "tracker.log" });
 }
-
-

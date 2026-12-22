@@ -1,5 +1,5 @@
 import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { getDb } from "@/server/db/context";
 import {
   exercises,
   questTemplates,
@@ -12,7 +12,11 @@ import {
 } from "@/server/db/schema";
 import { addDays, endOfISOWeek, startOfISOWeek } from "@/lib/dates";
 import { award } from "./award";
+import { checkAchievements } from "./achievements";
 import { levelProgress, RANKS, type Rank } from "./curve";
+import { RANK_SCALE, scaleRequirements } from "@/lib/quest-scale";
+
+export { scaleRequirements };
 
 export const DAILY_REWARD_XP = 150;
 export const DAILY_PENALTY_XP = 100;
@@ -21,22 +25,13 @@ export const DUNGEON_VOLUME_EXERCISE = "Total Volume";
 export const DUNGEON_SESSIONS_EXERCISE = "Sessions";
 
 export const DEFAULT_DAILY_REQUIREMENTS: QuestRequirement[] = [
-  { exercise: "Push-ups", target: 100, unit: "reps" },
-  { exercise: "Sit-ups", target: 100, unit: "reps" },
-  { exercise: "Squats", target: 100, unit: "reps" },
-  { exercise: "Running", target: 5, unit: "km" },
+  { exercise: "Push-ups", target: 20, unit: "reps" },
+  { exercise: "Sit-ups", target: 20, unit: "reps" },
+  { exercise: "Squats", target: 20, unit: "reps" },
+  { exercise: "Running", target: 1, unit: "km" },
 ];
 
 export const QUEST_UNITS = ["reps", "km", "min", "sec"] as const;
-
-const RANK_SCALE: Record<Rank, number> = {
-  E: 1,
-  D: 1.15,
-  C: 1.3,
-  B: 1.5,
-  A: 1.75,
-  S: 2,
-};
 
 export type QuestProgressRow = {
   index: number;
@@ -59,7 +54,8 @@ export type DungeonView = QuestView & { weekStart: string; weekEnd: string };
 
 type ExerciseTotals = { reps: number; km: number; sec: number };
 
-function getGymRankSync(): Rank {
+async function getGymRankSync(): Promise<Rank> {
+  const db = await getDb();
   const row = db
     .select({ total: sql<number>`coalesce(sum(${xpEvents.xp}), 0)` })
     .from(xpEvents)
@@ -72,25 +68,12 @@ export function rankScaleFor(rank: Rank): number {
   return RANK_SCALE[rank];
 }
 
-export function scaleRequirements(
-  requirements: QuestRequirement[],
-  rank: Rank,
-): QuestRequirement[] {
-  const factor = RANK_SCALE[rank];
-  return requirements.map((req) => {
-    const raw = req.target * factor;
-    let target: number;
-    if (req.unit === "km") target = Math.max(0.5, Math.round(raw * 2) / 2);
-    else target = Math.max(5, Math.round(raw / 5) * 5);
-    return { ...req, target };
-  });
-}
-
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
 async function getSetTotals(start: string, end: string): Promise<Map<string, ExerciseTotals>> {
+  const db = await getDb();
   const rows = await db
     .select({
       name: exercises.name,
@@ -116,6 +99,7 @@ async function getSetTotals(start: string, end: string): Promise<Map<string, Exe
 }
 
 async function getWeekStats(weekStart: string): Promise<{ volumeKg: number; sessions: number }> {
+  const db = await getDb();
   const weekEnd = endOfISOWeek(weekStart);
   const workoutRows = await db
     .select({ id: workouts.id })
@@ -220,6 +204,8 @@ async function buildView(quest: Quest): Promise<QuestView> {
 
 /** Generate the daily quest for `date` from the active template, scaled by rank. Idempotent. */
 export async function generateDailyQuest(date: string): Promise<Quest> {
+  const db = await getDb();
+  const rank = await getGymRankSync();
   const existing = db
     .select()
     .from(quests)
@@ -235,7 +221,6 @@ export async function generateDailyQuest(date: string): Promise<Quest> {
     .limit(1)
     .get();
 
-  const rank = getGymRankSync();
   const baseRequirements =
     template && template.requirements.length > 0
       ? template.requirements
@@ -263,6 +248,8 @@ export async function generateDailyQuest(date: string): Promise<Quest> {
 
 /** Create this week's two dungeons (volume + sessions) if they do not exist yet. */
 export async function generateWeeklyDungeons(date: string): Promise<Quest[]> {
+  const db = await getDb();
+  const rank = await getGymRankSync();
   const weekStart = startOfISOWeek(date);
   const existing = db
     .select()
@@ -273,7 +260,6 @@ export async function generateWeeklyDungeons(date: string): Promise<Quest[]> {
     .all();
   if (existing.length > 0) return existing;
 
-  const rank = getGymRankSync();
   const rankIndex = Math.max(0, RANKS.indexOf(rank));
   const defs: Array<{ title: string; requirements: QuestRequirement[] }> = [
     {
@@ -318,6 +304,7 @@ export async function completeReadyQuests(date: string): Promise<{
   dailyXp: number;
   dungeonXp: number;
 }> {
+  const db = await getDb();
   let xpGained = 0;
   let dailyXp = 0;
   let dungeonXp = 0;
@@ -380,6 +367,8 @@ export async function completeReadyQuests(date: string): Promise<{
     }
   }
 
+  await checkAchievements();
+
   return { dailyCleared, dungeonsCleared, xpGained, dailyXp, dungeonXp };
 }
 
@@ -388,6 +377,7 @@ export async function completeReadyQuests(date: string): Promise<{
  * missed daily quests fail (XP debt + streak reset via the gap in cleared days).
  */
 export async function resolveQuests(date: string): Promise<{ failed: number; cleared: number }> {
+  const db = await getDb();
   let failed = 0;
   let cleared = 0;
   const active = await db
@@ -460,6 +450,7 @@ export async function ensureGymSystem(date: string): Promise<{
   failed: number;
   cleared: number;
 }> {
+  const db = await getDb();
   const hadDaily = db
     .select({ id: quests.id })
     .from(quests)
@@ -484,6 +475,7 @@ export async function ensureGymSystem(date: string): Promise<{
 }
 
 export async function getDailyQuest(date: string): Promise<QuestView | null> {
+  const db = await getDb();
   const quest = db
     .select()
     .from(quests)
@@ -494,6 +486,7 @@ export async function getDailyQuest(date: string): Promise<QuestView | null> {
 }
 
 export async function getDungeons(date: string): Promise<DungeonView[]> {
+  const db = await getDb();
   const weekStart = startOfISOWeek(date);
   const weekEnd = endOfISOWeek(date);
   const rows = await db
@@ -520,6 +513,7 @@ export async function incrementQuestRequirement(
   cleared: boolean;
   xpGained: number;
 }> {
+  const db = await getDb();
   const quest = db.select().from(quests).where(eq(quests.id, questId)).get();
   if (!quest) {
     return { ok: false, error: "Quest not found.", view: null, cleared: false, xpGained: 0 };
@@ -560,6 +554,7 @@ export type DailyTemplate = {
 };
 
 export async function getDailyTemplate(): Promise<DailyTemplate> {
+  const db = await getDb();
   const row = db
     .select()
     .from(questTemplates)
@@ -587,6 +582,7 @@ export async function updateDailyTemplate(input: {
   title: string;
   requirements: QuestRequirement[];
 }): Promise<void> {
+  const db = await getDb();
   const title = input.title.trim().slice(0, 60) || "Daily Quest";
   const requirements = input.requirements
     .map((req) => ({
@@ -628,6 +624,7 @@ export async function getPenaltyState(date: string): Promise<{
   debt: number;
   yesterday: string;
 }> {
+  const db = await getDb();
   const yesterday = addDays(date, -1);
   const failed = await db
     .select()

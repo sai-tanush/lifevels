@@ -5,6 +5,32 @@ import { formatINR } from "@/lib/money";
 
 export const AXIS_TICK = { fill: "var(--text-muted)", fontSize: 11 };
 
+export const CROSSHAIR_CURSOR = {
+  stroke: "var(--text-muted)",
+  strokeOpacity: 0.35,
+  strokeWidth: 1,
+};
+
+/** Shared 300ms ease-out enter animation, disabled for prefers-reduced-motion. */
+export function useChartMotion() {
+  const [reduced, setReduced] = React.useState(false);
+  React.useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  if (reduced) return { isAnimationActive: false };
+  return {
+    isAnimationActive: true,
+    animationDuration: 300,
+    animationEasing: "ease-out" as const,
+  };
+}
+
+export const CHART_HEIGHT_CLASS = "h-[180px] md:h-[220px]";
+
 export type TooltipFormat =
   | "number"
   | "decimal"
@@ -47,6 +73,30 @@ export function formatTooltipValue(
     default:
       return `${numberFormatter.format(value)}${unit ? ` ${unit}` : ""}`;
   }
+}
+
+/** Concise plain-text data summary for screen readers. */
+export function summarizePoints(
+  points: Array<{ label: string; value?: number | null }>,
+  format: TooltipFormat = "number",
+  unit?: string,
+): string {
+  const valid = points.filter(
+    (point): point is { label: string; value: number } =>
+      typeof point.value === "number" && Number.isFinite(point.value),
+  );
+  if (valid.length === 0) return "No data.";
+  let max = valid[0];
+  let min = valid[0];
+  for (const point of valid) {
+    if (point.value > max.value) max = point;
+    if (point.value < min.value) min = point;
+  }
+  const first = valid[0];
+  const last = valid[valid.length - 1];
+  const fmt = (value: number) => formatTooltipValue(value, format, unit);
+  if (valid.length === 1) return `${first.label}: ${fmt(first.value)}.`;
+  return `${valid.length} points, from ${first.label} (${fmt(first.value)}) to ${last.label} (${fmt(last.value)}). Highest: ${max.label} (${fmt(max.value)}). Lowest: ${min.label} (${fmt(min.value)}).`;
 }
 
 type TooltipRow = {
@@ -92,10 +142,8 @@ export function SeriesTooltip({
           : "";
 
   return (
-    <div className="rounded-lg border border-border bg-popover px-3 py-2 text-[12px] text-popover-foreground shadow-[var(--shadow-popover)]">
-      {heading ? <p className="mb-1 font-medium text-text">{heading}</p> : null}
-      <div className="space-y-0.5 tabular-nums">
-        {payload.map((row, index) => {
+    <TooltipCard heading={heading}>
+      {payload.map((row, index) => {
           const name = nameKey
             ? String(row.payload?.[nameKey] ?? row.name ?? "")
             : String(row.name ?? "");
@@ -106,24 +154,52 @@ export function SeriesTooltip({
               : typeof row.value === "number"
                 ? formatTooltipValue(row.value, format, unit)
                 : String(row.value ?? "");
-          const color = row.color;
           return (
-            <div key={index} className="flex items-center justify-between gap-4">
-              <span className="flex items-center gap-1.5 text-text-muted">
-                {color ? (
-                  <span
-                    className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: color }}
-                    aria-hidden="true"
-                  />
-                ) : null}
-                {name}
-              </span>
-              <span className="text-text">{rendered}</span>
-            </div>
+            <TooltipRow key={index} color={row.color} label={name} value={rendered} />
           );
-        })}
-      </div>
+      })}
+    </TooltipCard>
+  );
+}
+
+/** Shared popover shell for every chart tooltip; keeps radius, surface and type identical. */
+export function TooltipCard({
+  heading,
+  children,
+}: {
+  heading?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-lg border border-border bg-popover px-3 py-2 text-[12px] leading-snug text-popover-foreground shadow-[var(--shadow-popover)]">
+      {heading ? <p className="mb-1 font-medium text-text">{heading}</p> : null}
+      <div className="space-y-0.5 tabular-nums">{children}</div>
+    </div>
+  );
+}
+
+export function TooltipRow({
+  label,
+  value,
+  color,
+}: {
+  label: React.ReactNode;
+  value: React.ReactNode;
+  color?: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <span className="flex items-center gap-1.5 text-text-muted">
+        {color ? (
+          <span
+            className="h-2 w-2 shrink-0 rounded-full"
+            style={{ backgroundColor: color }}
+            aria-hidden="true"
+          />
+        ) : null}
+        {label}
+      </span>
+      <span className="text-text">{value}</span>
     </div>
   );
 }

@@ -18,14 +18,15 @@ import { Button } from "@/components/ui/button";
 import {
   addDays,
   formatDate,
-  formatDateWithWeekday,
+  formatDayMonth,
   formatInTimeZone,
   isValidISODate,
   isoWeekNumber,
   todayISO,
   weekPeriod,
 } from "@/lib/dates";
-import { db } from "@/server/db/client";
+import { formatPercent } from "@/lib/format";
+import { getDb } from "@/server/db/context";
 import { trackers } from "@/server/db/schema";
 import {
   STATIC_METRIC_SOURCES,
@@ -37,7 +38,7 @@ import { sortTasks } from "@/server/services/tasks";
 import { GoalFormCollapsible } from "@/components/planning/goal-form";
 import { GoalTree } from "@/components/planning/goal-tree";
 import { buildGoalTree } from "@/components/planning/goal-tree-data";
-import { QuickAddTask, TaskRow } from "@/components/planning/task-controls";
+import { TaskCollection } from "@/components/planning/task-controls";
 import { TASK_PRIORITY_LABELS } from "@/components/planning/task-utils";
 import { ScheduleTaskButton } from "@/components/planning/weekly-planner";
 
@@ -50,6 +51,7 @@ export default async function WeeklyPlanningPage({
 }: {
   searchParams: Promise<WeekSearchParams>;
 }) {
+  const db = await getDb();
   const params = await searchParams;
   const today = todayISO();
   const anchor = params.date && isValidISODate(params.date) ? params.date : today;
@@ -63,7 +65,7 @@ export default async function WeeklyPlanningPage({
   const [snapshot, trackerRows] = await Promise.all([
     getPlanningSnapshot(),
     db
-      .select({ id: trackers.id, name: trackers.name })
+      .select({ id: trackers.id, name: trackers.name, unit: trackers.unit })
       .from(trackers)
       .orderBy(asc(trackers.sortOrder), asc(trackers.name)),
   ]);
@@ -83,10 +85,7 @@ export default async function WeeklyPlanningPage({
     periodStart: goal.periodStart,
     periodEnd: goal.periodEnd,
   }));
-  const metricSources = [
-    ...STATIC_METRIC_SOURCES.map((option) => ({ value: option.value, label: option.label })),
-    ...trackerMetricSources(trackerRows),
-  ];
+  const metricSources = [...STATIC_METRIC_SOURCES, ...trackerMetricSources(trackerRows)];
 
   const weekGoals = snapshot.goals.filter(
     (goal) => goal.periodStart <= week.end && goal.periodEnd >= week.start,
@@ -146,8 +145,11 @@ export default async function WeeklyPlanningPage({
     const date = formatInTimeZone(goal.updatedAt);
     return date >= lastWeek.start && date <= lastWeek.end;
   }).length;
-
-  const weekRangeLabel = `${formatDateWithWeekday(week.start)} – ${formatDate(week.end)}`;
+  const hasLastWeekData =
+    lastWeekDue.length > 0 ||
+    lastWeekGoals.length > 0 ||
+    lastWeekCompletedAny > 0 ||
+    lastWeekGoalsCompleted > 0;
 
   return (
     <Page>
@@ -156,7 +158,7 @@ export default async function WeeklyPlanningPage({
           href="/goals"
           className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text"
         >
-          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           All goals
         </Link>
       </div>
@@ -164,24 +166,36 @@ export default async function WeeklyPlanningPage({
       <PageHeader
         icon={CalendarDays}
         title="Weekly planning"
-        description={`Week ${isoWeekNumber(week.start)} · ${weekRangeLabel}`}
+        description="Shape the week ahead."
         actions={
-          <div className="flex items-center gap-1.5">
-            <Button asChild variant="outline" size="iconSm">
-              <Link href={`/goals/week?date=${prevAnchor}`} aria-label="Previous week">
-                <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              </Link>
-            </Button>
-            <Button asChild variant="outline" size="iconSm">
-              <Link href={`/goals/week?date=${nextAnchor}`} aria-label="Next week">
-                <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              </Link>
-            </Button>
+          <div className="flex flex-wrap items-center gap-2">
             {!isCurrentWeek ? (
               <Button asChild variant="ghost" size="sm">
                 <Link href="/goals/week">This week</Link>
               </Button>
             ) : null}
+            <div className="inline-flex items-center rounded-md border border-border bg-bg">
+              <Link
+                href={`/goals/week?date=${prevAnchor}`}
+                aria-label="Previous week"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-l-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:h-8 lg:w-8"
+              >
+                <ChevronLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </Link>
+              <span className="inline-flex h-11 items-center border-x border-border px-2.5 text-[12px] font-medium tabular-nums text-text lg:h-8 md:px-3">
+                Week {isoWeekNumber(week.start)}
+                <span className="ml-1.5 text-text-muted">
+                  {formatDayMonth(week.start)} – {formatDayMonth(week.end)}
+                </span>
+              </span>
+              <Link
+                href={`/goals/week?date=${nextAnchor}`}
+                aria-label="Next week"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-r-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:h-8 lg:w-8"
+              >
+                <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         }
       />
@@ -190,36 +204,48 @@ export default async function WeeklyPlanningPage({
         title="Last week"
         description={`${formatDate(lastWeek.start)} – ${formatDate(lastWeek.end)}`}
       >
-        <div className="grid gap-6 sm:grid-cols-3">
-          <StatTile
-            label="Tasks done"
-            value={lastWeekCompletedAny}
-            hint={`${lastWeekDueDone} of ${lastWeekDue.length} tasks due that week completed`}
-          />
-          <StatTile
-            label="Goal progress"
-            value={`${lastWeekAvg}%`}
-            hint={
-              lastWeekGoals.length === 0
-                ? "No goals spanned last week"
-                : `Average across ${lastWeekGoals.length} goal${
-                    lastWeekGoals.length === 1 ? "" : "s"
-                  } at week end`
-            }
-          />
-          <StatTile
-            label="Goals completed"
-            value={lastWeekGoalsCompleted}
-            hint="Marked complete during the week"
-          />
-        </div>
+        {hasLastWeekData ? (
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            <StatTile
+              compact
+              className="rounded-md bg-bg-subtle px-3 py-2.5"
+              label="Tasks done"
+              value={lastWeekCompletedAny}
+              hint={`${lastWeekDueDone} of ${lastWeekDue.length} due that week`}
+            />
+            <StatTile
+              compact
+              className="rounded-md bg-bg-subtle px-3 py-2.5"
+              label="Goal progress"
+              value={formatPercent(lastWeekAvg)}
+              hint={
+                lastWeekGoals.length === 0
+                  ? "No goals last week"
+                  : `Average across ${lastWeekGoals.length} goal${
+                      lastWeekGoals.length === 1 ? "" : "s"
+                    }`
+              }
+            />
+            <StatTile
+              compact
+              className="col-span-2 rounded-md bg-bg-subtle px-3 py-2.5 sm:col-span-1"
+              label="Goals completed"
+              value={lastWeekGoalsCompleted}
+              hint="During the week"
+            />
+          </div>
+        ) : (
+          <p className="text-[13px] leading-relaxed text-text-muted">
+            Nothing logged last week yet. Your first recap will appear here once tasks, goals and
+            check-ins start rolling in.
+          </p>
+        )}
       </Section>
 
       <Section
         title="This week's goals"
-        description="Pick the goals that matter this week. Weekly goals roll up into their parent goals."
-      >
-        <div className="space-y-5">
+        description="Pick what matters this week."
+        action={
           <GoalFormCollapsible
             triggerLabel="Add weekly goal"
             areas={formAreas}
@@ -228,20 +254,31 @@ export default async function WeeklyPlanningPage({
             defaultLevel="week"
             defaultPeriod={week}
             submitLabel="Add week goal"
+            sheetDescription="Pick a goal, parent and metric for this week."
           />
+        }
+      >
+        <div className="space-y-5">
           {weekGoals.length === 0 ? (
             <EmptyState
               icon={Target}
-              title="No goals cover this week yet."
+              title="No goals this week yet."
               action={
-                <Button asChild variant="outline" size="sm">
-                  <Link href="/goals?level=quarter">Browse quarter goals</Link>
-                </Button>
+                snapshot.goals.length === 0 ? (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/goals">Set a yearly goal</Link>
+                  </Button>
+                ) : (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/goals?level=quarter">Browse quarter goals</Link>
+                  </Button>
+                )
               }
             />
           ) : (
             <GoalTree
               nodes={buildGoalTree(weekGoals, weekGoalRoots, snapshot.progress, areaById)}
+              formContext={{ areas: formAreas, parents: formParents, metricSources }}
               defaultOpenDepth={1}
             />
           )}
@@ -250,33 +287,28 @@ export default async function WeeklyPlanningPage({
 
       <Section
         title="This week's tasks"
-        description={`${weekTasks.length} task${weekTasks.length === 1 ? "" : "s"} planned${
-          weekDone > 0 ? ` · ${weekDone} done` : ""
-        }.`}
+        description={`${weekTasks.length} planned${weekDone > 0 ? ` · ${weekDone} done` : ""}`}
       >
         <div className="space-y-5">
-          <QuickAddTask
-            today={today}
-            defaultDueDate={targetDate}
-            placeholder="Add a task for this week, then press Enter"
+          <TaskCollection
+            tasks={weekTasks}
+            goals={goalOptions}
+            areas={areaOptions}
+            quickAdd={{ today, defaultDueDate: targetDate, placeholder: "Add a task…" }}
+            emptyState={
+              <EmptyState
+                icon={ListChecks}
+                title="No tasks this week yet."
+                action={
+                  backlogTasks.length > 0 ? (
+                    <Button asChild variant="outline" size="sm">
+                      <Link href="/tasks?view=backlog">Open backlog</Link>
+                    </Button>
+                  ) : undefined
+                }
+              />
+            }
           />
-          {weekTasks.length === 0 ? (
-            <EmptyState
-              icon={ListChecks}
-              title="No tasks planned for this week yet."
-              action={
-                <Button asChild variant="outline" size="sm">
-                  <Link href="/tasks?view=backlog">Open backlog</Link>
-                </Button>
-              }
-            />
-          ) : (
-            <ul>
-              {weekTasks.map((task) => (
-                <TaskRow key={task.id} task={task} goals={goalOptions} areas={areaOptions} />
-              ))}
-            </ul>
-          )}
 
           {backlogTasks.length > 0 ? (
             <div className="pt-2">
@@ -287,11 +319,11 @@ export default async function WeeklyPlanningPage({
                 {backlogTasks.slice(0, 20).map((task) => (
                   <li
                     key={task.id}
-                    className="flex items-center justify-between gap-3 border-b border-border/70 py-2.5 last:border-b-0"
+                    className="flex items-center justify-between gap-3 border-b border-border py-2.5 last:border-b-0"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-[13.5px] text-text">{task.title}</p>
-                      <p className="mt-0.5 text-[11.5px] text-text-muted">
+                      <p className="line-clamp-2 break-words text-[14px] text-text">{task.title}</p>
+                      <p className="mt-0.5 text-[12px] text-text-muted">
                         {TASK_PRIORITY_LABELS[task.priority]} · no due date
                       </p>
                     </div>
@@ -302,7 +334,7 @@ export default async function WeeklyPlanningPage({
               {backlogTasks.length > 20 ? (
                 <p className="mt-2 text-[12px] text-text-muted">
                   Showing 20 of {backlogTasks.length} backlog tasks.{" "}
-                  <Link href="/tasks?view=backlog" className="text-accent hover:underline">
+                  <Link href="/tasks?view=backlog" className="text-accent-text underline underline-offset-2 hover:text-accent-hover">
                     Open backlog
                   </Link>
                 </p>

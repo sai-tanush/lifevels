@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { areaColorVar } from "@/lib/area-colors";
@@ -21,17 +23,29 @@ export function VisionForm({
   statement: initialStatement,
   areas,
   areaStatements,
+  onSaved,
+  onCancel,
 }: {
   year: number;
   theme: string;
   statement: string;
   areas: VisionAreaOption[];
   areaStatements: Record<string, string>;
+  onSaved?: () => void;
+  onCancel?: () => void;
 }) {
   const [state, formAction, pending] = React.useActionState(saveVisionAction, undefined);
+  const savedRef = React.useRef(false);
+
+  React.useEffect(() => {
+    if (state?.success && !savedRef.current) {
+      savedRef.current = true;
+      onSaved?.();
+    }
+  }, [state, onSaved]);
 
   return (
-    <form action={formAction} className="space-y-10">
+    <form action={formAction} className="space-y-8 md:space-y-12">
       <input type="hidden" name="year" value={year} />
 
       <div className="space-y-5">
@@ -41,10 +55,10 @@ export function VisionForm({
             id="vision-theme"
             name="theme"
             defaultValue={initialTheme}
-            placeholder={`One line for ${year} — e.g. Build quietly, finish what matters.`}
+            placeholder="One line for the year…"
             maxLength={160}
             disabled={pending}
-            className="text-[15px] md:text-[15px]"
+            className="text-[14px]"
           />
         </div>
         <div className="max-w-[760px] space-y-1.5">
@@ -55,14 +69,14 @@ export function VisionForm({
             defaultValue={initialStatement}
             rows={3}
             maxLength={4000}
-            placeholder="What is this year about, in a few sentences?"
+            placeholder="What is this year about?"
             disabled={pending}
             className="leading-relaxed"
           />
         </div>
       </div>
 
-      <div className="border-t border-border pt-8">
+      <div className="border-t border-border pt-8 md:pt-12">
         <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.01em] text-text">
           Area visions
         </h2>
@@ -75,7 +89,7 @@ export function VisionForm({
             No areas yet. Add areas in Settings to write a vision for each one.
           </p>
         ) : (
-          <div className="mt-4 divide-y divide-border/70">
+          <div className="mt-4 divide-y divide-border">
             {areas.map((area) => {
               const Icon = resolveIcon(area.icon);
               return (
@@ -107,7 +121,7 @@ export function VisionForm({
                     defaultValue={areaStatements[area.id] ?? ""}
                     rows={2}
                     maxLength={2000}
-                    placeholder={`What does a good year in ${area.name} look like?`}
+                    placeholder={`A good year in ${area.name}.`}
                     disabled={pending}
                     className="min-h-[68px] leading-relaxed"
                   />
@@ -122,6 +136,11 @@ export function VisionForm({
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save vision"}
         </Button>
+        {onCancel ? (
+          <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>
+            Cancel
+          </Button>
+        ) : null}
         {state?.error ? (
           <span role="alert" className="text-[12px] text-danger">
             {state.error}
@@ -134,5 +153,52 @@ export function VisionForm({
         ) : null}
       </div>
     </form>
+  );
+}
+
+export function VisionEditSheet({
+  year,
+  theme,
+  statement,
+  areas,
+  areaStatements,
+  hasVision,
+}: {
+  year: number;
+  theme: string;
+  statement: string;
+  areas: VisionAreaOption[];
+  areaStatements: Record<string, string>;
+  hasVision: boolean;
+}) {
+  const [open, setOpen] = React.useState(false);
+
+  return (
+    <ResponsiveSheet
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        <Button type="button" variant={hasVision ? "outline" : "default"} size="sm">
+          {hasVision ? (
+            <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          )}
+          {hasVision ? "Edit vision" : "Set vision"}
+        </Button>
+      }
+      title={hasVision ? "Edit vision" : "Set your vision"}
+      description={`Theme, statement and area visions for ${year}.`}
+    >
+      <VisionForm
+        year={year}
+        theme={theme}
+        statement={statement}
+        areas={areas}
+        areaStatements={areaStatements}
+        onSaved={() => setOpen(false)}
+        onCancel={() => setOpen(false)}
+      />
+    </ResponsiveSheet>
   );
 }

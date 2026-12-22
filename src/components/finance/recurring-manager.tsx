@@ -7,18 +7,20 @@ import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { areaColorVar } from "@/lib/area-colors";
+import { EmptyState } from "@/components/lifeos/empty-state";
 import { formatDate, formatWeekday } from "@/lib/dates";
-import { resolveIcon } from "@/lib/icons";
-import { formatINR, parseRupeesToPaise } from "@/lib/money";
+import { formatINR } from "@/lib/money";
 import {
   createRecurringAction,
   deleteRecurringAction,
   toggleRecurringAction,
   updateRecurringAction,
 } from "@/app/(lifeos)/finance/actions";
-import type { CategoryOption, FinType, RecurringRow } from "./types";
-import { ACCOUNTS, paiseToInput, sanitizeAmountInput } from "./utils";
+import type { AccountOption, CategoryOption, FinType, HoldingOption, RecurringRow } from "./types";
+import { paiseToInput, parseAmountToPaise } from "./utils";
+import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
+import { CategoryIcon } from "./category-icon";
+import { MoneyInput } from "./money-input";
 
 const FREQUENCIES = [
   { value: "monthly", label: "Monthly" },
@@ -38,12 +40,18 @@ type RecurringFormValues = {
   dayOfMonth: string;
   startDate: string;
   endDate: string;
-  account: string;
+  accountId: string;
+  pocketId: string;
+  holdingId: string;
   note: string;
   active: boolean;
 };
 
-function initialValues(item: RecurringRow | undefined, today: string): RecurringFormValues {
+function initialValues(
+  item: RecurringRow | undefined,
+  today: string,
+  accounts: AccountOption[],
+): RecurringFormValues {
   if (!item) {
     return {
       name: "",
@@ -54,7 +62,9 @@ function initialValues(item: RecurringRow | undefined, today: string): Recurring
       dayOfMonth: String(Number(today.slice(8, 10))),
       startDate: today,
       endDate: "",
-      account: "UPI",
+      accountId: accounts.find((account) => !account.archived)?.id ?? "",
+      pocketId: "",
+      holdingId: "",
       note: "",
       active: true,
     };
@@ -68,7 +78,9 @@ function initialValues(item: RecurringRow | undefined, today: string): Recurring
     dayOfMonth: String(item.dayOfMonth ?? Number(item.startDate.slice(8, 10))),
     startDate: item.startDate,
     endDate: item.endDate ?? "",
-    account: item.account ?? "UPI",
+    accountId: item.accountId ?? "",
+    pocketId: item.pocketId ?? "",
+    holdingId: item.holdingId ?? "",
     note: item.note ?? "",
     active: item.active,
   };
@@ -77,21 +89,30 @@ function initialValues(item: RecurringRow | undefined, today: string): Recurring
 function RecurringForm({
   item,
   categories,
+  accounts,
+  holdings,
   today,
   onDone,
   onCancel,
 }: {
   item?: RecurringRow;
   categories: CategoryOption[];
+  accounts: AccountOption[];
+  holdings: HoldingOption[];
   today: string;
   onDone: (message: string) => void;
   onCancel?: () => void;
 }) {
-  const [values, setValues] = React.useState<RecurringFormValues>(() => initialValues(item, today));
+  const [values, setValues] = React.useState<RecurringFormValues>(() =>
+    initialValues(item, today, accounts),
+  );
   const [error, setError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
 
   const typeCategories = categories.filter((category) => category.type === values.type);
+  const activeAccounts = accounts.filter((account) => !account.archived);
+  const selectedAccount = activeAccounts.find((account) => account.id === values.accountId);
+  const pockets = (selectedAccount?.pockets ?? []).filter((pocket) => !pocket.archived);
 
   function set<K extends keyof RecurringFormValues>(key: K, value: RecurringFormValues[K]) {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -103,7 +124,7 @@ function RecurringForm({
       setError("Name is required.");
       return;
     }
-    const amountPaise = parseRupeesToPaise(values.amount);
+    const amountPaise = parseAmountToPaise(values.amount);
     if (amountPaise === null || amountPaise <= 0) {
       setError("Enter a valid amount.");
       return;
@@ -116,12 +137,15 @@ function RecurringForm({
       name: values.name.trim(),
       type: values.type,
       amountPaise,
-      categoryId: values.categoryId || null,
+      categoryId: values.holdingId ? null : values.categoryId || null,
       frequency: values.frequency,
       dayOfMonth,
       startDate: values.startDate,
       endDate: values.endDate || null,
-      account: values.account || null,
+      account: values.accountId ? null : (item?.account ?? null),
+      accountId: values.accountId || null,
+      pocketId: values.pocketId || null,
+      holdingId: values.holdingId || null,
       note: values.note.trim() || null,
       active: values.active,
     };
@@ -136,14 +160,14 @@ function RecurringForm({
       return;
     }
     if (!item) {
-      setValues(initialValues(undefined, today));
+      setValues(initialValues(undefined, today, accounts));
     }
     onDone(result.message ?? (item ? "Saved." : "Added."));
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2 space-y-1.5">
           <Label htmlFor={`rec-name-${item?.id ?? "new"}`}>Name</Label>
           <Input
@@ -173,31 +197,56 @@ function RecurringForm({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`rec-amount-${item?.id ?? "new"}`}>Amount (₹)</Label>
-          <Input
+          <MoneyInput
             id={`rec-amount-${item?.id ?? "new"}`}
             value={values.amount}
-            onChange={(event) => set("amount", sanitizeAmountInput(event.target.value))}
-            inputMode="decimal"
+            onChange={(next) => set("amount", next)}
             placeholder="0"
             required
             disabled={pending}
           />
         </div>
-        <div className="col-span-2 space-y-1.5 md:col-span-1">
-          <Label htmlFor={`rec-category-${item?.id ?? "new"}`}>Category</Label>
+        {!values.holdingId ? (
+          <div className="col-span-2 space-y-1.5">
+            <Label htmlFor={`rec-category-${item?.id ?? "new"}`}>Category</Label>
+            <NativeSelect
+              id={`rec-category-${item?.id ?? "new"}`}
+              value={values.categoryId}
+              onChange={(event) => set("categoryId", event.target.value)}
+              disabled={pending}
+            >
+              <option value="">Uncategorized</option>
+              {typeCategories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+        ) : null}
+        <div className="col-span-2 space-y-1.5">
+          <Label htmlFor={`rec-invest-${item?.id ?? "new"}`}>Invest into</Label>
           <NativeSelect
-            id={`rec-category-${item?.id ?? "new"}`}
-            value={values.categoryId}
-            onChange={(event) => set("categoryId", event.target.value)}
+            id={`rec-invest-${item?.id ?? "new"}`}
+            value={values.holdingId}
+            onChange={(event) => {
+              set("holdingId", event.target.value);
+              if (event.target.value) set("categoryId", "");
+            }}
             disabled={pending}
           >
-            <option value="">Uncategorized</option>
-            {typeCategories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
+            <option value="">None</option>
+            {holdings.map((holding) => (
+              <option key={holding.id} value={holding.id}>
+                {holding.name}
               </option>
             ))}
           </NativeSelect>
+          {values.holdingId ? (
+            <p className="text-[12px] text-text-muted">
+              Each run invests; never counted as spending.
+            </p>
+          ) : null}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`rec-frequency-${item?.id ?? "new"}`}>Frequency</Label>
@@ -233,18 +282,39 @@ function RecurringForm({
           <Label htmlFor={`rec-account-${item?.id ?? "new"}`}>Account</Label>
           <NativeSelect
             id={`rec-account-${item?.id ?? "new"}`}
-            value={values.account}
-            onChange={(event) => set("account", event.target.value)}
+            value={values.accountId}
+            onChange={(event) => {
+              set("accountId", event.target.value);
+              set("pocketId", "");
+            }}
             disabled={pending}
           >
             <option value="">None</option>
-            {ACCOUNTS.map((option) => (
-              <option key={option} value={option}>
-                {option}
+            {activeAccounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.name}
               </option>
             ))}
           </NativeSelect>
         </div>
+        {pockets.length > 0 ? (
+          <div className="space-y-1.5">
+            <Label htmlFor={`rec-part-${item?.id ?? "new"}`}>Part</Label>
+            <NativeSelect
+              id={`rec-part-${item?.id ?? "new"}`}
+              value={values.pocketId}
+              onChange={(event) => set("pocketId", event.target.value)}
+              disabled={pending}
+            >
+              <option value="">Unassigned</option>
+              {pockets.map((pocket) => (
+                <option key={pocket.id} value={pocket.id}>
+                  {pocket.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+        ) : null}
         <div className="space-y-1.5">
           <Label htmlFor={`rec-start-${item?.id ?? "new"}`}>Starts</Label>
           <Input
@@ -277,7 +347,7 @@ function RecurringForm({
             disabled={pending}
           />
         </div>
-        <label className="col-span-2 flex min-h-11 cursor-pointer items-center gap-2 text-[13px] text-text md:col-span-4 md:min-h-8">
+        <label className="col-span-2 flex min-h-11 cursor-pointer items-center gap-2 text-[13px] text-text lg:min-h-8">
           <input
             type="checkbox"
             checked={values.active}
@@ -328,11 +398,15 @@ function scheduleLabel(rule: RecurringRow): string {
 function RecurringItem({
   rule,
   categories,
+  accounts,
+  holdings,
   today,
   onChanged,
 }: {
   rule: RecurringRow;
   categories: CategoryOption[];
+  accounts: AccountOption[];
+  holdings: HoldingOption[];
   today: string;
   onChanged: (message: string) => void;
 }) {
@@ -340,7 +414,6 @@ function RecurringItem({
   const [active, setActive] = React.useState(rule.active);
   const [confirming, setConfirming] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const Icon = resolveIcon(rule.categoryIcon);
 
   React.useEffect(() => {
     setActive(rule.active);
@@ -377,6 +450,8 @@ function RecurringItem({
         <RecurringForm
           item={rule}
           categories={categories}
+          accounts={accounts}
+          holdings={holdings}
           today={today}
           onCancel={() => setEditing(false)}
           onDone={(message) => {
@@ -397,7 +472,7 @@ function RecurringItem({
           aria-checked={active}
           aria-label={`${active ? "Pause" : "Resume"} ${rule.name}`}
           onClick={() => toggle(!active)}
-          className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-md md:h-8 md:w-8"
+          className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-md lg:h-8 lg:w-8"
         >
           <span
             className="relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-150 ease-out"
@@ -410,18 +485,16 @@ function RecurringItem({
           </span>
         </button>
 
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-bg-muted">
-          <Icon
-            className="h-4 w-4"
-            strokeWidth={1.75}
-            style={{ color: areaColorVar(rule.categoryColor ?? undefined) }}
-            aria-hidden="true"
-          />
-        </div>
+        <CategoryIcon
+          name={rule.categoryName ?? rule.name}
+          icon={rule.categoryIcon}
+          color={rule.categoryColor}
+          size="md"
+        />
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className={active ? "text-[13.5px] text-text" : "text-[13.5px] text-text-muted"}>
+            <span className={active ? "text-[14px] text-text" : "text-[14px] text-text-muted"}>
               {rule.name}
             </span>
             {!active ? <Badge>Paused</Badge> : null}
@@ -438,7 +511,12 @@ function RecurringItem({
               From {formatDate(rule.startDate)}
               {rule.endDate ? ` to ${formatDate(rule.endDate)}` : ""}
             </span>
-            {rule.account ? <span>· {rule.account}</span> : null}
+            {[rule.account, rule.pocketName].filter(Boolean).length > 0 ? (
+              <span>· {[rule.account, rule.pocketName].filter(Boolean).join(" · ")}</span>
+            ) : null}
+            {rule.holdingId ? (
+              <span>· Invests into {rule.holdingName ?? "investment"}</span>
+            ) : null}
           </p>
           <p className="mt-0.5 text-[12px] text-text-muted">
             {rule.lastRunDate
@@ -463,7 +541,7 @@ function RecurringItem({
               type="button"
               aria-label={`Edit ${rule.name}`}
               onClick={() => setEditing(true)}
-              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text md:h-8 md:w-8"
+              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8 lg:w-8"
             >
               <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -471,7 +549,7 @@ function RecurringItem({
               type="button"
               aria-label={`Delete ${rule.name}`}
               onClick={() => setConfirming(true)}
-              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger md:h-8 md:w-8"
+              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-danger lg:h-8 lg:w-8"
             >
               <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -482,7 +560,11 @@ function RecurringItem({
       {confirming ? (
         <div className="mt-2 flex flex-wrap items-center gap-2 pl-12 text-[12px] text-text-muted">
           Delete {rule.name}? Already generated transactions are kept.
-          <button type="button" onClick={handleDelete} className="font-medium text-danger hover:underline">
+          <button
+            type="button"
+            onClick={handleDelete}
+            className="font-medium text-danger hover:underline"
+          >
             Delete
           </button>
           <button
@@ -506,14 +588,18 @@ function RecurringItem({
 export function RecurringManager({
   recurring,
   categories,
+  accounts,
+  holdings,
   today,
 }: {
   recurring: RecurringRow[];
   categories: CategoryOption[];
+  accounts: AccountOption[];
+  holdings: HoldingOption[];
   today: string;
 }) {
   const router = useRouter();
-  const [newOpen, setNewOpen] = React.useState(recurring.length === 0);
+  const [newOpen, setNewOpen] = React.useState(false);
   const [status, setStatus] = React.useState<string | null>(null);
 
   function handleChanged(message: string) {
@@ -523,39 +609,33 @@ export function RecurringManager({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-lg border border-border p-4 md:p-5">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[14px] font-semibold text-text">New recurring item</h2>
-          {!newOpen ? (
+      <div>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[13px] font-semibold text-text">Scheduled items</h2>
+          {recurring.length > 0 ? (
             <Button type="button" variant="outline" size="sm" onClick={() => setNewOpen(true)}>
               <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               Add recurring
             </Button>
           ) : null}
         </div>
-        {newOpen ? (
-          <div className="mt-4">
-            <RecurringForm
-              categories={categories}
-              today={today}
-              onDone={(message) => handleChanged(message)}
-              onCancel={recurring.length > 0 ? () => setNewOpen(false) : undefined}
-            />
-          </div>
-        ) : null}
         {status ? (
-          <p role="status" className="mt-2 text-[12px] text-success">
+          <p role="status" className="mb-2 text-[12px] text-success">
             {status}
           </p>
         ) : null}
-      </div>
-
-      <div>
-        <h2 className="mb-2 text-[13px] font-semibold text-text">Scheduled items</h2>
         {recurring.length === 0 ? (
-          <p className="text-[13px] text-text-muted">
-            No recurring items yet. Add rent, SIPs or subscriptions to log them automatically.
-          </p>
+          <EmptyState
+            icon={Repeat}
+            title="No recurring items yet."
+            description="Rent, SIPs and subscriptions log themselves each month."
+            action={
+              <Button type="button" size="sm" onClick={() => setNewOpen(true)}>
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                Add recurring
+              </Button>
+            }
+          />
         ) : (
           <ul className="divide-y divide-border border-t border-border">
             {recurring.map((rule) => (
@@ -563,6 +643,8 @@ export function RecurringManager({
                 key={rule.id}
                 rule={rule}
                 categories={categories}
+                accounts={accounts}
+                holdings={holdings}
                 today={today}
                 onChanged={handleChanged}
               />
@@ -570,6 +652,24 @@ export function RecurringManager({
           </ul>
         )}
       </div>
+
+      <ResponsiveSheet
+        open={newOpen}
+        onOpenChange={setNewOpen}
+        title="New recurring item"
+        description="Rent, SIPs and subscriptions generate automatically."
+      >
+        <RecurringForm
+          categories={categories}
+          accounts={accounts}
+          holdings={holdings}
+          today={today}
+          onDone={(message) => {
+            handleChanged(message);
+            setNewOpen(false);
+          }}
+        />
+      </ResponsiveSheet>
     </div>
   );
 }

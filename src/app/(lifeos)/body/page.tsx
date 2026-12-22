@@ -1,21 +1,33 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { HeartPulse, Plus, Target } from "lucide-react";
+import { HeartPulse, Target } from "lucide-react";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
 import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
-import { EmptyState } from "@/components/lifeos/empty-state";
 import { BodyCharts } from "@/components/body/BodyCharts";
 import { BodyTargetsForm } from "@/components/body/BodyTargetsForm";
 import { BodyTracker } from "@/components/body/BodyTracker";
+import { BodyLogTrigger } from "@/components/body/BodyLogTrigger";
 import { formatDelta, formatMetric } from "@/components/body/format";
-import { BODY_METRIC_FIELDS, BODY_METRIC_KEYS } from "@/components/body/metrics";
+import {
+  BODY_METRIC_FIELDS,
+  BODY_METRIC_KEYS,
+  type BodyMetricKey,
+} from "@/components/body/metrics";
 import { formatDate, todayISO } from "@/lib/dates";
 import { getBodyOverview } from "@/server/services/body";
 import { getAppSettings } from "@/server/settings";
 
 export const metadata: Metadata = { title: "Body" };
+
+/** Metrics where a lower reading is an improvement for goal-direction colouring. */
+const LOWER_IS_BETTER: ReadonlySet<BodyMetricKey> = new Set(["weight", "bodyFat", "waist"]);
+
+function goalTone(metric: BodyMetricKey, delta: number | null): "positive" | "negative" | "muted" {
+  if (delta == null || delta === 0) return "muted";
+  const lowerIsBetter = LOWER_IS_BETTER.has(metric);
+  return delta < 0 === lowerIsBetter ? "positive" : "negative";
+}
 
 function unitSuffix(unit: string): string {
   if (!unit) return "";
@@ -35,45 +47,30 @@ export default async function BodyPage() {
   const hasTargets = Object.values(targets).some((value) => value != null);
 
   return (
-    <Page>
+    <Page className="@container">
       <PageHeader
         icon={HeartPulse}
         title="Body"
-        description="Weight, body fat, measurements, sleep and steps. One entry per day, with deltas and trends against your targets."
+        description="The body, measured."
+        actions={
+          <div className="md:hidden">
+            <BodyLogTrigger label="Log metrics" />
+          </div>
+        }
       />
 
-      {totalEntries === 0 ? (
-        <EmptyState
-          icon={HeartPulse}
-          title="No body metrics logged yet."
-          action={
-            <Link
-              href="#body-log"
-              className="inline-flex h-11 items-center gap-2 rounded-md bg-accent px-3.5 text-[13px] font-medium text-white transition-colors duration-150 ease-out hover:bg-accent-hover md:h-9"
-            >
-              <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              Log today&apos;s metrics
-            </Link>
-          }
-        />
-      ) : (
+      {totalEntries > 0 ? (
         <Section
           title="Latest values"
-          description={`Most recent reading for each metric, compared with 7 and 30 days earlier.${
-            latestDate ? ` Latest entry ${formatDate(latestDate)}.` : ""
-          }`}
+          description={`Latest reading vs 7 days ago.${latestDate ? ` Updated ${formatDate(latestDate)}.` : ""}`}
         >
-          <div className="grid grid-cols-2 gap-x-6 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-6 @min-[600px]:grid-cols-3 @min-[800px]:grid-cols-4">
             {metricsWithData.map((metric) => {
               const config = BODY_METRIC_FIELDS[metric];
               const item = latest[metric];
               if (!item) return null;
               const suffix = unitSuffix(config.unit);
               const target = item.target;
-              const thirtyDayText =
-                item.delta30 != null
-                  ? formatDelta(item.delta30, config.unit)
-                  : "not enough history";
               return (
                 <StatTile
                   key={metric}
@@ -82,31 +79,22 @@ export default async function BodyPage() {
                   delta={
                     item.delta7 != null
                       ? `${formatDelta(item.delta7, config.unit)} vs 7d`
-                      : "No 7d baseline"
+                      : "First reading"
                   }
-                  deltaTone={item.tone7}
-                  hint={`vs 30d: ${thirtyDayText} · ${
-                    target != null
-                      ? `target ${formatMetric(target)}${suffix}`
-                      : "no target set"
-                  }`}
+                  deltaTone={goalTone(metric, item.delta7)}
+                  hint={
+                    target != null ? `Target ${formatMetric(target)}${suffix}` : "No target set"
+                  }
                 />
               );
             })}
           </div>
         </Section>
-      )}
+      ) : null}
 
       {hasChartData ? (
-        <Section
-          title="Trends"
-          description="Dashed lines mark your targets. Weight also shows a 7-day moving average."
-        >
-          <BodyCharts
-            series={series}
-            weightSeries={weightSeries}
-            targets={targets}
-          />
+        <Section title="Trends" description="Dashed lines mark targets.">
+          <BodyCharts series={series} weightSeries={weightSeries} targets={targets} />
         </Section>
       ) : null}
 
@@ -126,10 +114,7 @@ export default async function BodyPage() {
         }))}
       />
 
-      <Section
-        title="Targets"
-        description="Reference lines on the charts and distance from target on the latest values."
-      >
+      <Section title="Targets" description="Reference lines on charts.">
         <details className="group" open={totalEntries === 0}>
           <summary className="inline-flex cursor-pointer list-none items-center gap-2 text-[13px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text [&::-webkit-details-marker]:hidden">
             <Target
