@@ -282,7 +282,7 @@ export function ProposalCard({
             size="sm"
             onClick={() => run("apply")}
             disabled={pending !== null}
-            aria-label={`Confirm ${preview?.title ?? "proposal"}`}
+            aria-label={`${pending === "apply" ? "Applying" : "Confirm"} ${preview?.title ?? "proposal"}`}
           >
             <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             {pending === "apply" ? "Applying…" : "Confirm"}
@@ -304,7 +304,7 @@ export function ProposalCard({
             size="sm"
             onClick={() => run("reject")}
             disabled={pending !== null}
-            aria-label={`Reject ${preview?.title ?? "proposal"}`}
+            aria-label={`${pending === "reject" ? "Rejecting" : "Reject"} ${preview?.title ?? "proposal"}`}
           >
             <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             {pending === "reject" ? "Rejecting…" : "Reject"}
@@ -328,7 +328,7 @@ export function ProposalCard({
               size="sm"
               onClick={() => run("undo")}
               disabled={pending !== null}
-              aria-label={`Undo ${preview?.title ?? "action"}`}
+              aria-label={`${pending === "undo" ? "Undoing" : "Undo"} ${preview?.title ?? "action"}`}
             >
               <Undo2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               {pending === "undo" ? "Undoing…" : "Undo"}

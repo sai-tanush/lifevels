@@ -231,6 +231,11 @@ function TopBar({ pathname, pendingAgentCount }: { pathname: string; pendingAgen
     isActivePath(pathname, item.href),
   );
   const label = current?.label ?? "Planvell";
+  const pendingBadge = pendingAgentCount > 99 ? "99+" : String(pendingAgentCount);
+  const launcherName =
+    pendingAgentCount > 0 ? `Ask Planvell, ${pendingBadge} waiting for you` : "Ask Planvell";
+  const launcherTitle =
+    pendingAgentCount > 0 ? `Ask Planvell — ${pendingBadge} waiting for you` : "Ask Planvell";
 
   return (
     <header className="lifeos-topbar sticky top-0 z-20 h-12 border-b border-border bg-bg md:border-0">
@@ -256,24 +261,23 @@ function TopBar({ pathname, pendingAgentCount }: { pathname: string; pendingAgen
             <button
               type="button"
               onClick={openAgentPanel}
-              aria-label="Ask Planvell"
-              title={
-                pendingAgentCount > 0
-                  ? `Ask Planvell — ${pendingAgentCount} waiting for you`
-                  : "Ask Planvell"
-              }
+              aria-label={launcherName}
+              title={launcherTitle}
               className="flex h-11 items-center gap-1.5 rounded-md px-2 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8"
             >
               <Bot className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span className="hidden lg:inline">Ask</span>
+              <span className="hidden lg:inline">Ask Planvell</span>
               {pendingAgentCount > 0 ? (
-                <span
-                  data-testid="agent-pending-badge"
-                  aria-hidden="true"
-                  className="inline-flex min-w-4 items-center justify-center rounded-full bg-accent-solid px-1 text-[10px] font-semibold leading-4 text-on-accent"
-                >
-                  {pendingAgentCount > 99 ? "99+" : pendingAgentCount}
-                </span>
+                <>
+                  {" "}
+                  <span
+                    data-testid="agent-pending-badge"
+                    aria-hidden="true"
+                    className="inline-flex min-w-4 items-center justify-center rounded-full bg-accent-solid px-1 text-[10px] font-semibold leading-4 text-on-accent"
+                  >
+                    {pendingBadge}
+                  </span>
+                </>
               ) : null}
             </button>
             <ThemeToggle />
