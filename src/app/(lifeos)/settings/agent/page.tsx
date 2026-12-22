@@ -78,7 +78,7 @@ export default async function AgentSettingsPage() {
     <SettingsFrame
       active="agent"
       title="Agent access"
-      description="Model, API tokens, proposals and recent agent actions."
+      description="Model, tokens, changes and recent actions."
     >
       <AgentSettings
         tokens={tokens}
@@ -92,9 +92,7 @@ export default async function AgentSettingsPage() {
           autoApplyDailyCap: autoApply.dailyCap,
         }}
         autoApplySettings={autoApply}
-        pendingProposals={pending
-          .filter((action) => !action.alertId)
-          .map(serializeAgentAction)}
+        pendingProposals={pending.filter((action) => !action.alertId).map(serializeAgentAction)}
         suggestedProposals={pending
           .filter((action) => Boolean(action.alertId))
           .map(serializeAgentAction)}

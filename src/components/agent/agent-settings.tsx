@@ -3,10 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Ban, Bot, Check, Clock, Plus, ShieldAlert, Undo2 } from "lucide-react";
+import { Ban, Bot, Check, ChevronDown, Clock, Plus, ShieldAlert, Undo2 } from "lucide-react";
 import { CopyButton } from "@/components/lifeos/copy-button";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
-import { Section } from "@/components/lifeos/section";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,6 +18,7 @@ import {
   type AgentArea,
 } from "@/lib/agent-scopes";
 import { cn } from "@/lib/utils";
+import { AgentSection } from "./agent-section";
 import { AutoApplySettings, type AutoApplySettingsView } from "./auto-apply-settings";
 import { McpConnect } from "./mcp-connect";
 import { ModelSettings } from "./model-settings";
@@ -54,6 +54,67 @@ export type AgentActionSummary = {
   previewTitle: string | null;
   undoable: boolean;
 };
+
+const AGENT_SECTIONS = [
+  { id: "agent-section-model", label: "Model" },
+  { id: "agent-section-waiting", label: "Waiting for you" },
+  { id: "agent-section-auto-apply", label: "Auto-apply" },
+  { id: "agent-section-suggested", label: "Suggested from alerts" },
+  { id: "agent-section-access", label: "Access tokens & MCP" },
+  { id: "agent-section-recent", label: "Recent actions" },
+] as const;
+
+function AgentSectionNav() {
+  return (
+    <>
+      <details
+        data-testid="agent-section-nav-mobile"
+        className="group rounded-lg border border-border bg-bg lg:hidden"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-[13px] font-medium text-text [&::-webkit-details-marker]:hidden">
+          On this page
+          <ChevronDown
+            className="h-4 w-4 shrink-0 text-text-muted transition-transform duration-150 ease-out group-open:rotate-180"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+        </summary>
+        <nav aria-label="On this page" className="border-t border-border p-2">
+          <ul className="grid gap-0.5">
+            {AGENT_SECTIONS.map((item) => (
+              <li key={item.id}>
+                <a
+                  href={`#${item.id}`}
+                  className="flex min-h-11 items-center rounded-md px-2 text-[13px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </details>
+      <nav
+        aria-label="On this page"
+        data-testid="agent-section-nav"
+        className="sticky top-12 z-10 hidden rounded-lg border border-border bg-bg px-3 py-2 lg:block"
+      >
+        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {AGENT_SECTIONS.map((item) => (
+            <li key={item.id}>
+              <a
+                href={`#${item.id}`}
+                className="flex min-h-8 items-center text-[12px] font-medium text-text-muted transition-colors duration-150 ease-out hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </>
+  );
+}
 
 const STATUS_LABELS: Record<string, string> = {
   proposed: "Proposed",
@@ -143,10 +204,7 @@ function CreateTokenSheet() {
   }
 
   function handleOpenChange(next: boolean) {
-    if (!next && createdToken) {
-      // The token is shown once; make the person confirm they saved it.
-      return;
-    }
+    if (!next && createdToken) return;
     setOpen(next);
     if (!next) {
       resetForm();
@@ -201,6 +259,7 @@ function CreateTokenSheet() {
     <ResponsiveSheet
       open={open}
       onOpenChange={handleOpenChange}
+      dismissible={!createdToken}
       trigger={
         <Button type="button" size="sm">
           <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -256,13 +315,13 @@ function CreateTokenSheet() {
 
           <fieldset className="space-y-2">
             <legend className="text-[12px] font-medium text-text-muted">Scopes</legend>
-            <div className="space-y-3">
+            <div className="divide-y divide-border rounded-md border border-border bg-bg">
               {AGENT_AREAS.map((area) => (
-                <div key={area} className="rounded-md border border-border bg-bg p-3">
-                  <p className="mb-2 text-[13px] font-medium text-text">
+                <div key={area} className="p-3">
+                  <p className="mb-1 text-[13px] font-medium text-text">
                     {AGENT_AREA_LABELS[area]}
                   </p>
-                  <div className="space-y-2">
+                  <div className="space-y-0.5">
                     {AGENT_SCOPES.filter((scope) => scope.startsWith(`${area}:`)).map((scope) => {
                       const label = AGENT_SCOPE_LABELS[scope];
                       const id = `agent-scope-${scope.replace(":", "-")}`;
@@ -270,7 +329,7 @@ function CreateTokenSheet() {
                         <label
                           key={scope}
                           htmlFor={id}
-                          className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-snug text-text"
+                          className="flex min-h-11 cursor-pointer items-start gap-2.5 py-1.5 text-[13px] leading-snug text-text"
                         >
                           <input
                             id={id}
@@ -311,12 +370,13 @@ function CreateTokenSheet() {
             </NativeSelect>
           </div>
 
-          <div className="rounded-md border border-border bg-bg p-3">
+          <div className="rounded-md bg-bg-subtle p-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[13px] font-medium text-text">Auto-apply write tools</p>
                 <p className="mt-0.5 text-[12px] leading-snug text-text-muted">
-                  Off by default. When on, write tools run immediately without a proposal.
+                  Off by default. When on, write tools run immediately without waiting for
+                  confirmation.
                 </p>
               </div>
               <Switch
@@ -507,17 +567,67 @@ export function AgentSettings({
   const now = new Date(nowIso);
 
   return (
-    <div className="divide-y divide-border">
+    <div className="max-w-[720px] space-y-3">
+      <AgentSectionNav />
+
       <ModelSettings settings={modelSettings} />
+
+      <AgentSection
+        id="agent-section-waiting"
+        title="Waiting for you"
+        description="Changes waiting for your confirmation. Nothing changes until you confirm."
+      >
+        {pendingProposals.length === 0 ? (
+          <div data-testid="pending-empty" className="max-w-[640px] rounded-md bg-bg-subtle p-4">
+            <p className="flex items-center gap-2 text-[13px] font-medium text-text">
+              <Clock className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
+              Nothing is waiting for you
+            </p>
+            <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
+              Changes from MCP clients, the API or chat appear here until you confirm or reject
+              them.
+            </p>
+          </div>
+        ) : (
+          <div className="max-w-[720px]">
+            <PendingProposals proposals={pendingProposals} />
+          </div>
+        )}
+      </AgentSection>
+
       <AutoApplySettings settings={autoApplySettings} />
-      <div className="pb-8 md:pb-12">
-        <Section
-          title="Agent access"
-          description="API tokens let an agent read and propose changes. Nothing changes until you approve it here."
-          action={<CreateTokenSheet />}
-        >
+
+      <AgentSection
+        id="agent-section-suggested"
+        title="Suggested from your alerts"
+        description="Changes built from bank alerts that parsed cleanly. Money rules still apply: confirm each one."
+      >
+        {suggestedProposals.length === 0 ? (
+          <div data-testid="suggested-empty" className="max-w-[640px] rounded-md bg-bg-subtle p-4">
+            <p className="flex items-center gap-2 text-[13px] font-medium text-text">
+              <Clock className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
+              No suggestions from alerts
+            </p>
+            <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
+              Clean bank alerts with a matched account appear here to confirm or reject.
+            </p>
+          </div>
+        ) : (
+          <div className="max-w-[720px]">
+            <PendingProposals proposals={suggestedProposals} />
+          </div>
+        )}
+      </AgentSection>
+
+      <AgentSection
+        id="agent-section-access"
+        title="Access tokens & MCP"
+        description="Create a token for an agent, or point an MCP client at your Planvell tools. Nothing changes until you confirm."
+        action={<CreateTokenSheet />}
+      >
+        <div className="space-y-5">
           {tokens.length === 0 ? (
-            <div className="max-w-[640px] rounded-lg border border-dashed border-border bg-bg-subtle p-5">
+            <div className="max-w-[640px] rounded-md bg-bg-subtle p-4">
               <p className="flex items-center gap-2 text-[13px] font-medium text-text">
                 <Bot className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
                 No tokens yet
@@ -528,7 +638,7 @@ export function AgentSettings({
               </p>
             </div>
           ) : (
-            <ul className="max-w-[720px] divide-y divide-border overflow-hidden rounded-lg border border-border bg-bg">
+            <ul className="max-w-[720px] divide-y divide-border rounded-md border border-border bg-bg">
               {tokens.map((token) => {
                 const expired =
                   !token.revokedAt &&
@@ -536,11 +646,16 @@ export function AgentSettings({
                   new Date(token.expiresAt).getTime() <= now.getTime();
                 const inactive = Boolean(token.revokedAt) || expired;
                 return (
-                  <li key={token.id} className="flex flex-wrap items-start gap-3 p-4">
+                  <li key={token.id} className="flex flex-wrap items-start gap-3 p-3 md:p-4">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="truncate text-[14px] font-medium text-text">{token.name}</p>
-                        <code className="rounded bg-bg-muted px-1.5 py-0.5 font-mono text-[11px] text-text-muted">
+                        <p
+                          className="max-w-full truncate text-[14px] font-medium text-text"
+                          title={token.name}
+                        >
+                          {token.name}
+                        </p>
+                        <code className="max-w-full break-all rounded bg-bg-muted px-1.5 py-0.5 font-mono text-[11px] text-text-muted">
                           {token.prefix}…
                         </code>
                         {token.autoApply ? (
@@ -558,7 +673,7 @@ export function AgentSettings({
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-1 text-[12px] leading-relaxed text-text-muted">
+                      <p className="mt-1 break-words text-[12px] leading-relaxed text-text-muted">
                         {scopeSummary(token.scopes) || "No scopes"}
                       </p>
                       <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-text-muted">
@@ -575,86 +690,37 @@ export function AgentSettings({
               })}
             </ul>
           )}
-        </Section>
-      </div>
 
-      <div className="py-8 md:py-12">
-        <Section
-          title="Connect an MCP client"
-          description="Point Claude Code, Claude Desktop, Cursor or any MCP client at your Planvell tools."
-        >
-          <McpConnect appUrl={appUrl} />
-        </Section>
-      </div>
+          <div className="max-w-[720px] border-t border-border pt-5">
+            <h3 className="text-[14px] font-semibold leading-snug text-text">
+              Connect an MCP client
+            </h3>
+            <div className="mt-2">
+              <McpConnect appUrl={appUrl} />
+            </div>
+          </div>
+        </div>
+      </AgentSection>
 
-      <Section
-        title="Suggested from your alerts"
-        description="Proposals built from bank alerts that parsed cleanly. Money rules still apply: confirm each one."
-      >
-        {suggestedProposals.length === 0 ? (
-          <div
-            data-testid="suggested-empty"
-            className="max-w-[640px] rounded-lg border border-dashed border-border bg-bg-subtle p-5"
-          >
-            <p className="flex items-center gap-2 text-[13px] font-medium text-text">
-              <Clock className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
-              No suggestions from alerts
-            </p>
-            <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
-              Clean bank alerts with a matched account appear here as suggestions to confirm or
-              reject.
-            </p>
-          </div>
-        ) : (
-          <div className="max-w-[720px]">
-            <PendingProposals proposals={suggestedProposals} />
-          </div>
-        )}
-      </Section>
-
-      <Section
-        title="Waiting for you"
-        description="Proposals waiting for your confirmation. Nothing changes until you confirm."
-      >
-        {pendingProposals.length === 0 ? (
-          <div
-            data-testid="pending-empty"
-            className="max-w-[640px] rounded-lg border border-dashed border-border bg-bg-subtle p-5"
-          >
-            <p className="flex items-center gap-2 text-[13px] font-medium text-text">
-              <Clock className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
-              Nothing is waiting for you
-            </p>
-            <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
-              Proposals from MCP clients, the API or chat appear here until you confirm or reject
-              them.
-            </p>
-          </div>
-        ) : (
-          <div className="max-w-[720px]">
-            <PendingProposals proposals={pendingProposals} />
-          </div>
-        )}
-      </Section>
-
-      <Section
+      <AgentSection
+        id="agent-section-recent"
         title="Recent agent actions"
-        description="Every tool call, proposal and change from the API. Applied changes can be undone for 24 hours."
+        description="Every tool call and change from the API, MCP and chat. Applied changes can be undone for 24 hours."
       >
         {actions.length === 0 ? (
-          <div className="max-w-[640px] rounded-lg border border-dashed border-border bg-bg-subtle p-5">
+          <div className="max-w-[640px] rounded-md bg-bg-subtle p-4">
             <p className="flex items-center gap-2 text-[13px] font-medium text-text">
               <Clock className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
               No agent actions yet
             </p>
             <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
-              Calls made with a token will appear here, with a preview before you apply them.
+              Calls made with a token, MCP client or chat will appear here.
             </p>
           </div>
         ) : (
           <>
-            <div className="hidden overflow-x-auto rounded-lg border border-border bg-bg md:block">
-              <table className="w-full min-w-[640px] border-collapse text-left text-[13px]">
+            <div className="relative hidden overflow-x-auto rounded-md border border-border bg-bg lg:block">
+              <table className="w-full min-w-[560px] border-collapse text-start text-[13px]">
                 <thead className="border-b border-border bg-bg-subtle text-[12px] text-text-muted">
                   <tr>
                     <th scope="col" className="px-3 py-2 font-medium">
@@ -686,7 +752,7 @@ export function AgentSettings({
                       <td className="px-3 py-2.5">
                         <Link
                           href={`/settings/agent/actions/${action.id}`}
-                          className="font-medium text-text underline-offset-4 hover:underline"
+                          className="break-words font-medium text-text underline-offset-4 hover:underline"
                         >
                           {action.previewTitle ?? action.tool}
                         </Link>
@@ -711,22 +777,19 @@ export function AgentSettings({
               </table>
             </div>
 
-            <ul className="space-y-2 md:hidden">
+            <ul className="divide-y divide-border rounded-md border border-border bg-bg lg:hidden">
               {actions.map((action) => (
-                <li
-                  key={action.id}
-                  className="rounded-lg border border-border bg-bg p-3 text-[13px]"
-                >
+                <li key={action.id} className="p-3 text-[13px]">
                   <div className="flex items-start justify-between gap-2">
                     <Link
                       href={`/settings/agent/actions/${action.id}`}
-                      className="min-w-0 font-medium text-text underline-offset-4 hover:underline"
+                      className="inline-flex min-h-11 min-w-0 items-center break-words py-1 font-medium text-text underline-offset-4 hover:underline"
                     >
                       {action.previewTitle ?? action.tool}
                     </Link>
                     <StatusBadge status={action.status} />
                   </div>
-                  <p className="mt-1 text-[12px] text-text-muted">
+                  <p className="mt-1 break-words text-[12px] text-text-muted">
                     {formatWhen(action.createdAt, timezone)} ·{" "}
                     {SOURCE_LABELS[action.source] ?? action.source} ·{" "}
                     <span className="font-mono">{action.tool}</span>
@@ -742,7 +805,7 @@ export function AgentSettings({
             </ul>
           </>
         )}
-      </Section>
+      </AgentSection>
     </div>
   );
 }
