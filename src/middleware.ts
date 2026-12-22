@@ -43,6 +43,8 @@ export async function middleware(request: NextRequest) {
   const isStravaWebhook = pathname === "/api/integrations/strava/webhook";
   // /api/v1 authenticates itself (bearer token or session cookie).
   const isAgentApi = pathname === "/api/v1" || pathname.startsWith("/api/v1/");
+  // /api/mcp authenticates itself with an API bearer token.
+  const isAgentMcp = pathname === "/api/mcp";
 
   if (
     !authed &&
@@ -51,7 +53,8 @@ export async function middleware(request: NextRequest) {
     !isSessionExpired &&
     !isTestLogin &&
     !isStravaWebhook &&
-    !isAgentApi
+    !isAgentApi &&
+    !isAgentMcp
   ) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
@@ -76,7 +79,8 @@ export async function middleware(request: NextRequest) {
     isAuthPage ||
     pathname.startsWith("/api/auth/") ||
     pathname === "/settings/account" ||
-    isAgentApi
+    isAgentApi ||
+    isAgentMcp
   ) {
     return noStore(response);
   }

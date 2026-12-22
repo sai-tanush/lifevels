@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { AgentSettings, type AgentActionSummary, type AgentTokenView } from "@/components/agent/agent-settings";
+import {
+  AgentSettings,
+  type AgentActionSummary,
+  type AgentTokenView,
+} from "@/components/agent/agent-settings";
 import { isAgentEnabled } from "@/lib/agent-enabled";
-import { listAgentActions } from "@/server/agent/actions";
+import { listAgentActions, listPendingAgentActions } from "@/server/agent/actions";
 import { getAgentModelSettings } from "@/server/agent/model-settings";
+import { serializeAgentAction } from "@/server/agent/serialize";
 import { getAppSettings } from "@/server/settings";
 import { listApiTokens } from "@/server/system/api-tokens";
 import { getCurrentUser } from "@/server/system/current-user";
@@ -18,11 +24,18 @@ export default async function AgentSettingsPage() {
   if (!user) redirect("/api/auth/session-expired");
 
   const now = new Date();
-  const [{ timezone }, tokenRows, actionResult, modelSettings] = await Promise.all([
+  const headerStore = await headers();
+  const host = headerStore.get("host");
+  const proto = headerStore.get("x-forwarded-proto")?.split(",")[0]?.trim() || "http";
+  const appUrl =
+    process.env.APP_URL?.trim().replace(/\/+$/, "") ||
+    (host ? `${proto}://${host}` : "http://localhost:4120");
+  const [{ timezone }, tokenRows, actionResult, modelSettings, pending] = await Promise.all([
     getAppSettings(),
     Promise.resolve(listApiTokens(user.id)),
     listAgentActions({ limit: 25, now }),
     getAgentModelSettings(),
+    listPendingAgentActions({ limit: 30, now }),
   ]);
 
   const tokens: AgentTokenView[] = tokenRows.map((row) => {
@@ -68,6 +81,8 @@ export default async function AgentSettingsPage() {
         timezone={timezone}
         nowIso={now.toISOString()}
         modelSettings={modelSettings}
+        pendingProposals={pending.map(serializeAgentAction)}
+        appUrl={appUrl}
       />
     </SettingsFrame>
   );

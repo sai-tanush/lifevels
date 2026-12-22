@@ -3,15 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Ban,
-  Bot,
-  Check,
-  Clock,
-  Plus,
-  ShieldAlert,
-  Undo2,
-} from "lucide-react";
+import { Ban, Bot, Check, Clock, Plus, ShieldAlert, Undo2 } from "lucide-react";
 import { CopyButton } from "@/components/lifeos/copy-button";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { Section } from "@/components/lifeos/section";
@@ -27,8 +19,10 @@ import {
   type AgentArea,
 } from "@/lib/agent-scopes";
 import { cn } from "@/lib/utils";
+import { McpConnect } from "./mcp-connect";
 import { ModelSettings } from "./model-settings";
-import type { AgentChatSettingsView } from "@/lib/agent-chat-types";
+import { PendingProposals } from "./pending-proposals";
+import type { AgentChatSettingsView, AgentProposalView } from "@/lib/agent-chat-types";
 import {
   createAgentTokenAction,
   revokeAgentTokenAction,
@@ -240,8 +234,7 @@ function CreateTokenSheet() {
           </p>
           <div className="flex justify-end">
             <Button type="button" size="sm" onClick={finishSaved}>
-              <Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              I saved it
+              <Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />I saved it
             </Button>
           </div>
         </div>
@@ -269,35 +262,33 @@ function CreateTokenSheet() {
                     {AGENT_AREA_LABELS[area]}
                   </p>
                   <div className="space-y-2">
-                    {AGENT_SCOPES.filter((scope) => scope.startsWith(`${area}:`)).map(
-                      (scope) => {
-                        const label = AGENT_SCOPE_LABELS[scope];
-                        const id = `agent-scope-${scope.replace(":", "-")}`;
-                        return (
-                          <label
-                            key={scope}
-                            htmlFor={id}
-                            className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-snug text-text"
-                          >
-                            <input
-                              id={id}
-                              type="checkbox"
-                              aria-label={`${AGENT_AREA_LABELS[area]} ${label.access.toLowerCase()}`}
-                              checked={selected.has(scope)}
-                              onChange={(event) => toggleScope(scope, event.target.checked)}
-                              disabled={pending}
-                              className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
-                            />
-                            <span>
-                              <span className="font-medium">{label.access}</span>
-                              <span className="block text-[12px] text-text-muted">
-                                {label.description}
-                              </span>
+                    {AGENT_SCOPES.filter((scope) => scope.startsWith(`${area}:`)).map((scope) => {
+                      const label = AGENT_SCOPE_LABELS[scope];
+                      const id = `agent-scope-${scope.replace(":", "-")}`;
+                      return (
+                        <label
+                          key={scope}
+                          htmlFor={id}
+                          className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-snug text-text"
+                        >
+                          <input
+                            id={id}
+                            type="checkbox"
+                            aria-label={`${AGENT_AREA_LABELS[area]} ${label.access.toLowerCase()}`}
+                            checked={selected.has(scope)}
+                            onChange={(event) => toggleScope(scope, event.target.checked)}
+                            disabled={pending}
+                            className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
+                          />
+                          <span>
+                            <span className="font-medium">{label.access}</span>
+                            <span className="block text-[12px] text-text-muted">
+                              {label.description}
                             </span>
-                          </label>
-                        );
-                      },
-                    )}
+                          </span>
+                        </label>
+                      );
+                    })}
                   </div>
                 </div>
               ))}
@@ -309,9 +300,7 @@ function CreateTokenSheet() {
             <NativeSelect
               id="agent-token-expiry"
               value={expires}
-              onChange={(event) =>
-                setExpires(event.target.value as "30" | "90" | "365" | "never")
-              }
+              onChange={(event) => setExpires(event.target.value as "30" | "90" | "365" | "never")}
               disabled={pending}
             >
               <option value="30">In 30 days</option>
@@ -421,8 +410,8 @@ function RevokeTokenButton({ token }: { token: AgentTokenView }) {
     >
       <div className="space-y-4">
         <p className="text-[13px] leading-relaxed text-text-muted">
-          <span className="font-medium text-text">{token.name}</span>{" "}
-          (<code className="font-mono">{token.prefix}…</code>) will be signed out of the API.
+          <span className="font-medium text-text">{token.name}</span> (
+          <code className="font-mono">{token.prefix}…</code>) will be signed out of the API.
         </p>
         {error ? (
           <p role="alert" className="text-[13px] leading-snug text-danger">
@@ -499,12 +488,16 @@ export function AgentSettings({
   timezone,
   nowIso,
   modelSettings,
+  pendingProposals,
+  appUrl,
 }: {
   tokens: AgentTokenView[];
   actions: AgentActionSummary[];
   timezone: string;
   nowIso: string;
   modelSettings: AgentChatSettingsView;
+  pendingProposals: AgentProposalView[];
+  appUrl: string;
 }) {
   const now = new Date(nowIso);
 
@@ -578,6 +571,40 @@ export function AgentSettings({
           )}
         </Section>
       </div>
+
+      <div className="py-8 md:py-12">
+        <Section
+          title="Connect an MCP client"
+          description="Point Claude Code, Claude Desktop, Cursor or any MCP client at your Planvell tools."
+        >
+          <McpConnect appUrl={appUrl} />
+        </Section>
+      </div>
+
+      <Section
+        title="Waiting for you"
+        description="Proposals waiting for your confirmation. Nothing changes until you confirm."
+      >
+        {pendingProposals.length === 0 ? (
+          <div
+            data-testid="pending-empty"
+            className="max-w-[640px] rounded-lg border border-dashed border-border bg-bg-subtle p-5"
+          >
+            <p className="flex items-center gap-2 text-[13px] font-medium text-text">
+              <Clock className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
+              Nothing is waiting for you
+            </p>
+            <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
+              Proposals from MCP clients, the API or chat appear here until you confirm or reject
+              them.
+            </p>
+          </div>
+        ) : (
+          <div className="max-w-[720px]">
+            <PendingProposals proposals={pendingProposals} />
+          </div>
+        )}
+      </Section>
 
       <Section
         title="Recent agent actions"

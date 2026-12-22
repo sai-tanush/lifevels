@@ -3,13 +3,18 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getToolContext } from "@/server/agent/context";
-import { computeFingerprint, getAgentActionRow, viewAgentAction } from "@/server/agent/actions";
+import {
+  computeFingerprint,
+  getAgentActionRow,
+  listPendingAgentActions,
+  viewAgentAction,
+} from "@/server/agent/actions";
 import {
   applyAgentAction,
   rejectAgentAction,
   undoAgentAction as undoAgentActionRow,
-  type AgentActionView,
 } from "@/server/agent/actions";
+import { serializeAgentAction as serializeAction } from "@/server/agent/serialize";
 import { getAgentModelSettings } from "@/server/agent/model-settings";
 import {
   clearAgentConversation,
@@ -28,25 +33,7 @@ import type {
   AgentApplyAllResult,
   AgentChatState,
   AgentConversationSnapshot,
-  AgentProposalView,
 } from "@/lib/agent-chat-types";
-
-function serializeAction(view: AgentActionView): AgentProposalView {
-  return {
-    id: view.id,
-    tool: view.tool,
-    risk: view.risk,
-    status: view.status,
-    requestText: view.requestText,
-    input: view.input,
-    preview: view.preview,
-    result: view.result,
-    createdAt: view.createdAt.toISOString(),
-    appliedAt: view.appliedAt ? view.appliedAt.toISOString() : null,
-    undoable: view.undoable,
-    canUndo: view.canUndo,
-  };
-}
 
 function serializeConversation(
   conversation: Awaited<ReturnType<typeof getAgentConversation>>,
@@ -86,12 +73,14 @@ async function signedInUser() {
 const conversationIdSchema = z.string().trim().min(1).max(100);
 const messageSchema = z.object({
   conversationId: conversationIdSchema,
-  text: z.string().trim().min(1, "Type a message.").max(4000, "Keep messages under 4000 characters."),
+  text: z
+    .string()
+    .trim()
+    .min(1, "Type a message.")
+    .max(4000, "Keep messages under 4000 characters."),
 });
 
-export async function getAgentChatState(
-  conversationId?: string | null,
-): Promise<AgentChatState> {
+export async function getAgentChatState(conversationId?: string | null): Promise<AgentChatState> {
   const user = await signedInUser();
   if (!user) return { ok: false, error: "Sign in again to use the assistant." };
   const settings = await getAgentModelSettings();
@@ -100,6 +89,7 @@ export async function getAgentChatState(
   const conversation = isValidConversationId(id)
     ? await getAgentConversation(id)
     : { conversationId: id, messages: [], proposals: [] };
+  const pendingProposals = (await listPendingAgentActions({ limit: 20 })).map(serializeAction);
   return {
     ok: true,
     settings: {
@@ -114,13 +104,11 @@ export async function getAgentChatState(
       configured: settings.configured,
     },
     conversation: serializeConversation(conversation),
+    pendingProposals,
   };
 }
 
-export async function sendAgentMessage(input: {
-  conversationId: string;
-  text: string;
-}): Promise<
+export async function sendAgentMessage(input: { conversationId: string; text: string }): Promise<
   | { ok: true; conversation: AgentConversationSnapshot; text: string }
   | {
       ok: false;
@@ -174,10 +162,7 @@ export async function abortAgentTurn(
 
 export async function loadAgentConversation(
   conversationId: string,
-): Promise<
-  | { ok: true; conversation: AgentConversationSnapshot }
-  | { ok: false; error: string }
-> {
+): Promise<{ ok: true; conversation: AgentConversationSnapshot } | { ok: false; error: string }> {
   const user = await signedInUser();
   if (!user) return { ok: false, error: "Sign in again to view the assistant." };
   if (!isValidConversationId(conversationId)) {

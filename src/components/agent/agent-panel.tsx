@@ -11,6 +11,7 @@ import type {
   AgentChatMessageView,
   AgentChatSettingsView,
   AgentConversationSnapshot,
+  AgentProposalView,
 } from "@/lib/agent-chat-types";
 import { AGENT_VOICE_PRIVACY_NOTE } from "@/lib/agent-models";
 import {
@@ -21,6 +22,7 @@ import {
   loadAgentConversation,
   sendAgentMessage,
 } from "@/server/actions/agent";
+import { PendingProposals } from "./pending-proposals";
 import { ProposalCard } from "./proposal-card";
 import { useSpeechRecognition } from "./use-speech-recognition";
 
@@ -86,6 +88,7 @@ export function AgentPanel({
   const [loading, setLoading] = React.useState(true);
   const [settings, setSettings] = React.useState<AgentChatSettingsView | null>(null);
   const [conversation, setConversation] = React.useState<AgentConversationSnapshot | null>(null);
+  const [pendingProposals, setPendingProposals] = React.useState<AgentProposalView[]>([]);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [input, setInput] = React.useState("");
   const [sending, setSending] = React.useState(false);
@@ -120,6 +123,7 @@ export function AgentPanel({
         }
         setSettings(result.settings);
         setConversation(result.conversation);
+        setPendingProposals(result.pendingProposals);
       })
       .catch(() => {
         if (!cancelled) setLoadError("Could not load the assistant. Try again.");
@@ -153,6 +157,13 @@ export function AgentPanel({
     [proposals],
   );
   const proposed = proposals.filter((proposal) => proposal.status === "proposed");
+  const panelPending = React.useMemo(
+    () =>
+      pendingProposals.filter(
+        (proposal) => proposal.status === "proposed" && !proposalsById.has(proposal.id),
+      ),
+    [pendingProposals, proposalsById],
+  );
   const configured = Boolean(settings?.configured);
   const enabled = settings?.enabled !== false;
 
@@ -314,7 +325,11 @@ export function AgentPanel({
           </Dialog.Description>
 
           <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:pt-3">
-            <Bot className="h-4 w-4 shrink-0 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
+            <Bot
+              className="h-4 w-4 shrink-0 text-text-muted"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
             <div className="min-w-0 flex-1">
               <p className="text-[14px] font-semibold leading-none text-text">Ask Planvell</p>
             </div>
@@ -350,90 +365,102 @@ export function AgentPanel({
               <p role="alert" className="text-[13px] leading-relaxed text-danger">
                 {loadError}
               </p>
-            ) : !enabled ? (
-              <div className="max-w-[420px] rounded-lg border border-border bg-bg-subtle p-4">
-                <p className="text-[14px] font-semibold text-text">Ask Planvell is off</p>
-                <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
-                  Turn it back on in Settings → Agent to chat with your planner.
-                </p>
-                <Button asChild size="sm" className="mt-3">
-                  <Link href="/settings/agent" onClick={() => onOpenChange(false)}>
-                    Open settings
-                  </Link>
-                </Button>
-              </div>
-            ) : !configured ? (
-              <div
-                data-testid="agent-setup-card"
-                className="max-w-[420px] rounded-lg border border-border bg-bg-subtle p-4"
-              >
-                <p className="text-[14px] font-semibold text-text">Set up a model</p>
-                <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
-                  Ask Planvell needs a provider, model and API key before it can chat. Add them in
-                  Settings → Agent; bring your own model and key.
-                </p>
-                <Button asChild size="sm" className="mt-3">
-                  <Link href="/settings/agent" onClick={() => onOpenChange(false)}>
-                    Open model settings
-                  </Link>
-                </Button>
-              </div>
             ) : (
               <div className="space-y-4">
-                {messages.length === 0 && !sending ? (
-                  <div className="space-y-3 pt-2">
-                    <p className="text-[14px] font-semibold text-text">What can I do?</p>
-                    <p className="max-w-[340px] text-[13px] leading-relaxed text-text-muted">
-                      Ask about your day, or tell me what to add. Anything I change waits for your
-                      confirmation first.
+                {panelPending.length > 0 ? (
+                  <div className="space-y-2" data-testid="panel-pending">
+                    <p className="text-[12px] font-semibold uppercase tracking-wide text-text-muted">
+                      Waiting for you
                     </p>
-                    <div className="flex flex-wrap gap-2" data-testid="agent-suggestions">
-                      {SUGGESTIONS.map((suggestion) => (
-                        <button
-                          key={suggestion}
-                          type="button"
-                          onClick={() => void send(suggestion)}
-                          className="min-h-9 rounded-md border border-border px-2.5 text-[12px] text-text transition-colors duration-150 ease-out hover:bg-bg-subtle"
-                        >
-                          {suggestion}
-                        </button>
-                      ))}
-                    </div>
+                    <PendingProposals proposals={panelPending} />
+                  </div>
+                ) : null}
+                {!enabled ? (
+                  <div className="max-w-[420px] rounded-lg border border-border bg-bg-subtle p-4">
+                    <p className="text-[14px] font-semibold text-text">Ask Planvell is off</p>
+                    <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
+                      Turn it back on in Settings → Agent to chat with your planner.
+                    </p>
+                    <Button asChild size="sm" className="mt-3">
+                      <Link href="/settings/agent" onClick={() => onOpenChange(false)}>
+                        Open settings
+                      </Link>
+                    </Button>
+                  </div>
+                ) : !configured ? (
+                  <div
+                    data-testid="agent-setup-card"
+                    className="max-w-[420px] rounded-lg border border-border bg-bg-subtle p-4"
+                  >
+                    <p className="text-[14px] font-semibold text-text">Set up a model</p>
+                    <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
+                      Ask Planvell needs a provider, model and API key before it can chat. Add them
+                      in Settings → Agent; bring your own model and key.
+                    </p>
+                    <Button asChild size="sm" className="mt-3">
+                      <Link href="/settings/agent" onClick={() => onOpenChange(false)}>
+                        Open model settings
+                      </Link>
+                    </Button>
                   </div>
                 ) : (
-                  <div aria-live="polite" className="space-y-4">
-                    {messages.map(renderMessage)}
-                    {sending ? (
-                      <div
-                        role="status"
-                        className="flex items-center gap-2 text-[12px] text-text-muted"
-                      >
-                        <span className="inline-flex gap-1" aria-hidden="true">
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-text-muted" />
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-text-muted [animation-delay:150ms]" />
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-text-muted [animation-delay:300ms]" />
-                        </span>
-                        Thinking…
-                        <button
-                          type="button"
-                          onClick={() => void stopTurn()}
-                          disabled={stopping}
-                          aria-label="Stop response"
-                          data-testid="agent-stop-button"
-                          className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-md border border-border px-2 text-[12px] text-text transition-colors duration-150 ease-out hover:bg-bg-subtle disabled:opacity-60"
-                        >
-                          <Square className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
-                          {stopping ? "Stopping…" : "Stop"}
-                        </button>
+                  <div className="space-y-4">
+                    {messages.length === 0 && !sending ? (
+                      <div className="space-y-3 pt-2">
+                        <p className="text-[14px] font-semibold text-text">What can I do?</p>
+                        <p className="max-w-[340px] text-[13px] leading-relaxed text-text-muted">
+                          Ask about your day, or tell me what to add. Anything I change waits for
+                          your confirmation first.
+                        </p>
+                        <div className="flex flex-wrap gap-2" data-testid="agent-suggestions">
+                          {SUGGESTIONS.map((suggestion) => (
+                            <button
+                              key={suggestion}
+                              type="button"
+                              onClick={() => void send(suggestion)}
+                              className="min-h-9 rounded-md border border-border px-2.5 text-[12px] text-text transition-colors duration-150 ease-out hover:bg-bg-subtle"
+                            >
+                              {suggestion}
+                            </button>
+                          ))}
+                        </div>
                       </div>
+                    ) : (
+                      <div aria-live="polite" className="space-y-4">
+                        {messages.map(renderMessage)}
+                        {sending ? (
+                          <div
+                            role="status"
+                            className="flex items-center gap-2 text-[12px] text-text-muted"
+                          >
+                            <span className="inline-flex gap-1" aria-hidden="true">
+                              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-text-muted" />
+                              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-text-muted [animation-delay:150ms]" />
+                              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-text-muted [animation-delay:300ms]" />
+                            </span>
+                            Thinking…
+                            <button
+                              type="button"
+                              onClick={() => void stopTurn()}
+                              disabled={stopping}
+                              aria-label="Stop response"
+                              data-testid="agent-stop-button"
+                              className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-md border border-border px-2 text-[12px] text-text transition-colors duration-150 ease-out hover:bg-bg-subtle disabled:opacity-60"
+                            >
+                              <Square className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+                              {stopping ? "Stopping…" : "Stop"}
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    )}
+                    {actionError ? (
+                      <p role="alert" className="text-[13px] leading-relaxed text-danger">
+                        {actionError}
+                      </p>
                     ) : null}
                   </div>
                 )}
-                {actionError ? (
-                  <p role="alert" className="text-[13px] leading-relaxed text-danger">
-                    {actionError}
-                  </p>
-                ) : null}
               </div>
             )}
           </div>

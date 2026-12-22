@@ -3,23 +3,29 @@ import { AppShell } from "@/components/lifeos/app-shell";
 import { WhatsNewGate } from "@/components/onboarding/whats-new-gate";
 import { UnauthorizedError, getDb } from "@/server/db/context";
 import { shouldShowWelcome } from "@/lib/onboarding";
+import { isAgentEnabled } from "@/lib/agent-enabled";
+import { countPendingAgentActions } from "@/server/agent/actions";
 import { isHunterEnabled } from "@/server/services/onboarding";
 
 export const dynamic = "force-dynamic";
 
 export default async function LifeOSLayout({ children }: { children: React.ReactNode }) {
   let hunterEnabled = true;
+  let pendingAgentCount = 0;
   try {
     await getDb();
     if (await shouldShowWelcome()) redirect("/welcome");
     hunterEnabled = await isHunterEnabled();
+    pendingAgentCount = isAgentEnabled() ? await countPendingAgentActions() : 0;
   } catch (error) {
     if (error instanceof UnauthorizedError) redirect("/api/auth/session-expired");
     throw error;
   }
   return (
     <>
-      <AppShell hunterEnabled={hunterEnabled}>{children}</AppShell>
+      <AppShell hunterEnabled={hunterEnabled} pendingAgentCount={pendingAgentCount}>
+        {children}
+      </AppShell>
       <WhatsNewGate />
     </>
   );

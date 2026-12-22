@@ -23,7 +23,15 @@ function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AppShell({ children, hunterEnabled = true }: { children: React.ReactNode; hunterEnabled?: boolean }) {
+export function AppShell({
+  children,
+  hunterEnabled = true,
+  pendingAgentCount = 0,
+}: {
+  children: React.ReactNode;
+  hunterEnabled?: boolean;
+  pendingAgentCount?: number;
+}) {
   const pathname = usePathname();
   const navigate = useViewTransitionNavigate();
   const [viewTransitionsEnabled, setViewTransitionsEnabled] = React.useState(false);
@@ -159,7 +167,7 @@ export function AppShell({ children, hunterEnabled = true }: { children: React.R
             collapsed ? "md:pl-16" : "md:pl-60",
           )}
         >
-          <TopBar pathname={pathname} />
+          <TopBar pathname={pathname} pendingAgentCount={pendingAgentCount} />
           <main className="lifeos-main @container flex-1 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 md:px-12 md:pb-16 md:pt-0 lg:px-24">
             <div
               key={pathname}
@@ -204,7 +212,11 @@ export function AppShell({ children, hunterEnabled = true }: { children: React.R
           </Dialog.Portal>
         </Dialog.Root>
 
-        <QuickAddSheet open={quickAddOpen} hunterEnabled={hunterEnabled} onClose={() => setQuickAddOpen(false)} />
+        <QuickAddSheet
+          open={quickAddOpen}
+          hunterEnabled={hunterEnabled}
+          onClose={() => setQuickAddOpen(false)}
+        />
         <CommandPalette hunterEnabled={hunterEnabled} />
         <AgentLauncher />
         <KeyboardShortcuts />
@@ -213,7 +225,7 @@ export function AppShell({ children, hunterEnabled = true }: { children: React.R
   );
 }
 
-function TopBar({ pathname }: { pathname: string }) {
+function TopBar({ pathname, pendingAgentCount }: { pathname: string; pendingAgentCount: number }) {
   const router = useRouter();
   const current = NAV_GROUPS.flatMap((group) => group.items).find((item) =>
     isActivePath(pathname, item.href),
@@ -245,10 +257,24 @@ function TopBar({ pathname }: { pathname: string }) {
               type="button"
               onClick={openAgentPanel}
               aria-label="Ask Planvell"
+              title={
+                pendingAgentCount > 0
+                  ? `Ask Planvell — ${pendingAgentCount} waiting for you`
+                  : "Ask Planvell"
+              }
               className="flex h-11 items-center gap-1.5 rounded-md px-2 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8"
             >
               <Bot className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span className="hidden lg:inline">Ask</span>
+              {pendingAgentCount > 0 ? (
+                <span
+                  data-testid="agent-pending-badge"
+                  aria-hidden="true"
+                  className="inline-flex min-w-4 items-center justify-center rounded-full bg-accent-solid px-1 text-[10px] font-semibold leading-4 text-on-accent"
+                >
+                  {pendingAgentCount > 99 ? "99+" : pendingAgentCount}
+                </span>
+              ) : null}
             </button>
             <ThemeToggle />
             <button
