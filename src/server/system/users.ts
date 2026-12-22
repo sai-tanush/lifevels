@@ -7,7 +7,7 @@ import { systemDb } from "./client";
 import { deletePasswordCredential } from "./credentials";
 import { appDatabasePath, memberDatabasePath } from "./paths";
 import { clearUserCache } from "./user-cache";
-import { authTokens, userCredentials, users, type User } from "./schema";
+import { apiTokens, authTokens, userCredentials, users, type User } from "./schema";
 
 export type SignInRefusal = "not_allowed" | "disabled" | "max_users";
 
@@ -109,6 +109,7 @@ export function deleteUserAccount(userId: string): DeleteUserAccountResult {
   systemDb.delete(users).where(eq(users.id, userId)).run();
   systemDb.delete(userCredentials).where(eq(userCredentials.userId, userId)).run();
   systemDb.delete(authTokens).where(eq(authTokens.userId, userId)).run();
+  systemDb.delete(apiTokens).where(eq(apiTokens.userId, userId)).run();
   clearUserCache(userId);
   removeDatabaseFiles(user.dbPath);
   return { ok: true, user };
@@ -120,6 +121,7 @@ export function deleteUser(id: string): boolean {
   systemDb.delete(users).where(eq(users.id, id)).run();
   systemDb.delete(userCredentials).where(eq(userCredentials.userId, id)).run();
   systemDb.delete(authTokens).where(eq(authTokens.userId, id)).run();
+  systemDb.delete(apiTokens).where(eq(apiTokens.userId, id)).run();
   clearUserCache(id);
   removeDatabaseFiles(user.dbPath);
   return true;

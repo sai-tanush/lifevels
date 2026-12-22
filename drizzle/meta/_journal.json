@@ -57,6 +57,13 @@
       "when": 1797885808090,
       "tag": "0007_gmail_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797947572083,
+      "tag": "0008_agent_actions",
+      "breakpoints": true
     }
   ]
 }
