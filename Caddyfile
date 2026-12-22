@@ -14,3 +14,8 @@
 # 	encode zstd gzip
 # 	reverse_proxy app:3000
 # }
+
+# Security headers (including the Content-Security-Policy that allows the
+# on-device voice Web Worker, WASM, and model downloads) are set by the
+# Next.js app in next.config.ts; reverse_proxy passes them through. No Caddy
+# header changes are needed for voice input.
