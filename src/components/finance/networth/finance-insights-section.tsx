@@ -1,8 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
-import { ChartEmpty, ChartFrame, ChartLegend } from "@/components/charts/chart-frame";
+import { ChartFrame, ChartLegend } from "@/components/charts/chart-frame";
 import { ChartSkeleton } from "@/components/charts/chart-skeleton";
 import { entityColors } from "@/components/charts/entity-colors";
 import { LineTrendChart } from "@/components/charts/lazy";
@@ -114,12 +113,17 @@ export function FinanceInsightsSection({
   const spendingSummary = `Spending by account: ${spendingByAccount
     .map((row) => `${row.name} ${formatINR(row.totalPaise)}`)
     .join(", ")}.`;
+  const frameCount =
+    Number(hasNetWorth) + Number(hasInvestments) + Number(spendingByAccount.length > 0);
+  if (frameCount === 0) return null;
 
   return (
     <Section title="Net worth and investments" description="Balances, holdings and spending by account.">
-      <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
-        <ChartFrame title="Net worth trend" takeaway={netWorthTakeaway}>
-          {hasNetWorth ? (
+      <div
+        className={`grid gap-x-10 gap-y-8 ${frameCount > 1 ? "@min-[800px]:grid-cols-2" : ""}`}
+      >
+        {hasNetWorth ? (
+          <ChartFrame title="Net worth trend" takeaway={netWorthTakeaway}>
             <LineTrendChart
               data={netWorthTrend.map((point) => ({
                 label: formatMonthShort(point.month),
@@ -133,23 +137,11 @@ export function FinanceInsightsSection({
               height={250}
               ariaLabel="Net worth trend line chart"
             />
-          ) : (
-            <ChartEmpty
-              message={`No balances or investments yet.`}
-              action={
-                <Link
-                  href="/finance"
-                  className="inline-flex min-h-11 items-center text-[13px] font-medium text-accent-text hover:underline md:min-h-0"
-                >
-                  Open finance
-                </Link>
-              }
-            />
-          )}
-        </ChartFrame>
+          </ChartFrame>
+        ) : null}
 
-        <ChartFrame title="Investments" takeaway={investmentTakeaway}>
-          {hasInvestments ? (
+        {hasInvestments ? (
+          <ChartFrame title="Investments" takeaway={investmentTakeaway}>
             <div>
               <ChartLegend
                 items={[
@@ -179,23 +171,11 @@ export function FinanceInsightsSection({
                 ariaLabel="Investment value and invested amount over time"
               />
             </div>
-          ) : (
-            <ChartEmpty
-              message="No investments yet."
-              action={
-                <Link
-                  href="/finance/investments"
-                  className="inline-flex min-h-11 items-center text-[13px] font-medium text-accent-text hover:underline md:min-h-0"
-                >
-                  Add investment
-                </Link>
-              }
-            />
-          )}
-        </ChartFrame>
+          </ChartFrame>
+        ) : null}
 
-        <ChartFrame title="Spending by account" takeaway={spendingTakeaway}>
-          {spendingByAccount.length > 0 ? (
+        {spendingByAccount.length > 0 ? (
+          <ChartFrame title="Spending by account" takeaway={spendingTakeaway}>
             <div>
               <ul className="space-y-3.5">
                 {spendingByAccount.map((row) => (
@@ -220,20 +200,8 @@ export function FinanceInsightsSection({
               </ul>
               <p className="sr-only">{spendingSummary}</p>
             </div>
-          ) : (
-            <ChartEmpty
-              message={`No expenses logged in ${rangeLabel}.`}
-              action={
-                <Link
-                  href="/finance/transactions?new=1"
-                  className="inline-flex min-h-11 items-center text-[13px] font-medium text-accent-text hover:underline md:min-h-0"
-                >
-                  Add a transaction
-                </Link>
-              }
-            />
-          )}
-        </ChartFrame>
+          </ChartFrame>
+        ) : null}
       </div>
     </Section>
   );

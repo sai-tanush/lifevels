@@ -1,7 +1,7 @@
 import type * as React from "react";
 import Link from "next/link";
 import { ArrowRight, Lightbulb, Target } from "lucide-react";
-import { ChartEmpty, ChartFrame, ChartLegend } from "@/components/charts/chart-frame";
+import { ChartFrame, ChartLegend } from "@/components/charts/chart-frame";
 import { entityColors } from "@/components/charts/entity-colors";
 import { LineTrendChart, SimpleBarChart } from "@/components/charts/lazy";
 import { Sparkline } from "@/components/charts/sparkline";
@@ -16,7 +16,7 @@ import { ResponsiveMoney } from "@/components/finance/money-value";
 import { formatPercent } from "@/lib/format";
 import { GoalsView } from "./goals-view";
 import type { QueryState } from "./query";
-import { NOT_ENOUGH_DATA, deltaText, fmtHours, fmtNum, rollingAverage } from "./shared";
+import { deltaText, fmtHours, fmtNum, rollingAverage } from "./shared";
 
 const STREAK_SHORT: Record<StreakUnit, string> = { day: "d", week: "w", month: "mo" };
 
@@ -131,6 +131,19 @@ export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: Q
     activityHeatmap.data.length > 0 ||
     hasMood ||
     insights.length > 0;
+  const hasGoals = goals.totals.total > 0 || goals.areas.length > 0;
+  const hasActivitySection = activityHeatmap.data.length > 0;
+  const hasMoodSection = hasMood && mood.trend.entries >= 2;
+  const hasMomentum = hasTasks || hasMoodSection;
+  const hasAnyTiles =
+    showLevelTile ||
+    showGymLevelTile ||
+    showTasksTile ||
+    showWinsTile ||
+    showGymTile ||
+    showStudyTile ||
+    showNetTile ||
+    showStreaksTile;
 
   const moodTakeaway =
     mood.trend.avgMood != null
@@ -138,6 +151,24 @@ export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: Q
           mood.trend.avgEnergy != null ? `${mood.trend.avgEnergy}/5` : "—"
         } across ${mood.trend.entries} ${mood.trend.entries === 1 ? "entry" : "entries"}.`
       : `No mood or energy entries in ${range.label}.`;
+
+  if (!hasAnyActivity) {
+    return (
+      <EmptyState
+        icon={Target}
+        title={`Nothing logged in ${year.year} yet.`}
+        action={
+          <Link
+            href="/daily"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent-text hover:underline"
+          >
+            Open Today
+            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          </Link>
+        }
+      />
+    );
+  }
 
   return (
     <div>
@@ -193,22 +224,7 @@ export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: Q
         </p>
       </div>
 
-      {!hasAnyActivity ? (
-        <EmptyState
-          icon={Target}
-          title={`Nothing logged in ${year.year} yet.`}
-          action={
-            <Link
-              href="/daily"
-              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent-text hover:underline"
-            >
-              Open Today
-              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            </Link>
-          }
-        />
-      ) : (
-        <>
+      {hasAnyTiles ? (
           <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 @min-[640px]:grid-cols-4 md:mb-12">
             {showLevelTile ? (
               <StatTile
@@ -327,135 +343,91 @@ export function OverviewTab({ data, query }: { data: AnalyticsPageData; query: Q
               />
             ) : null}
           </div>
+      ) : null}
 
+          {insights.length > 0 ? (
           <div className="mb-8 border-l-2 border-accent pl-4 md:mb-12">
             <div className="mb-2 flex items-center gap-2 text-[12px] font-medium text-text-muted">
               <Lightbulb className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               Insights
             </div>
-            {insights.length > 0 ? (
-              <ul className="space-y-2">
-                {insights.map((insight) => (
-                  <li key={insight} className="text-[14px] leading-relaxed text-text">
-                    {emphasiseNumbers(insight)}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-[13px] text-text-muted">
-                Log a few tasks, workouts or expenses and plain-English insights will appear here.
-              </p>
-            )}
+            <ul className="space-y-2">
+              {insights.map((insight) => (
+                <li key={insight} className="text-[14px] leading-relaxed text-text">
+                  {emphasiseNumbers(insight)}
+                </li>
+              ))}
+            </ul>
           </div>
+          ) : null}
 
-          <GoalsView goals={goals} range={range} query={query} showTabLink />
+          {hasGoals ? (
+            <GoalsView goals={goals} range={range} query={query} showTabLink />
+          ) : null}
 
+          {hasActivitySection ? (
           <Section title="Activity" description="Everything you logged this year.">
             <ChartFrame
               title={`${activityHeatmap.year} activity heatmap`}
-              takeaway={
-                activityHeatmap.data.length > 0
-                  ? `Active on ${activityHeatmap.activeDays} days · ${fmtNum(activityHeatmap.totalEvents)} events logged.`
-                  : `No activity logged in ${activityHeatmap.year} yet.`
-              }
+              takeaway={`Active on ${activityHeatmap.activeDays} days · ${fmtNum(activityHeatmap.totalEvents)} events logged.`}
             >
-              {activityHeatmap.data.length > 0 ? (
-                <YearHeatmap
-                  data={activityHeatmap.data}
-                  year={activityHeatmap.year}
-                  color={entityColors.activity}
-                  unit="events"
-                />
-              ) : (
-                <ChartEmpty
-                  message={NOT_ENOUGH_DATA}
-                  action={
-                    <Link
-                      href="/daily"
-                      className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent-text hover:underline"
-                    >
-                      Open Today
-                      <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    </Link>
-                  }
-                />
-              )}
+              <YearHeatmap
+                data={activityHeatmap.data}
+                year={activityHeatmap.year}
+                color={entityColors.activity}
+                unit="events"
+              />
             </ChartFrame>
           </Section>
+          ) : null}
 
+          {hasMomentum ? (
           <Section title="Momentum" description="Tasks done and how the days felt.">
-            <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
+            <div className={`grid gap-x-10 gap-y-8 ${hasTasks && hasMoodSection ? "@min-[800px]:grid-cols-2" : ""}`}>
+              {hasTasks ? (
               <ChartFrame title="Tasks completed" takeaway={tasksTakeaway}>
-                {hasTasks ? (
-                  <SimpleBarChart
-                    data={tasksSeries.map((point) => ({
-                      label: point.label,
-                      full: point.full,
-                      value: point.count,
-                    }))}
-                    color={entityColors.tasks}
-                    format="number"
-                    height={220}
-                  />
-                ) : (
-                  <ChartEmpty
-                    message={NOT_ENOUGH_DATA}
-                    action={
-                      <Link
-                        href="/tasks"
-                        className="text-[13px] font-medium text-accent-text hover:underline"
-                      >
-                        Open tasks
-                      </Link>
-                    }
-                  />
-                )}
+                <SimpleBarChart
+                  data={tasksSeries.map((point) => ({
+                    label: point.label,
+                    full: point.full,
+                    value: point.count,
+                  }))}
+                  color={entityColors.tasks}
+                  format="number"
+                  height={220}
+                />
               </ChartFrame>
+              ) : null}
 
+              {hasMoodSection ? (
               <ChartFrame title="Mood and energy" takeaway={moodTakeaway}>
-                {hasMood && mood.trend.entries >= 2 ? (
-                  <>
-                    <ChartLegend
-                      items={[
-                        { label: "Mood · 7-point avg", color: entityColors.mood },
-                        { label: "Energy · 7-point avg", color: entityColors.energy },
-                      ]}
-                    />
-                    <LineTrendChart
-                      data={moodPoints.map((point, index) => ({
-                        label: point.label,
-                        full: point.full,
-                        mood: moodAvg[index],
-                        energy: energyAvg[index],
-                      }))}
-                      series={[
-                        { key: "mood", name: "Mood · 7-point avg", color: entityColors.mood },
-                        { key: "energy", name: "Energy · 7-point avg", color: entityColors.energy },
-                      ]}
-                      format="decimal"
-                      yDomain={[1, 5]}
-                      yTicks={[1, 2, 3, 4, 5]}
-                      height={220}
-                    />
-                  </>
-                ) : (
-                  <ChartEmpty
-                    message={NOT_ENOUGH_DATA}
-                    action={
-                      <Link
-                        href="/daily"
-                        className="text-[13px] font-medium text-accent-text hover:underline"
-                      >
-                        Log today
-                      </Link>
-                    }
-                  />
-                )}
+                <ChartLegend
+                  items={[
+                    { label: "Mood · 7-point avg", color: entityColors.mood },
+                    { label: "Energy · 7-point avg", color: entityColors.energy },
+                  ]}
+                />
+                <LineTrendChart
+                  data={moodPoints.map((point, index) => ({
+                    label: point.label,
+                    full: point.full,
+                    mood: moodAvg[index],
+                    energy: energyAvg[index],
+                  }))}
+                  series={[
+                    { key: "mood", name: "Mood · 7-point avg", color: entityColors.mood },
+                    { key: "energy", name: "Energy · 7-point avg", color: entityColors.energy },
+                  ]}
+                  format="decimal"
+                  yDomain={[1, 5]}
+                  yTicks={[1, 2, 3, 4, 5]}
+                  height={220}
+                />
               </ChartFrame>
+              ) : null}
             </div>
           </Section>
-        </>
-      )}
+          ) : null}
     </div>
   );
 }

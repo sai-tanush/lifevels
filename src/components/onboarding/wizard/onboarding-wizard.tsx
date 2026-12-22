@@ -2,12 +2,13 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, Plus, X } from "lucide-react";
+import { Check, Loader2, Plus, Sparkles, X } from "lucide-react";
 import { BrandMark } from "@/components/lifeos/brand";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { parseRupeesToPaise, paiseToRupees } from "@/lib/money";
 import { TIMEZONE_OPTIONS } from "@/lib/timezones";
@@ -430,15 +431,18 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
 
           {props.databaseEmpty ? (
             <div className="border-t border-border pt-5">
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={startWithSample}
                 disabled={pending}
-                className="inline-flex min-h-11 items-center text-[13px] text-text-muted underline-offset-4 transition-colors duration-150 ease-out hover:text-text hover:underline disabled:opacity-50"
+                className="h-11 lg:h-9"
               >
+                <Sparkles className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 {pending ? "Loading…" : "Explore with sample data first"}
-              </button>
-              <p className="mt-1 text-[12px] text-text-muted">
+              </Button>
+              <p className="mt-2 text-[12px] text-text-muted">
                 A small invented planner you can reset anytime.
               </p>
             </div>
@@ -687,22 +691,19 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
             })}
           </div>
 
-          <div className="border-t border-border pt-5">
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[13px] text-text">
-              <input
-                type="checkbox"
-                className="h-4 w-4 accent-[var(--accent-solid)]"
-                checked={screenTime}
-                disabled={pending}
-                onChange={(event) => setScreenTime(event.target.checked)}
-              />
-              <span>
-                <span className="block font-medium">Screen time limits</span>
-                <span className="block text-[12px] text-text-muted">
-                  Daily caps for YouTube, Instagram and short videos.
-                </span>
-              </span>
-            </label>
+          <div className="flex items-start justify-between gap-4 border-t border-border pt-5">
+            <div className="min-w-0">
+              <p className="text-[13px] font-medium text-text">Screen time limits</p>
+              <p className="mt-0.5 text-[12px] text-text-muted">
+                Daily caps for YouTube, Instagram and short videos.
+              </p>
+            </div>
+            <Switch
+              checked={screenTime}
+              onCheckedChange={setScreenTime}
+              ariaLabel="Screen time limits"
+              disabled={pending}
+            />
           </div>
         </div>
       );
@@ -938,21 +939,20 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
             title="Hunter System"
             description="A light game layer for training: quests, XP and ranks."
           />
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[13px] text-text">
-            <input
-              type="checkbox"
-              className="h-4 w-4 accent-[var(--accent-solid)]"
-              checked={hunterEnabled}
-              disabled={pending}
-              onChange={(event) => setHunterEnabled(event.target.checked)}
-            />
-            <span>
-              <span className="block font-medium">Turn on Hunter System</span>
-              <span className="block text-[12px] text-text-muted">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-[13px] font-medium text-text">Turn on Hunter System</p>
+              <p className="mt-0.5 text-[12px] text-text-muted">
                 Shows Gym in navigation and on the dashboard.
-              </span>
-            </span>
-          </label>
+              </p>
+            </div>
+            <Switch
+              checked={hunterEnabled}
+              onCheckedChange={setHunterEnabled}
+              ariaLabel="Turn on Hunter System"
+              disabled={pending}
+            />
+          </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="wizard-hunter-name">Player name</Label>

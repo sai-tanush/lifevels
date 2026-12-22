@@ -99,6 +99,9 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
       ? `${formatPercent(quests.rate)} cleared — ${quests.cleared} cleared, ${quests.failed} failed${quests.active > 0 ? `, ${quests.active} still active` : ""}.`
       : `No quests resolved in ${range.label}.`;
 
+  const hasXpProgress = xp.points.some((point) => point.xp > 0);
+  const hasTraining = volume.points.length > 0 || hasSessions;
+  const hasRecords = prs.length > 0 || quests.points.some((point) => point.rate != null);
   return (
     <div>
       <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-6 @min-[640px]:grid-cols-4 md:mb-12">
@@ -128,6 +131,7 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
         />
       </div>
 
+      {hasXpProgress ? (
       <Section title="Progress" description="Gym XP earned and Gym level.">
         <ChartFrame
           title="Gym XP and level over time"
@@ -151,7 +155,9 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
           )}
         </ChartFrame>
       </Section>
+      ) : null}
 
+      {hasTraining ? (
       <Section title="Training" description="Volume by muscle group and sessions.">
         <div className="grid gap-x-10 gap-y-8 @min-[1100px]:grid-cols-2">
           <ChartFrame title="Volume by muscle group" takeaway={volumeTakeaway}>
@@ -206,7 +212,9 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
           </ChartFrame>
         </div>
       </Section>
+      ) : null}
 
+      {hasRecords ? (
       <Section title="Records & quests" description="Personal bests and quests.">
         <div className="grid gap-x-10 gap-y-8 @min-[800px]:grid-cols-2">
           <ChartFrame title="Personal records" takeaway={prTakeaway}>
@@ -262,6 +270,7 @@ export function GymTab({ data }: { data: AnalyticsPageData }) {
           </ChartFrame>
         </div>
       </Section>
+      ) : null}
     </div>
   );
 }

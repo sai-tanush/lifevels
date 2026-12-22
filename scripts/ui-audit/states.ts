@@ -418,6 +418,26 @@ async function collectStateExtras(
           });
         } else {
           const pr = popover.getBoundingClientRect();
+          if (
+            pr.top < 1 ||
+            pr.left < 1 ||
+            pr.bottom > window.innerHeight - 1 ||
+            pr.right > window.innerWidth - 1
+          ) {
+            out.push({
+              type: "overlap",
+              message: "Tour popover extends outside the visible viewport",
+              details: {
+                popover: {
+                  top: Math.round(pr.top),
+                  bottom: Math.round(pr.bottom),
+                  left: Math.round(pr.left),
+                  right: Math.round(pr.right),
+                },
+                viewport: { width: window.innerWidth, height: window.innerHeight },
+              },
+            });
+          }
           const nav = document.querySelector('nav[aria-label="Primary"]');
           if (viewportWidth <= 768 && nav && isVisible(nav)) {
             const nr = nav.getBoundingClientRect();
@@ -749,8 +769,7 @@ async function runCombo(
       { id: "finance", path: "/finance?tour=finance", target: "finance-nav" },
       { id: "gym", path: "/gym?tour=gym", target: "gym-status" },
     ];
-    for (const tour of tours) {
-      const stateId = `tour-${tour.id}`;
+    const runTour = async (tour: (typeof tours)[number], stateId: string) => {
       try {
         await goto(owner, tour.path);
         await owner.page
@@ -768,6 +787,34 @@ async function runCombo(
         await owner.page.waitForTimeout(150);
       } catch (error) {
         recordFailure(stateId, "tours", error);
+      }
+    };
+    if (width <= 768) {
+      const mobileWidth = Math.max(...input.widths.filter((item) => item <= 768));
+      if (width === mobileWidth) {
+        const phoneSizes = [
+          { width: 390, height: 844 },
+          { width: 390, height: 640 },
+          { width: 360, height: 844 },
+          { width: 360, height: 640 },
+        ];
+        try {
+          for (const size of phoneSizes) {
+            await owner.page.setViewportSize(size);
+            for (const tour of tours) {
+              await runTour(tour, `tour-${tour.id}-${size.width}x${size.height}`);
+            }
+          }
+        } finally {
+          await owner.page.setViewportSize({
+            width,
+            height: width >= 1024 ? 900 : 844,
+          });
+        }
+      }
+    } else {
+      for (const tour of tours) {
+        await runTour(tour, `tour-${tour.id}`);
       }
     }
   }
@@ -805,6 +852,7 @@ async function runCombo(
   ]) {
     try {
       await goto(owner, "/dashboard");
+      await settleState(owner.page, theme);
       const trigger = owner.page.locator('nav[aria-label="Primary"] button[aria-label="Quick add"]');
       if (width < 768) {
         await trigger.click();
