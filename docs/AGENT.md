@@ -229,7 +229,7 @@ Ask Planvell is the in-app chat that uses the same tools and proposal flow in-pr
 
 ## Entry points and flow
 
-- Top bar **Ask** button, command palette **Ask Planvell**, `Cmd/Ctrl+J`, and on mobile
+- Top bar **Ask Planvell** button (icon + badge below 1280px), command palette **Ask Planvell**, `Cmd/Ctrl+J`, and on mobile
   the quick-add sheet's **Ask Planvell** tile (plus the top bar button).
 - Desktop opens a right-side panel; mobile opens a full-height sheet that tracks
   `visualViewport` so it stays above the on-screen keyboard. Empty state offers three
@@ -453,18 +453,19 @@ insecure-context errors are explained in plain words.
 
 ### Screenshots
 
-Captured from the production build with a demo database (`npm run db:seed-demo`), light
-mode, viewport only, desktop 1280 and mobile 390. PNG files live in
-`docs/agent/screenshots/`.
+Captured from the production build with a demo database (`npm run db:seed-demo`), viewport
+only, desktop 1280 and mobile 390, in light and dark. Every file is under 150 KB and lives
+in `docs/agent/screenshots/`. The final phase 5 polish pass is summarized in
+[`agent/UI_NOTES.md`](agent/UI_NOTES.md).
 
-| State | Desktop | Mobile (390) |
-|---|---|---|
-| Settings → Agent model | ![Settings desktop](agent/screenshots/settings-desktop.png) | ![Settings mobile](agent/screenshots/settings-mobile.png) |
-| Empty panel | ![Empty panel desktop](agent/screenshots/empty-panel-desktop.png) | ![Empty panel mobile](agent/screenshots/empty-panel-mobile.png) |
-| Conversation with proposal cards | ![Proposal cards desktop](agent/screenshots/proposal-cards-desktop.png) | ![Proposal cards mobile](agent/screenshots/proposal-cards-mobile.png) |
-| Applied + Undo | ![Applied undo desktop](agent/screenshots/applied-undo-desktop.png) | ![Applied undo mobile](agent/screenshots/applied-undo-mobile.png) |
-| Setup card (no model) | ![Setup card desktop](agent/screenshots/setup-card-desktop.png) | ![Setup card mobile](agent/screenshots/setup-card-mobile.png) |
-| Mic listening state (stub) | ![Mic listening desktop](agent/screenshots/mic-listening-desktop.png) | ![Mic listening mobile](agent/screenshots/mic-listening-mobile.png) |
+| State | Desktop light | Desktop dark | Mobile light | Mobile dark |
+|---|---|---|---|---|
+| Settings → Agent | ![Settings desktop light](agent/screenshots/settings-agent-desktop-light.png) | ![Settings desktop dark](agent/screenshots/settings-agent-desktop-dark.png) | ![Settings mobile light](agent/screenshots/settings-agent-mobile-light.png) | ![Settings mobile dark](agent/screenshots/settings-agent-mobile-dark.png) |
+| Empty panel | ![Empty panel desktop light](agent/screenshots/empty-panel-desktop-light.png) | ![Empty panel desktop dark](agent/screenshots/empty-panel-desktop-dark.png) | ![Empty panel mobile light](agent/screenshots/empty-panel-mobile-light.png) | ![Empty panel mobile dark](agent/screenshots/empty-panel-mobile-dark.png) |
+| Conversation with change cards | ![Change cards desktop light](agent/screenshots/proposal-cards-desktop-light.png) | ![Change cards desktop dark](agent/screenshots/proposal-cards-desktop-dark.png) | ![Change cards mobile light](agent/screenshots/proposal-cards-mobile-light.png) | ![Change cards mobile dark](agent/screenshots/proposal-cards-mobile-dark.png) |
+| Applied + Undo | ![Applied undo desktop light](agent/screenshots/applied-undo-desktop-light.png) | ![Applied undo desktop dark](agent/screenshots/applied-undo-desktop-dark.png) | ![Applied undo mobile light](agent/screenshots/applied-undo-mobile-light.png) | ![Applied undo mobile dark](agent/screenshots/applied-undo-mobile-dark.png) |
+| Setup card (no model) | ![Setup card desktop light](agent/screenshots/setup-card-desktop-light.png) | ![Setup card desktop dark](agent/screenshots/setup-card-desktop-dark.png) | ![Setup card mobile light](agent/screenshots/setup-card-mobile-light.png) | ![Setup card mobile dark](agent/screenshots/setup-card-mobile-dark.png) |
+| Mic listening state (stub) | ![Mic listening desktop light](agent/screenshots/mic-listening-desktop-light.png) | ![Mic listening desktop dark](agent/screenshots/mic-listening-desktop-dark.png) | ![Mic listening mobile light](agent/screenshots/mic-listening-mobile-light.png) | ![Mic listening mobile dark](agent/screenshots/mic-listening-mobile-dark.png) |
 
 ---
 
@@ -612,6 +613,46 @@ claude mcp add --transport http planvell <APP_URL>/api/mcp --header "Authorizati
 - The SDK client is exercised in tests. `npx @modelcontextprotocol/inspector` is optional and
   not required by the suite.
 
-| State | Desktop | Mobile (390) |
-|---|---|---|
-| Settings → Agent MCP section | ![MCP settings desktop](agent/screenshots/settings-mcp-desktop.png) | ![MCP settings mobile](agent/screenshots/settings-mcp-mobile.png) |
+| State | Desktop light | Desktop dark | Mobile light | Mobile dark |
+|---|---|---|---|---|
+| Settings → Agent tokens & MCP | ![MCP settings desktop light](agent/screenshots/settings-mcp-desktop-light.png) | ![MCP settings desktop dark](agent/screenshots/settings-mcp-desktop-dark.png) | ![MCP settings mobile light](agent/screenshots/settings-mcp-mobile-light.png) | ![MCP settings mobile dark](agent/screenshots/settings-mcp-mobile-dark.png) |
+| Create token dialog | ![Create token desktop light](agent/screenshots/token-create-desktop-light.png) | ![Create token desktop dark](agent/screenshots/token-create-desktop-dark.png) | ![Create token mobile light](agent/screenshots/token-create-mobile-light.png) | ![Create token mobile dark](agent/screenshots/token-create-mobile-dark.png) |
+| Token shown once | ![Token shown once desktop light](agent/screenshots/token-shown-once-desktop-light.png) | ![Token shown once desktop dark](agent/screenshots/token-shown-once-desktop-dark.png) | ![Token shown once mobile light](agent/screenshots/token-shown-once-mobile-light.png) | ![Token shown once mobile dark](agent/screenshots/token-shown-once-mobile-dark.png) |
+
+
+---
+
+# UI polish pass (phase 5)
+
+The final pass covered the Ask Planvell panel and sheet, change cards, mic button, badge,
+Settings → Agent (model, tokens, MCP, auto-apply, recent actions, suggestions), setup card
+and empty/error/loading states at 375/390/768/1024/1280/1440px in light and dark.
+
+- **Top bar:** the launcher shows the icon + badge at 1024px and the full "Ask Planvell"
+  label from 1280px, keeps a 44px hit area on touch widths, and its badge is 11px with
+  tabular numbers. Badge counts 1, 12 and 99+ no longer crowd search or the breadcrumb.
+- **Settings → Agent:** sections are now cards in the order Model, Waiting for you,
+  Auto-apply, Suggested from your alerts, Access tokens & MCP, Recent actions, with a
+  sticky section list on desktop and a collapsible "On this page" list on mobile. The
+  token list, endpoint/JSON snippets and actions table wrap or scroll inside their cards
+  at 375px. The token dialog uses one grouped scope list, and the "Token created" step
+  cannot be dismissed until you press **I saved it**.
+- **Panel:** focus enters the panel on open, is trapped inside, and returns to the
+  launcher on Escape or Close; Enter sends and Shift+Enter adds a newline; the message
+  list is a polite `role="log"`; 44px touch targets cover pause, chips, stop and clear
+  controls; the mic shows a stop square, `aria-pressed`, and a visible focus ring while
+  listening; the sheet tracks `visualViewport` so the editor and composer stay above an
+  on-screen keyboard.
+- **Change cards:** money changes get a calm warm tint, a rupee icon and a Money badge
+  that passes AA in both themes; long titles and notes wrap; Confirm / Reject are 44px
+  high and the edit sheet keeps its actions sticky at the bottom.
+- **Copy:** user-facing "proposal" became "change", links point to Settings → Agent
+  access, and validation/expiry/rejection messages explain what happened in plain words.
+- **Tests:** `e2e/43-agent-ui.spec.ts` covers top-bar geometry at 1024/1280/1440 with
+  badge counts, settings section order/navigation/375px fit, the token once-only step,
+  keyboard focus and Escape restore, the 390×560 edit sheet, and `visualViewport` keyboard
+  resizing. `e2e/40-agent-chat.spec.ts` now also checks Shift+Enter, Enter and the mic
+  `aria-pressed` state. `/settings/agent` is part of the UI audit route list.
+
+See [`agent/UI_NOTES.md`](agent/UI_NOTES.md) for the full change list and what was left
+alone.
