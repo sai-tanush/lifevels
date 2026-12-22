@@ -99,7 +99,7 @@ export default async function IntegrationsSettingsPage({
     gmailAccess.allowed ? getGmailConnectionStatus() : Promise.resolve(null),
   ]);
   const headerList = await headers();
-  const host = headerList.get("x-forwarded-host") || headerList.get("host") || "localhost:3000";
+  const host = headerList.get("x-forwarded-host") || headerList.get("host") || "localhost:4120";
   const proto =
     headerList.get("x-forwarded-proto")?.split(",")[0]?.trim() ||
     (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");

@@ -23,10 +23,10 @@ npm install
 npm run setup               # creates .env with generated secrets; then fill in the rest
 npm run db:migrate          # applies ./drizzle migrations to ./data/planner.db
 npm run db:seed             # idempotent: areas, finance categories, exercises, trackers, quest template
-npm run dev                 # http://localhost:3000
+npm run dev                 # http://localhost:4120
 ```
 
-Open `http://localhost:3000` → redirected to `/login` → **Continue with Google** (or your
+Open `http://localhost:4120` → redirected to `/login` → **Continue with Google** (or your
 password) → `/dashboard`. At startup the server prints `[env]` lines saying what is enabled
 and what is missing in `.env`.
 Migrations and first-boot default seeding also run automatically at server start
@@ -112,7 +112,7 @@ account doesn't have access". Password sign-in stays available if `APP_PASSWORD`
 4. **Clients → Create client → Web application**, with Authorized redirect URIs:
    - `https://<your-domain>/api/auth/google/callback` (sign-in)
    - `https://<your-domain>/api/integrations/google/callback` (Calendar, optional)
-   - `http://localhost:3000/api/auth/google/callback` (local development)
+   - `http://localhost:4120/api/auth/google/callback` (local development)
 5. Copy the client ID and secret into `.env` with `ALLOWED_EMAILS=<your Gmail>` and
    `APP_URL=https://<your-domain>`, then restart. Google won't accept a raw IP address as a
    production redirect, so sign-in on the VM needs the domain and HTTPS (see the Caddyfile).
@@ -212,7 +212,7 @@ Disconnect. Tokens are encrypted at rest with AES-256-GCM using a key derived fr
 4. Create credentials → **OAuth client ID** → **Web application**. Add authorized redirect URIs
    matching where you run the app:
    - `https://<your-domain>/api/integrations/google/callback`
-   - `http://localhost:3000/api/integrations/google/callback` (local dev)
+   - `http://localhost:4120/api/integrations/google/callback` (local dev)
 5. Put the client id and secret in `.env` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
    optionally `GOOGLE_REDIRECT_URI` to pin one redirect URI), restart the app, then open
    Settings → Integrations. The exact redirect URI is shown on that page.
@@ -329,7 +329,7 @@ other users needs Google's verification and a **paid third-party security assess
    as External with your own Google account as a test user.
 2. Create (or reuse) a **Web application** OAuth client and add the redirect URI
    `<APP_URL>/api/integrations/gmail/callback` (or
-   `http://localhost:3000/api/integrations/gmail/callback` locally). The shared
+   `http://localhost:4120/api/integrations/gmail/callback` locally). The shared
    `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` from sign-in are used.
 3. Add `GMAIL_ALERTS_ENABLED=true` to `.env` and restart the app. Tokens are stored encrypted
    with AES-256-GCM using `SESSION_SECRET` in your own `integrations` table (provider
@@ -367,7 +367,7 @@ shows a **Merge** option in **Settings → Integrations**. Tokens are encrypted 
    local development; no path or scheme).
 2. Add the redirect URI shown in **Settings → Integrations**:
    `https://<your-domain>/api/integrations/strava/callback`
-   (or `http://localhost:3000/api/integrations/strava/callback` locally).
+   (or `http://localhost:4120/api/integrations/strava/callback` locally).
 3. Put the client ID, client secret and a random verify token in `.env`:
    `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `STRAVA_WEBHOOK_VERIFY_TOKEN`.
 4. Set `STRAVA_WEBHOOK_VERIFY_TOKEN` to any long random string. When `APP_URL` is a public
