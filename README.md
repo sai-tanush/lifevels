@@ -47,6 +47,7 @@ Migrations and first-boot default seeding also run automatically at server start
 | `npm run db:studio`           | Drizzle Studio                                                       |
 | `npm run icons`               | Regenerate PWA PNG icons from `scripts/generate-icons.mjs` (sharp)   |
 | `npm run ui:audit`            | UI audit: screenshots, DOM checks, axe and contact sheets            |
+| `npm run ui:gallery`          | Rebuild `docs/reports/screenshots/` and `SCREENSHOTS.md` from audits  |
 | `scripts/backup.sh`           | Host-side SQLite backup into `data/backups/`, keeps 30              |
 
 ### Environment
@@ -441,7 +442,8 @@ temporary owner account.
    `npm run ui:audit -- --states --db data/demo.db --out data/ui-audit/states-demo` (and the same
    with `data/empty.db`). State coverage defaults to 390 and 1280px in light and dark, and writes
    `sheets/states-<area>-<theme>-<device>-<n>.jpg` plus `shots/state_*.png`.
-6. The reduced regression guard runs in the e2e suite:
+6. Rebuild the final screenshot gallery (pages, features and `docs/reports/SCREENSHOTS.md`) after the audits with `npm run ui:gallery`.
+7. The reduced regression guard runs in the e2e suite:
    `E2E_PORT=4911 npx playwright test e2e/37-ui-audit-smoke.spec.ts`.
 
 ## Deploy to VM
