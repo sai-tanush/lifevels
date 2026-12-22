@@ -62,6 +62,16 @@ export default async function HobbiesPage({
         description="One-tap log for today."
         action={
           <div className="flex flex-wrap items-center gap-2">
+            {active.length > 0 ? (
+              <TrackerCreateButton areas={areaRows} hasBadminton={hasBadminton} primary />
+            ) : null}
+            {needsScreenTimeTemplate ? (
+              <form action={createScreenTimeTemplateAction}>
+                <Button type="submit" variant="ghost" size="sm" className="h-11 lg:h-8">
+                  Add screen-time trackers
+                </Button>
+              </form>
+            ) : null}
             <ScreenTimeLogSheet
               trackers={screenTimeTrackers.map((tracker) => ({
                 id: tracker.id,
@@ -74,16 +84,6 @@ export default async function HobbiesPage({
               initialOpen={params.screenTime === "1"}
               showTrigger={screenTimeTrackers.length > 0}
             />
-            {needsScreenTimeTemplate ? (
-              <form action={createScreenTimeTemplateAction}>
-                <Button type="submit" variant="outline" size="sm" className="h-11 lg:h-8">
-                  Add screen-time trackers
-                </Button>
-              </form>
-            ) : null}
-            {active.length > 0 ? (
-              <TrackerCreateButton areas={areaRows} hasBadminton={hasBadminton} />
-            ) : null}
           </div>
         }
       >

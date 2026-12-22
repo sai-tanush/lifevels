@@ -149,6 +149,10 @@ export default async function FinanceAccountDetailPage({
         ) : null}
       </section>
 
+      <p className="mb-6 max-w-[680px] text-[13px] leading-relaxed text-text-muted">
+        Parts split an account&apos;s money, e.g. money held for friends.
+      </p>
+
       <PocketsSection
         accountId={account.id}
         pockets={view.pockets}

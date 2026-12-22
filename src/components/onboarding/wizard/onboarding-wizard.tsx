@@ -394,7 +394,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
               <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.02em] text-text">
                 Welcome, {props.firstName}
               </h1>
-              <p className="mt-0.5 text-[13px] text-text-muted">{props.email}</p>
+              <p className="mt-0.5 truncate text-[13px] text-text-muted" title={props.email}>{props.email}</p>
             </div>
           </div>
           <p className="text-[14px] leading-relaxed text-text">
@@ -828,7 +828,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                   <span>
                     <span className="block font-medium">Money held for someone else?</span>
                     <span className="block text-[12px] text-text-muted">
-                      Set it aside as a separate part inside this account.
+                      Keep it as a separate Part inside this account.
                     </span>
                   </span>
                 </label>
@@ -1023,80 +1023,91 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="mx-auto flex w-full max-w-[640px] items-center justify-between gap-4 px-4 pb-2 pt-[calc(1.25rem+env(safe-area-inset-top))] md:px-6 md:pt-8">
-        <span className="flex items-center gap-2">
-          <BrandMark />
-          <span className="text-[13px] font-semibold tracking-[-0.01em] text-text">Planvell</span>
-        </span>
-        <button
-          type="button"
-          onClick={skip}
-          disabled={pending}
-          className="inline-flex min-h-11 items-center text-[13px] text-text-muted underline-offset-4 transition-colors duration-150 ease-out hover:text-text hover:underline disabled:opacity-50 lg:min-h-9"
-        >
-          Skip setup
-        </button>
-      </header>
-
-      <div className="mx-auto w-full max-w-[640px] px-4 md:px-6">
-        <div className="flex items-baseline justify-between gap-3 text-[12px] text-text-muted">
-          <span className="tabular-nums">
-            Step {step} of {TOTAL_WIZARD_STEPS}
+      <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col px-4 md:px-6">
+        <header className="flex w-full items-center justify-between gap-4 pb-2 pt-[calc(1.25rem+env(safe-area-inset-top))] md:pt-10">
+          <span className="flex items-center gap-2">
+            <BrandMark />
+            <span className="text-[13px] font-semibold tracking-[-0.01em] text-text">Planvell</span>
           </span>
-          <span>{Math.round((step / TOTAL_WIZARD_STEPS) * 100)}%</span>
+          <button
+            type="button"
+            onClick={skip}
+            disabled={pending}
+            className="inline-flex min-h-11 items-center text-[13px] text-text-muted underline-offset-4 transition-colors duration-150 ease-out hover:text-text hover:underline disabled:opacity-50 lg:min-h-9"
+          >
+            Skip setup
+          </button>
+        </header>
+
+        <div className="w-full">
+          <div className="flex items-baseline justify-between gap-3 text-[12px] text-text-muted">
+            <span className="tabular-nums">
+              Step {step} of {TOTAL_WIZARD_STEPS}
+            </span>
+            <span>{Math.round((step / TOTAL_WIZARD_STEPS) * 100)}%</span>
+          </div>
+          <ProgressBar
+            value={step}
+            max={TOTAL_WIZARD_STEPS}
+            hideLabel
+            label={`Setup progress: step ${step} of ${TOTAL_WIZARD_STEPS}`}
+            size="thin"
+            className="mt-1.5"
+          />
         </div>
-        <ProgressBar
-          value={step}
-          max={TOTAL_WIZARD_STEPS}
-          hideLabel
-          label={`Setup progress: step ${step} of ${TOTAL_WIZARD_STEPS}`}
-          size="thin"
-          className="mt-1.5"
-        />
+
+        <main className="w-full flex-1 pb-10 pt-8 md:pb-12 md:pt-10">
+          <div key={step} className="page-enter">
+            {content}
+          </div>
+          {error ? (
+            <p role="alert" className="mt-5 text-[13px] text-danger">
+              {error}
+            </p>
+          ) : null}
+        </main>
+
+        <footer className="sticky bottom-0 z-20 -mx-4 mt-auto border-t border-border bg-bg md:static md:mx-0">
+          <div className="flex w-full items-center justify-between gap-3 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6 md:py-4">
+            {step < 7 ? (
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={goBack}
+                  disabled={pending || step === 1}
+                >
+                  Back
+                </Button>
+                <Button type="button" onClick={goNext} disabled={pending} aria-busy={pending}>
+                  {pending ? (
+                    <Loader2
+                      className="h-4 w-4 animate-spin"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  {pending ? "Saving…" : "Next"}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => finish(true)}
+                  disabled={pending}
+                >
+                  Take a quick tour
+                </Button>
+                <Button type="button" onClick={() => finish(false)} disabled={pending}>
+                  Open dashboard
+                </Button>
+              </>
+            )}
+          </div>
+        </footer>
       </div>
-
-      <main className="mx-auto w-full max-w-[640px] flex-1 px-4 pb-8 pt-8 md:px-6 md:pt-10">
-        <div key={step} className="page-enter">
-          {content}
-        </div>
-        {error ? (
-          <p role="alert" className="mt-5 text-[13px] text-danger">
-            {error}
-          </p>
-        ) : null}
-      </main>
-
-      <footer className="border-t border-border bg-bg">
-        <div className="mx-auto flex w-full max-w-[640px] items-center justify-between gap-3 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6">
-          {step < 7 ? (
-            <>
-              <Button type="button" variant="ghost" onClick={goBack} disabled={pending || step === 1}>
-                Back
-              </Button>
-              <Button type="button" onClick={goNext} disabled={pending} aria-busy={pending}>
-                {pending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
-                ) : null}
-                {pending ? "Saving…" : "Next"}
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => finish(true)}
-                disabled={pending}
-              >
-                Take a quick tour
-              </Button>
-              <Button type="button" onClick={() => finish(false)} disabled={pending}>
-                Open dashboard
-              </Button>
-            </>
-          )}
-        </div>
-      </footer>
     </div>
   );
 }

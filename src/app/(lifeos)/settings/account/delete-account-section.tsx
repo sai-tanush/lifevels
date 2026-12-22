@@ -59,7 +59,7 @@ export function DeleteAccountSection({
         <p className="text-[13px] leading-relaxed text-text-muted">
           Every task, goal, transaction, workout and setting in your account will be removed.
           Type{" "}
-          <span className="font-medium text-text">{email}</span> to confirm.
+          <span className="break-all font-medium text-text" title={email}>{email}</span> to confirm.
         </p>
         <div className="space-y-1.5">
           <Label htmlFor="delete-account-email">Email</Label>

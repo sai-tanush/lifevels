@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Check, RefreshCw } from "lucide-react";
 import { EmptyState } from "@/components/lifeos/empty-state";
+import { RedirectUriBlock } from "@/components/lifeos/redirect-uri";
+import { SetupDetails } from "@/components/lifeos/setup-details";
 import { Section } from "@/components/lifeos/section";
 import { Button } from "@/components/ui/button";
 import { getGoogleConnectionStatus } from "@/server/integrations/google";
@@ -10,6 +12,7 @@ import {
   getStravaConnectionStatus,
   resolveStravaRedirectUri,
 } from "@/server/integrations/strava";
+import { getCurrentUser } from "@/server/system/current-user";
 import {
   disconnectGoogleAction,
   refreshCalendarsAction,
@@ -63,6 +66,14 @@ function firstParam(value: string | string[] | undefined): string | undefined {
   return value;
 }
 
+function EnvCode({ children }: { children: React.ReactNode }) {
+  return (
+    <code className="rounded-[4px] bg-bg-muted px-1.5 py-0.5 font-mono text-[12px] text-text">
+      {children}
+    </code>
+  );
+}
+
 function formatSyncTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
@@ -79,6 +90,8 @@ export default async function IntegrationsSettingsPage({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
+  const user = await getCurrentUser();
+  const isOwner = user?.role === "owner";
   const gmailAccess = await getGmailAccess();
   const [status, stravaStatus, gmailStatus] = await Promise.all([
     getGoogleConnectionStatus(),
@@ -106,7 +119,11 @@ export default async function IntegrationsSettingsPage({
   const gmailUnreadable = firstParam(params.unreadable);
   const gmailAccepted = firstParam(params.accepted);
 
-  const errorMessage = errorKey ? ERROR_MESSAGES[errorKey] ?? "Something went wrong." : null;
+  const rawErrorMessage = errorKey ? ERROR_MESSAGES[errorKey] ?? "Something went wrong." : null;
+  const errorMessage =
+    rawErrorMessage && !isOwner && /(\.env|GOOGLE_|STRAVA_|GMAIL_)/.test(rawErrorMessage)
+      ? "Not available on this server."
+      : rawErrorMessage;
   const successMessage = connectedJustNow
     ? "Google Calendar connected. Events for the next 30 days are synced."
     : success === "synced"
@@ -172,178 +189,184 @@ export default async function IntegrationsSettingsPage({
         description="Next 30 days, synced every 15 minutes."
       >
         <div className="max-w-[680px] space-y-5">
-          <dl className="space-y-1.5 text-[13px]">
-            <div className="flex flex-wrap gap-x-3 gap-y-0.5">
-              <dt className="w-[136px] shrink-0 text-text-muted">Status</dt>
-              <dd className="text-text">
-                {!status.configured
-                  ? "Not configured"
-                  : status.connected
-                    ? "Connected"
-                    : "Not connected"}
-              </dd>
-            </div>
-            {status.connected ? (
-              <>
-                {status.accountEmail ? (
-                  <div className="flex flex-wrap gap-x-3 gap-y-0.5">
-                    <dt className="w-[136px] shrink-0 text-text-muted">Account</dt>
-                    <dd className="min-w-0 break-all text-text">{status.accountEmail}</dd>
-                  </div>
-                ) : null}
-                <div className="flex flex-wrap gap-x-3 gap-y-0.5">
-                  <dt className="w-[136px] shrink-0 text-text-muted">Last sync</dt>
-                  <dd className="text-text tabular-nums">
-                    {status.lastSyncAt ? formatSyncTime(status.lastSyncAt) : "Not synced yet"}
-                  </dd>
-                </div>
-                <div className="flex flex-wrap gap-x-3 gap-y-0.5">
-                  <dt className="w-[136px] shrink-0 text-text-muted">Calendars</dt>
-                  <dd className="text-text">
-                    {status.selectedCalendarIds.length} selected
-                    {status.availableCalendars.length > 0
-                      ? ` of ${status.availableCalendars.length}`
-                      : ""}
-                  </dd>
-                </div>
-                {status.lastSyncError ? (
-                  <div className="flex flex-wrap gap-x-3 gap-y-0.5">
-                    <dt className="w-[136px] shrink-0 text-text-muted">Last error</dt>
-                    <dd className="min-w-0 break-words text-danger">{status.lastSyncError}</dd>
-                  </div>
-                ) : null}
-              </>
-            ) : null}
-            <div className="flex flex-wrap gap-x-3 gap-y-0.5">
-              <dt className="w-[136px] shrink-0 text-text-muted">Redirect URI</dt>
-              <dd className="min-w-0 break-all font-mono text-[12px] text-text-muted">
-                {redirectUri}
-              </dd>
-            </div>
-          </dl>
-
-          {!status.configured ? (
-            <div className="space-y-2 text-[13px] leading-relaxed text-text-muted">
-              <p>
-                Create an OAuth client in Google Cloud, then set{" "}
-                <code className="rounded-[4px] bg-bg-muted px-1.5 py-0.5 font-mono text-[12px] text-text">
-                  GOOGLE_CLIENT_ID
-                </code>
-                ,{" "}
-                <code className="rounded-[4px] bg-bg-muted px-1.5 py-0.5 font-mono text-[12px] text-text">
-                  GOOGLE_CLIENT_SECRET
-                </code>{" "}
-                and{" "}
-                <code className="rounded-[4px] bg-bg-muted px-1.5 py-0.5 font-mono text-[12px] text-text">
-                  GOOGLE_REDIRECT_URI
-                </code>{" "}
-                in <code className="font-mono text-[12px] text-text">.env</code>.
-              </p>
-              <p className="text-[12px]">
-                Step-by-step instructions are in the README under &ldquo;Google Calendar
-                integration&rdquo;. Add the redirect URI above to the OAuth client.
-              </p>
-            </div>
-          ) : !status.connected ? (
-            <div className="space-y-3">
-              <p className="text-[13px] text-text-muted">
-                Connect your Google account to sync events and push planned gym or study blocks.
-                Tokens are encrypted at rest with your SESSION_SECRET.
-              </p>
-              <Button asChild size="sm">
-                <a href="/api/integrations/google/connect">Connect Google Calendar</a>
-              </Button>
-            </div>
+          {!isOwner && !status.configured ? (
+            <p className="text-[13px] text-text-muted">Not available on this server.</p>
           ) : (
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-center gap-2">
-                <form action={syncGoogleAction}>
-                  <Button type="submit" variant="outline" size="sm">
-                    <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    Sync now
-                  </Button>
-                </form>
-                <form action={refreshCalendarsAction}>
-                  <Button type="submit" variant="outline" size="sm">
-                    Refresh calendar list
-                  </Button>
-                </form>
-                <form action={disconnectGoogleAction} className="ml-auto">
-                  <Button
-                    type="submit"
-                    variant="outline"
-                    size="sm"
-                    className="text-danger hover:bg-bg-subtle"
-                  >
-                    Disconnect
-                  </Button>
-                </form>
-              </div>
-
-              <div>
-                <h3 className="mb-1 text-[16px] font-semibold leading-snug tracking-[-0.02em] text-text">
-                  Calendars to sync
-                </h3>
-                <p className="mb-3 text-[13px] text-text-muted">
-                  Pick which calendars feed the planner. Changes trigger a fresh sync.
-                </p>
-                {status.availableCalendars.length === 0 ? (
-                  <EmptyState title="No calendars loaded yet. Use “Refresh calendar list” above." />
-                ) : (
-                  <form action={saveCalendarsAction} className="space-y-3">
-                    <ul className="divide-y divide-border border-y border-border">
-                      {status.availableCalendars.map((calendar) => {
-                        const checked = status.selectedCalendarIds.includes(calendar.id);
-                        return (
-                          <li key={calendar.id}>
-                            <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 text-[13px] text-text">
-                              <input
-                                type="checkbox"
-                                name="calendarId"
-                                value={calendar.id}
-                                defaultChecked={checked}
-                                className="h-4 w-4 shrink-0 accent-[var(--accent)]"
-                              />
-                              <span
-                                className="h-2.5 w-2.5 shrink-0 rounded-full bg-bg-muted"
-                                style={calendar.color ? { backgroundColor: calendar.color } : undefined}
-                                aria-hidden="true"
-                              />
-                              <span className="min-w-0 flex-1 truncate">{calendar.summary}</span>
-                              {calendar.primary ? (
-                                <span className="shrink-0 text-[11px] text-text-muted">Primary</span>
-                              ) : null}
-                            </label>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                    <div className="flex items-center gap-3">
-                      <Button type="submit" size="sm">
-                        <Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                        Save calendars
-                      </Button>
-                      <span className="text-[12px] text-text-muted">
-                        Syncs the next 30 days into the local cache.
-                      </span>
+            <>
+              <dl className="space-y-1.5 text-[13px]">
+                <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                  <dt className="w-[136px] shrink-0 text-text-muted">Status</dt>
+                  <dd className="text-text">
+                    {!status.configured
+                      ? "Not set up"
+                      : status.connected
+                        ? "Connected"
+                        : "Not connected"}
+                  </dd>
+                </div>
+                {status.connected ? (
+                  <>
+                    {status.accountEmail ? (
+                      <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                        <dt className="w-[136px] shrink-0 text-text-muted">Account</dt>
+                        <dd
+                          className="min-w-0 break-all text-text"
+                          title={status.accountEmail}
+                        >
+                          {status.accountEmail}
+                        </dd>
+                      </div>
+                    ) : null}
+                    <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                      <dt className="w-[136px] shrink-0 text-text-muted">Last sync</dt>
+                      <dd className="text-text tabular-nums">
+                        {status.lastSyncAt ? formatSyncTime(status.lastSyncAt) : "Not synced yet"}
+                      </dd>
                     </div>
-                  </form>
-                )}
-              </div>
-            </div>
+                    <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                      <dt className="w-[136px] shrink-0 text-text-muted">Calendars</dt>
+                      <dd className="text-text">
+                        {status.selectedCalendarIds.length} selected
+                        {status.availableCalendars.length > 0
+                          ? ` of ${status.availableCalendars.length}`
+                          : ""}
+                      </dd>
+                    </div>
+                    {status.lastSyncError ? (
+                      <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                        <dt className="w-[136px] shrink-0 text-text-muted">Last error</dt>
+                        <dd className="min-w-0 break-words text-danger">
+                          {status.lastSyncError}
+                        </dd>
+                      </div>
+                    ) : null}
+                  </>
+                ) : null}
+              </dl>
+
+              {isOwner ? (
+                <SetupDetails>
+                  <p>
+                    Create an OAuth client in Google Cloud, then set{" "}
+                    <EnvCode>GOOGLE_CLIENT_ID</EnvCode>,{" "}
+                    <EnvCode>GOOGLE_CLIENT_SECRET</EnvCode> and{" "}
+                    <EnvCode>GOOGLE_REDIRECT_URI</EnvCode> in <EnvCode>.env</EnvCode>.
+                  </p>
+                  <p className="text-[12px]">
+                    Step-by-step instructions are in the README under &ldquo;Google Calendar
+                    integration&rdquo;. Add the redirect URI below to the OAuth client.
+                  </p>
+                  <RedirectUriBlock value={redirectUri} />
+                </SetupDetails>
+              ) : null}
+
+              {!status.configured ? null : !status.connected ? (
+                <div className="space-y-3">
+                  <p className="text-[13px] text-text-muted">
+                    Connect your Google account to sync events and push planned gym or study
+                    blocks. Tokens are encrypted at rest with your SESSION_SECRET.
+                  </p>
+                  <Button asChild size="sm">
+                    <a href="/api/integrations/google/connect">Connect Google Calendar</a>
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <form action={syncGoogleAction}>
+                      <Button type="submit" variant="outline" size="sm">
+                        <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        Sync now
+                      </Button>
+                    </form>
+                    <form action={refreshCalendarsAction}>
+                      <Button type="submit" variant="outline" size="sm">
+                        Refresh calendar list
+                      </Button>
+                    </form>
+                    <form action={disconnectGoogleAction} className="ml-auto">
+                      <Button
+                        type="submit"
+                        variant="outline"
+                        size="sm"
+                        className="text-danger hover:bg-bg-subtle"
+                      >
+                        Disconnect
+                      </Button>
+                    </form>
+                  </div>
+
+                  <div>
+                    <h3 className="mb-1 text-[16px] font-semibold leading-snug tracking-[-0.02em] text-text">
+                      Calendars to sync
+                    </h3>
+                    <p className="mb-3 text-[13px] text-text-muted">
+                      Pick which calendars feed the planner. Changes trigger a fresh sync.
+                    </p>
+                    {status.availableCalendars.length === 0 ? (
+                      <EmptyState title="No calendars loaded yet. Use “Refresh calendar list” above." />
+                    ) : (
+                      <form action={saveCalendarsAction} className="space-y-3">
+                        <ul className="divide-y divide-border border-y border-border">
+                          {status.availableCalendars.map((calendar) => {
+                            const checked = status.selectedCalendarIds.includes(calendar.id);
+                            return (
+                              <li key={calendar.id}>
+                                <label className="flex min-h-11 cursor-pointer items-center gap-3 py-2 text-[13px] text-text">
+                                  <input
+                                    type="checkbox"
+                                    name="calendarId"
+                                    value={calendar.id}
+                                    defaultChecked={checked}
+                                    className="h-4 w-4 shrink-0 accent-[var(--accent)]"
+                                  />
+                                  <span
+                                    className="h-2.5 w-2.5 shrink-0 rounded-full bg-bg-muted"
+                                    style={calendar.color ? { backgroundColor: calendar.color } : undefined}
+                                    aria-hidden="true"
+                                  />
+                                  <span className="min-w-0 flex-1 truncate">{calendar.summary}</span>
+                                  {calendar.primary ? (
+                                    <span className="shrink-0 text-[11px] text-text-muted">Primary</span>
+                                  ) : null}
+                                </label>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                        <div className="flex items-center gap-3">
+                          <Button type="submit" size="sm">
+                            <Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                            Save calendars
+                          </Button>
+                          <span className="text-[12px] text-text-muted">
+                            Syncs the next 30 days into the local cache.
+                          </span>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
       </Section>
 
       <div className="mt-10">
-        <StravaSection status={stravaStatus} redirectUri={stravaRedirectUri} />
+        <StravaSection
+          status={stravaStatus}
+          redirectUri={stravaRedirectUri}
+          isOwner={isOwner}
+        />
       </div>
 
-      {gmailAccess.allowed && gmailStatus ? (
+      {(gmailAccess.allowed && gmailStatus) || (!isOwner && gmailAccess.enabled) ? (
         <div className="mt-10">
           <GmailSection
-            status={gmailStatus}
-            redirectUri={gmailStatus.redirectUri ?? `${origin}/api/integrations/gmail/callback`}
+            status={gmailAccess.allowed ? gmailStatus : null}
+            redirectUri={gmailStatus?.redirectUri ?? `${origin}/api/integrations/gmail/callback`}
+            isOwner={isOwner}
           />
         </div>
       ) : null}

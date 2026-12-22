@@ -192,7 +192,7 @@ test("recurring item materializes a transaction", async ({ page }) => {
 
 test("CSV import of a fixture file", async ({ page }) => {
   await page.goto("/finance/import");
-  await expect(page.getByRole("heading", { name: "Import CSV", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Import", level: 1 })).toBeVisible();
   await page
     .locator('input[type="file"]')
     .setInputFiles(path.resolve(process.cwd(), "e2e/fixtures/transactions.csv"));

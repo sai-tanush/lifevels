@@ -187,7 +187,7 @@ function TransferForm({
         </div>
         {mode === "add" && accountId && accountPockets.length > 0 ? (
           <div className="col-span-2 space-y-1.5">
-            <Label htmlFor={`${id}-pocket`}>Pocket</Label>
+            <Label htmlFor={`${id}-pocket`}>Part</Label>
             <NativeSelect
               id={`${id}-pocket`}
               value={pocketId}

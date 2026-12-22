@@ -190,7 +190,7 @@ export function SidebarNav({
             {collapsed ? (
               <span className="sr-only">{user.email}</span>
             ) : (
-              <span className="min-w-0 flex-1 truncate text-[12px] text-text-muted">
+              <span className="min-w-0 flex-1 truncate text-[12px] text-text-muted" title={user.email}>
                 {user.email}
               </span>
             )}

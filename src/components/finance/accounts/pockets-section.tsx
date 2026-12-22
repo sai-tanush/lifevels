@@ -234,7 +234,7 @@ export function PocketsSection({
 
   return (
     <Section
-      title="Parts (pockets)"
+      title="Parts"
       description="Named money inside this account."
       action={
         pockets.length > 0 ? (

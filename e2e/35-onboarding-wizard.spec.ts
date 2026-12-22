@@ -233,9 +233,10 @@ test("the wizard works at 390px, resumes where left off, and the tour button is 
     // Settings → Preferences can turn the Hunter System back on.
     await page.goto("/settings/preferences");
     await expect(page.getByRole("heading", { name: "Preferences", level: 1 })).toBeVisible();
-    const preferenceToggle = page.getByLabel(/Hunter System/);
-    await expect(preferenceToggle).not.toBeChecked();
-    await preferenceToggle.check();
+    const preferenceToggle = page.getByRole("switch", { name: "Hunter System" });
+    await expect(preferenceToggle).toHaveAttribute("aria-checked", "false");
+    await preferenceToggle.click();
+    await expect(preferenceToggle).toHaveAttribute("aria-checked", "true");
     await page.getByRole("button", { name: "Save preferences" }).click();
     await expect(page.getByText("Preferences saved.")).toBeVisible();
     await page.goto("/dashboard");
