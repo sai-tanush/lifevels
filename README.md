@@ -79,6 +79,10 @@ that file. `npm run setup` fills the secrets, and the app validates the rest at 
 | `STRAVA_API_BASE`      | Optional Strava API base override (default `https://www.strava.com/api/v3`)     |
 | `STRAVA_OAUTH_BASE`    | Optional Strava OAuth base override (default `https://www.strava.com`)         |
 
+### Email
+
+Transactional email (address confirmation, welcome and password reset) uses the MSG91 API with a local dev `log` provider; see [docs/EMAIL.md](docs/EMAIL.md) for setup, templates and troubleshooting.
+
 ## First-run setup wizard
 
 ### How to set up
