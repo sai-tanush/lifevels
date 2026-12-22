@@ -199,7 +199,7 @@ export default async function CalendarPage({
           }
           return (
             <section key={month} aria-label={monthLabel} className="min-w-0">
-              <div className="sticky top-0 z-10 -mx-4 mb-2 flex items-baseline justify-between gap-2 bg-bg px-4 py-2 sm:static sm:mx-0 sm:mb-2.5 sm:bg-transparent sm:px-0 sm:py-0 lg:max-w-[248px]">
+              <div className="sticky top-12 z-10 -mx-4 mb-2 flex items-baseline justify-between gap-2 bg-bg px-4 py-2 sm:static sm:mx-0 sm:mb-2.5 sm:bg-transparent sm:px-0 sm:py-0 lg:max-w-[248px]">
                 <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.02em] text-text">
                   {monthLabel}
                 </h2>

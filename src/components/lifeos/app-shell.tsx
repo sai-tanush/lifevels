@@ -11,6 +11,7 @@ import { QuickAddSheet } from "@/components/platform/quick-add-sheet";
 import { NAV_GROUPS } from "./nav-items";
 import { SidebarNav } from "./sidebar-nav";
 import { KeyboardShortcuts } from "./keyboard-shortcuts";
+import { ThemeToggle } from "./theme-toggle";
 import { ToastProvider } from "./toast";
 import { supportsViewTransitions, useViewTransitionNavigate } from "./view-transition";
 
@@ -217,37 +218,40 @@ function TopBar({ pathname }: { pathname: string }) {
   const label = current?.label ?? "Planvell";
 
   return (
-    <header className="lifeos-topbar sticky top-0 z-20 hidden h-12 bg-bg md:block">
-      <div className="flex h-full px-12 text-[12px] lg:px-24">
-        <div className="mx-auto flex h-full w-full max-w-[960px] items-center gap-1.5">
+    <header className="lifeos-topbar sticky top-0 z-20 h-12 border-b border-border bg-bg md:border-0">
+      <div className="flex h-full px-4 md:px-12 lg:px-24">
+        <div className="mx-auto flex h-full w-full min-w-0 max-w-[960px] items-center gap-1.5">
           <Link
             href="/dashboard"
             onMouseEnter={() => router.prefetch("/dashboard")}
             onTouchStart={() => router.prefetch("/dashboard")}
-            className="text-text-muted transition-colors duration-150 ease-out hover:text-text"
+            className="shrink-0 text-text-muted transition-colors duration-150 ease-out hover:text-text"
           >
             Planvell
           </Link>
           <ChevronRight
-            className="h-4 w-4 text-text-muted/70"
+            className="h-4 w-4 shrink-0 text-text-muted/70"
             strokeWidth={1.75}
             aria-hidden="true"
           />
-          <span className="truncate font-medium text-text" aria-current="page">
+          <span className="min-w-0 truncate font-medium text-text" aria-current="page">
             {label}
           </span>
-          <button
-            type="button"
-            onClick={openCommandPalette}
-            className="ml-auto flex h-11 items-center gap-2 rounded-md px-2 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8"
-          >
-            <Search className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            <span className="sr-only">Search and commands</span>
-            <span className="hidden lg:inline">Search</span>
-            <kbd className="rounded-[4px] border border-border px-1.5 py-0.5 font-mono text-[11px] text-text-muted">
-              ⌘K
-            </kbd>
-          </button>
+          <div className="ml-auto flex shrink-0 items-center gap-0.5">
+            <ThemeToggle />
+            <button
+              type="button"
+              onClick={openCommandPalette}
+              className="flex h-11 items-center gap-1.5 rounded-md px-2 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8 lg:gap-2"
+            >
+              <Search className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="sr-only">Search and commands</span>
+              <span className="hidden lg:inline">Search</span>
+              <kbd className="rounded-[4px] border border-border px-1.5 py-0.5 font-mono text-[11px] text-text-muted">
+                ⌘K
+              </kbd>
+            </button>
+          </div>
         </div>
       </div>
     </header>

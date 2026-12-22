@@ -17,11 +17,13 @@ import {
   Plus,
   Search,
   Sun,
+  SunMoon,
 } from "lucide-react";
 import { navGroupsFor } from "@/components/lifeos/nav-items";
 import { useViewTransitionNavigate } from "@/components/lifeos/view-transition";
 import { NAV_SHORTCUTS, OPEN_SHORTCUTS_EVENT } from "@/components/lifeos/shortcuts";
 import { START_TOUR_EVENT, tourForPath } from "@/lib/tours";
+import { nextTheme } from "@/lib/theme";
 import { TaskMiniForm, WinMiniForm } from "./quick-forms";
 
 export const OPEN_PALETTE_EVENT = "planner:open-palette";
@@ -144,7 +146,7 @@ export function CommandPalette({ hunterEnabled = true }: { hunterEnabled?: boole
   );
   const navigate = useViewTransitionNavigate();
   const pathname = usePathname();
-  const { theme, setTheme } = useTheme();
+  const { theme, resolvedTheme, setTheme } = useTheme();
   const pageTour = tourForPath(pathname);
   const [open, setOpen] = React.useState(false);
   const [mode, setMode] = React.useState<CreateMode>("list");
@@ -412,6 +414,31 @@ export function CommandPalette({ hunterEnabled = true }: { hunterEnabled?: boole
                   </Command.Item>
                 );
               })}
+              <Command.Item
+                value="Toggle theme"
+                keywords={["switch theme", "appearance", "toggle", "color", "dark", "light"]}
+                onSelect={() => {
+                  setTheme(
+                    nextTheme(
+                      resolvedTheme === "light" || resolvedTheme === "dark"
+                        ? resolvedTheme
+                        : undefined,
+                    ),
+                  );
+                  close();
+                }}
+                className={itemClass}
+              >
+                <SunMoon
+                  className="h-4 w-4 text-text-muted"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 flex-1 truncate">Switch theme</span>
+                <span className="ml-auto flex shrink-0 items-center gap-2">
+                  <RowEnterHint />
+                </span>
+              </Command.Item>
             </Command.Group>
           </Command.List>
           <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-3.5 py-2 text-[11px] text-text-muted max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
