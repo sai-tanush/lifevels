@@ -1,0 +1,64 @@
+import type { AgentProviderId } from "./agent-models";
+
+export type AgentProposalPreview = {
+  title: string;
+  lines: string[];
+  risk: "read" | "write" | "money";
+};
+
+export type AgentProposalView = {
+  id: string;
+  tool: string;
+  risk: string | null;
+  status: string;
+  requestText: string | null;
+  input: Record<string, unknown>;
+  preview: AgentProposalPreview | null;
+  result: Record<string, unknown> | null;
+  createdAt: string;
+  appliedAt: string | null;
+  undoable: boolean;
+  canUndo: boolean;
+};
+
+export type AgentChatMessageView = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  proposalIds: string[];
+  createdAt: string;
+};
+
+export type AgentConversationSnapshot = {
+  conversationId: string;
+  messages: AgentChatMessageView[];
+  proposals: AgentProposalView[];
+};
+
+export type AgentChatSettingsView = {
+  provider: AgentProviderId;
+  model: string;
+  baseUrl: string;
+  dailyCap: number;
+  enabled: boolean;
+  hasKey: boolean;
+  keyLast4: string | null;
+  voiceLanguage: string;
+  configured: boolean;
+};
+
+export type AgentChatState =
+  | {
+      ok: true;
+      settings: AgentChatSettingsView;
+      conversation: AgentConversationSnapshot;
+    }
+  | { ok: false; error: string };
+
+export type AgentActionResult =
+  | { ok: true; action: AgentProposalView }
+  | { ok: false; error: string };
+
+export type AgentApplyAllResult =
+  | { ok: true; applied: string[]; errors: Array<{ id: string; error: string }> }
+  | { ok: false; error: string };

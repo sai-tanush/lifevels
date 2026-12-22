@@ -1111,3 +1111,40 @@ export const agentActions = sqliteTable(
 
 export type AgentActionRow = typeof agentActions.$inferSelect;
 export type NewAgentActionRow = typeof agentActions.$inferInsert;
+
+/* -------------------------------------------------------------------------- */
+/* In-app agent chat                                                          */
+/* -------------------------------------------------------------------------- */
+
+export const AGENT_MESSAGE_ROLES = ["user", "assistant"] as const;
+export type AgentMessageRole = (typeof AGENT_MESSAGE_ROLES)[number];
+
+/** Lightweight chat history per conversation (last 50 messages, purged after 30 days). */
+export const agentMessages = sqliteTable(
+  "agent_messages",
+  {
+    id: id(),
+    conversationId: text("conversation_id").notNull(),
+    role: text("role", { enum: AGENT_MESSAGE_ROLES }).notNull(),
+    content: text("content").notNull(),
+    proposalIdsJson: text("proposal_ids_json", { mode: "json" })
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("agent_messages_conversation_idx").on(t.conversationId, t.createdAt),
+    index("agent_messages_created_idx").on(t.createdAt),
+  ],
+);
+
+/** Model calls made per local day, for the daily call cap. */
+export const agentUsage = sqliteTable("agent_usage", {
+  day: text("day").primaryKey(),
+  calls: integer("calls").notNull().default(0),
+});
+
+export type AgentMessageRow = typeof agentMessages.$inferSelect;
+export type NewAgentMessageRow = typeof agentMessages.$inferInsert;
+export type AgentUsageRow = typeof agentUsage.$inferSelect;

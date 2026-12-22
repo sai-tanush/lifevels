@@ -14,6 +14,14 @@ const SECRET_COLUMNS: Record<string, readonly string[]> = {
   push_subscriptions: ["p256dh", "auth"],
 };
 
+/** Setting rows kept out of shared exports (model provider settings + encrypted keys). */
+export const EXCLUDED_SETTINGS_PREFIXES = ["agent."] as const;
+
+function isExcludedSettingRow(row: ExportRow): boolean {
+  const key = typeof row.key === "string" ? row.key : "";
+  return EXCLUDED_SETTINGS_PREFIXES.some((prefix) => key.startsWith(prefix));
+}
+
 export async function listExportTables(): Promise<string[]> {
   const sqlite = (await getUserDb()).sqlite;
   const rows = sqlite
@@ -38,7 +46,9 @@ export async function exportTableRows(table: string): Promise<ExportRow[]> {
   const columns = await exportTableColumns(table);
   if (columns.length === 0) return [];
   const select = columns.map(quoteIdent).join(", ");
-  return sqlite.prepare(`SELECT ${select} FROM ${quoteIdent(table)}`).all() as ExportRow[];
+  const rows = sqlite.prepare(`SELECT ${select} FROM ${quoteIdent(table)}`).all() as ExportRow[];
+  if (table === "settings") return rows.filter((row) => !isExcludedSettingRow(row));
+  return rows;
 }
 
 export async function exportAllTables(): Promise<{

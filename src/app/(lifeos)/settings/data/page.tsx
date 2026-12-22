@@ -64,8 +64,9 @@ export default async function DataSettingsPage() {
           </Button>
         </div>
         <p className="mt-3 max-w-[640px] text-[12px] leading-relaxed text-text-muted">
-          Exports include every table in the database, including settings and integration state.
-          Store them somewhere private.
+          Exports include every table in the database, except agent model settings and
+          encrypted API keys. Full backups stay whole-database copies. Store exports
+          somewhere private.
         </p>
       </Section>
 

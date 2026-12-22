@@ -1,0 +1,322 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { getToolContext } from "@/server/agent/context";
+import { computeFingerprint, getAgentActionRow, viewAgentAction } from "@/server/agent/actions";
+import {
+  applyAgentAction,
+  rejectAgentAction,
+  undoAgentAction as undoAgentActionRow,
+  type AgentActionView,
+} from "@/server/agent/actions";
+import { getAgentModelSettings } from "@/server/agent/model-settings";
+import {
+  clearAgentConversation,
+  getAgentConversation,
+  isValidConversationId,
+} from "@/server/agent/messages";
+import { abortRunningAgentTurn, runAgentTurn } from "@/server/agent/loop";
+import { revalidateForTool } from "@/server/agent/revalidate";
+import { getTool } from "@/server/agent/tools";
+import { getDb } from "@/server/db/context";
+import { agentActions } from "@/server/db/schema";
+import { and, eq } from "drizzle-orm";
+import { getCurrentUser } from "@/server/system/current-user";
+import type {
+  AgentActionResult,
+  AgentApplyAllResult,
+  AgentChatState,
+  AgentConversationSnapshot,
+  AgentProposalView,
+} from "@/lib/agent-chat-types";
+
+function serializeAction(view: AgentActionView): AgentProposalView {
+  return {
+    id: view.id,
+    tool: view.tool,
+    risk: view.risk,
+    status: view.status,
+    requestText: view.requestText,
+    input: view.input,
+    preview: view.preview,
+    result: view.result,
+    createdAt: view.createdAt.toISOString(),
+    appliedAt: view.appliedAt ? view.appliedAt.toISOString() : null,
+    undoable: view.undoable,
+    canUndo: view.canUndo,
+  };
+}
+
+function serializeConversation(
+  conversation: Awaited<ReturnType<typeof getAgentConversation>>,
+): AgentConversationSnapshot {
+  return {
+    conversationId: conversation.conversationId,
+    messages: conversation.messages.map((message) => ({
+      id: message.id,
+      role: message.role,
+      content: message.content,
+      proposalIds: message.proposalIds,
+      createdAt: message.createdAt,
+    })),
+    proposals: conversation.proposals.map(serializeAction),
+  };
+}
+
+function safeRevalidate(path: string, type?: "page" | "layout") {
+  try {
+    if (type) revalidatePath(path, type);
+    else revalidatePath(path);
+  } catch {
+    // Unit tests call actions outside a Next request scope.
+  }
+}
+
+function revalidateAgentPages() {
+  safeRevalidate("/settings/agent");
+  safeRevalidate("/settings/agent/actions/[id]", "page");
+}
+
+async function signedInUser() {
+  const user = await getCurrentUser();
+  return user;
+}
+
+const conversationIdSchema = z.string().trim().min(1).max(100);
+const messageSchema = z.object({
+  conversationId: conversationIdSchema,
+  text: z.string().trim().min(1, "Type a message.").max(4000, "Keep messages under 4000 characters."),
+});
+
+export async function getAgentChatState(
+  conversationId?: string | null,
+): Promise<AgentChatState> {
+  const user = await signedInUser();
+  if (!user) return { ok: false, error: "Sign in again to use the assistant." };
+  const settings = await getAgentModelSettings();
+  const id =
+    conversationId && isValidConversationId(conversationId) ? conversationId : "default-session";
+  const conversation = isValidConversationId(id)
+    ? await getAgentConversation(id)
+    : { conversationId: id, messages: [], proposals: [] };
+  return {
+    ok: true,
+    settings: {
+      provider: settings.provider,
+      model: settings.model,
+      baseUrl: settings.baseUrl,
+      dailyCap: settings.dailyCap,
+      enabled: settings.enabled,
+      hasKey: settings.hasKey,
+      keyLast4: settings.keyLast4,
+      voiceLanguage: settings.voiceLanguage,
+      configured: settings.configured,
+    },
+    conversation: serializeConversation(conversation),
+  };
+}
+
+export async function sendAgentMessage(input: {
+  conversationId: string;
+  text: string;
+}): Promise<
+  | { ok: true; conversation: AgentConversationSnapshot; text: string }
+  | {
+      ok: false;
+      error: string;
+      code?: string;
+      conversation?: AgentConversationSnapshot;
+    }
+> {
+  const user = await signedInUser();
+  if (!user) return { ok: false, error: "Sign in again to use the assistant." };
+  const parsed = messageSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the message." };
+  }
+  if (!isValidConversationId(parsed.data.conversationId)) {
+    return { ok: false, error: "That conversation id isn't valid." };
+  }
+  const result = await runAgentTurn({
+    userText: parsed.data.text,
+    conversationId: parsed.data.conversationId,
+    userId: user.id,
+  });
+  if (!result.ok) {
+    const conversation = await getAgentConversation(parsed.data.conversationId);
+    return {
+      ok: false,
+      error: result.error,
+      code: result.code,
+      conversation: serializeConversation(conversation),
+    };
+  }
+  safeRevalidate("/settings/agent");
+  return {
+    ok: true,
+    conversation: serializeConversation(result.conversation),
+    text: result.text,
+  };
+}
+
+export async function abortAgentTurn(
+  conversationId: string,
+): Promise<{ ok: true; stopped: boolean } | { ok: false; error: string }> {
+  const user = await signedInUser();
+  if (!user) return { ok: false, error: "Sign in again to stop the assistant." };
+  if (!isValidConversationId(conversationId)) {
+    return { ok: false, error: "That conversation id isn't valid." };
+  }
+  const stopped = abortRunningAgentTurn({ userId: user.id, conversationId });
+  return { ok: true, stopped };
+}
+
+export async function loadAgentConversation(
+  conversationId: string,
+): Promise<
+  | { ok: true; conversation: AgentConversationSnapshot }
+  | { ok: false; error: string }
+> {
+  const user = await signedInUser();
+  if (!user) return { ok: false, error: "Sign in again to view the assistant." };
+  if (!isValidConversationId(conversationId)) {
+    return { ok: false, error: "That conversation id isn't valid." };
+  }
+  const conversation = await getAgentConversation(conversationId);
+  return { ok: true, conversation: serializeConversation(conversation) };
+}
+
+export async function clearAgentChat(
+  conversationId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await signedInUser();
+  if (!user) return { ok: false, error: "Sign in again to clear the chat." };
+  if (!isValidConversationId(conversationId)) {
+    return { ok: false, error: "That conversation id isn't valid." };
+  }
+  await clearAgentConversation(conversationId);
+  safeRevalidate("/settings/agent");
+  return { ok: true };
+}
+
+function actionErrorMessage(error: unknown): string {
+  return error instanceof Error && error.message
+    ? error.message
+    : "Something went wrong. Try again.";
+}
+
+export async function applyProposal(id: string): Promise<AgentActionResult> {
+  const user = await signedInUser();
+  if (!user) return { ok: false, error: "Sign in again to apply this proposal." };
+  if (!id) return { ok: false, error: "Missing proposal." };
+  try {
+    const applied = await applyAgentAction(id);
+    revalidateForTool(applied.tool);
+    revalidateAgentPages();
+    return { ok: true, action: serializeAction(applied) };
+  } catch (error) {
+    revalidateAgentPages();
+    return { ok: false, error: actionErrorMessage(error) };
+  }
+}
+
+export async function rejectProposal(id: string): Promise<AgentActionResult> {
+  const user = await signedInUser();
+  if (!user) return { ok: false, error: "Sign in again to reject this proposal." };
+  if (!id) return { ok: false, error: "Missing proposal." };
+  try {
+    const rejected = await rejectAgentAction(id);
+    revalidateAgentPages();
+    return { ok: true, action: serializeAction(rejected) };
+  } catch (error) {
+    revalidateAgentPages();
+    return { ok: false, error: actionErrorMessage(error) };
+  }
+}
+
+export async function undoAction(id: string): Promise<AgentActionResult> {
+  const user = await signedInUser();
+  if (!user) return { ok: false, error: "Sign in again to undo this action." };
+  if (!id) return { ok: false, error: "Missing action." };
+  try {
+    const undone = await undoAgentActionRow(id);
+    revalidateForTool(undone.tool);
+    revalidateAgentPages();
+    return { ok: true, action: serializeAction(undone) };
+  } catch (error) {
+    revalidateAgentPages();
+    return { ok: false, error: actionErrorMessage(error) };
+  }
+}
+
+export async function applyAll(ids: string[]): Promise<AgentApplyAllResult> {
+  const user = await signedInUser();
+  if (!user) return { ok: false, error: "Sign in again to apply proposals." };
+  const parsed = z.array(z.string().min(1).max(100)).max(30).safeParse(ids);
+  if (!parsed.success) return { ok: false, error: "Check the chosen proposals." };
+  const applied: string[] = [];
+  const errors: Array<{ id: string; error: string }> = [];
+  for (const id of parsed.data) {
+    try {
+      const result = await applyAgentAction(id);
+      applied.push(id);
+      revalidateForTool(result.tool);
+    } catch (error) {
+      errors.push({ id, error: actionErrorMessage(error) });
+    }
+  }
+  revalidateAgentPages();
+  return { ok: true, applied, errors };
+}
+
+const editInputSchema = z.record(z.string(), z.unknown());
+
+export async function updateProposalInput(input: {
+  id: string;
+  input: Record<string, unknown>;
+}): Promise<AgentActionResult> {
+  const user = await signedInUser();
+  if (!user) return { ok: false, error: "Sign in again to edit this proposal." };
+  if (!input.id) return { ok: false, error: "Missing proposal." };
+  const parsedInput = editInputSchema.safeParse(input.input);
+  if (!parsedInput.success) return { ok: false, error: "Check the proposal fields." };
+  const row = await getAgentActionRow(input.id);
+  if (!row) return { ok: false, error: "That proposal no longer exists." };
+  if (row.status !== "proposed") {
+    return { ok: false, error: `This proposal is ${row.status} and can't be edited.` };
+  }
+  const tool = getTool(row.tool);
+  if (!tool) return { ok: false, error: "That tool is no longer available." };
+  const validated = tool.input.safeParse(parsedInput.data);
+  if (!validated.success) {
+    return {
+      ok: false,
+      error: validated.error.issues[0]?.message ?? "Check the proposal fields.",
+    };
+  }
+  const now = new Date();
+  const context = await getToolContext(now);
+  let preview;
+  try {
+    preview = tool.preview
+      ? await tool.preview(validated.data, context)
+      : { title: tool.description, lines: [], risk: tool.risk };
+  } catch (error) {
+    return { ok: false, error: actionErrorMessage(error) };
+  }
+  const fingerprint = computeFingerprint(tool.name, validated.data, context.today);
+  const db = await getDb();
+  const [updated] = await db
+    .update(agentActions)
+    .set({
+      inputJson: validated.data as Record<string, unknown>,
+      previewJson: preview,
+      fingerprint,
+    })
+    .where(and(eq(agentActions.id, input.id), eq(agentActions.status, "proposed")))
+    .returning();
+  if (!updated) return { ok: false, error: "That proposal can no longer be edited." };
+  revalidateAgentPages();
+  return { ok: true, action: serializeAction(viewAgentAction(updated, now)) };
+}

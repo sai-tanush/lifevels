@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { AgentSettings, type AgentActionSummary, type AgentTokenView } from "@/components/agent/agent-settings";
 import { isAgentEnabled } from "@/lib/agent-enabled";
 import { listAgentActions } from "@/server/agent/actions";
+import { getAgentModelSettings } from "@/server/agent/model-settings";
 import { getAppSettings } from "@/server/settings";
 import { listApiTokens } from "@/server/system/api-tokens";
 import { getCurrentUser } from "@/server/system/current-user";
@@ -17,10 +18,11 @@ export default async function AgentSettingsPage() {
   if (!user) redirect("/api/auth/session-expired");
 
   const now = new Date();
-  const [{ timezone }, tokenRows, actionResult] = await Promise.all([
+  const [{ timezone }, tokenRows, actionResult, modelSettings] = await Promise.all([
     getAppSettings(),
     Promise.resolve(listApiTokens(user.id)),
     listAgentActions({ limit: 25, now }),
+    getAgentModelSettings(),
   ]);
 
   const tokens: AgentTokenView[] = tokenRows.map((row) => {
@@ -58,13 +60,14 @@ export default async function AgentSettingsPage() {
     <SettingsFrame
       active="agent"
       title="Agent access"
-      description="API tokens, proposals and recent agent actions."
+      description="Model, API tokens, proposals and recent agent actions."
     >
       <AgentSettings
         tokens={tokens}
         actions={actions}
         timezone={timezone}
         nowIso={now.toISOString()}
+        modelSettings={modelSettings}
       />
     </SettingsFrame>
   );

@@ -153,3 +153,105 @@ export async function undoAgentActionFromSettings(
     return { ok: false, error: messageFor(error) };
   }
 }
+
+export type ModelSettingsResult = { ok: true } | { ok: false; error: string };
+
+function safeRevalidateAgent() {
+  try {
+    revalidatePath("/settings/agent");
+  } catch {
+    // Unit tests call actions outside a Next request scope.
+  }
+}
+
+const modelSettingsSchema = z.object({
+  provider: z.enum(["anthropic", "openai", "gemini", "openai_compatible"]),
+  model: z.string().trim().min(1, "Enter a model name.").max(120, "Keep the model name under 120 characters."),
+  baseUrl: z.string().trim().max(500).optional().default(""),
+  dailyCap: z.coerce.number().int().min(1).max(1000),
+  enabled: z.boolean(),
+  apiKey: z.string().max(500).optional().default(""),
+  voiceLanguage: z.string().trim().max(35).optional().default(""),
+});
+
+export async function saveAgentModelSettingsAction(input: {
+  provider: string;
+  model: string;
+  baseUrl?: string;
+  dailyCap: number;
+  enabled: boolean;
+  apiKey?: string;
+  voiceLanguage?: string;
+}): Promise<ModelSettingsResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "Sign in again to save the model settings." };
+  const parsed = modelSettingsSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the model settings." };
+  }
+  try {
+    const { saveAgentModelSettings } = await import("@/server/agent/model-settings");
+    await saveAgentModelSettings(parsed.data);
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error && error.message ? error.message : "Could not save the model settings.",
+    };
+  }
+  safeRevalidateAgent();
+  return { ok: true };
+}
+
+export async function removeAgentModelKeyAction(): Promise<ModelSettingsResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "Sign in again to remove the key." };
+  try {
+    const { removeAgentModelKey } = await import("@/server/agent/model-settings");
+    await removeAgentModelKey();
+  } catch {
+    return { ok: false, error: "Could not remove the key. Try again." };
+  }
+  safeRevalidateAgent();
+  return { ok: true };
+}
+
+export type TestModelResult = { ok: boolean; message: string };
+
+export async function testAgentModelConnectionAction(): Promise<TestModelResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, message: "Sign in again to test the model." };
+  const [{ getAgentModelRuntime }, providers] = await Promise.all([
+    import("@/server/agent/model-settings"),
+    import("@/server/agent/providers"),
+  ]);
+  const runtime = await getAgentModelRuntime();
+  if (!runtime) {
+    return { ok: false, message: "Save a model, base URL and key first." };
+  }
+  try {
+    const response = await providers.chatWithProvider(
+      {
+        system: "Reply with OK.",
+        messages: [{ role: "user", content: "Reply with OK." }],
+        tools: [],
+        maxTokens: 16,
+      },
+      {
+        provider: runtime.provider,
+        apiKey: runtime.apiKey,
+        model: runtime.model,
+        baseUrl: runtime.baseUrl || undefined,
+      },
+    );
+    if (typeof response.text === "string") return { ok: true, message: "Connected" };
+    return { ok: false, message: "The provider sent an unexpected response." };
+  } catch (error) {
+    if (error instanceof providers.ProviderError) {
+      return { ok: false, message: error.message };
+    }
+    if (error instanceof Error && error.name === "SsrfError") {
+      return { ok: false, message: error.message };
+    }
+    return { ok: false, message: "Couldn't reach the provider." };
+  }
+}
