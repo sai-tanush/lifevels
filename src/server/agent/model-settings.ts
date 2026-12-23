@@ -1,6 +1,9 @@
 import { eq } from "drizzle-orm";
-import { getDb } from "@/server/db/context";
+import { userAgentDailyCapKey } from "@/server/admin/users/keys";
+import { getCurrentUserId, getDb } from "@/server/db/context";
 import { settings } from "@/server/db/schema";
+import { systemDb } from "@/server/system/client";
+import { systemSettings } from "@/server/system/schema";
 import {
   AGENT_DAILY_CAP_DEFAULT,
   AGENT_DAILY_CAP_MAX,
@@ -49,8 +52,27 @@ function validDailyCap(value: string | undefined): number {
   return Math.min(AGENT_DAILY_CAP_MAX, parsed);
 }
 
+async function readAdminDailyCap(): Promise<number | null> {
+  try {
+    const userId = await getCurrentUserId();
+    if (!userId) return null;
+    const row = systemDb
+      .select({ value: systemSettings.value })
+      .from(systemSettings)
+      .where(eq(systemSettings.key, userAgentDailyCapKey(userId)))
+      .get();
+    if (!row) return null;
+    const parsed = Number(row.value);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > AGENT_DAILY_CAP_MAX) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export async function getAgentModelSettings(): Promise<AgentModelSettings> {
   const map = await readSettingsMap();
+  const adminDailyCap = await readAdminDailyCap();
   const provider = validProvider(map.get(AGENT_MODEL_KEYS.provider));
   const model = map.get(AGENT_MODEL_KEYS.model)?.trim() ?? "";
   const baseUrl = provider === "openai_compatible" ? (map.get(AGENT_MODEL_KEYS.baseUrl) ?? "") : "";
@@ -65,7 +87,7 @@ export async function getAgentModelSettings(): Promise<AgentModelSettings> {
     provider,
     model,
     baseUrl,
-    dailyCap: validDailyCap(map.get(AGENT_MODEL_KEYS.dailyCap)),
+    dailyCap: adminDailyCap ?? validDailyCap(map.get(AGENT_MODEL_KEYS.dailyCap)),
     enabled,
     hasKey,
     keyLast4: hasKey ? keyLast4Value || null : null,
