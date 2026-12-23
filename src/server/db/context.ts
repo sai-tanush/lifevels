@@ -30,6 +30,7 @@ import {
   recordPresence,
   shouldRecordPresence,
 } from "../admin/presence";
+import { recordPageView } from "../admin/activity/record";
 
 export type UserDb = {
   /** System user id; null for the legacy single database in scripts and tests. */
@@ -120,6 +121,7 @@ export async function getUserDb(): Promise<UserDb> {
       area: areaForPath(requestPath),
       device: deviceForUserAgent(headerList.get("user-agent")),
     });
+    recordPageView(user.id, areaForPath(requestPath));
   }
   return openUserDb(user.id);
 }

@@ -30,6 +30,7 @@ import { abortRunningAgentTurn, runAgentTurn } from "@/server/agent/loop";
 import { revalidateForTool } from "@/server/agent/revalidate";
 import { getTool } from "@/server/agent/tools";
 import { getDb } from "@/server/db/context";
+import { withActivity } from "@/server/admin/activity/record";
 import { agentActions } from "@/server/db/schema";
 import { and, eq } from "drizzle-orm";
 import { getCurrentUser } from "@/server/system/current-user";
@@ -146,11 +147,13 @@ export async function sendAgentMessage(input: { conversationId: string; text: st
   if (!isValidConversationId(parsed.data.conversationId)) {
     return { ok: false, error: "That conversation id isn't valid." };
   }
-  const result = await runAgentTurn({
-    userText: parsed.data.text,
-    conversationId: parsed.data.conversationId,
-    userId: user.id,
-  });
+  const result = await withActivity("agent.chat", () =>
+    runAgentTurn({
+      userText: parsed.data.text,
+      conversationId: parsed.data.conversationId,
+      userId: user.id,
+    }),
+  );
   if (!result.ok) {
     const conversation = await getAgentConversation(parsed.data.conversationId);
     return {

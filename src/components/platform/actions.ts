@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/server/db/context";
+import { withActivity } from "@/server/admin/activity/record";
 import {
   bodyMetrics,
   finAccounts,
@@ -58,16 +59,18 @@ export async function createQuickTaskAction(input: {
   const dateResult = resolveDate(parsed.data.dueDate, "due date");
   if (dateResult.error || !dateResult.date) return fail(dateResult.error ?? "Invalid date.");
   try {
-    const row = await db
-      .insert(tasks)
-      .values({
-        title: parsed.data.title,
-        priority: parsed.data.priority,
-        dueDate: dateResult.date,
-        status: "todo",
-      })
-      .returning({ id: tasks.id })
-      .get();
+    const row = await withActivity("task.created", () =>
+      db
+        .insert(tasks)
+        .values({
+          title: parsed.data.title,
+          priority: parsed.data.priority,
+          dueDate: dateResult.date!,
+          status: "todo",
+        })
+        .returning({ id: tasks.id })
+        .get(),
+    );
     revalidatePath("/tasks");
     revalidatePath("/today");
     revalidatePath("/dashboard");
@@ -94,11 +97,13 @@ export async function createQuickWinAction(input: {
   const dateResult = resolveDate(parsed.data.date, "date");
   if (dateResult.error || !dateResult.date) return fail(dateResult.error ?? "Invalid date.");
   try {
-    const row = await db
-      .insert(wins)
-      .values({ text: parsed.data.text, date: dateResult.date })
-      .returning({ id: wins.id })
-      .get();
+    const row = await withActivity("win.added", () =>
+      db
+        .insert(wins)
+        .values({ text: parsed.data.text, date: dateResult.date! })
+        .returning({ id: wins.id })
+        .get(),
+    );
     if (row?.id) {
       await award({ module: "daily", sourceId: row.id, reason: "win.logged" });
     }
@@ -181,20 +186,22 @@ export async function createQuickExpenseAction(input: {
   }
 
   try {
-    const row = await db
-      .insert(transactions)
-      .values({
-        date: dateResult.date,
-        amountPaise,
-        type: "expense",
-        categoryId,
-        account: accountName,
-        accountId,
-        pocketId,
-        note: parsed.data.note || null,
-      })
-      .returning({ id: transactions.id })
-      .get();
+    const row = await withActivity("expense.logged", () =>
+      db
+        .insert(transactions)
+        .values({
+          date: dateResult.date!,
+          amountPaise,
+          type: "expense",
+          categoryId,
+          account: accountName,
+          accountId,
+          pocketId,
+          note: parsed.data.note || null,
+        })
+        .returning({ id: transactions.id })
+        .get(),
+    );
     if (row?.id) {
       await award({ module: "finance", sourceId: row.id, reason: "transaction.log" });
     }
@@ -231,15 +238,17 @@ export async function createQuickWeightAction(input: {
 
   try {
     const now = new Date();
-    const row = await db
-      .insert(bodyMetrics)
-      .values({ date: dateResult.date, weight })
-      .onConflictDoUpdate({
-        target: bodyMetrics.date,
-        set: { weight, updatedAt: now },
-      })
-      .returning({ id: bodyMetrics.id })
-      .get();
+    const row = await withActivity("body.logged", () =>
+      db
+        .insert(bodyMetrics)
+        .values({ date: dateResult.date!, weight })
+        .onConflictDoUpdate({
+          target: bodyMetrics.date,
+          set: { weight, updatedAt: now },
+        })
+        .returning({ id: bodyMetrics.id })
+        .get(),
+    );
     if (row?.id) {
       await award({ module: "body", sourceId: row.id, reason: "weight.logged" });
     }

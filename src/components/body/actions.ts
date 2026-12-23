@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import type { FormState } from "@/lib/form-state";
+import { withActivity } from "@/server/admin/activity/record";
 import { isoDateSchema } from "@/lib/schemas/common";
 import { getDb } from "@/server/db/context";
 import { bodyMetrics } from "@/server/db/schema";
@@ -65,7 +66,7 @@ export async function saveBodyMetricAction(
   if (noteRaw) input.note = noteRaw.slice(0, 500);
 
   try {
-    const saved = await saveBodyMetric(input);
+    const saved = await withActivity("body.logged", () => saveBodyMetric(input));
     await award({ module: "body", sourceId: saved.id, reason: "body.log" });
   } catch {
     return { error: "Could not save the entry. Try again." };

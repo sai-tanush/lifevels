@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { withActivity } from "@/server/admin/activity/record";
 import { addWin, deleteWin, saveDailyEntry, setTrackerLogValue } from "@/server/services/daily";
 
 function revalidateDaily(date: string) {
@@ -29,7 +30,7 @@ export async function saveTop3Action(
   const parsed = top3Schema.safeParse({ date, items });
   if (!parsed.success) return { error: "Could not save the top three." };
   try {
-    await saveDailyEntry(parsed.data.date, { top3: parsed.data.items });
+    await withActivity("today.saved", () => saveDailyEntry(parsed.data.date, { top3: parsed.data.items }));
     revalidateDaily(parsed.data.date);
     return { ok: true };
   } catch {
@@ -49,7 +50,7 @@ export async function saveJournalAction(
   const parsed = journalSchema.safeParse({ date, journal });
   if (!parsed.success) return { error: "Could not save the journal." };
   try {
-    await saveDailyEntry(parsed.data.date, { journal: parsed.data.journal });
+    await withActivity("journal.saved", () => saveDailyEntry(parsed.data.date, { journal: parsed.data.journal }));
     revalidateDaily(parsed.data.date);
     return { ok: true };
   } catch {
@@ -71,10 +72,12 @@ export async function saveReflectionAction(
   const parsed = reflectionSchema.safeParse({ date, mood, energy });
   if (!parsed.success) return { error: "Could not save the check-in." };
   try {
-    await saveDailyEntry(parsed.data.date, {
-      mood: parsed.data.mood,
-      energy: parsed.data.energy,
-    });
+    await withActivity("reflection.saved", () =>
+      saveDailyEntry(parsed.data.date, {
+        mood: parsed.data.mood,
+        energy: parsed.data.energy,
+      }),
+    );
     revalidateDaily(parsed.data.date);
     return { ok: true };
   } catch {
@@ -100,7 +103,7 @@ export async function addWinAction(input: {
     return { error: parsed.error.issues[0]?.message ?? "Could not add the win." };
   }
   try {
-    const win = await addWin(parsed.data.date, parsed.data.text, parsed.data.areaId);
+    const win = await withActivity("win.added", () => addWin(parsed.data.date, parsed.data.text, parsed.data.areaId));
     revalidateDaily(parsed.data.date);
     return { ok: true, id: win.id, text: win.text };
   } catch {
@@ -111,7 +114,7 @@ export async function addWinAction(input: {
 export async function deleteWinAction(id: string): Promise<{ ok?: true; error?: string }> {
   if (!id) return { error: "Missing win." };
   try {
-    await deleteWin(id);
+    await withActivity("win.deleted", () => deleteWin(id));
     revalidatePath("/today");
     revalidatePath("/daily/[date]", "page");
     revalidatePath("/dashboard");
@@ -136,7 +139,7 @@ export async function logTrackerAction(input: {
   const parsed = trackerLogSchema.safeParse(input);
   if (!parsed.success) return { error: "Could not save the check-in." };
   try {
-    await setTrackerLogValue(parsed.data.trackerId, parsed.data.date, parsed.data.value);
+    await withActivity("habit.logged", () => setTrackerLogValue(parsed.data.trackerId, parsed.data.date, parsed.data.value));
     revalidateDaily(parsed.data.date);
     return { ok: true };
   } catch {

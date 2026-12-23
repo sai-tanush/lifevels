@@ -7,8 +7,18 @@ import { PageHeader } from "@/components/lifeos/page-header";
 import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import { getAdminOverview } from "@/server/admin/overview";
+import { getActivityAnalytics } from "@/server/admin/activity/analytics";
 import { requireSuperAdmin } from "@/server/admin/guard";
 import type { LoginReason } from "@/server/system/schema";
+import {
+  DeviceSplitChart,
+  PeakHoursChart,
+  RetentionStrip,
+  SignInsChart,
+  SignupsChart,
+  TopAreasChart,
+  VerifiedSplitChart,
+} from "@/components/admin/activity/overview-charts";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Overview" };
@@ -39,6 +49,7 @@ function seenLabel(date: Date, now: Date): string {
 export default async function AdminOverviewPage() {
   await requireSuperAdmin();
   const data = getAdminOverview();
+  const analytics = getActivityAnalytics(data.generatedAt);
   const now = data.generatedAt;
 
   return (
@@ -100,6 +111,43 @@ export default async function AdminOverviewPage() {
       </Section>
 
       <Section
+        title="Engagement"
+        description="Distinct users with recorded activity, counted by IST calendar day."
+        action={
+          <Link
+            href="/admin/activity"
+            className="text-[12px] text-text-muted underline-offset-2 hover:text-text hover:underline"
+          >
+            Live activity feed
+          </Link>
+        }
+      >
+        <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border @min-[620px]:grid-cols-3">
+          <div className="bg-bg p-4" data-testid="admin-stat-dau">
+            <StatTile
+              label="Daily active · DAU"
+              value={analytics.usage.dau}
+              hint="Active today (IST)"
+            />
+          </div>
+          <div className="bg-bg p-4" data-testid="admin-stat-wau">
+            <StatTile
+              label="Weekly active · WAU"
+              value={analytics.usage.wau}
+              hint="Active in the last 7 IST days"
+            />
+          </div>
+          <div className="bg-bg p-4" data-testid="admin-stat-mau">
+            <StatTile
+              label="Monthly active · MAU"
+              value={analytics.usage.mau}
+              hint="Active in the last 30 IST days"
+            />
+          </div>
+        </div>
+      </Section>
+
+      <Section
         title="Online now"
         description="Active in the last 5 minutes, by area and device class."
         action={
@@ -154,6 +202,39 @@ export default async function AdminOverviewPage() {
             </ul>
           </div>
         )}
+      </Section>
+
+      <Section
+        title="Growth & access"
+        description="Signups, email verification, sign-in outcomes and last device, all from system metadata."
+      >
+        <div className="grid gap-x-8 gap-y-8 @min-[860px]:grid-cols-2">
+          <SignupsChart data={analytics.signupsTrend} />
+          <SignInsChart data={analytics.signInsPerDay} />
+          <VerifiedSplitChart split={analytics.verifiedSplit} />
+          <DeviceSplitChart split={analytics.deviceSplit} />
+        </div>
+      </Section>
+
+      <Section
+        title="Usage patterns"
+        description="Where this week's actions happened and when people are active during the day."
+      >
+        <div className="grid gap-x-8 gap-y-8 @min-[860px]:grid-cols-2">
+          <TopAreasChart data={analytics.topAreasThisWeek} />
+          <PeakHoursChart
+            grid={analytics.peakHours.grid}
+            max={analytics.peakHours.max}
+            total={analytics.peakHours.total}
+          />
+        </div>
+      </Section>
+
+      <Section
+        title="Retention"
+        description="Simple weekly cohorts: did a signup week come back in the following weeks?"
+      >
+        <RetentionStrip cohorts={analytics.retention.cohorts} weeks={analytics.retention.weeks} />
       </Section>
     </Page>
   );
