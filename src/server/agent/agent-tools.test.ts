@@ -580,7 +580,7 @@ describe("finance tools", () => {
   });
 
   it("validates amounts, months and ambiguous names", async () => {
-    for (const amount of [0, -5, 12.345, 100000000.01]) {
+    for (const amount of [0, -5, 12.345, 10000000.01]) {
       await expect(
         call(USER_A, "add_expense", {
           amount,

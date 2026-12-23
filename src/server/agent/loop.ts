@@ -276,6 +276,7 @@ type ModelToolCallInput = {
   stepAsks: AgentAsk[];
   chatContextText: string;
   directionContextText: string;
+  pendingAnswerText?: string;
   requiredAskOptions?: string[];
 };
 
@@ -344,6 +345,7 @@ async function runModelToolCall(
       requestText: input.userText,
       chatContextText: input.chatContextText,
       directionContextText: input.directionContextText,
+      ...(input.pendingAnswerText ? { pendingAnswerText: input.pendingAnswerText } : {}),
       tokenId: null,
       autoApply,
       now: input.now,
@@ -751,6 +753,7 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
             stepAsks,
             chatContextText,
             directionContextText,
+            ...(pendingAnswer ? { pendingAnswerText: pendingAnswer.resolvedText } : {}),
             ...(stepAskOptions ? { requiredAskOptions: stepAskOptions } : {}),
           });
           if (outcome.guidance) pendingGuidance = outcome.guidance;

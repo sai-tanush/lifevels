@@ -1,0 +1,24 @@
+{
+  "id": "u-voice-filler",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "umm so like I paid, uh, 1,250 for the, you know, electricity"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 1250,
+          "category": "Bills & Utilities"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  },
+  "holdout": false
+}

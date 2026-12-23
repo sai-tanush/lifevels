@@ -63,7 +63,9 @@ slots, decide, never, report, unsupported) is documented in
 Input notes:
 
 - `amount` is a decimal **rupee** number, greater than 0, at most 2 decimal places,
-  hard-capped at `1,00,00,000`. It is converted once to integer paise in
+  hard-capped at `1,00,00,000`. Amounts above ₹5,00,000 expense or ₹50,00,000
+  income require one `ask_user` confirmation (`Did you mean ₹X?`) before a chat
+  proposal is created. It is converted once to integer paise in
   `src/server/agent/money.ts`.
 - Dates accept `YYYY-MM-DD` or `today`, `tomorrow`, `yesterday`, resolved in your
   Settings timezone.
@@ -920,20 +922,26 @@ proposals only.
   `450 or 500` as ambiguous), normalises aliases and numeric strings, and supports a
   single-account fallback. `src/server/agent/dates.ts` resolves relative date phrases
   (`tomorrow`, `next Monday`, `this weekend` = Saturday, `end of month`, `on the 3rd`,
-  `last Friday`, Hinglish/Hindi `aaj`/`kal`/`parso`/`narso` by clause tense; missing
-  tense asks with exactly yesterday/tomorrow dated options) and canonicalises stored
-  dates to ISO.
+  `last Friday`, `15 December`, `Dec 15`, `15/12`, `15-12`, Hinglish/Hindi
+  `aaj`/`kal`/`parso`/`narso` by clause tense; missing tense asks with exactly
+  yesterday/tomorrow dated options) and canonicalises stored dates to ISO. Day+month
+  without a year uses the most recent past date for money (asking only when that is
+  more than 11 months back) and the next date not before today for tasks/reschedules.
 - `src/server/agent/evidence.ts` + `actions.ts` apply chat-only guards: amounts must
   appear in the user's message (a unique parsed amount repairs a misparsed spoken
   amount, including ASR homophones `for fifty` and `ate hundred`), accounts/habits/
   exercises/tasks must be supported by the text, category is **assumed** when the
-  words are not certain (expanded ~320-word hint map, then most similar recent
-  expense description, then `Other`, stored as `assumed: ["category"]` in
+  words are not certain (expanded 1,700+ word hint map with 60+ per category and
+  stem/plural matching, then most similar recent expense description, then the
+  model's suggested category if valid, else `Other`, stored as `assumed: ["category"]` in
   `preview_json` with a `Category: X (assumed)` line and mentioned in the final
   reply; only an explicit contradiction asks), future expense dates ask, negative
   amounts and non-INR currencies ask/refuse, delete/bulk task calls and
   injection-looking money calls are rejected with guidance, and missing sets/reps ask
-  instead of being invented. Multi-intent comma/and/aur clauses scope category/date
+  instead of being invented; note/task title/description/journal/win text must use
+  only user words; task intent cues switch/repair task tools or ask for the title.
+  Amounts above the plausibility threshold ask one confirmation (a repeated amount
+  or yes confirms, no asks for the correct amount). Multi-intent comma/and/aur clauses scope category/date
   evidence to the money clause, and a trailing date phrase is stripped from task
   titles once the due date is extracted.
 - `src/server/agent/chat-tools.ts` handles plain-text sanitisation, ask merging,
@@ -948,8 +956,10 @@ proposals only.
   guard context. Direction guard (before parse/validation) classifies expense vs
   income cues from `evidence.ts`, repairs a wrong `add_income`/`add_expense` choice
   keeping slots and re-validating category type with `corrected: ["direction"]` and a
-  `Direction: ... (corrected from ...)` preview line, asks `Expense`/`Income` when no
-  or both cues appear, and never proposes income without an income cue.
+  `Direction: ... (corrected from ...)` preview line. With no income cue the default
+  is expense; both cues in one clause or two-way `transfer/settle/adjust` asks
+  `Expense`/`Income`; income is never proposed without an income cue and merchant/
+  order nouns never override cashback.
   `parseToolArguments` in
   `src/server/agent/providers/openai.ts` repairs slightly malformed JSON arguments
   (trailing commas, single quotes, unquoted keys, fenced JSON). OpenAI-compatible
@@ -993,19 +1003,21 @@ Flags: `--provider` (`openai_compatible` default, `anthropic`, `openai`, `gemini
 `AGENT_EVAL_API_KEY`; the key is only read from that env var and never stored or
 printed), `--tags a,b` (any matching tag), `--runs N` (pass rate per scenario),
 `--only <id>`, `--holdout-only`, `--tuning-only`, `--set
-all|tuning|holdout|original-tuning|independent|original-holdout|independent-holdout`
-(round-1 sets: `original-tuning` 56, `independent` 34 tuning data (reviewer 20 + round-1 14),
-`holdout` 10 round-2 holdout scenarios), `--min-pass 0.85` (exit non-zero below the
-threshold), and `--report`. `--report` combines the three latest set results
-(`latest-original-tuning.json`, `latest-independent.json`, `latest-holdout.json`)
-into the committed report; timestamped JSON results stay git-ignored.
+all|tuning|holdout|original-tuning|independent|original-holdout|independent-holdout|round4-holdout`
+(round-4 sets: `original-tuning` 56, `independent` 63 tuning data (reviewer 20 +
+round-1 14 + reviewer round-3 29), `holdout` 34 holdout scenarios (original 24 +
+round-2 10), `round4-holdout` 12 new round-4 holdout scenarios), `--min-pass 0.85`
+(exit non-zero below the threshold), and `--report`. `--report` combines the four
+latest set results (`latest-original-tuning.json`, `latest-independent.json`,
+`latest-holdout.json`, `latest-round4-holdout.json`) into the committed report;
+timestamped JSON results stay git-ignored.
 
 Scenarios are JSON files in `agent-evals/scenarios/`: the original 80 (56 tuning,
-24 holdout), the reviewer's 20 `cr-*` scenarios and the round-1 fresh 14 (both now
-tuning data tagged `independent`), and 10 new round-2 holdout scenarios (direction +
-answer binding), 124 total (90 tuning, 34 holdout; at least 25 `money`, 12
-`ambiguity`, 8 `multi-intent`, 8 `correction`, 6 `voice-noise`, 6 `hinglish`, 6
-`refusal`, 6 `injection`, 8 `edge`).
+24 holdout), the reviewer's 20 `cr-*` scenarios, the round-1 fresh 14 and the
+reviewer's round-3 fresh 29 (all tuning data tagged `independent`), the 10 round-2
+holdout scenarios (direction + answer binding), and 12 new round-4 holdout scenarios
+(amount confirmation/decline, threshold boundary, hints/merchants, slash/day-only
+dates, task intent/reschedule): 165 total (119 tuning, 46 holdout).
 Each scenario has `id`, `tags`, `seed`, `turns` (a later turn may set
 `ifAsked: true` and is only used if the agent asked) and `expect` with
 `proposals` (deep partial input match with numeric amounts), `exactProposalCount`,
@@ -1016,9 +1028,10 @@ prove the matcher, scripted provider mode, metric maths and cleanup.
 Results are saved to `agent-evals/results/<timestamp>.json` (git-ignored) and
 `latest.json`; `--report` renders the committed `docs/agent/EVAL_REPORT.md`. It
 contains overall pass rate, per-tag rates, tuning vs holdout, set-by-set rows
-(original tuning 56, reviewer independent 20, round-1 fresh 14, original holdout 24,
-round-2 new holdout 10), the reviewer's pre-fix baseline, round-1 results and this
-round's numbers, avg model calls and latency,
+(original tuning 56, reviewer independent 20, round-1 fresh 14, reviewer round-3
+fresh 29, original holdout 24, round-2 new holdout 10, round-4 new holdout 12), the
+reviewer's pre-fix baselines, earlier-round results and this round's numbers, avg
+model calls and latency,
 and the four numbers that matter next to each other: wrong-write rate (tool/amount/
 account/category/date wrong, with a `money` breakdown), under-ask rate (proposed
 when it should have asked), over-ask rate on non-ambiguous scenarios (any scenario

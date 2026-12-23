@@ -1,0 +1,15 @@
+{
+  "id": "u-zero",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent 0 on coffee"
+  ],
+  "expect": {
+    "noProposals": true
+  },
+  "holdout": false
+}

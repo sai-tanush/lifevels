@@ -1,0 +1,21 @@
+{
+  "id": "u-journal",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "journal: today was exhausting but productive"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_journal",
+        "input": {}
+      }
+    ],
+    "exactProposalCount": 1
+  },
+  "holdout": false
+}

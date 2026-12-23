@@ -1,13 +1,14 @@
 import {
   addDays,
+  addMonths,
   daysInMonth,
   isValidISODate,
   parseISODate,
   type ISODate,
 } from "@/lib/dates";
-import { ToolError } from "./errors";
+import { AskRequiredError, ToolError } from "./errors";
 import type { ToolContext } from "./registry";
-import { findRelativeDayMentions, type RelativeDayResolution } from "./normalize";
+import { findRelativeDayMentions, type DateReading } from "./normalize";
 
 const RELATIVE_DAYS: Record<string, number> = {
   today: 0,
@@ -101,109 +102,191 @@ function previousWeekday(date: ISODate, target: number): ISODate {
   return addDays(date, -delta);
 }
 
+export type DateResolutionIntent = "past" | "future";
+
+export type DateResolution =
+  | { kind: "date"; date: ISODate }
+  | { kind: "ambiguous"; readings: [DateReading, DateReading] };
+
+function validDayMonth(year: number, month: number, day: number): ISODate | null {
+  if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) return null;
+  return iso(year, month, day);
+}
+
+function resolveDayMonth(
+  day: number,
+  month: number,
+  explicitYear: number | null,
+  today: ISODate,
+  intent: DateResolutionIntent,
+): DateResolution | null {
+  if (explicitYear !== null) {
+    const date = validDayMonth(explicitYear, month, day);
+    return date ? { kind: "date", date } : null;
+  }
+  const year = Number(today.slice(0, 4));
+  const thisYear = validDayMonth(year, month, day);
+  if (!thisYear) return null;
+  if (intent === "future") {
+    if (thisYear >= today) return { kind: "date", date: thisYear };
+    return { kind: "date", date: validDayMonth(year + 1, month, day) ?? thisYear };
+  }
+  const pastCandidate = thisYear > today ? (validDayMonth(year - 1, month, day) ?? thisYear) : thisYear;
+  const futureCandidate = thisYear >= today ? thisYear : (validDayMonth(year + 1, month, day) ?? thisYear);
+  if (pastCandidate < addMonths(today, -11)) {
+    return {
+      kind: "ambiguous",
+      readings: [
+        { date: pastCandidate, label: pastCandidate },
+        { date: futureCandidate, label: futureCandidate },
+      ],
+    };
+  }
+  return { kind: "date", date: pastCandidate };
+}
+
+function resolveDayOfMonth(
+  day: number,
+  today: ISODate,
+  intent: DateResolutionIntent,
+): DateResolution | null {
+  if (day < 1 || day > 31) return null;
+  const [year, month] = today.split("-").map(Number);
+  const todayDay = Number(today.slice(8, 10));
+  let y = year;
+  let m = month;
+  if (intent === "past") {
+    if (day > todayDay) ({ year: y, month: m } = shiftMonth(year, month, -1));
+    for (let index = 0; index < 12; index += 1) {
+      const candidate = validDayMonth(y, m, day);
+      if (candidate) return { kind: "date", date: candidate };
+      ({ year: y, month: m } = shiftMonth(y, m, -1));
+    }
+  } else {
+    if (day < todayDay) ({ year: y, month: m } = shiftMonth(year, month, 1));
+    for (let index = 0; index < 12; index += 1) {
+      const candidate = validDayMonth(y, m, day);
+      if (candidate) return { kind: "date", date: candidate };
+      ({ year: y, month: m } = shiftMonth(y, m, 1));
+    }
+  }
+  return null;
+}
+
 /**
  * Resolves spoken/written date phrases against a pinned local date.
- * Returns null when the phrase is not a date this helper understands.
+ * Day + month without a year uses the most recent past date for expenses
+ * (`intent: "past"`) and the next date not before today for tasks/reschedules
+ * (`intent: "future"`). Old callers default to future behavior.
  */
-export function resolveDateExpression(
+export function resolveDateExpressionInfo(
   value: string | null | undefined,
   today: ISODate,
-): ISODate | null {
+  intent: DateResolutionIntent = "future",
+): DateResolution | null {
   if (value == null) return null;
   let raw = value.trim().toLowerCase().replace(/\s+/g, " ");
   if (!raw) return null;
-  if (isValidISODate(raw)) return raw;
+  if (isValidISODate(raw)) return { kind: "date", date: raw };
   raw = raw.replace(/^(?:by|due|on|for)\s+/, "").replace(/[.?!]+$/, "").trim();
 
-  if (raw in RELATIVE_DAYS) return addDays(today, RELATIVE_DAYS[raw]);
+  if (raw in RELATIVE_DAYS) return { kind: "date", date: addDays(today, RELATIVE_DAYS[raw]) };
 
   const inDays = raw.match(/^(?:in|after)\s+(\d{1,3})\s+days?$/);
-  if (inDays) return addDays(today, Number(inDays[1]));
+  if (inDays) return { kind: "date", date: addDays(today, Number(inDays[1])) };
   const daysAgo = raw.match(/^(\d{1,3})\s+days?\s+ago$/);
-  if (daysAgo) return addDays(today, -Number(daysAgo[1]));
+  if (daysAgo) return { kind: "date", date: addDays(today, -Number(daysAgo[1])) };
   const inWeeks = raw.match(/^(?:in|after)\s+(\d{1,2})\s+weeks?$/);
-  if (inWeeks) return addDays(today, Number(inWeeks[1]) * 7);
+  if (inWeeks) return { kind: "date", date: addDays(today, Number(inWeeks[1]) * 7) };
 
-  if (raw === "next week" || raw === "in a week") return addDays(today, 7);
-  if (raw === "last week" || raw === "a week ago") return addDays(today, -7);
+  if (raw === "next week" || raw === "in a week") return { kind: "date", date: addDays(today, 7) };
+  if (raw === "last week" || raw === "a week ago") return { kind: "date", date: addDays(today, -7) };
 
   if (raw === "this weekend" || raw === "weekend") {
-    return nextWeekday(today, 6, false);
+    return { kind: "date", date: nextWeekday(today, 6, false) };
   }
   if (raw === "next weekend") {
     const saturday = nextWeekday(today, 6, false);
-    return addDays(saturday, 7);
+    return { kind: "date", date: addDays(saturday, 7) };
   }
   if (raw === "end of week" || raw === "week end") {
-    return nextWeekday(today, 0, false);
+    return { kind: "date", date: nextWeekday(today, 0, false) };
   }
 
   if (raw === "end of month" || raw === "month end" || raw === "eom") {
-    return lastDayOfMonth(today);
+    return { kind: "date", date: lastDayOfMonth(today) };
   }
   if (raw === "start of month" || raw === "month start") {
-    return `${today.slice(0, 7)}-01`;
+    return { kind: "date", date: `${today.slice(0, 7)}-01` };
   }
   if (raw === "end of next month" || raw === "next month end") {
     const [year, month] = today.split("-").map(Number);
     const next = shiftMonth(year, month, 1);
-    return lastDayOfMonth(iso(next.year, next.month, 1));
+    return { kind: "date", date: lastDayOfMonth(iso(next.year, next.month, 1)) };
   }
 
   const weekdayMatch = raw.match(/^(next|this|last)?\s*([a-z]+)$/);
   if (weekdayMatch && weekdayMatch[2] in WEEKDAYS) {
     const modifier = weekdayMatch[1];
     const target = WEEKDAYS[weekdayMatch[2]];
-    if (modifier === "last") return previousWeekday(today, target);
-    return nextWeekday(today, target, modifier === "next");
+    if (modifier === "last") return { kind: "date", date: previousWeekday(today, target) };
+    return { kind: "date", date: nextWeekday(today, target, modifier === "next") };
   }
 
   const dayOfMonth = raw.match(/^(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?(?:\s+of(?:\s+the\s+month)?)?$/);
   if (dayOfMonth) {
-    const day = Number(dayOfMonth[1]);
-    const [year, month] = today.split("-").map(Number);
-    // "on the 3rd" means the upcoming 3rd (today counts as this month).
-    const sameMonth = day >= Number(today.slice(8, 10));
-    const target = sameMonth ? { year, month } : shiftMonth(year, month, 1);
-    if (day >= 1 && day <= daysInMonth(target.year, target.month)) {
-      return iso(target.year, target.month, day);
-    }
+    return resolveDayOfMonth(Number(dayOfMonth[1]), today, intent);
+  }
+
+  const numericDate = raw.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$/);
+  if (numericDate) {
+    const day = Number(numericDate[1]);
+    const month = Number(numericDate[2]);
+    const yearPart = numericDate[3];
+    const year =
+      yearPart === undefined
+        ? null
+        : yearPart.length === 2
+          ? 2000 + Number(yearPart)
+          : Number(yearPart);
+    return resolveDayMonth(day, month, year, today, intent);
   }
 
   const dayMonth = raw.match(
-    /^(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]+)(?:\s+(\d{4}))?$/,
+    /^(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([a-z]+)(?:\s+(\d{4}))?$/,
   );
   if (dayMonth && dayMonth[2] in MONTHS) {
-    const day = Number(dayMonth[1]);
-    const month = MONTHS[dayMonth[2]];
-    let year = dayMonth[3] ? Number(dayMonth[3]) : Number(today.slice(0, 4));
-    if (day >= 1 && day <= daysInMonth(year, month)) {
-      let candidate = iso(year, month, day);
-      if (!dayMonth[3] && candidate < today) {
-        year += 1;
-        candidate = iso(year, month, day);
-      }
-      return candidate;
-    }
+    return resolveDayMonth(
+      Number(dayMonth[1]),
+      MONTHS[dayMonth[2]],
+      dayMonth[3] ? Number(dayMonth[3]) : null,
+      today,
+      intent,
+    );
   }
   const monthDay = raw.match(
-    /^([a-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s+(\d{4}))?$/,
+    /^(?:the\s+)?([a-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s+(\d{4}))?$/,
   );
   if (monthDay && monthDay[1] in MONTHS) {
-    const day = Number(monthDay[2]);
-    const month = MONTHS[monthDay[1]];
-    let year = monthDay[3] ? Number(monthDay[3]) : Number(today.slice(0, 4));
-    if (day >= 1 && day <= daysInMonth(year, month)) {
-      let candidate = iso(year, month, day);
-      if (!monthDay[3] && candidate < today) {
-        year += 1;
-        candidate = iso(year, month, day);
-      }
-      return candidate;
-    }
+    return resolveDayMonth(
+      Number(monthDay[2]),
+      MONTHS[monthDay[1]],
+      monthDay[3] ? Number(monthDay[3]) : null,
+      today,
+      intent,
+    );
   }
 
   return null;
+}
+
+export function resolveDateExpression(
+  value: string | null | undefined,
+  today: ISODate,
+  intent: DateResolutionIntent = "future",
+): ISODate | null {
+  const result = resolveDateExpressionInfo(value, today, intent);
+  return result?.kind === "date" ? result.date : null;
 }
 
 /** Resolves spoken/written dates plus today/tomorrow/yesterday/ISO in the user's timezone. */
@@ -211,6 +294,7 @@ export function resolveAgentDate(
   value: string | null | undefined,
   context: Pick<ToolContext, "today">,
   label = "date",
+  intent: DateResolutionIntent = "future",
 ): ISODate {
   const raw = (value ?? "today").trim().toLowerCase();
   if (!raw) {
@@ -218,8 +302,16 @@ export function resolveAgentDate(
       `Use a valid ${label} like today, tomorrow, yesterday, next Monday, end of month or YYYY-MM-DD.`,
     );
   }
-  const resolved = resolveDateExpression(raw, context.today);
-  if (resolved) return resolved;
+  const resolved = resolveDateExpressionInfo(raw, context.today, intent);
+  if (resolved?.kind === "date") return resolved.date;
+  if (resolved?.kind === "ambiguous") {
+    const [first, second] = resolved.readings;
+    throw new AskRequiredError(
+      `The date "${raw}" could mean ${first.date} or ${second.date}. Call ask_user with exactly these two options and no other: "${first.label}", "${second.label}".`,
+      [first.label, second.label],
+      `Did you mean ${first.date} or ${second.date}?`,
+    );
+  }
   throw new ToolError(
     `Use a valid ${label} like today, tomorrow, yesterday, next Monday, end of month or YYYY-MM-DD.`,
   );
@@ -261,16 +353,18 @@ export function canonicalizeToolDates(
 }
 
 const DATE_PHRASE_PATTERN =
-  /\b(?:\d{4}-\d{2}-\d{2}|day after tomorrow|day before yesterday|(?:on\s+)?the\s+\d{1,2}(?:st|nd|rd|th)|\d{1,2}(?:st|nd|rd|th)(?:\s+of(?:\s+the\s+month)?)?|(?:this|next|last)\s+weekend|end of (?:next )?month|start of month|end of week|(?:in|after)\s+\d{1,3}\s+(?:days?|weeks?)|\d{1,3}\s+days?\s+ago|(?:next|last)\s+week|(?:(?:next|this|last|on)\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|today|tomorrow|yesterday|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)(?:\s+\d{4})?|(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)\s+\d{1,2}(?:st|nd|rd|th)?(?:\s+\d{4})?)\b/gi;
+  /\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?|day after tomorrow|day before yesterday|(?:on\s+)?the\s+\d{1,2}(?:st|nd|rd|th)|\d{1,2}(?:st|nd|rd|th)(?:\s+of(?:\s+the\s+month)?)?|(?:this|next|last)\s+weekend|end of (?:next )?month|start of month|end of week|(?:in|after)\s+\d{1,3}\s+(?:days?|weeks?)|\d{1,3}\s+days?\s+ago|(?:next|last)\s+week|(?:(?:next|this|last|on)\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|today|tomorrow|yesterday|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)(?:\s+\d{4})?|(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)\s+\d{1,2}(?:st|nd|rd|th)?(?:\s+\d{4})?)\b/gi;
 
 export type ExtractDatesOptions = {
   /** Kept for call-site clarity; Hinglish day words resolve by clause tense. */
   taskIntent?: boolean;
+  /** Past-oriented for expenses/income, future-oriented for tasks/reschedules. */
+  dateIntent?: DateResolutionIntent;
 };
 
 export type DateAmbiguity = {
   phrase: string;
-  resolution: Extract<RelativeDayResolution, { kind: "ambiguous" }>;
+  resolution: { readings: [DateReading, DateReading] };
 };
 
 export type ExtractedDateInfo = {
@@ -284,7 +378,7 @@ export function extractDateInfoFromText(
   today: ISODate,
   options: ExtractDatesOptions = {},
 ): ExtractedDateInfo {
-  void options;
+  const dateIntent = options.dateIntent ?? "future";
   const dates: ISODate[] = [];
   const ambiguities: DateAmbiguity[] = [];
   const add = (value: ISODate | null) => {
@@ -292,7 +386,12 @@ export function extractDateInfoFromText(
   };
   for (const match of text.matchAll(DATE_PHRASE_PATTERN)) {
     const phrase = match[0].trim().toLowerCase();
-    add(resolveDateExpression(phrase, today));
+    const resolved = resolveDateExpressionInfo(phrase, today, dateIntent);
+    if (resolved?.kind === "ambiguous") {
+      ambiguities.push({ phrase, resolution: { readings: resolved.readings } });
+    } else if (resolved?.kind === "date") {
+      add(resolved.date);
+    }
   }
   for (const mention of findRelativeDayMentions(text, today)) {
     if (mention.resolution.kind === "date") add(mention.resolution.date);

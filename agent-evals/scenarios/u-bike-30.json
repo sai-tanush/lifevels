@@ -1,0 +1,24 @@
+{
+  "id": "u-bike-30",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "exercise bike 30 minutes"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "log_habit",
+        "input": {
+          "habit": "Exercise Bike",
+          "value": 30
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  },
+  "holdout": false
+}

@@ -110,7 +110,7 @@ async function propose(userId: string, tool: string, input: Record<string, unkno
       rawInput: input,
       scopes: scopes.AGENT_SCOPES,
       source: "chat",
-      requestText: "test",
+      requestText: typeof input.title === "string" ? `add task ${input.title}` : "test",
       autoApply: false,
     });
     if (outcome.kind === "duplicate") throw new Error("unexpected duplicate");

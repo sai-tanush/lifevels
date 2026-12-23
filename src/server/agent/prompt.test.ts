@@ -129,7 +129,7 @@ describe("buildAgentSystemPrompt", () => {
         timezone: "Asia/Kolkata",
       });
 
-      expect(prompt).toContain("prompt v2");
+      expect(prompt).toContain("prompt v3");
       expect(prompt).toContain("Tuesday");
       expect(prompt).toContain("2026-12-22");
       expect(prompt).toContain("Asia/Kolkata");

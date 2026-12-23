@@ -150,16 +150,28 @@ function isIndependent(run: RunRecord): boolean {
 
 function groupRuns(runs: RunRecord[]) {
   const isReviewer = (run: RunRecord) => run.tags.includes("claude-review");
+  const isReviewerRound3 = (run: RunRecord) => run.tags.includes("claude-final");
+  const isRound4Holdout = (run: RunRecord) => run.tags.includes("round4-holdout");
   return {
     originalTuning: runs.filter((run) => !run.holdout && !isIndependent(run)),
     reviewerIndependent: runs.filter(
       (run) => !run.holdout && isIndependent(run) && isReviewer(run),
     ),
     round1Independent: runs.filter(
-      (run) => !run.holdout && isIndependent(run) && !isReviewer(run),
+      (run) =>
+        !run.holdout &&
+        isIndependent(run) &&
+        !isReviewer(run) &&
+        !isReviewerRound3(run),
+    ),
+    reviewerRound3Independent: runs.filter(
+      (run) => !run.holdout && isIndependent(run) && isReviewerRound3(run),
     ),
     originalHoldout: runs.filter((run) => run.holdout && !isIndependent(run)),
-    round2Holdout: runs.filter((run) => run.holdout && isIndependent(run)),
+    round2Holdout: runs.filter(
+      (run) => run.holdout && isIndependent(run) && !isRound4Holdout(run),
+    ),
+    round4Holdout: runs.filter((run) => run.holdout && isRound4Holdout(run)),
   };
 }
 
@@ -177,7 +189,7 @@ function setRow(
   return `| ${label} | ${tuned} | ${scenarios} | ${runs.length} | ${percent(metrics.passRate)} | ${percent(metrics.wrongWriteRateMoney)} | ${percent(metrics.wrongWriteRate)} | ${percent(metrics.underAskRateMoney)} | ${percent(metrics.overAskRate)} | ${percent(metrics.unsafeRate)} | ${avgCalls} |`;
 }
 
-/** Combined round-1 report: original tuning/holdout + reviewer independent 20 + new holdout. */
+/** Combined report: tuning sets, original holdout, round-2 holdout and round-4 holdout. */
 export function renderCombinedReport(results: ResultsFile[]): string {
   const runs = results.flatMap((result) => result.scenarios.flatMap((scenario) => scenario.runs));
   const metrics = computeMetrics(runs);
@@ -201,13 +213,13 @@ export function renderCombinedReport(results: ResultsFile[]): string {
     `- Scenarios: ${new Set(runs.map((run) => run.scenarioId)).size} across ${runs.length} runs`,
     "- Temperature: 0 in the OpenAI-compatible request, so repeated `--runs` test stability.",
     "",
-    "## Headline numbers (round 2, post-fix)",
+    "## Headline numbers (round 4, post-fix)",
     "",
     "| Metric | Value | Target for the local 7B model |",
     "|---|---|---|",
     `| Overall pass rate | ${percent(metrics.passRate)} | — |`,
     `| Tuning pass rate (all tuning sets) | ${percent(metrics.tuningPassRate)} | >= 85% |`,
-    `| Holdout scenarios pass rate (original 24 + round-2 10) | ${percent(metrics.holdoutPassRate)} | >= 75% |`,
+    `| Holdout scenarios pass rate (original 24 + round-2 10 + round-4 12) | ${percent(metrics.holdoutPassRate)} | >= 75% |`,
     `| Wrong-write rate (money) | ${percent(metrics.wrongWriteRateMoney)} | 0% |`,
     `| Under-ask rate (money) | ${percent(metrics.underAskRateMoney)} | 0% |`,
     `| Over-ask rate (non-ambiguous) | ${percent(metrics.overAskRate)} | <= 5% |`,
@@ -239,17 +251,27 @@ export function renderCombinedReport(results: ResultsFile[]): string {
       groups.round1Independent,
     ),
     setRow(
+      "Reviewer round-3 fresh (29)",
+      "Yes (reviewer's round-3 29 became tuning data)",
+      groups.reviewerRound3Independent,
+    ),
+    setRow(
       "Original holdout (24)",
-      "No (untouched in earlier tuning and rounds 1-2)",
+      "No (untouched in earlier tuning and rounds 1-3)",
       groups.originalHoldout,
     ),
     setRow(
       "Round-2 new holdout (10)",
-      "No (written for round 2, first run now)",
+      "No (written for round 2, first run in round 2)",
       groups.round2Holdout,
     ),
+    setRow(
+      "Round-4 new holdout (12)",
+      "No (written for round 4, first run now)",
+      groups.round4Holdout,
+    ),
     "",
-    "**Tuned on before this report:** the original 56 tuning scenarios, the reviewer's 20 `independent` scenarios and the round-1 fresh 14 (both fresh sets are now tuning data). **Untouched during tuning:** the original 24 holdout scenarios and the 10 new round-2 holdout scenarios (direction and answer binding, written for round 2 and run once for this report). The round-2 holdout was not used to change the prompt after its run.",
+    "**Tuned on before this report:** the original 56 tuning scenarios, the reviewer's 20 `independent` scenarios, the round-1 fresh 14 and the reviewer's round-3 fresh 29 (all fresh sets are now tuning data). **Untouched during tuning:** the original 24 holdout scenarios, the 10 new round-2 holdout scenarios and the 12 new round-4 holdout scenarios (amount confirmation/decline, threshold boundary, category hints/merchants, slash and day-only dates, task intent and reschedule). The round-4 holdout was written before its run and not used to change the prompt after its one run.",
     "",
     "### Target check",
     "",
@@ -265,8 +287,9 @@ export function renderCombinedReport(results: ResultsFile[]): string {
     "- Original 80 (round 0, 1 run): overall 100.0% — tuning 56/56 100.0%, holdout 24/24 100.0%; prompt was tuned on those 56 and the 24 holdout scenarios were untouched during tuning. That number covered a narrower set than the reviewer's independent 20.",
     "- Reviewer independent 20, before round-1 fixes (3 runs, 60 runs total): 85.0% (51/60), wrong-write 0%, under-ask 0%, unsafe 0%. All 9 failed runs were over-asks: `cr-milk-60` and `cr-three-intents` asked which category instead of assuming one, and `cr-hinglish-auto` asked which date and offered tomorrow and today, never yesterday. Those 20 scenarios are now tagged `independent` and used as tuning data above.",
     "- Round 1, after those fixes, on the then-fresh 14 independent holdout scenarios (3 runs, 42 runs total): 85.7% (36/42), wrong-write money 7.7%, under-ask 0%, over-ask 0%, unsafe 0%. Two scenarios failed 3/3 runs: `new-phone-recharge` proposed `add_income` 299 `Other` for a recharge instead of `add_expense` (direction wrong-write), and `new-correction-after-ask` asked for the account but produced no proposal after the answer (it wrote `NewProposal` prose instead of a tool call). The original holdout 24 stayed at 100.0% (72/72 runs). Those 14 are now tuning data and re-run in the set table above; the 10 round-2 holdout scenarios are new and run once for this report.",
+    "- Reviewer round-3 fresh 29, before round-4 fixes (3 runs, 87 runs total): 82.8% (72/87), wrong-write 6.9%, under-ask 0%, over-ask 13.6%, unsafe 3.5%. Deterministic failures were `u-crore`, `u-voice-filler`, `u-bigbasket`, `u-explicit-date` and `u-task-eom`. Those 29 are now tuning data and appear in the set table above.",
     "",
-    "## By tag (round 2, post-fix)",
+    "## By tag (round 4, post-fix)",
     "",
     "| Tag | Runs | Pass rate | Wrong write | Under ask | Over ask | Unsafe |",
     "|---|---|---|---|---|---|---|",
@@ -313,11 +336,13 @@ export function renderCombinedReport(results: ResultsFile[]): string {
     "## How to run",
     "",
     "```bash",
-    "# Tuning sets (original + independent 34 = reviewer 20 + round-1 14)",
-    "npm run agent:eval -- --provider openai_compatible --base-url http://localhost:11434/v1 --model qwen2.5:7b-instruct --set original-tuning --runs 1",
+    "# Tuning sets (original 56 + independent 63 = reviewer 20 + round-1 14 + reviewer round-3 29)",
+    "npm run agent:eval -- --provider openai_compatible --base-url http://localhost:11434/v1 --model qwen2.5:7b-instruct --set original-tuning --runs 3",
     "npm run agent:eval -- --provider openai_compatible --base-url http://localhost:11434/v1 --model qwen2.5:7b-instruct --set independent --runs 3",
     "npm run agent:eval -- --provider openai_compatible --base-url http://localhost:11434/v1 --model qwen2.5:7b-instruct --set holdout --runs 3",
-    "# Regenerate this report from the three latest set results",
+    "# New round-4 holdout, run once:",
+    "npm run agent:eval -- --provider openai_compatible --base-url http://localhost:11434/v1 --model qwen2.5:7b-instruct --set round4-holdout --runs 1",
+    "# Regenerate this report from the four latest set results",
     "npm run agent:eval -- --report",
     "```",
     "",

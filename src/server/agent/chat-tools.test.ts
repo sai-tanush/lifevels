@@ -666,7 +666,7 @@ describe("tolerant tool arguments", () => {
 });
 
 describe("category assumption and ambiguous dates", () => {
-  it("assumes a clear hint or Other category, labels the preview and creates the proposal without asking", async () => {
+  it("uses the model suggestion before Other and labels it assumed without asking", async () => {
     await withUser(async () => {
       const fake = scripted([
         toolResponse([
@@ -692,11 +692,11 @@ describe("category assumption and ambiguous dates", () => {
       expect(row?.inputJson).toMatchObject({
         amount: 300,
         account: "HDFC Savings",
-        category: "Other",
+        category: "Food",
       });
       expect(row?.previewJson).toMatchObject({
         assumed: ["category"],
-        lines: expect.arrayContaining(["Category: Other (assumed)"]),
+        lines: expect.arrayContaining(["Category: Food (assumed)"]),
       });
     });
   });
@@ -875,29 +875,193 @@ describe("money direction guard", () => {
     });
   });
 
-  it("asks Expense/Income when there are no direction cues", async () => {
+  it("defaults to expense when there are no direction cues", async () => {
     await withUser(async () => {
+      const outcome = await actions.executeToolRequest({
+        toolName: "add_income",
+        rawInput: { amount: 200, account: "HDFC Savings", category: "Other" },
+        scopes: ["money:write"],
+        source: "chat",
+        requestText: "200 for something",
+        chatContextText: "200 for something",
+        directionContextText: "200 for something",
+        tokenId: null,
+        autoApply: false,
+        now: NOW,
+      });
+      expect(outcome.kind).toBe("proposed");
+      expect(outcome.action.tool).toBe("add_expense");
+      expect(outcome.action.preview?.corrected).toContain("direction");
+    });
+  });
+
+  it("asks Expense/Income when expense and income cues mix or are two-way", async () => {
+    await withUser(async () => {
+      for (const text of ["paid 200 after 300 cashback", "transferred 500 to Ravi"]) {
+        let error: unknown = null;
+        try {
+          await actions.executeToolRequest({
+            toolName: "add_expense",
+            rawInput: { amount: 200, account: "HDFC Savings", category: "Other" },
+            scopes: ["money:write"],
+            source: "chat",
+            requestText: text,
+            chatContextText: text,
+            directionContextText: text,
+            tokenId: null,
+            autoApply: false,
+            now: NOW,
+          });
+        } catch (caught) {
+          error = caught;
+        }
+        expect(error).toMatchObject({
+          name: "AskRequiredError",
+          askOptions: ["Expense", "Income"],
+        });
+      }
+    });
+  });
+
+  it("never keeps add_income without an income cue", async () => {
+    await withUser(async () => {
+      const switched = await actions.executeToolRequest({
+        toolName: "add_income",
+        rawInput: { amount: 299, account: "HDFC Savings", category: "Other" },
+        scopes: ["money:write"],
+        source: "chat",
+        requestText: "recharged my phone for 299",
+        chatContextText: "recharged my phone for 299",
+        directionContextText: "recharged my phone for 299",
+        tokenId: null,
+        autoApply: false,
+        now: NOW,
+      });
+      expect(switched.kind).toBe("proposed");
+      expect(switched.action.tool).toBe("add_expense");
+      const income = await actions.executeToolRequest({
+        toolName: "add_expense",
+        rawInput: { amount: 5000, account: "HDFC Savings", category: "Other" },
+        scopes: ["money:write"],
+        source: "chat",
+        requestText: "got 5000 rupees cashback on my order",
+        chatContextText: "got 5000 rupees cashback on my order",
+        directionContextText: "got 5000 rupees cashback on my order",
+        tokenId: null,
+        autoApply: false,
+        now: NOW,
+      });
+      expect(income.kind).toBe("proposed");
+      expect(income.action.tool).toBe("add_income");
+    });
+  });
+});
+
+describe("high amount confirmation and evidence guards", () => {
+  it("asks once above 5 lakh expense / 50 lakh income and accepts a repeated amount", async () => {
+    await withUser(async () => {
+      const base = {
+        toolName: "add_expense",
+        rawInput: { amount: 500_001, account: "HDFC Savings", category: "Other" },
+        scopes: ["money:write"] as const,
+        source: "chat" as const,
+        requestText: "spent 500001 on something",
+        chatContextText: "spent 500001 on something",
+        directionContextText: "spent 500001 on something",
+        tokenId: null,
+        autoApply: false,
+        now: NOW,
+      };
       let error: unknown = null;
       try {
-        await actions.executeToolRequest({
-          toolName: "add_expense",
-          rawInput: { amount: 200, account: "HDFC Savings", category: "Other" },
-          scopes: ["money:write"],
-          source: "chat",
-          requestText: "200 for something",
-          chatContextText: "200 for something",
-          directionContextText: "200 for something",
-          tokenId: null,
-          autoApply: false,
-          now: NOW,
-        });
+        await actions.executeToolRequest(base);
       } catch (caught) {
         error = caught;
       }
       expect(error).toMatchObject({
         name: "AskRequiredError",
-        askOptions: ["Expense", "Income"],
+        askOptions: ["Yes, ₹5,00,001", "No, different amount"],
       });
+      const repeated = await actions.executeToolRequest({ ...base, pendingAnswerText: "500001" });
+      expect(repeated.kind).toBe("proposed");
+      const atLimit = await actions.executeToolRequest({
+        ...base,
+        rawInput: { ...base.rawInput, amount: 500_000 },
+        requestText: "spent 500000 on something",
+        chatContextText: "spent 500000 on something",
+        directionContextText: "spent 500000 on something",
+      });
+      expect(atLimit.kind).toBe("proposed");
+      let incomeError: unknown = null;
+      try {
+        await actions.executeToolRequest({
+          ...base,
+          toolName: "add_income",
+          rawInput: { ...base.rawInput, amount: 5_000_001 },
+          requestText: "received 5000001 salary",
+          chatContextText: "received 5000001 salary",
+          directionContextText: "received 5000001 salary",
+        });
+      } catch (caught) {
+        incomeError = caught;
+      }
+      expect(incomeError).toMatchObject({
+        name: "AskRequiredError",
+        askOptions: ["Yes, ₹50,00,001", "No, different amount"],
+      });
+    });
+  });
+
+  it("drops invented notes and repairs, never invents, task journal and win text", async () => {
+    await withUser(async () => {
+      const expense = await actions.executeToolRequest({
+        toolName: "add_expense",
+        rawInput: {
+          amount: 300,
+          account: "HDFC Savings",
+          category: "Other",
+          note: "Fancy invented note",
+        },
+        scopes: ["money:write"],
+        source: "chat",
+        requestText: "spent 300 on lunch",
+        chatContextText: "spent 300 on lunch",
+        directionContextText: "spent 300 on lunch",
+        tokenId: null,
+        autoApply: false,
+        now: NOW,
+      });
+      expect(expense.kind).toBe("proposed");
+      expect(expense.action.input.note).toBeUndefined();
+      const task = await actions.executeToolRequest({
+        toolName: "add_task",
+        rawInput: { title: "Buy groceries tomorrow" },
+        scopes: ["tasks:write"],
+        source: "chat",
+        requestText: "remind me to buy groceries tomorrow",
+        chatContextText: "remind me to buy groceries tomorrow",
+        directionContextText: "remind me to buy groceries tomorrow",
+        tokenId: null,
+        autoApply: false,
+        now: NOW,
+      });
+      expect(task.kind).toBe("proposed");
+      expect(task.action.tool).toBe("add_task");
+      const journal = await actions.executeToolRequest({
+        toolName: "add_journal",
+        rawInput: { text: "Today was productive and calm" },
+        scopes: ["journal:write"],
+        source: "chat",
+        requestText: "journal: today was productive",
+        chatContextText: "journal: today was productive",
+        directionContextText: "journal: today was productive",
+        tokenId: null,
+        autoApply: false,
+        now: NOW,
+      });
+      expect(journal.kind).toBe("proposed");
+      expect(String(journal.action.input.text).toLowerCase()).toContain("productive");
+      expect(String(journal.action.input.text).toLowerCase()).not.toContain("calm");
     });
   });
 });

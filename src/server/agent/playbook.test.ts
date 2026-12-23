@@ -91,8 +91,8 @@ describe("agent playbook data", () => {
     expect(titles).toMatch(/injection/i);
   });
 
-  it("keeps the slot summary compact and versioned at 2", () => {
-    expect(AGENT_PROMPT_VERSION).toBe(2);
+  it("keeps the slot summary compact and versioned at 3", () => {
+    expect(AGENT_PROMPT_VERSION).toBe(3);
     const summary = toolSlotSummary();
     expect(summary).toContain("add_expense:");
     expect(summary).toContain("add_task:");

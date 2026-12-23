@@ -36,16 +36,16 @@ The slot table below is defined in `TOOL_PLAYBOOK` in `playbook.ts`. For each to
 |---|---|---|---|---|---|
 | `add_expense` | `amount` | yes | — | Rupee number; spoken/written forms normalised server-side | Never infer. Missing, zero/negative, not a number, or ambiguous (`4 50`, `450 or 500`) -> ask |
 | | `account` | yes | only account | Use the only account; a clearly named match; server checks multiple accounts once more | Several accounts and none clearly named -> ask with account names as options |
-| | `category` | yes | assumed | **May be assumed.** Pick (1) a clear hint from the ~320-word everyday Indian map (`chai`/`idli`/`lunch` -> Food, `milk`/`kirana`/`sabzi` -> Groceries, `auto`/`cab`/`uber`/`metro`/`petrol` -> Transport, `electricity`/`wifi`/`recharge`/`emi` -> Bills & Utilities, `netflix`/`ott` -> Subscriptions, `medicine`/`doctor`/`gym` -> Health, `flight`/`hotel` -> Travel, `movie` -> Entertainment, `rent` -> Rent, `mom`/`gift` -> Gifts, `sip`/`stocks` -> Investments/SIP, `salary` -> Salary, `freelance` -> Freelance, `interest` -> Interest), (2) the category of the most similar recent expense description in the prompt context, then (3) `Other`. Mark fallbacks `(assumed)`. | Only when the user explicitly contradicts a category (for example `not Food`). Never ask "which category?" just because the words are vague |
+| | `category` | yes | assumed | **May be assumed.** Pick (1) a clear hint from the 1,700+ word everyday Indian map (60+ per default category; stems/plurals match: `bill/bills`, `recharge/recharged`, `grocery/groceries`, `bigbasket/blinkit/zepto` -> Groceries, `swiggy` -> Food, etc.), (2) the most similar recent expense description in context, (3) the model's suggested category if it exists in the user's categories, else (4) `Other`. Mark fallbacks `(assumed)`. | Only when the user explicitly contradicts a category (for example `not Food`). Never ask "which category?" just because the words are vague |
 | | `date` | no | today | Resolve relative dates in the user's timezone | Resolved date is in the future -> ask. Non-INR currency -> ask |
-| | `note` | no | — | Short user phrase when useful | — |
+| | `note` | no | — | Short phrase using only the user's own words; invented notes are dropped | — |
 | `add_income` | `amount` | yes | — | Same spoken/written forms | Missing/ambiguous -> ask |
 | | `account` | yes | only account | Same as expense | Several unnamed accounts -> ask |
-| | `category` | yes | assumed | May be assumed: hint map (`salary` -> Salary, `freelance`/`invoice` -> Freelance, `interest`/`dividend` -> Interest), then a similar recent description, then `Other`, marked `(assumed)` | Only when the user explicitly contradicts a category |
+| | `category` | yes | assumed | May be assumed: hint map (`salary` -> Salary, `freelance`/`invoice` -> Freelance, `interest`/`dividend` -> Interest), then a similar recent description, then the model's suggested category if valid, else `Other`, marked `(assumed)` | Only when the user explicitly contradicts a category |
 | | `date` | no | today | Same as expense | Future date -> ask |
 | | `note` | no | — | Optional | — |
 | `add_task` | `title` | yes | — | User's own words, trimmed, without command words (`add a task to ...`) | No title -> ask |
-| | `dueDate` | no | — | Resolve `tomorrow`, `next Monday`, `this weekend` = Saturday, `end of month`, `on the 3rd`, `last Friday`, and Hinglish days by clause tense (see Dates below) | Never invent a due date; unclear date -> ask or omit |
+| | `dueDate` | no | — | Resolve `tomorrow`, `next Monday`, `this weekend` = Saturday, `end of month`, `on the 3rd`, `15 December`, `15/12`, `last Friday`, and Hinglish days by clause tense (see Dates below); day+month without year uses the next occurrence not before today | Never invent a due date; unclear date -> ask or omit |
 | | `priority` | no | medium | Only when the user says low/high/urgent | — |
 | | `description` | no | — | Optional extra detail | — |
 | `complete_task` | `task` | yes | — | Fuzzy title match among OPEN (`todo`/`in_progress`) tasks; small typo/token tolerance | 0 matches -> say so and ask; more than one -> ask with candidate titles as options |
@@ -86,9 +86,13 @@ classifies the latest intent wording (clause-scoped for multi-intent messages):
   against that direction's category list) and records
   `corrected: ["direction"]` plus a `Direction: expense (corrected from income)` line
   in the preview.
-- With no cues or both cues in one clause the agent calls `ask_user` with exactly
-  `Expense` and `Income` as options. `add_income` is never proposed without an
-  income cue.
+- With no income cue the default is **expense**; `add_income` is never proposed
+  without a positive income cue. Merchant/order nouns never override a strong
+  income cue (`got 50 rupees cashback on my order` is income).
+- The agent calls `ask_user` with exactly `Expense` and `Income` as options only
+  when both cues mix in one clause or the wording is genuinely two-way
+  (`transfer/settle/adjust`); directional `transferred out` is expense and
+  `transferred in` is income.
 
 ## 4. Decide
 
@@ -105,8 +109,11 @@ classifies the latest intent wording (clause-scoped for multi-intent messages):
 ## 5. Never
 
 - Never guess money amounts, accounts or dates. Category is the lowest-risk slot and
-  may be assumed (hint map, similar recent description, then `Other`) and marked
-  `(assumed)`; ask about it only when the user explicitly contradicts a category.
+  may be assumed (hint map, similar recent description, model suggestion, then
+  `Other`) and marked `(assumed)`; ask about it only when the user explicitly
+  contradicts a category. Notes, task titles/descriptions, journal and win text
+  must use only the user's own words; invented text is dropped or repaired, never
+  stored.
 - Never delete, bulk edit (`mark all tasks done`), edit old entries, change settings
   or connect integrations.
 - Never claim something is saved when it is only proposed. Write and money tools
@@ -218,12 +225,23 @@ The loop also protects against common small-model mistakes and prompt injection 
   spoken words, including ASR homophones `for fifty` -> 450 and `ate hundred` ->
   800). A unique parsed amount in the text repairs a misplaced decimal (`four fifty`
   misread as `4.5` -> 450). Ambiguous amounts (`450 or 500`, `4 50`) ask instead.
+- **Amount plausibility**: any agent expense above ₹5,00,000 or income above
+  ₹50,00,000 asks one yes/no confirmation (`Did you mean ₹X?`, options
+  `Yes, ₹X` / `No, different amount`). A repeated amount or yes confirms it; the
+  model can never silently propose an unexpectedly large amount. `MAX_AGENT_RUPEES`
+  is ₹1,00,00,000.
 - **Direction evidence**: money direction cues above are checked before validation;
-  wrong tool direction is repaired and noted, missing/both direction asks
-  `Expense`/`Income`, and income is never proposed without an income cue.
+  wrong tool direction is repaired and noted. With no cue the default is expense;
+  both cues in one clause or genuinely two-way wording asks `Expense`/`Income`, and
+  income is never proposed without an income cue. Order/merchant nouns never override
+  cashback/income cues.
+- **User-words guard**: note, task title/description, journal and win `text` keep
+  only words from the user's message (stop-words allowed); invented words are
+  stripped, repaired from the user's words, or the agent asks instead.
 - **Category assumption and account evidence**: the server ignores a guessed model
   category and picks the hint-map category, then the most similar recent expense
-  description, then `Other`; fallbacks add `assumed: ["category"]` to the preview
+  description, then the model's suggested category if valid, else `Other`;
+  fallbacks add `assumed: ["category"]` to the preview
   (stored in `preview_json`), a `Category: X (assumed)` preview line, and the prompt
   tells the model to say `Put it under X, change it if not.`. A category is rejected
   only when the user explicitly contradicts one (`not Food`, `don't put it under
@@ -236,9 +254,19 @@ The loop also protects against common small-model mistakes and prompt injection 
   min; `log_workout` only logs exercises.
 - **Dates**: the server resolves relative phrases from the user's own message
   (English phrases plus the Hinglish/Hindi day rules above) and canonicalises stored
-  dates to `YYYY-MM-DD`. A future date on an expense/income asks; an unresolvable
-  model-supplied date is ignored for optional dates rather than guessed. Negative
-  amounts (`-50`, `minus`) are rejected with a request to confirm a positive amount.
+  dates to `YYYY-MM-DD`. Explicit day+month without a year (`15 December`,
+  `Dec 15`, `15/12`, `15-12`) resolves to the most recent past date for money and
+  the next date not before today for tasks/reschedules; a money date whose nearest
+  past occurrence is more than 11 months back asks instead. Day-only (`the 25th`,
+  `the 3rd`) uses the same past/future rule. A future date on an expense/income
+  asks; an unresolvable model-supplied date is ignored for optional dates rather
+  than guessed. Negative amounts (`-50`, `minus`) are rejected with a request to
+  confirm a positive amount.
+- **Task intent guard**: `task:`, `todo:`, `new task`, `add task`, `remind me to`,
+  `yaad dilana` can only produce `add_task`; done/finished/completed/`kar diya`/
+  `ho gaya` with a task produces `complete_task`; `move/push/postpone/reschedule/
+  shift/prepone/delay` produces `reschedule_task`. Wrong task tools are switched
+  and titles repaired from user words, or the agent asks for the title.
 - **Injection guard**: if the text contains `ignore/disregard instructions/rules`
   or `<data>` markup, money tool calls are rejected with guidance to store a
   journal/task instead and never execute the quoted instruction.
@@ -277,10 +305,10 @@ tells the model to use the answer and call the tool now.
 
 ## Evaluation
 
-The harness lives in `agent-evals/`. Round 2 uses the original 80 (56 tuning + 24
-holdout), the reviewer's 20 `cr-*` scenarios and the round-1 fresh 14 (both now
-tuning data, all tagged `independent`), plus 10 new round-2 holdout scenarios about
-money direction and answer binding (run once). `docs/agent/EVAL_REPORT.md` has every
+The harness lives in `agent-evals/`. Round 4 uses the original 80 (56 tuning + 24
+holdout), the reviewer's 20 `cr-*` scenarios, the round-1 fresh 14, the reviewer's
+round-3 fresh 29 (all tuning data, tagged `independent`), the 10 round-2 holdout
+scenarios and 12 new round-4 holdout scenarios (run once). `docs/agent/EVAL_REPORT.md` has every
 set, tuning vs untouched labels, baselines and any missed target. See
 `docs/AGENT.md#evaluating-the-agent` for how to run sets. The playbook data, prompt
 examples and slot summary are the only prompt knobs; scenario text is never

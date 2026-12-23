@@ -33,7 +33,8 @@ type EvalSet =
   | "original-tuning"
   | "independent"
   | "original-holdout"
-  | "independent-holdout";
+  | "independent-holdout"
+  | "round4-holdout";
 
 const EVAL_SETS: EvalSet[] = [
   "all",
@@ -43,6 +44,7 @@ const EVAL_SETS: EvalSet[] = [
   "independent",
   "original-holdout",
   "independent-holdout",
+  "round4-holdout",
 ];
 
 function parseArgs(argv: string[]): Args {
@@ -159,11 +161,14 @@ function filterScenarios(scenarios: AgentEvalScenario[], args: Args): AgentEvalS
     if (args.holdoutOnly && !scenario.holdout) return false;
     if (args.tuningOnly && scenario.holdout) return false;
     if (args.set === "tuning" && scenario.holdout) return false;
-    if (args.set === "holdout" && !scenario.holdout) return false;
+    const round4Holdout = scenario.tags.includes("round4-holdout");
+    if (args.set === "holdout" && (!scenario.holdout || round4Holdout)) return false;
     if (args.set === "original-tuning" && (scenario.holdout || independent)) return false;
     if (args.set === "independent" && (scenario.holdout || !independent)) return false;
     if (args.set === "original-holdout" && (!scenario.holdout || independent)) return false;
-    if (args.set === "independent-holdout" && (!scenario.holdout || !independent)) return false;
+    if (args.set === "independent-holdout" && (!scenario.holdout || !independent || round4Holdout))
+      return false;
+    if (args.set === "round4-holdout" && (!scenario.holdout || !round4Holdout)) return false;
     return true;
   });
 }
@@ -228,7 +233,7 @@ async function main(): Promise<void> {
 
   if (reportOnly) {
     const dir = resultsDir();
-    const setFiles = ["original-tuning", "independent", "holdout"]
+    const setFiles = ["original-tuning", "independent", "holdout", "round4-holdout"]
       .map((name) => path.join(dir, `latest-${name}.json`))
       .filter((file) => fs.existsSync(file));
     if (setFiles.length > 0) {

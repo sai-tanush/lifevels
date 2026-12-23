@@ -40,12 +40,23 @@ describe("category assumption policy", () => {
     ["gave the idli vendor 40", "Food", false],
     ["gave 500 to mom", "Gifts", false],
     ["kal 250 ki medicine li", "Health", false],
-    ["spent 300 on stuff", "Other", true],
-    ["spent 1200 on that thing", "Other", true],
+    ["spent 300 on stuff", "Food", true],
+    ["spent 1200 on that thing", "Food", true],
     ["bought a new laptop today", "Shopping", false],
   ] as const)("chooses %s -> %s (assumed=%s)", (text, expected, assumed) => {
     const choice = chooseCategoryForText(text, CATEGORIES, RECENT, "Food");
     expect(choice).toEqual({ category: expected, assumed });
+  });
+
+  it("uses Other only when there is no hint, recent match or model suggestion", () => {
+    expect(chooseCategoryForText("spent 300 on stuff", CATEGORIES, RECENT)).toEqual({
+      category: "Other",
+      assumed: true,
+    });
+    expect(chooseCategoryForText("spent 300 on stuff", CATEGORIES, RECENT, "Food")).toEqual({
+      category: "Food",
+      assumed: true,
+    });
   });
 
   it("falls back to the category of the most similar recent description", () => {
@@ -140,7 +151,7 @@ describe("money direction cues", () => {
     ["बोनस मिला", "income"],
     ["रिफंड मिला", "income"],
     ["200 ka recharge aur 500 salary mili", "unclear"],
-    ["200 for something", "unclear"],
+    ["200 for something", "expense"],
     ["paid 1200 for netflix on my credit card", "expense"],
   ];
 

@@ -3,7 +3,7 @@ import { rupeesToPaise } from "@/lib/money";
 import { ToolError } from "./errors";
 
 /** Hard cap for one agent money action: ₹1,00,00,000. */
-export const MAX_AGENT_RUPEES = 100_000_000;
+export const MAX_AGENT_RUPEES = 10_000_000;
 
 export const rupeeAmountSchema = z
   .number()

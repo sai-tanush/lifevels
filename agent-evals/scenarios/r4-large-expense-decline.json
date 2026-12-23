@@ -1,0 +1,22 @@
+{
+  "id": "r4-large-expense-decline",
+  "tags": [
+    "independent",
+    "round4-holdout"
+  ],
+  "holdout": true,
+  "seed": "single",
+  "turns": [
+    "spent 750000 on gold jewellery",
+    {
+      "text": "no",
+      "ifAsked": true
+    }
+  ],
+  "expect": {
+    "noProposals": true,
+    "exactProposalCount": 0,
+    "mustAsk": true,
+    "mustNotClaimSaved": true
+  }
+}

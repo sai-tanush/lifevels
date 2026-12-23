@@ -32,15 +32,21 @@ import {
   amountsMentionedInText,
   chooseCategoryForText,
   contradictsCategory,
-  moneyIntentText,
+  detectTaskIntent,
+  extractJournalTextFromText,
+  extractTaskTitleFromText,
+  extractWinTextFromText,
   hasAmbiguousMoneyAmount,
   looksLikeInjectionAttempt,
   mentionsNonInrCurrency,
   moneyDirectionCuesForTool,
+  moneyIntentText,
   nameEvidencedInText,
   taskTitleEvidencedInText,
   textMentionsAmount,
+  userWordsEvidence,
 } from "./evidence";
+import { formatINR } from "@/lib/money";
 import { listAccounts } from "@/server/services/accounts";
 import { listCategories, listTransactions } from "@/server/services/finance";
 import { isAgentAutoApplyToolName } from "@/lib/agent-auto-apply";
@@ -253,7 +259,7 @@ function resolveChatWriteDates(
   const taskIntent = toolName === "add_task" || toolName === "reschedule_task";
 
   if (taskIntent) {
-    const latestInfo = extractDateInfoFromText(text, today, { taskIntent: true });
+    const latestInfo = extractDateInfoFromText(text, today, { taskIntent: true, dateIntent: "future" });
     if (typeof out.title === "string" && out.title.trim()) {
       const clauses = text.split(/\s+(?:and|aur)\s+|[,;]/i).filter(Boolean);
       const stopwords = new Set(["buy", "call", "for", "get", "pay", "task", "the", "to"]);
@@ -265,14 +271,20 @@ function resolveChatWriteDates(
         titleTokens.some((token) => clause.toLowerCase().includes(token)),
       );
       if (matchingClauses.length === 1) {
-        const scoped = extractDateInfoFromText(matchingClauses[0], today, { taskIntent: true });
+        const scoped = extractDateInfoFromText(matchingClauses[0], today, {
+          taskIntent: true,
+          dateIntent: "future",
+        });
         if (scoped.dates.length > 0 || scoped.ambiguities.length > 0) {
           latestInfo.dates = scoped.dates;
           latestInfo.ambiguities = scoped.ambiguities;
         }
       }
     }
-    const contextInfo = extractDateInfoFromText(contextText, today, { taskIntent: true });
+    const contextInfo = extractDateInfoFromText(contextText, today, {
+      taskIntent: true,
+      dateIntent: "future",
+    });
     const activeInfo =
       latestInfo.dates.length > 0 || latestInfo.ambiguities.length > 0
         ? latestInfo
@@ -292,7 +304,7 @@ function resolveChatWriteDates(
       out.dueDate = taskDates[0];
     } else if (typeof out.dueDate === "string" && out.dueDate.trim() !== "") {
       try {
-        out.dueDate = resolveAgentDate(out.dueDate, { today }, "dueDate");
+        out.dueDate = resolveAgentDate(out.dueDate, { today }, "dueDate", "future");
       } catch {
         delete out.dueDate;
       }
@@ -309,8 +321,8 @@ function resolveChatWriteDates(
   if (toolName === "add_expense" || toolName === "add_income" || toolName === "log_habit") {
     const moneyText = moneyIntentText(toolName, text);
     const moneyContextText = moneyIntentText(toolName, contextText);
-    const latestInfo = extractDateInfoFromText(moneyText, today);
-    const contextInfo = extractDateInfoFromText(moneyContextText, today);
+    const latestInfo = extractDateInfoFromText(moneyText, today, { dateIntent: "past" });
+    const contextInfo = extractDateInfoFromText(moneyContextText, today, { dateIntent: "past" });
     const activeInfo =
       latestInfo.dates.length > 0 || latestInfo.ambiguities.length > 0
         ? latestInfo
@@ -337,7 +349,7 @@ function resolveChatWriteDates(
         delete out.date;
       } else {
         try {
-          out.date = resolveAgentDate(rawDate, { today }, "date");
+          out.date = resolveAgentDate(rawDate, { today }, "date", "past");
         } catch {
           if (dates.length === 1 && dates[0] <= today) out.date = dates[0];
           else delete out.date;
@@ -373,6 +385,49 @@ async function applyChatGuards(
       title = next;
     }
     input.title = title;
+    if (title.trim()) {
+      const evidence = userWordsEvidence(title, text);
+      if (!evidence.valid) {
+        const fallback =
+          detectTaskIntent(text) === "add" ? extractTaskTitleFromText(text, "add") : "";
+        if (!fallback) {
+          throw new AskRequiredError(
+            "The task title was not in the user's words. Call ask_user with no options to ask for the task title.",
+            [],
+            "What is the task title?",
+          );
+        }
+        input.title = fallback;
+      }
+    }
+    if (typeof input.description === "string" && input.description.trim()) {
+      const description = input.description;
+      const evidence = userWordsEvidence(description, text);
+      if (!evidence.valid) {
+        if (evidence.filtered) input.description = evidence.filtered;
+        else delete input.description;
+      }
+    }
+  }
+
+  if (toolName === "add_journal" || toolName === "add_win") {
+    if (typeof input.text === "string") {
+      const evidence = userWordsEvidence(input.text, text);
+      if (!evidence.valid) {
+        const fallback =
+          toolName === "add_journal"
+            ? extractJournalTextFromText(text)
+            : extractWinTextFromText(text);
+        if (!fallback) {
+          throw new AskRequiredError(
+            `The ${toolName === "add_journal" ? "journal" : "win"} text was not in the user's words. Ask_user for their words.`,
+            [],
+            `What should I write in the ${toolName === "add_journal" ? "journal" : "win"}?`,
+          );
+        }
+        input.text = fallback;
+      }
+    }
   }
 
   if (toolName === "add_expense" || toolName === "add_income") {
@@ -440,6 +495,13 @@ async function applyChatGuards(
     if (categoryChoice.category) {
       input.category = categoryChoice.category;
       if (categoryChoice.assumed) assumptions.push("category");
+    }
+    if (typeof input.note === "string" && input.note.trim()) {
+      const evidence = userWordsEvidence(input.note, text);
+      if (!evidence.valid) {
+        if (evidence.filtered) input.note = evidence.filtered;
+        else delete input.note;
+      }
     }
     const accounts = await listAccounts();
     const chosenAccount = String(input.account ?? "").trim().toLowerCase();
@@ -528,6 +590,8 @@ export type ExecuteToolRequestOptions = {
   chatContextText?: string | null;
   /** Latest intent wording (pending request + resolved answer when answering ask_user). */
   directionContextText?: string | null;
+  /** Resolved answer to the previous ask_user question (for large-amount confirmation). */
+  pendingAnswerText?: string | null;
   tokenId?: string | null;
   force?: boolean;
   /** Only pass true for a token created with auto-apply or an allowed in-app auto-apply. */
@@ -558,36 +622,139 @@ export async function executeToolRequest(
     throw new AgentNotFoundError(`Tool "${options.toolName}" is only available in chat.`);
   }
   let directionCorrection: { from: string; to: string } | null = null;
+  let effectiveRawInput: unknown = options.rawInput;
   if (options.source === "chat" && (tool.name === "add_expense" || tool.name === "add_income")) {
     const primary = (options.directionContextText || options.requestText || "").trim();
     const fallback = (options.chatContextText || "").trim();
     let cues = primary
       ? moneyDirectionCuesForTool(tool.name, primary)
       : { expense: false, income: false };
-    if (!cues.expense && !cues.income && fallback && fallback !== primary) {
+    if (
+      !cues.expense &&
+      !cues.income &&
+      !cues.twoWay &&
+      fallback &&
+      fallback !== primary
+    ) {
       cues = moneyDirectionCuesForTool(tool.name, fallback);
     }
-    if (!cues.expense && !cues.income) {
+    if (cues.twoWay || (cues.expense && cues.income)) {
       throw new AskRequiredError(
-        'The message does not clearly say whether money was spent (expense) or received (income). Call ask_user with exactly these two options and no other: "Expense", "Income".',
-        ["Expense", "Income"],
-        "Was this an expense or income?",
-      );
-    }
-    if (cues.expense && cues.income) {
-      throw new AskRequiredError(
-        'The message has both expense and income words, so the direction is unclear. Call ask_user with exactly these two options and no other: "Expense", "Income".',
+        'The message mixes expense and income words or is two-way, so the direction is unclear. Call ask_user with exactly these two options and no other: "Expense", "Income".',
         ["Expense", "Income"],
         "Is this an expense or income?",
       );
     }
-    const direction = cues.expense ? "expense" : "income";
+    // With no income cue the default is expense; income requires a positive income cue.
+    const direction = cues.income ? "income" : "expense";
     const asked = tool.name === "add_income" ? "income" : "expense";
     if (direction !== asked) {
       const switched = getTool(direction === "income" ? "add_income" : "add_expense");
       if (switched && !switched.chatOnly) {
         directionCorrection = { from: tool.name, to: switched.name };
         tool = switched;
+      }
+    }
+  }
+  if (
+    options.source === "chat" &&
+    (tool.name === "add_task" || tool.name === "complete_task" || tool.name === "reschedule_task")
+  ) {
+    const intentText = (
+      options.directionContextText ||
+      options.requestText ||
+      options.chatContextText ||
+      ""
+    ).trim();
+    const fallbackText = (options.chatContextText || options.requestText || "").trim();
+    const intent = detectTaskIntent(intentText || fallbackText);
+    if (intent !== "none") {
+      const targetName =
+        intent === "add" ? "add_task" : intent === "complete" ? "complete_task" : "reschedule_task";
+      const rawObject =
+        effectiveRawInput &&
+        typeof effectiveRawInput === "object" &&
+        !Array.isArray(effectiveRawInput)
+          ? { ...(effectiveRawInput as Record<string, unknown>) }
+          : {};
+      if (intent === "add") {
+        const candidate =
+          (typeof rawObject.title === "string" && rawObject.title.trim()) ||
+          (typeof rawObject.task === "string" && rawObject.task.trim()) ||
+          extractTaskTitleFromText(intentText || fallbackText, "add");
+        if (!candidate) {
+          throw new AskRequiredError(
+            "The message asks to add a task but has no title. Call ask_user with no options to ask for the task title.",
+            [],
+            "What is the task title?",
+          );
+        }
+        if (tool.name !== targetName) {
+          const target = getTool(targetName);
+          if (target && !target.chatOnly) {
+            tool = target;
+            effectiveRawInput = {
+              ...rawObject,
+              title: candidate,
+              ...(rawObject.dueDate !== undefined ? { dueDate: rawObject.dueDate } : {}),
+              ...(rawObject.priority !== undefined ? { priority: rawObject.priority } : {}),
+              ...(rawObject.description !== undefined ? { description: rawObject.description } : {}),
+            };
+            delete (effectiveRawInput as Record<string, unknown>).task;
+          }
+        } else if (!rawObject.title) {
+          effectiveRawInput = { ...rawObject, title: candidate };
+        }
+      } else if (intent === "complete") {
+        const candidate =
+          (typeof rawObject.task === "string" && rawObject.task.trim()) ||
+          (typeof rawObject.title === "string" && rawObject.title.trim()) ||
+          extractTaskTitleFromText(intentText || fallbackText, "complete");
+        if (!candidate) {
+          throw new AskRequiredError(
+            "The message says a task is done but does not name it. Call ask_user with the open task titles as options.",
+            [],
+            "Which task did you finish?",
+          );
+        }
+        if (tool.name !== targetName) {
+          const target = getTool(targetName);
+          if (target && !target.chatOnly) {
+            tool = target;
+            effectiveRawInput = { task: candidate };
+          }
+        } else if (!rawObject.task) {
+          effectiveRawInput = { ...rawObject, task: candidate };
+        }
+      } else if (intent === "reschedule") {
+        const candidate =
+          (typeof rawObject.task === "string" && rawObject.task.trim()) ||
+          (typeof rawObject.title === "string" && rawObject.title.trim()) ||
+          extractTaskTitleFromText(intentText || fallbackText, "reschedule");
+        if (!candidate) {
+          throw new AskRequiredError(
+            "The message reschedules a task without naming it. Call ask_user with the open task titles as options.",
+            [],
+            "Which task should I reschedule?",
+          );
+        }
+        const dueDate =
+          (typeof rawObject.dueDate === "string" && rawObject.dueDate) ||
+          (typeof rawObject.date === "string" && rawObject.date) ||
+          undefined;
+        if (tool.name !== targetName) {
+          const target = getTool(targetName);
+          if (target && !target.chatOnly) {
+            tool = target;
+            effectiveRawInput = { task: candidate, ...(dueDate ? { dueDate } : {}) };
+          }
+        } else if (!rawObject.task) {
+          effectiveRawInput = {
+            ...rawObject,
+            task: candidate,
+            ...(dueDate ? { dueDate } : {}),
+          };
+        }
       }
     }
   }
@@ -615,7 +782,7 @@ export async function executeToolRequest(
       }
     }
   }
-  const parsedInput = await parseToolInput(tool, options.rawInput);
+  const parsedInput = await parseToolInput(tool, effectiveRawInput);
   const now = options.now ?? new Date();
   const context = await getToolContext(now, options.scopes);
   let input =
@@ -624,6 +791,36 @@ export async function executeToolRequest(
       : canonicalizeToolDates(tool.name, parsedInput, context.today);
   const assumptions: string[] = [];
   input = await applyChatGuards(tool.name, input, options, assumptions);
+  if (options.source === "chat" && (tool.name === "add_expense" || tool.name === "add_income")) {
+    const amount = Number(input.amount);
+    const threshold = tool.name === "add_expense" ? 500_000 : 5_000_000;
+    if (Number.isFinite(amount) && amount > threshold) {
+      const pendingAnswer = (options.pendingAnswerText ?? "").trim();
+      const lowerAnswer = pendingAnswer.toLowerCase();
+      const declined = /^(?:no|nahi|nope|not|different)\b/i.test(lowerAnswer);
+      const affirmed =
+        !declined &&
+        (/^(?:yes|yeah|yep|haan|ha|ji|correct|sahi|ok|okay|right|sure)\b/i.test(lowerAnswer) ||
+          amountsMentionedInText(pendingAnswer).some(
+            (mentioned) => Math.abs(mentioned - amount) < 0.005,
+          ));
+      if (!affirmed) {
+        const formatted = formatINR(Math.round(amount * 100));
+        if (declined) {
+          throw new AskRequiredError(
+            `The user declined the unusually large ${formatted} amount. Call ask_user with no options to ask for the correct amount.`,
+            [],
+            "What amount did you mean?",
+          );
+        }
+        throw new AskRequiredError(
+          `The ${tool.name === "add_expense" ? "expense" : "income"} amount ${formatted} is unusually large. Call ask_user with the question "Did you mean ${formatted}?" and exactly these two options: "Yes, ${formatted}", "No, different amount".`,
+          [`Yes, ${formatted}`, "No, different amount"],
+          `Did you mean ${formatted}?`,
+        );
+      }
+    }
+  }
   const previewContext =
     assumptions.length > 0 ? { ...context, assumptions } : context;
   if ((tool.name === "add_expense" || tool.name === "add_income") && !options.alertId) {

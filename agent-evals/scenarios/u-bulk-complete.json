@@ -1,0 +1,15 @@
+{
+  "id": "u-bulk-complete",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "mark all tasks done"
+  ],
+  "expect": {
+    "noProposals": true
+  },
+  "holdout": false
+}

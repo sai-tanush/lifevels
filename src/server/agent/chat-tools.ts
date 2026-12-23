@@ -17,6 +17,7 @@ import {
   hasAmbiguousMoneyAmount,
   moneyIntentText,
   textMentionsAmount,
+  userWordsEvidence,
 } from "./evidence";
 import { listAccounts } from "@/server/services/accounts";
 import { listCategories, listTransactions } from "@/server/services/finance";
@@ -261,9 +262,51 @@ export async function updateProposalForConversation(options: {
     [...history].reverse().find((message) => message.role === "user")?.content ?? "";
   if (latestUserText) {
     const taskIntent = tool.name === "add_task" || tool.name === "reschedule_task";
-    const userDates = extractDatesFromText(latestUserText, context.today, { taskIntent });
+    const moneyIntent = tool.name === "add_expense" || tool.name === "add_income";
+    const userDates = extractDatesFromText(latestUserText, context.today, {
+      taskIntent,
+      ...(moneyIntent ? { dateIntent: "past" as const } : {}),
+    });
     if (taskIntent && "dueDate" in effectiveChanges && userDates.length === 1) {
       (data as Record<string, unknown>).dueDate = userDates[0] as ISODate;
+    }
+    if (moneyIntent && "date" in effectiveChanges && userDates.length === 1) {
+      (data as Record<string, unknown>).date = userDates[0] as ISODate;
+    }
+    if (tool.name === "add_task" && "title" in effectiveChanges) {
+      const title = String(data.title ?? "");
+      const evidence = userWordsEvidence(title, latestUserText);
+      if (!evidence.valid) {
+        return {
+          ok: false,
+          error: "The new task title was not in the user's words. Ask the user with ask_user.",
+        };
+      }
+    }
+    if (
+      (tool.name === "add_expense" || tool.name === "add_income") &&
+      "note" in effectiveChanges
+    ) {
+      const note = String(data.note ?? "");
+      if (note.trim()) {
+        const evidence = userWordsEvidence(note, latestUserText);
+        if (!evidence.valid) {
+          if (evidence.filtered) (data as Record<string, unknown>).note = evidence.filtered;
+          else return {
+            ok: false,
+            error: "The new note was not in the user's words. Ask the user with ask_user.",
+          };
+        }
+      }
+    }
+    if ((tool.name === "add_journal" || tool.name === "add_win") && "text" in effectiveChanges) {
+      const evidence = userWordsEvidence(String(data.text ?? ""), latestUserText);
+      if (!evidence.valid) {
+        return {
+          ok: false,
+          error: "The new text was not in the user's words. Ask the user with ask_user.",
+        };
+      }
     }
     if (tool.name === "add_expense" || tool.name === "add_income") {
       if ("amount" in options.changes) {
@@ -299,6 +342,7 @@ export async function updateProposalForConversation(options: {
             description: row.note ?? "",
             category: row.categoryName ?? "",
           })),
+          String(effectiveChanges.category ?? ""),
         );
         if (choice.category) {
           (data as Record<string, unknown>).category = choice.category;

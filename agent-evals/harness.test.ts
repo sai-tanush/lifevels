@@ -135,8 +135,8 @@ describe("eval harness on scripted answers", () => {
     const record = await harness.runScenario(scenario, {
       model: MODEL,
       provider: harness.createScriptedProvider([
-        { toolCalls: [{ name: "add_task", args: { title: "Call the bank" } }] },
-        { text: "Drafted a task." },
+        { toolCalls: [{ name: "add_journal", args: { text: "buy flowers" } }] },
+        { text: "Drafted it." },
       ]),
     });
     expect(record.passed).toBe(false);

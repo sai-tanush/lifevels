@@ -1,0 +1,25 @@
+{
+  "id": "r4-hint-bills",
+  "tags": [
+    "independent",
+    "round4-holdout"
+  ],
+  "holdout": true,
+  "seed": "single",
+  "turns": [
+    "paid 1800 electricity bill"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 1800,
+          "account": "HDFC Savings",
+          "category": "Bills & Utilities"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  }
+}
