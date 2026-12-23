@@ -2,7 +2,7 @@ import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { AgentProposalView } from "@/lib/agent-chat-types";
-import { ProposalCard } from "./proposal-card";
+import { ProposalCard, parsePreviewFields } from "./proposal-card";
 
 function proposal(overrides: Partial<AgentProposalView> = {}): AgentProposalView {
   return {
@@ -35,7 +35,7 @@ function render(value: AgentProposalView): string {
 }
 
 describe("ProposalCard states", () => {
-  it("shows a money proposal with distinct badge and action buttons", () => {
+  it("shows a money proposal with a Money tag, definition-list fields and action buttons", () => {
     const html = render(proposal());
     expect(html).toContain("Add expense: ₹450.00");
     expect(html).toContain("Money");
@@ -43,7 +43,21 @@ describe("ProposalCard states", () => {
     expect(html).toContain("Confirm");
     expect(html).toContain("Edit");
     expect(html).toContain("Reject");
-    expect(html).toContain("Amount: ₹450.00");
+    expect(html).toContain("<dt");
+    expect(html).toContain(">Amount</dt>");
+    expect(html).toContain(">₹450.00</dd>");
+    expect(html).toContain("tabular-nums");
+    expect(html).toContain("bg-warning");
+  });
+
+  it("parses preview lines into labelled and unlabelled fields", () => {
+    expect(parsePreviewFields(["Due: 2027-06-02", "Note: a: b", "Starts today", "Win: Done"])).toEqual([
+      { label: "Due", value: "2027-06-02" },
+      { label: "Note", value: "a: b" },
+      { label: null, value: "Starts today" },
+      { label: "Win", value: "Done" },
+    ]);
+    expect(parsePreviewFields(undefined)).toEqual([]);
   });
 
   it("shows applied with Undo when within the 24 hour window", () => {
@@ -53,12 +67,22 @@ describe("ProposalCard states", () => {
     expect(html).toContain("Applied.");
     expect(html).toContain("Undo");
     expect(html).not.toContain(">Confirm<");
+    expect(html).not.toContain("auto-applied-line");
   });
 
   it("shows applied without Undo when undo is unavailable", () => {
     const html = render(proposal({ status: "applied", undoable: false, canUndo: false }));
     expect(html).toContain("Applied.");
     expect(html).not.toContain("Undo");
+  });
+
+  it("marks auto-applied changes with Done and the auto-applied line hook", () => {
+    const html = render(
+      proposal({ status: "applied", autoApplied: true, undoable: true, canUndo: true }),
+    );
+    expect(html).toContain('data-testid="auto-applied-line"');
+    expect(html).toContain("Done.");
+    expect(html).toContain("Undo");
   });
 
   it("renders plain rejected, undone, expired and failed states", () => {

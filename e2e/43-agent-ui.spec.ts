@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { resetAgentState, uniqueName, withE2eDb } from "./helpers";
+import { openAgentOptionsMenu, resetAgentState, uniqueName, withE2eDb } from "./helpers";
 
 function seedPendingTask(title: string, count = 1): string[] {
   const stamp = Date.now().toString(36);
@@ -35,7 +35,7 @@ function seedPendingTask(title: string, count = 1): string[] {
   return ids;
 }
 
-test("top bar launcher stays readable with badge counts at 1024, 1280 and 1440", async ({
+test("floating launcher carries badge counts without crowding the top bar at 1024, 1280 and 1440", async ({
   page,
 }) => {
   resetAgentState();
@@ -44,10 +44,11 @@ test("top bar launcher stays readable with badge counts at 1024, 1280 and 1440",
     await page.goto("/dashboard");
     const launcher = page.locator("[data-agent-launcher]");
     await expect(launcher).toBeVisible();
-    const label = launcher.getByText("Ask Planvell", { exact: true });
-    if (width >= 1280) await expect(label).toBeVisible();
-    else await expect(label).toBeHidden();
-    const search = page.locator("header").getByRole("button", {
+    await expect(launcher).toHaveAttribute("aria-label", "Ask Planvell");
+    await expect(launcher).toHaveAttribute("title", /Cmd\/Ctrl J/);
+    await expect(launcher.getByText("Ask Planvell", { exact: true })).toHaveCount(0);
+    const topBar = page.locator("header.lifeos-topbar");
+    const search = topBar.getByRole("button", {
       name: /Search and commands/,
     });
     await expect(search).toBeVisible();
@@ -57,34 +58,32 @@ test("top bar launcher stays readable with badge counts at 1024, 1280 and 1440",
       try {
         await page.reload();
         await expect(page.getByTestId("agent-pending-badge")).toHaveText(badge);
-        const geometry = await page.evaluate(() => {
-          const launcherEl = document.querySelector("[data-agent-launcher]");
-          const searchEl = document.querySelector('button[class*="lg:h-8"]');
-          const crumb = document.querySelector('[aria-current="page"]');
-          const box = (el: Element | null) => {
-            if (!el) return null;
-            const rect = el.getBoundingClientRect();
-            return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
-          };
-          const bar = document.querySelector("header");
-          return {
-            launcher: box(launcherEl),
-            search: box(document.querySelectorAll("header button")[2] ?? searchEl),
-            crumb: box(crumb),
-            bar: box(bar),
-            vw: window.innerWidth,
-            scrollWidth: document.documentElement.scrollWidth,
-            launcherHeight: launcherEl?.getBoundingClientRect().height ?? 0,
-          };
-        });
-        expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.vw + 1);
-        expect(geometry.launcher).not.toBeNull();
-        expect(geometry.search).not.toBeNull();
-        expect(geometry.launcher!.right).toBeLessThanOrEqual(geometry.search!.left);
-        if (geometry.crumb) {
-          expect(geometry.crumb.right).toBeLessThanOrEqual(geometry.launcher!.left);
+        const launcherBox = await launcher.boundingBox();
+        const searchBox = await search.boundingBox();
+        const crumbBox = await topBar.locator('[aria-current="page"]').boundingBox();
+        const barBox = await topBar.boundingBox();
+        const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+        expect(launcherBox).not.toBeNull();
+        expect(searchBox).not.toBeNull();
+        expect(barBox).not.toBeNull();
+        expect(scrollWidth).toBeLessThanOrEqual(width + 1);
+        expect(launcherBox!.width).toBeGreaterThanOrEqual(47);
+        expect(launcherBox!.width).toBeLessThanOrEqual(49);
+        expect(launcherBox!.height).toBeGreaterThanOrEqual(47);
+        expect(launcherBox!.height).toBeLessThanOrEqual(49);
+        const launcherRight = launcherBox!.x + launcherBox!.width;
+        const launcherBottom = launcherBox!.y + launcherBox!.height;
+        expect(launcherRight).toBeLessThanOrEqual(width + 1);
+        expect(launcherBottom).toBeLessThanOrEqual(901);
+        expect(launcherBox!.y).toBeGreaterThanOrEqual(barBox!.y + barBox!.height);
+        const barRight = barBox!.x + barBox!.width;
+        const searchRight = searchBox!.x + searchBox!.width;
+        expect(barRight).toBeLessThanOrEqual(width + 1);
+        expect(searchRight).toBeLessThanOrEqual(barRight + 1);
+        if (crumbBox) {
+          const crumbRight = crumbBox.x + crumbBox.width;
+          expect(crumbRight).toBeLessThanOrEqual(searchBox!.x + 1);
         }
-        expect(geometry.bar!.right).toBeLessThanOrEqual(geometry.vw + 1);
       } finally {
         withE2eDb((sqlite) => {
           const remove = sqlite.prepare("delete from agent_actions where id = ?");
@@ -265,17 +264,20 @@ test("mobile panel tracks visualViewport resizes so the composer stays above a k
   await page.locator("[data-agent-launcher]").click();
   const panel = page.getByTestId("agent-panel");
   await expect(panel).toBeVisible();
-  const pause = panel.getByRole("switch", { name: "Pause agent" });
+  const menu = await openAgentOptionsMenu(page);
+  const pause = menu.getByRole("switch", { name: "Pause agent" });
   await expect(pause).toBeVisible();
-  await expect(panel.getByText("Pause", { exact: true })).toBeVisible();
+  await expect(menu.getByText("Pause agent", { exact: true })).toBeVisible();
   await expect(pause).toHaveAttribute("title", "Pause: ask before every change");
   const describedBy = await pause.getAttribute("aria-describedby");
   expect(describedBy).toBeTruthy();
-  await expect(panel.locator(`#${describedBy}`)).toHaveText("Pause: ask before every change");
+  await expect(menu.locator(`#${describedBy}`)).toHaveText("Pause: ask before every change");
   const pauseBox = await pause.boundingBox();
   expect(pauseBox).not.toBeNull();
   expect(pauseBox!.width).toBeGreaterThanOrEqual(43.5);
   expect(pauseBox!.height).toBeGreaterThanOrEqual(43.5);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
   await page.evaluate(() => {
     (window as unknown as { __setKeyboard: (height: number) => void }).__setKeyboard(470);
   });

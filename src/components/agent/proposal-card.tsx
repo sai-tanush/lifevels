@@ -48,28 +48,51 @@ const FIELD_LABELS: Record<string, string> = {
 const LONG_TEXT_FIELDS = new Set(["description", "note", "text"]);
 const NUMBER_FIELDS = new Set(["amount", "value", "limit"]);
 
-function riskLabel(risk: string | null): string {
-  if (risk === "money") return "Money";
-  if (risk === "write") return "Change";
-  return "Read";
+export type PreviewField = { label: string | null; value: string };
+
+/** Splits preview lines such as "Due: 2027-06-02" into definition-list fields. */
+export function parsePreviewFields(lines: string[] | undefined): PreviewField[] {
+  return (lines ?? []).map((line) => {
+    const index = line.indexOf(":");
+    if (index > 0) {
+      return { label: line.slice(0, index).trim(), value: line.slice(index + 1).trim() };
+    }
+    return { label: null, value: line };
+  });
+}
+
+function isAmountField(field: PreviewField): boolean {
+  return (
+    Boolean(field.label && field.label.toLowerCase().startsWith("amount")) ||
+    field.value.startsWith("₹")
+  );
+}
+
+function statusLabel(status: string): string {
+  if (status === "applied") return "Applied";
+  if (status === "rejected") return "Rejected";
+  if (status === "undone") return "Undone";
+  if (status === "expired") return "Expired";
+  if (status === "failed") return "Failed";
+  return "Proposed";
 }
 
 function StatusNote({ proposal }: { proposal: AgentProposalView }) {
   if (proposal.status === "rejected") {
-    return <p className="text-[12px] text-text-muted">Rejected. Nothing changed.</p>;
+    return <p className="mt-2 text-[12px] text-text-muted">Rejected. Nothing changed.</p>;
   }
   if (proposal.status === "undone") {
-    return <p className="text-[12px] text-text-muted">Undone. The change was reversed.</p>;
+    return <p className="mt-2 text-[12px] text-text-muted">Undone. The change was reversed.</p>;
   }
   if (proposal.status === "expired") {
-    return <p className="text-[12px] text-text-muted">Expired. Ask again to make a new change.</p>;
+    return <p className="mt-2 text-[12px] text-text-muted">Expired. Ask again to make a new change.</p>;
   }
   if (proposal.status === "failed") {
     const error =
       typeof proposal.result?.error === "string"
         ? proposal.result.error
         : "This change couldn't be applied.";
-    return <p className="text-[12px] leading-relaxed text-danger">{error}</p>;
+    return <p className="mt-2 text-[12px] leading-relaxed text-danger">{error}</p>;
   }
   return null;
 }
@@ -226,6 +249,8 @@ export function ProposalCard({
   const [editing, setEditing] = React.useState(false);
   const preview = proposal.preview;
   const money = proposal.risk === "money" || preview?.risk === "money";
+  const fields = parsePreviewFields(preview?.lines);
+  const muted = proposal.status === "rejected";
 
   async function run(kind: "apply" | "reject" | "undo") {
     setPending(kind);
@@ -250,41 +275,74 @@ export function ProposalCard({
       data-status={proposal.status}
       data-risk={proposal.risk ?? preview?.risk ?? "write"}
       aria-busy={pending !== null}
-      className={cn(
-        "rounded-lg border bg-bg p-3 text-start",
-        money ? "border-warning/50 bg-warning/[0.04]" : "border-border",
-        proposal.status !== "proposed" && "bg-bg-subtle",
-      )}
+      className="relative overflow-hidden rounded-xl border border-border bg-bg p-3 text-start"
     >
+      {money ? (
+        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-warning" />
+      ) : null}
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 break-words text-[13px] font-semibold leading-snug text-text">
-          {preview?.title ?? "Change"}
-        </p>
-        <span
+        <p
           className={cn(
-            "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium",
-            money ? "border-warning/50 bg-bg text-warning" : "border-accent/40 text-accent-text",
+            "min-w-0 flex-1 break-words text-[14px] font-semibold leading-snug [overflow-wrap:anywhere]",
+            muted ? "text-text-muted" : "text-text",
           )}
         >
-          {money ? <IndianRupee className="h-3 w-3" strokeWidth={2} aria-hidden="true" /> : null}
-          {riskLabel(proposal.risk ?? preview?.risk ?? null)}
-        </span>
-      </div>
-      {preview?.lines && preview.lines.length > 0 ? (
-        <ul className="mt-1.5 space-y-0.5">
-          {preview.lines.map((line, index) => (
-            <li
-              key={`${proposal.id}-line-${index}`}
-              className="break-words text-[12px] leading-relaxed text-text-muted"
+          {preview?.title ?? "Change"}
+        </p>
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+          {money ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-border bg-bg px-2 py-0.5 text-[11px] font-medium leading-none text-warning">
+              <IndianRupee className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+              Money
+            </span>
+          ) : null}
+          {proposal.status !== "applied" ? (
+            <span
+              className={cn(
+                "inline-flex items-center rounded-full border border-border bg-bg px-2 py-0.5 text-[11px] font-medium leading-none",
+                proposal.status === "failed" ? "text-danger" : "text-text-muted",
+              )}
             >
-              {line}
-            </li>
-          ))}
-        </ul>
+              {statusLabel(proposal.status)}
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      {fields.length > 0 ? (
+        <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[12px] leading-relaxed">
+          {fields.map((field, index) => {
+            const amount = isAmountField(field);
+            if (!field.label) {
+              return (
+                <React.Fragment key={`${proposal.id}-field-${index}`}>
+                  <dt className="sr-only">Detail</dt>
+                  <dd className="col-span-2 break-words text-text-muted [overflow-wrap:anywhere]">
+                    {field.value}
+                  </dd>
+                </React.Fragment>
+              );
+            }
+            return (
+              <React.Fragment key={`${proposal.id}-field-${index}`}>
+                <dt className="whitespace-nowrap text-text-muted">{field.label}</dt>
+                <dd
+                  className={cn(
+                    "min-w-0 break-words [overflow-wrap:anywhere]",
+                    amount ? "font-semibold tabular-nums" : null,
+                    muted ? "text-text-muted" : "text-text",
+                  )}
+                >
+                  {field.value}
+                </dd>
+              </React.Fragment>
+            );
+          })}
+        </dl>
       ) : null}
 
       {proposal.status === "proposed" ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <Button
             type="button"
             size="sm"
@@ -297,7 +355,7 @@ export function ProposalCard({
           </Button>
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="sm"
             onClick={() => setEditing(true)}
             disabled={pending !== null}
@@ -313,6 +371,7 @@ export function ProposalCard({
             onClick={() => run("reject")}
             disabled={pending !== null}
             aria-label={`${pending === "reject" ? "Rejecting" : "Reject"} ${preview?.title ?? "change"}`}
+            className="text-text-muted hover:text-text"
           >
             <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             {pending === "reject" ? "Rejecting…" : "Reject"}
@@ -322,12 +381,12 @@ export function ProposalCard({
 
       {proposal.status === "applied" ? (
         <div
-          className="mt-3 flex flex-wrap items-center gap-2"
+          className="mt-3 flex flex-wrap items-center gap-1.5"
           data-testid={proposal.autoApplied ? "auto-applied-line" : undefined}
         >
           <span
             role="status"
-            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-success"
+            className="inline-flex items-center gap-1 rounded-full border border-success/30 px-2 py-0.5 text-[11px] font-medium leading-none text-success"
           >
             <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
             {proposal.autoApplied ? "Done." : "Applied."}
@@ -335,11 +394,12 @@ export function ProposalCard({
           {proposal.canUndo ? (
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="sm"
               onClick={() => run("undo")}
               disabled={pending !== null}
               aria-label={`${pending === "undo" ? "Undoing" : "Undo"} ${preview?.title ?? "action"}`}
+              className="px-2 text-accent-text underline-offset-4 hover:bg-transparent hover:underline"
             >
               <Undo2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               {pending === "undo" ? "Undoing…" : "Undo"}

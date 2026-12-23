@@ -201,7 +201,8 @@ test("configures a model, proposes a task and expense, confirms and undoes one",
   await expect(cards).toHaveCount(2);
 
   const taskCard = cards.filter({ hasText: "Add task: Buy milk" });
-  await expect(taskCard).toContainText("Due: ");
+  await expect(taskCard.locator("dt", { hasText: "Due" })).toBeVisible();
+  await expect(taskCard.locator("dd").filter({ hasText: /\d/ })).toBeVisible();
   await taskCard.getByRole("button", { name: /^Confirm/ }).click();
   await expect(taskCard).toContainText("Applied.");
 

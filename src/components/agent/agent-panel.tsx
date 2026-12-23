@@ -3,8 +3,17 @@
 import * as React from "react";
 import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Bot, Check, Loader2, Mic, Send, Square, Trash2, X } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
+import {
+  ArrowDown,
+  CalendarDays,
+  Check,
+  Loader2,
+  ListChecks,
+  Square,
+  Sun,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -42,10 +51,18 @@ import {
   setAgentAutoApplyEnabledAction,
 } from "@/app/(lifeos)/settings/agent/actions";
 import type { CheckinGap } from "@/lib/agent-checkin";
+import { AgentComposer, ComposerMicButton, isComposerSendEnter } from "./agent-composer";
+import { AgentHeader } from "./agent-header";
+import { AgentMark } from "./agent-mark";
 import { PendingProposals } from "./pending-proposals";
 import { ProposalCard } from "./proposal-card";
 
-const SUGGESTIONS = ["Log today's habits", "Add an expense", "What's left today?"] as const;
+const SUGGESTIONS: ReadonlyArray<{ label: string; icon: LucideIcon }> = [
+  { label: "Log today's habits", icon: ListChecks },
+  { label: "Add an expense", icon: Wallet },
+  { label: "What's left today?", icon: Sun },
+  { label: "Plan my day", icon: CalendarDays },
+];
 const LEVEL_BARS = [0.5, 0.85, 1, 0.72, 0.45] as const;
 const ON_DEVICE_PRIVACY_NOTE =
   "Voice runs on this device. Your audio is not uploaded; the speech model downloads once.";
@@ -94,6 +111,57 @@ function useVisualViewport(): { height: number | null; top: number } {
   return box;
 }
 
+function EmptyState({ onSend }: { onSend: (text: string) => void }) {
+  return (
+    <div className="mx-auto my-auto flex w-full max-w-[420px] flex-col items-center px-1 text-center">
+      <AgentMark size="md" />
+      <h2 className="mt-3 text-[16px] font-semibold leading-snug text-text">How can I help?</h2>
+      <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
+        Ask about your day or tell me what to add. I&apos;ll draft it and you confirm.
+      </p>
+      <div data-testid="agent-suggestions" className="mt-5 flex w-full flex-col gap-2">
+        {SUGGESTIONS.map(({ label, icon: Icon }) => (
+          <button
+            key={label}
+            type="button"
+            onClick={() => onSend(label)}
+            className="flex min-h-11 w-full items-center gap-2.5 rounded-xl border border-border bg-bg px-3 text-start text-[13px] text-text transition-colors duration-150 ease-out hover:bg-bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <Icon
+              className="h-4 w-4 shrink-0 text-text-muted"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span className="min-w-0 break-words">{label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ThinkingIndicator() {
+  return (
+    <div className="flex flex-col items-start gap-1.5 md:flex-row md:gap-3">
+      <AgentMark size="xs" className="mt-0.5" />
+      <div role="status" className="flex items-center gap-2 text-[13px] text-text-muted">
+        <span className="inline-flex gap-1" aria-hidden="true">
+          <span className="h-1.5 w-1.5 rounded-full bg-text-muted motion-safe:animate-pulse" />
+          <span
+            className="h-1.5 w-1.5 rounded-full bg-text-muted motion-safe:animate-pulse"
+            style={{ animationDelay: "150ms" }}
+          />
+          <span
+            className="h-1.5 w-1.5 rounded-full bg-text-muted motion-safe:animate-pulse"
+            style={{ animationDelay: "300ms" }}
+          />
+        </span>
+        Thinking…
+      </div>
+    </div>
+  );
+}
+
 export function AgentPanel({
   open,
   onOpenChange,
@@ -127,10 +195,12 @@ export function AgentPanel({
   const [bulkPending, setBulkPending] = React.useState(false);
   const [clearing, setClearing] = React.useState(false);
   const [fallbackPending, setFallbackPending] = React.useState(false);
+  const [nearBottom, setNearBottom] = React.useState(true);
   const inputRef = React.useRef<HTMLTextAreaElement | null>(null);
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
   const lastFocusedRef = React.useRef<HTMLElement | null>(null);
   const insertContextRef = React.useRef<InsertContext | null>(null);
+  const nearBottomRef = React.useRef(true);
 
   const configured = Boolean(settings?.configured);
   const enabled = settings?.enabled !== false;
@@ -246,7 +316,8 @@ export function AgentPanel({
   React.useEffect(() => {
     if (!open) return;
     const end = scrollRef.current;
-    if (end) end.scrollTop = end.scrollHeight;
+    if (!end || !nearBottomRef.current) return;
+    end.scrollTop = end.scrollHeight;
   }, [open, conversation?.messages.length, sending]);
 
   React.useEffect(() => {
@@ -260,6 +331,8 @@ export function AgentPanel({
     if (!open) {
       cancelVoiceRef.current();
       insertContextRef.current = null;
+      nearBottomRef.current = true;
+      setNearBottom(true);
     }
   }, [open]);
 
@@ -312,6 +385,8 @@ export function AgentPanel({
     setStopping(false);
     setActionError(null);
     setInput("");
+    nearBottomRef.current = true;
+    setNearBottom(true);
     const result = await sendAgentMessage({ conversationId, text });
     if (result.ok) {
       setConversation(result.conversation);
@@ -367,6 +442,8 @@ export function AgentPanel({
     onConversationIdChange(next);
     setConversation({ conversationId: next, messages: [], proposals: [] });
     setInput("");
+    nearBottomRef.current = true;
+    setNearBottom(true);
     setClearing(false);
   }
 
@@ -394,11 +471,36 @@ export function AgentPanel({
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && !event.shiftKey) {
-      if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (
+      isComposerSendEnter({
+        key: event.key,
+        shiftKey: event.shiftKey,
+        isComposing: event.nativeEvent.isComposing,
+        keyCode: event.keyCode,
+      })
+    ) {
       event.preventDefault();
       void send();
     }
+  }
+
+  function handleScroll() {
+    const element = scrollRef.current;
+    if (!element) return;
+    const next = element.scrollHeight - element.scrollTop - element.clientHeight <= 48;
+    nearBottomRef.current = next;
+    setNearBottom(next);
+  }
+
+  function jumpToLatest() {
+    const element = scrollRef.current;
+    if (!element) return;
+    const reduce =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    element.scrollTo({ top: element.scrollHeight, behavior: reduce ? "auto" : "smooth" });
+    nearBottomRef.current = true;
+    setNearBottom(true);
   }
 
   function renderMessage(message: AgentChatMessageView) {
@@ -408,24 +510,27 @@ export function AgentPanel({
     if (message.role === "user") {
       return (
         <div key={message.id} className="flex justify-end">
-          <p className="ms-auto max-w-[85%] whitespace-pre-wrap break-words rounded-lg bg-bg-muted px-3 py-2 text-[13px] leading-relaxed text-text [overflow-wrap:anywhere]">
+          <p className="ms-auto max-w-[85%] whitespace-pre-wrap break-words rounded-[16px] rounded-br-[4px] bg-bg-muted px-3.5 py-2 text-[14px] leading-relaxed text-text [overflow-wrap:anywhere]">
             {message.content}
           </p>
         </div>
       );
     }
     return (
-      <div key={message.id} className="space-y-2">
-        <p className="max-w-[95%] whitespace-pre-wrap break-words text-[13px] leading-relaxed text-text [overflow-wrap:anywhere]">
-          {message.content}
-        </p>
-        {linked.length > 0 ? (
-          <div className="space-y-2">
-            {linked.map((proposal) => (
-              <ProposalCard key={proposal.id} proposal={proposal} onUpdated={updateProposal} />
-            ))}
-          </div>
-        ) : null}
+      <div key={message.id} className="flex flex-col items-start gap-1.5 md:flex-row md:gap-3">
+        <AgentMark size="xs" className="mt-0.5" />
+        <div className="min-w-0 w-full space-y-2 md:flex-1">
+          <p className="whitespace-pre-wrap break-words text-[15px] leading-[1.6] text-text [overflow-wrap:anywhere]">
+            {message.content}
+          </p>
+          {linked.length > 0 ? (
+            <div className="space-y-2">
+              {linked.map((proposal) => (
+                <ProposalCard key={proposal.id} proposal={proposal} onUpdated={updateProposal} />
+              ))}
+            </div>
+          ) : null}
+        </div>
       </div>
     );
   }
@@ -454,6 +559,143 @@ export function AgentPanel({
     voicePhase === "requesting" ||
     voicePhase === "transcribing";
   const showStatus = !consentVisible && voicePhase !== "error";
+  const paused = Boolean(settings && !settings.autoApplyEnabled);
+
+  function renderMicControl() {
+    if (!voice.available) return null;
+    const button = (
+      <ComposerMicButton
+        ariaLabel={
+          micListening
+            ? "Stop voice input"
+            : micActive
+              ? "Cancel voice input"
+              : "Voice input"
+        }
+        pressed={micActive}
+        listening={micListening}
+        busy={micBusy}
+        active={micActive}
+        error={voicePhase === "error"}
+        phase={voicePhase}
+        device={voice.state.device ?? ""}
+        describedBy={voiceEngine === "browser" ? "agent-voice-privacy-note" : undefined}
+        onClick={toggleMic}
+      />
+    );
+    if (voiceEngine !== "browser") return button;
+    return (
+      <span className="group relative inline-flex">
+        {button}
+        <span
+          id="agent-voice-privacy-note"
+          role="tooltip"
+          className={
+            micActive
+              ? "sr-only"
+              : "pointer-events-none invisible absolute bottom-full right-0 z-10 mb-2 w-60 rounded-lg border border-border bg-bg px-2.5 py-1.5 text-[11px] leading-snug text-text-muted opacity-0 shadow-[var(--shadow-popover)] transition-opacity duration-150 ease-out group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+          }
+        >
+          {AGENT_VOICE_PRIVACY_NOTE}
+        </span>
+      </span>
+    );
+  }
+
+  function renderVoiceStatus() {
+    if (!showStatus) return null;
+    if (voicePhase === "loading") {
+      return (
+        <p
+          role="status"
+          aria-live="polite"
+          data-testid="voice-loading"
+          className="flex items-center gap-2 text-[12px] font-medium text-text-muted"
+        >
+          <Loader2
+            className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+          Loading voice model…
+        </p>
+      );
+    }
+    if (voicePhase === "requesting") {
+      return (
+        <p
+          role="status"
+          aria-live="polite"
+          data-testid="voice-requesting"
+          className="flex items-center gap-2 text-[12px] font-medium text-text-muted"
+        >
+          <Loader2
+            className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+          Waiting for microphone permission…
+        </p>
+      );
+    }
+    if (voicePhase === "listening") {
+      return (
+        <div className="flex flex-wrap items-center gap-2 text-[12px]">
+          <p
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-2 font-medium text-accent-text"
+          >
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-accent opacity-60 motion-safe:animate-ping" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
+            </span>
+            Listening…
+          </p>
+          {voiceEngine === "on-device" ? (
+            <span
+              aria-hidden="true"
+              data-testid="voice-level-meter"
+              className="flex h-4 items-end gap-0.5"
+            >
+              {LEVEL_BARS.map((weight, index) => (
+                <span
+                  key={index}
+                  className="w-1 rounded-sm bg-accent transition-[height] duration-75 ease-out"
+                  style={{
+                    height: `${Math.round(3 + Math.max(0, Math.min(1, voice.level)) * 13 * weight)}px`,
+                  }}
+                />
+              ))}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => voice.press()}
+            className="ms-auto inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-[12px] text-text transition-colors duration-150 ease-out hover:bg-bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:min-h-8"
+          >
+            <Square className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+            Stop
+          </button>
+        </div>
+      );
+    }
+    if (voicePhase === "transcribing") {
+      return (
+        <p
+          role="status"
+          aria-live="polite"
+          data-testid="voice-transcribing"
+          className="flex items-center gap-2 text-[12px] font-medium text-text-muted"
+        >
+          <Loader2
+            className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+          Transcribing…{voice.state.slow ? " Slower on this device." : ""}
+        </p>
+      );
+    }
+    return null;
+  }
 
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
@@ -476,9 +718,9 @@ export function AgentPanel({
             else document.querySelector<HTMLElement>("[data-agent-launcher]")?.focus();
           }}
           className={cn(
-            "fixed z-50 flex flex-col overflow-hidden border-border bg-bg text-text shadow-[var(--shadow-dialog)] outline-none",
-            "max-md:border-t",
-            "md:inset-y-0 md:end-0 md:start-auto md:w-[420px] md:max-w-[92vw] md:border-s",
+            "agent-panel-surface fixed z-50 flex flex-col overflow-hidden border-border bg-bg text-text shadow-[var(--shadow-dialog)] outline-none",
+            "max-md:inset-0",
+            "md:inset-y-0 md:end-0 md:start-auto md:w-[440px] md:max-w-[92vw] md:border-s",
           )}
         >
           <Dialog.Title className="sr-only">Ask Planvell</Dialog.Title>
@@ -486,207 +728,156 @@ export function AgentPanel({
             Chat with the Planvell in-app assistant. Proposed changes wait for your confirmation.
           </Dialog.Description>
 
-          <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:pt-3">
-            <Bot
-              className="h-4 w-4 shrink-0 text-text-muted"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="text-[14px] font-semibold leading-none text-text">Ask Planvell</p>
-            </div>
-            {settings ? (
-              <div className="flex items-center gap-1">
-                <span className="text-[11px] text-text-muted">Pause</span>
-                <Switch
-                  checked={!settings.autoApplyEnabled}
-                  onCheckedChange={() => void togglePause()}
-                  ariaLabel="Pause agent"
-                  ariaDescribedBy="agent-pause-description"
-                  title="Pause: ask before every change"
-                  disabled={pausePending}
-                />
-                <span id="agent-pause-description" className="sr-only">
-                  Pause: ask before every change
-                </span>
-              </div>
-            ) : null}
-            <button
-              type="button"
-              onClick={clearChat}
-              disabled={clearing || sending || messages.length === 0}
-              aria-label="Clear chat"
-              title="Clear chat"
-              className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40 lg:h-8 lg:w-8"
+          <AgentHeader
+            paused={paused}
+            hasSettings={Boolean(settings)}
+            pauseChecked={paused}
+            pauseDisabled={pausePending}
+            onTogglePause={() => void togglePause()}
+            canClear={messages.length > 0}
+            clearing={clearing}
+            onClear={() => void clearChat()}
+            onOpenSettings={() => onOpenChange(false)}
+            onClose={() => handleOpenChange(false)}
+          />
+
+          <div className="relative min-h-0 flex-1">
+            <div
+              ref={scrollRef}
+              onScroll={handleScroll}
+              className="h-full overflow-y-auto overscroll-contain"
             >
-              <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            </button>
-            <Dialog.Close asChild>
+              {loading ? (
+                <div
+                  className="mx-auto w-full max-w-[720px] space-y-3 px-4 py-4"
+                  role="status"
+                  aria-label="Loading assistant"
+                >
+                  <Skeleton className="h-9 w-2/3" />
+                  <Skeleton className="ms-auto h-9 w-1/2" />
+                  <Skeleton className="h-20 w-4/5" />
+                </div>
+              ) : loadError ? (
+                <div className="mx-auto w-full max-w-[720px] px-4 py-4">
+                  <div className="max-w-[420px] rounded-xl border border-border bg-bg p-4">
+                    <p role="alert" className="text-[13px] leading-relaxed text-danger">
+                      {loadError}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="mt-3"
+                      onClick={() => setReloadTick((value) => value + 1)}
+                    >
+                      Try again
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="mx-auto flex min-h-full w-full max-w-[720px] flex-col px-4 py-4">
+                  {suggestedProposals.length > 0 ? (
+                    <div className="mb-4 space-y-2" data-testid="panel-suggested">
+                      <p className="text-[11px] font-medium uppercase tracking-wide text-text-muted">
+                        Suggested from your alerts
+                      </p>
+                      <PendingProposals proposals={suggestedProposals} />
+                    </div>
+                  ) : null}
+                  {panelPending.length > 0 ? (
+                    <div className="mb-4 space-y-2" data-testid="panel-pending">
+                      <p className="text-[11px] font-medium uppercase tracking-wide text-text-muted">
+                        Waiting for you
+                      </p>
+                      <PendingProposals proposals={panelPending} />
+                    </div>
+                  ) : null}
+                  {!enabled ? (
+                    <div className="mx-auto my-auto w-full max-w-[420px] rounded-xl border border-border bg-bg p-4">
+                      <p className="text-[16px] font-semibold text-text">Ask Planvell is off</p>
+                      <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
+                        Turn it back on in Settings → Agent access to chat with your planner.
+                      </p>
+                      <Button asChild size="sm" className="mt-3">
+                        <Link href="/settings/agent" onClick={() => onOpenChange(false)}>
+                          Open settings
+                        </Link>
+                      </Button>
+                    </div>
+                  ) : !configured ? (
+                    <div
+                      data-testid="agent-setup-card"
+                      className="mx-auto my-auto w-full max-w-[420px] rounded-xl border border-border bg-bg p-4"
+                    >
+                      <p className="text-[16px] font-semibold text-text">Set up a model</p>
+                      <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
+                        Ask Planvell needs a provider, model and API key before it can chat. Add them
+                        in Settings → Agent access.
+                      </p>
+                      <Button asChild size="sm" className="mt-3">
+                        <Link href="/settings/agent" onClick={() => onOpenChange(false)}>
+                          Open model settings
+                        </Link>
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-1 flex-col">
+                      {messages.length === 0 && !sending ? (
+                        <EmptyState onSend={(text) => void send(text)} />
+                      ) : (
+                        <div role="log" aria-label="Conversation" className="space-y-6">
+                          {messages.map(renderMessage)}
+                          {sending ? <ThinkingIndicator /> : null}
+                        </div>
+                      )}
+                      {actionError ? (
+                        <p role="alert" className="mt-3 text-[13px] leading-relaxed text-danger">
+                          {actionError}
+                        </p>
+                      ) : null}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+            {sending && !nearBottom ? (
               <button
                 type="button"
-                aria-label="Close assistant"
-                className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-8 lg:w-8"
+                onClick={jumpToLatest}
+                className="absolute bottom-3 left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 rounded-full border border-border bg-bg px-3 text-[12px] font-medium text-text transition-colors duration-150 ease-out hover:bg-bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:min-h-8"
               >
-                <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                Jump to latest
               </button>
-            </Dialog.Close>
-          </div>
-
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4" ref={scrollRef}>
-            {loading ? (
-              <div className="space-y-3" role="status" aria-label="Loading assistant">
-                <Skeleton className="h-9 w-2/3" />
-                <Skeleton className="ms-auto h-9 w-1/2" />
-                <Skeleton className="h-20 w-4/5" />
-              </div>
-            ) : loadError ? (
-              <div className="max-w-[420px] rounded-lg border border-border bg-bg-subtle p-4">
-                <p role="alert" className="text-[13px] leading-relaxed text-danger">
-                  {loadError}
-                </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="mt-3"
-                  onClick={() => setReloadTick((value) => value + 1)}
-                >
-                  Try again
-                </Button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {suggestedProposals.length > 0 ? (
-                  <div className="space-y-2" data-testid="panel-suggested">
-                    <p className="text-[11px] font-medium uppercase tracking-wide text-text-muted">
-                      Suggested from your alerts
-                    </p>
-                    <PendingProposals proposals={suggestedProposals} />
-                  </div>
-                ) : null}
-                {panelPending.length > 0 ? (
-                  <div className="space-y-2" data-testid="panel-pending">
-                    <p className="text-[11px] font-medium uppercase tracking-wide text-text-muted">
-                      Waiting for you
-                    </p>
-                    <PendingProposals proposals={panelPending} />
-                  </div>
-                ) : null}
-                {!enabled ? (
-                  <div className="max-w-[420px] rounded-lg border border-border bg-bg-subtle p-4">
-                    <p className="text-[14px] font-semibold text-text">Ask Planvell is off</p>
-                    <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
-                      Turn it back on in Settings → Agent access to chat with your planner.
-                    </p>
-                    <Button asChild size="sm" className="mt-3">
-                      <Link href="/settings/agent" onClick={() => onOpenChange(false)}>
-                        Open settings
-                      </Link>
-                    </Button>
-                  </div>
-                ) : !configured ? (
-                  <div
-                    data-testid="agent-setup-card"
-                    className="max-w-[420px] rounded-lg border border-border bg-bg-subtle p-4"
-                  >
-                    <p className="text-[14px] font-semibold text-text">Set up a model</p>
-                    <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
-                      Ask Planvell needs a provider, model and API key before it can chat. Add them
-                      in Settings → Agent access.
-                    </p>
-                    <Button asChild size="sm" className="mt-3">
-                      <Link href="/settings/agent" onClick={() => onOpenChange(false)}>
-                        Open model settings
-                      </Link>
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {messages.length === 0 && !sending ? (
-                      <div className="space-y-3 pt-2">
-                        <p className="text-[14px] font-semibold text-text">What can I do?</p>
-                        <p className="max-w-[340px] text-[13px] leading-relaxed text-text-muted">
-                          Ask about your day, or tell me what to add. Anything I change waits for
-                          your confirmation first.
-                        </p>
-                        <div className="flex flex-wrap gap-2" data-testid="agent-suggestions">
-                          {SUGGESTIONS.map((suggestion) => (
-                            <button
-                              key={suggestion}
-                              type="button"
-                              onClick={() => void send(suggestion)}
-                              className="min-h-11 rounded-md border border-border px-3 text-[12px] text-text transition-colors duration-150 ease-out hover:bg-bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:min-h-8"
-                            >
-                              {suggestion}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    ) : (
-                      <div role="log" aria-label="Conversation" className="space-y-4">
-                        {messages.map(renderMessage)}
-                        {sending ? (
-                          <div
-                            role="status"
-                            className="flex items-center gap-2 text-[12px] text-text-muted"
-                          >
-                            <span className="inline-flex gap-1" aria-hidden="true">
-                              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-text-muted" />
-                              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-text-muted [animation-delay:150ms]" />
-                              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-text-muted [animation-delay:300ms]" />
-                            </span>
-                            Thinking…
-                            <button
-                              type="button"
-                              onClick={() => void stopTurn()}
-                              disabled={stopping}
-                              aria-label="Stop response"
-                              data-testid="agent-stop-button"
-                              className="ms-auto inline-flex min-h-11 items-center gap-1 rounded-md border border-border px-3 text-[12px] text-text transition-colors duration-150 ease-out hover:bg-bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 lg:min-h-8"
-                            >
-                              <Square className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
-                              {stopping ? "Stopping…" : "Stop"}
-                            </button>
-                          </div>
-                        ) : null}
-                      </div>
-                    )}
-                    {actionError ? (
-                      <p role="alert" className="text-[13px] leading-relaxed text-danger">
-                        {actionError}
-                      </p>
-                    ) : null}
-                  </div>
-                )}
-              </div>
-            )}
+            ) : null}
           </div>
 
           {configured && enabled ? (
-            <>
-              {proposed.length > 1 ? (
-                <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border bg-bg-subtle px-4 py-2">
-                  <span className="text-[12px] text-text-muted">
-                    {proposed.length} changes waiting
-                  </span>
-                  <Button type="button" size="sm" onClick={confirmAll} disabled={bulkPending}>
-                    <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    {bulkPending ? "Applying…" : "Confirm all"}
-                  </Button>
-                </div>
-              ) : null}
-              <div className="shrink-0 border-t border-border px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
+            <div className="shrink-0 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2 md:pb-4">
+              <div className="mx-auto w-full max-w-[720px]">
+                {proposed.length > 1 ? (
+                  <div className="mb-2 flex items-center justify-between gap-3 rounded-xl border border-border bg-bg-subtle px-3 py-1.5">
+                    <span className="text-[12px] text-text-muted">
+                      {proposed.length} changes waiting
+                    </span>
+                    <Button type="button" size="sm" onClick={confirmAll} disabled={bulkPending}>
+                      <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                      {bulkPending ? "Applying…" : "Confirm all"}
+                    </Button>
+                  </div>
+                ) : null}
+
                 {consentVisible ? (
                   <div
                     data-testid="voice-consent-card"
-                    className="mb-3 rounded-lg border border-border bg-bg-subtle p-3"
+                    className="mb-2 rounded-xl border border-border bg-bg p-3"
                   >
                     <p className="text-[13px] font-medium text-text">
                       Download the speech model once (about{" "}
                       {approximateMegabytes(voiceModelDefinition.downloadBytes)} MB)?
                     </p>
                     <p className="mt-1 text-[12px] leading-relaxed text-text-muted">
-                      It runs on your device; your audio is not uploaded.
+                      {ON_DEVICE_PRIVACY_NOTE}
                     </p>
                     {voice.state.partialFiles > 0 && !consentLoading ? (
                       <p className="mt-1 text-[12px] leading-relaxed text-text-muted">
@@ -752,7 +943,7 @@ export function AgentPanel({
                   <div
                     role="alert"
                     data-testid="voice-error"
-                    className="mb-2 rounded-md border border-danger/30 bg-bg-subtle p-3"
+                    className="mb-2 rounded-xl border border-danger/30 bg-bg p-3"
                   >
                     <p className="text-[12px] leading-relaxed text-danger">
                       {voice.state.errorMessage}
@@ -783,80 +974,6 @@ export function AgentPanel({
                   </div>
                 ) : null}
 
-                {showStatus && voicePhase === "loading" ? (
-                  <p
-                    role="status"
-                    aria-live="polite"
-                    data-testid="voice-loading"
-                    className="mb-2 flex items-center gap-2 text-[12px] font-medium text-text-muted"
-                  >
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                    Loading voice model…
-                  </p>
-                ) : null}
-                {showStatus && voicePhase === "requesting" ? (
-                  <p
-                    role="status"
-                    aria-live="polite"
-                    data-testid="voice-requesting"
-                    className="mb-2 flex items-center gap-2 text-[12px] font-medium text-text-muted"
-                  >
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                    Waiting for microphone permission…
-                  </p>
-                ) : null}
-                {showStatus && voicePhase === "listening" ? (
-                  <div className="mb-2 flex flex-wrap items-center gap-2 text-[12px]">
-                    <p
-                      role="status"
-                      aria-live="polite"
-                      className="flex items-center gap-2 font-medium text-accent-text"
-                    >
-                      <span className="relative flex h-2 w-2" aria-hidden="true">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60" />
-                        <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
-                      </span>
-                      Listening…
-                    </p>
-                    {voiceEngine === "on-device" ? (
-                      <span
-                        aria-hidden="true"
-                        data-testid="voice-level-meter"
-                        className="flex h-4 items-end gap-0.5"
-                      >
-                        {LEVEL_BARS.map((weight, index) => (
-                          <span
-                            key={index}
-                            className="w-1 rounded-sm bg-accent transition-[height] duration-75 ease-out"
-                            style={{
-                              height: `${Math.round(3 + Math.max(0, Math.min(1, voice.level)) * 13 * weight)}px`,
-                            }}
-                          />
-                        ))}
-                      </span>
-                    ) : null}
-                    <button
-                      type="button"
-                      onClick={() => voice.press()}
-                      className="ms-auto inline-flex min-h-11 items-center gap-1 rounded-md border border-border px-3 text-[12px] text-text hover:bg-bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:min-h-8"
-                    >
-                      <Square className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
-                      Stop
-                    </button>
-                  </div>
-                ) : null}
-                {showStatus && voicePhase === "transcribing" ? (
-                  <p
-                    role="status"
-                    aria-live="polite"
-                    data-testid="voice-transcribing"
-                    className="mb-2 flex items-center gap-2 text-[12px] font-medium text-text-muted"
-                  >
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                    Transcribing…{voice.state.slow ? " Slower on this device." : ""}
-                  </p>
-                ) : null}
-
                 {checkinChips.length > 0 ? (
                   <div className="mb-2 flex flex-wrap gap-1.5" data-testid="checkin-chips">
                     {checkinChips.map((chip) => (
@@ -877,76 +994,29 @@ export function AgentPanel({
                     ))}
                   </div>
                 ) : null}
-                <div className="flex items-end gap-2">
-                  {voice.available ? (
-                    <button
-                      type="button"
-                      onClick={toggleMic}
-                      aria-label={
-                        micListening
-                          ? "Stop voice input"
-                          : micActive
-                            ? "Cancel voice input"
-                            : "Voice input"
-                      }
-                      aria-pressed={micActive}
-                      data-testid="agent-mic-button"
-                      data-voice-phase={voicePhase}
-                      data-voice-device={voice.state.device ?? ""}
-                      className={cn(
-                        "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-md border text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                        micActive
-                          ? "border-accent bg-accent/10 text-accent-text ring-2 ring-accent/30"
-                          : "border-border",
-                      )}
-                    >
-                      {micListening ? (
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 rounded-md ring-2 ring-accent/40 motion-safe:animate-ping"
-                        />
-                      ) : null}
-                      {micListening ? (
-                        <Square className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                      ) : micBusy ? (
-                        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
-                      ) : (
-                        <Mic className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                      )}
-                    </button>
-                  ) : null}
-                  <textarea
-                    ref={inputRef}
-                    data-testid="agent-input"
-                    aria-label="Message Ask Planvell"
-                    value={input}
-                    onChange={(event) => setInput(event.target.value)}
-                    onKeyDown={handleKeyDown}
-                    placeholder="Ask about your day, or tell me what to add…"
-                    rows={2}
-                    maxLength={4000}
-                    disabled={sending}
-                    className="max-h-32 min-h-[44px] flex-1 resize-none rounded-md border border-border bg-bg px-3 py-2 text-[14px] leading-relaxed text-text placeholder:text-text-muted focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/20 disabled:opacity-60 md:text-[13px]"
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => void send()}
-                    disabled={sending || !input.trim()}
-                    aria-label="Send message"
-                    className="h-11 shrink-0 px-3"
-                  >
-                    <Send className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    <span className="hidden sm:inline">{sending ? "Sending…" : "Send"}</span>
-                  </Button>
-                </div>
-                {voice.available && voiceEngine !== "off" ? (
-                  <p className="mt-2 text-[11px] leading-snug text-text-muted">
-                    {voiceEngine === "browser" ? AGENT_VOICE_PRIVACY_NOTE : ON_DEVICE_PRIVACY_NOTE}
-                  </p>
-                ) : null}
+
+                <AgentComposer
+                  inputRef={inputRef}
+                  value={input}
+                  onChange={(event) => setInput(event.target.value)}
+                  onKeyDown={handleKeyDown}
+                  onSend={() => void send()}
+                  onStopTurn={() => void stopTurn()}
+                  sending={sending}
+                  stopping={stopping}
+                  inputDisabled={sending}
+                  status={renderVoiceStatus()}
+                  hint={
+                    micActive ? (
+                      <span className="inline-flex items-center rounded-full bg-bg-subtle px-2 py-0.5 text-[11px] font-medium text-text-muted">
+                        Voice
+                      </span>
+                    ) : null
+                  }
+                  mic={renderMicControl()}
+                />
               </div>
-            </>
+            </div>
           ) : null}
         </Dialog.Content>
       </Dialog.Portal>

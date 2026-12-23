@@ -311,3 +311,16 @@ export async function signInWithOwnerPassword(
   await page.goto("/login");
   await submitOwnerPassword(page, password);
 }
+
+/** Opens the Ask Planvell header overflow menu and returns the menu locator. */
+export async function openAgentOptionsMenu(page: Page): Promise<Locator> {
+  const panel = page.getByTestId("agent-panel");
+  const trigger = panel.getByRole("button", { name: "Chat options" });
+  await expect(trigger).toBeVisible();
+  if ((await trigger.getAttribute("aria-expanded")) !== "true") {
+    await trigger.click();
+  }
+  const menu = panel.getByTestId("agent-options-menu");
+  await expect(menu).toBeVisible();
+  return menu;
+}
