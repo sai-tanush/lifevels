@@ -71,12 +71,7 @@ export default async function AdminErrorDetailPage({
       <Section title="Summary" description="Grouped by fingerprint; counts cover every occurrence.">
         <div className="space-y-1.5 rounded-lg border border-border p-3 md:p-4">
           <PropertyRow label="Status">
-            <div className="flex flex-wrap items-center gap-2">
-              <ErrorStatusBadge status={error.status} regressed={error.regressed} />
-              {error.regressed ? (
-                <span className="text-[12px] text-danger">Regressed</span>
-              ) : null}
-            </div>
+            <ErrorStatusBadge status={error.status} regressed={error.regressed} />
           </PropertyRow>
           <PropertyRow label="Source">
             <span data-testid="admin-error-source">{sourceLabel(error.source)}</span>

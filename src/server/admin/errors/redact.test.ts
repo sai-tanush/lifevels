@@ -4,10 +4,11 @@ import { redact } from "./redact";
 describe("redact", () => {
   it("removes emails completely", () => {
     const output = redact(
-      "User jane.doe@example.com and owner+tag@sub.example.co.in failed to verify",
+      "User jane.doe@example.com, owner+tag@sub.example.co.in and local@localhost failed to verify",
     );
     expect(output).not.toContain("jane.doe@example.com");
     expect(output).not.toContain("owner+tag@sub.example.co.in");
+    expect(output).not.toContain("local@localhost");
     expect(output).not.toContain("@example.com");
     expect(output).toContain("[redacted-email]");
   });
