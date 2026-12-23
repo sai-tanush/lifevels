@@ -5,6 +5,11 @@ import { formatInTimeZone } from "@/lib/dates";
 import { forEachUserDb, getUserDb, type UserDb } from "@/server/db/context";
 import { jobRuns } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
+import {
+  recordSystemJobFinished,
+  recordSystemJobStarted,
+  systemJobStatusForResult,
+} from "@/server/admin/system/job-runs";
 import { getJob, getJobs, type JobContext, type JobDef, type JobResult } from "./registry";
 import { localTargetDue, parseLocalTime, safeTimeZone } from "./schedule";
 import { registerReminderHooks } from "./reminders";
@@ -82,6 +87,12 @@ async function runRecordedJob(
     userId: userDb.userId,
     userDb,
   };
+  const systemRunId = recordSystemJobStarted({
+    id: runId,
+    jobName: job.name,
+    userId: userDb.userId,
+    startedAt,
+  });
 
   await db
     .insert(jobRuns)
@@ -108,6 +119,12 @@ async function runRecordedJob(
       })
       .where(eq(jobRuns.id, runId))
       .run();
+    recordSystemJobFinished({
+      id: systemRunId,
+      status: systemJobStatusForResult(result),
+      finishedAt,
+      message: result ?? "",
+    });
   } catch (error) {
     const durationMs = Date.now() - wallStart;
     const finishedAt = new Date(now.getTime() + durationMs);
@@ -122,6 +139,12 @@ async function runRecordedJob(
       })
       .where(eq(jobRuns.id, runId))
       .run();
+    recordSystemJobFinished({
+      id: systemRunId,
+      status: "error",
+      finishedAt,
+      message,
+    });
     throw error;
   }
 }

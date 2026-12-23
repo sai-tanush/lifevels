@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/lifeos/app-shell";
+import { MaintenanceBanner } from "@/components/admin/system/maintenance-banner";
 import { WhatsNewGate } from "@/components/onboarding/whats-new-gate";
+import { getMaintenanceBanner } from "@/server/admin/system/maintenance";
 import { UnauthorizedError, getDb } from "@/server/db/context";
 import { shouldShowWelcome } from "@/lib/onboarding";
 import { isAgentEnabled } from "@/lib/agent-enabled";
@@ -21,9 +23,11 @@ export default async function LifeOSLayout({ children }: { children: React.React
     if (error instanceof UnauthorizedError) redirect("/api/auth/session-expired");
     throw error;
   }
+  const maintenanceBanner = getMaintenanceBanner();
   return (
     <>
       <AppShell hunterEnabled={hunterEnabled} pendingAgentCount={pendingAgentCount}>
+        {maintenanceBanner ? <MaintenanceBanner message={maintenanceBanner} /> : null}
         {children}
       </AppShell>
       <WhatsNewGate />
