@@ -43,7 +43,8 @@ export async function assertSuperAdminAction(): Promise<CurrentUser> {
  * Guards `/api/admin/**` route handlers. Returns a plain 404 Response for
  * non-owners and null when the caller is the super admin.
  */
-export async function requireAdminRoute(_request?: Request): Promise<Response | null> {
+export async function requireAdminRoute(request?: Request): Promise<Response | null> {
+  void request;
   const user = await getAdminUser();
   if (user) return null;
   return new Response("Not found.", {

@@ -18,13 +18,11 @@ const notFound = vi.hoisted(() =>
 vi.mock("next/navigation", () => ({ notFound }));
 
 type GuardModule = typeof import("./guard");
-type UsersModule = typeof import("@/server/system/users");
 type SchemaModule = typeof import("@/server/system/schema");
 type ClientModule = typeof import("@/server/system/client");
 type ContextModule = typeof import("@/server/db/context");
 
 let guard: GuardModule;
-let users: UsersModule;
 let schema: SchemaModule;
 let client: ClientModule;
 let context: ContextModule;
@@ -57,7 +55,6 @@ function withUserDb<T>(userId: string, fn: () => Promise<T>): Promise<T> {
 beforeAll(async () => {
   (await import("@/server/system/migrate")).runSystemMigrations();
   guard = await import("./guard");
-  users = await import("@/server/system/users");
   schema = await import("@/server/system/schema");
   client = await import("@/server/system/client");
   context = await import("@/server/db/context");

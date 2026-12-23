@@ -197,7 +197,11 @@ describe("sign-up policy", () => {
         email: "owner@example.com",
         password: attackerPassword,
       });
-      expect(attackerLogin).toEqual({ ok: false, error: "Email or password is wrong." });
+      expect(attackerLogin).toEqual({
+        ok: false,
+        error: "Email or password is wrong.",
+        reason: "wrong_password",
+      });
       expect(credentials.hasPasswordCredential(owner.id)).toBe(false);
     },
     40000,
@@ -228,7 +232,11 @@ describe("sign-up policy", () => {
       email: "existing@example.com",
       password: "another-long-password",
     });
-    expect(withNew).toEqual({ ok: false, error: "Email or password is wrong." });
+    expect(withNew).toEqual({
+      ok: false,
+      error: "Email or password is wrong.",
+      reason: "wrong_password",
+    });
   }, 40000);
 
   it("validates password policy before creating an account", async () => {
@@ -255,12 +263,17 @@ describe("email verification and unverified login", () => {
         ok: false,
         error: "Confirm your email first.",
         unverified: true,
+        reason: "unverified",
       });
       const wrong = await flows.authenticateWithPassword({
         email: "bob@example.com",
         password: "wrong-long-password",
       });
-      expect(wrong).toEqual({ ok: false, error: "Email or password is wrong." });
+      expect(wrong).toEqual({
+        ok: false,
+        error: "Email or password is wrong.",
+        reason: "wrong_password",
+      });
 
       const token = await verifyUserFromOutbox("bob@example.com");
       expect(users.findUserByEmail("bob@example.com")?.emailVerifiedAt).toBeInstanceOf(Date);
@@ -470,7 +483,11 @@ describe("pre-hijack defence and Google sign-in", () => {
         email: "victim@example.com",
         password: GOOD_PASSWORD,
       });
-      expect(passwordLogin).toEqual({ ok: false, error: "Email or password is wrong." });
+      expect(passwordLogin).toEqual({
+        ok: false,
+        error: "Email or password is wrong.",
+        reason: "wrong_password",
+      });
 
       const token = tokenFromUrl(String(variablesOf(pendingToken).verifyUrl));
       expect(await flows.verifyEmailWithToken({ token, appUrl: APP_URL })).toEqual({

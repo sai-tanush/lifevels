@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { count, ne } from "drizzle-orm";
-import { Download, LogOut } from "lucide-react";
+import { Download, LogOut, ShieldCheck } from "lucide-react";
 import { Section } from "@/components/lifeos/section";
 import { Button } from "@/components/ui/button";
 import { logoutAction } from "@/server/actions/auth";
@@ -85,12 +86,22 @@ export default async function AccountSettingsPage({
           </div>
         </div>
 
-        <form action={logoutAction} className="mt-5">
-          <Button type="submit" variant="outline" size="sm">
-            <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            Sign out
-          </Button>
-        </form>
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <form action={logoutAction}>
+            <Button type="submit" variant="outline" size="sm">
+              <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              Sign out
+            </Button>
+          </form>
+          {user.role === "owner" ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/admin">
+                <ShieldCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                Admin
+              </Link>
+            </Button>
+          ) : null}
+        </div>
       </Section>
 
       <Section

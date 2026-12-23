@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import { LogOut, PanelLeftClose, PanelLeftOpen, Search, ShieldCheck } from "lucide-react";
 import { openCommandPalette } from "@/components/platform/command-palette";
 import { logoutAction } from "@/server/actions/auth";
 import { cn } from "@/lib/utils";
@@ -195,6 +195,21 @@ export function SidebarNav({
               </span>
             )}
           </div>
+        ) : null}
+        {user?.role === "owner" ? (
+          <Link
+            href="/admin"
+            onClick={onNavigate}
+            title={collapsed ? "Admin" : undefined}
+            aria-label={collapsed ? "Admin" : undefined}
+            className={cn(
+              "flex h-11 items-center gap-2 rounded-md px-2 text-[13px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8",
+              collapsed && "w-8 justify-center px-0",
+            )}
+          >
+            <ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            {!collapsed ? <span>Admin</span> : null}
+          </Link>
         ) : null}
         <div
           className={cn(

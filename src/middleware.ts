@@ -4,6 +4,16 @@ import { isTestLoginEnabled } from "@/lib/auth/test-login";
 
 const USER_HEADER = "x-planvell-user";
 const SESSION_VERSION_HEADER = "x-planvell-sv";
+const PATH_HEADER = "x-planvell-path";
+
+function isAdminPath(pathname: string): boolean {
+  return (
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") ||
+    pathname === "/api/admin" ||
+    pathname.startsWith("/api/admin/")
+  );
+}
 
 const AUTH_PAGES = new Set([
   "/login",
@@ -13,14 +23,20 @@ const AUTH_PAGES = new Set([
   "/reset-password",
 ]);
 
-function forwardedHeaders(request: NextRequest, session: SessionPayload | null): Headers {
+function forwardedHeaders(
+  request: NextRequest,
+  session: SessionPayload | null,
+): Headers {
   const headers = new Headers(request.headers);
   headers.delete(USER_HEADER);
   headers.delete(SESSION_VERSION_HEADER);
+  headers.delete(PATH_HEADER);
   if (session) {
     headers.set(USER_HEADER, session.userId);
     headers.set(SESSION_VERSION_HEADER, String(session.sessionVersion));
   }
+  // Always the verified pathname only: never a client-supplied value or query.
+  headers.set(PATH_HEADER, request.nextUrl.pathname);
   return headers;
 }
 
@@ -75,8 +91,12 @@ export async function middleware(request: NextRequest) {
   const response = NextResponse.next({
     request: { headers: forwardedHeaders(request, session) },
   });
+  if (isAdminPath(pathname)) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
   if (
     isAuthPage ||
+    isAdminPath(pathname) ||
     pathname.startsWith("/api/auth/") ||
     pathname === "/settings/account" ||
     isAgentApi ||
