@@ -3,6 +3,7 @@ import { and, eq, lt, sql } from "drizzle-orm";
 import { formatInTimeZone } from "@/lib/dates";
 import { systemDb } from "@/server/system/client";
 import { activityDaily, activityEvents } from "@/server/system/schema";
+import { redact } from "../errors/redact";
 import {
   areaForAction,
   isActivityAction,
@@ -72,7 +73,10 @@ export function flushActivity(now: number = Date.now()): number {
   const batch = state.pending.splice(0, state.pending.length);
   try {
     const updatedAt = new Date(now);
-    const counts = new Map<string, { userId: string; day: string; area: ActivityArea; count: number }>();
+    const counts = new Map<
+      string,
+      { userId: string; day: string; area: ActivityArea; count: number }
+    >();
     for (const event of batch) {
       const day = istDayOf(event.createdAt);
       const key = `${event.userId}\u0000${day}\u0000${event.area}`;
@@ -114,7 +118,7 @@ export function flushActivity(now: number = Date.now()): number {
   } catch (error) {
     console.error(
       "[admin] activity flush failed:",
-      error instanceof Error ? error.message : String(error),
+      redact(error instanceof Error ? error.message : String(error)).slice(0, 300),
     );
     return 0;
   }
@@ -169,11 +173,7 @@ export function recordActivity(
  * One page.view per area change per user. Called from the presence call site;
  * repeated requests in the same area are ignored without touching the buffer.
  */
-export function recordPageView(
-  userId: string,
-  area: string,
-  now: number = Date.now(),
-): boolean {
+export function recordPageView(userId: string, area: string, now: number = Date.now()): boolean {
   try {
     const id = userId?.trim();
     if (!id || !isActivityArea(area)) return false;
@@ -232,7 +232,7 @@ export function purgeActivityBefore(cutoff: Date): { events: number; daily: numb
   } catch (error) {
     console.error(
       "[admin] activity retention failed:",
-      error instanceof Error ? error.message : String(error),
+      redact(error instanceof Error ? error.message : String(error)).slice(0, 300),
     );
     return { events: 0, daily: 0 };
   }

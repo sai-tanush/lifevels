@@ -210,7 +210,7 @@ export default async function AdminSystemPage() {
                 row.perUser ? (
                   <span className="text-[12px] text-text-muted">Per-user</span>
                 ) : (
-                  <RunJobButton name={row.name} />
+                  <RunJobButton name={row.name} hasPassword={hasPassword} />
                 ),
             },
           ]}
@@ -278,7 +278,8 @@ export default async function AdminSystemPage() {
         </div>
         {backups.lastRun?.message ? (
           <p className="mt-3 text-[12px] leading-snug text-text-muted">
-            Last job message: <span className="break-words text-text">{backups.lastRun.message}</span>
+            Last job message:{" "}
+            <span className="break-words text-text">{backups.lastRun.message}</span>
           </p>
         ) : null}
         {backups.recentBackups.length > 0 ? (
@@ -381,11 +382,7 @@ export default async function AdminSystemPage() {
       >
         <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border @min-[520px]:grid-cols-5">
           {(["pending", "sending", "sent", "failed", "dead"] as const).map((status) => (
-            <div
-              key={status}
-              className="bg-bg p-3"
-              data-testid={`system-email-count-${status}`}
-            >
+            <div key={status} className="bg-bg p-3" data-testid={`system-email-count-${status}`}>
               <StatTile compact label={statusLabel(status)} value={outbox.counts[status]} />
             </div>
           ))}
@@ -409,9 +406,7 @@ export default async function AdminSystemPage() {
                       <span className="text-[13px] font-medium text-text">{row.maskedEmail}</span>
                       <span className="font-mono text-[11px] text-text-muted">{row.template}</span>
                       <StatusBadge status={row.status} />
-                      <span className="text-[11px] text-text-muted">
-                        {row.attempts} attempt(s)
-                      </span>
+                      <span className="text-[11px] text-text-muted">{row.attempts} attempt(s)</span>
                     </div>
                     <p
                       className="break-words text-[12px] leading-snug text-text-muted"
@@ -423,7 +418,11 @@ export default async function AdminSystemPage() {
                       {formatWhen(row.createdAt)}
                     </p>
                   </div>
-                  <RetryEmailButton id={row.id} maskedEmail={row.maskedEmail} />
+                  <RetryEmailButton
+                    id={row.id}
+                    maskedEmail={row.maskedEmail}
+                    hasPassword={hasPassword}
+                  />
                 </li>
               ))}
             </ul>
@@ -439,8 +438,8 @@ export default async function AdminSystemPage() {
           {security.spikes.length === 0 ? (
             <p className="text-[12px] leading-snug text-text-muted">
               No spikes flagged. Flags trigger for failed sign-ins (25/h or 5+ and 3× the 7-day
-              hourly average), 5+ keys at their limit in an hour or 25+ in a day, 10+ API tokens
-              in a day, or 10+ signups in a day at 3× the prior average.
+              hourly average), 5+ keys at their limit in an hour or 25+ in a day, 10+ API tokens in
+              a day, or 10+ signups in a day at 3× the prior average.
             </p>
           ) : (
             <ul className="space-y-2">
@@ -714,7 +713,7 @@ export default async function AdminSystemPage() {
         title="Maintenance banner"
         description="Plain-text notice shown at the top of every Life OS page for all signed-in users."
       >
-        <BannerForm initial={banner} />
+        <BannerForm initial={banner} hasPassword={hasPassword} />
       </Section>
 
       <Section

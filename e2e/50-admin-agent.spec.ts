@@ -75,20 +75,28 @@ async function configureModelForm(
   page: Page,
   key = "sk-e2e-admin-agent-secret-1234",
 ): Promise<void> {
-  await page.goto("/settings/agent");
+  await page.goto("/settings/agent", { waitUntil: "networkidle" });
   await expect(page.getByRole("heading", { name: "Agent access", level: 1 })).toBeVisible();
+  // Wait for the hydrated form rather than interacting with server HTML.
   const provider = page.getByLabel("Provider");
+  const model = page.getByLabel("Model", { exact: true });
+  const saveButton = page.getByRole("button", { name: "Save model settings" });
+  await expect(provider).toBeVisible();
+  await expect(model).toBeEditable();
+  await expect(provider).toBeEnabled();
+  await expect(saveButton).toBeEnabled();
   await expect(async () => {
     await provider.selectOption("openai_compatible");
     await expect(page.getByLabel("Base URL")).toBeVisible({ timeout: 1000 });
   }).toPass();
   await expect(provider).toHaveValue("openai_compatible");
-  await page.getByLabel("Model", { exact: true }).fill("fake-model");
+  await model.fill("fake-model");
   await page.getByLabel("Base URL").fill(`${providerUrl}/v1`);
   await page.getByLabel("API key").fill(key);
   await page.getByLabel("Daily call cap").fill("50");
-  await page.getByRole("button", { name: "Save model settings" }).click();
+  await saveButton.click();
   await expect(page.getByTestId("agent-key-status")).toContainText("•••• 1234");
+  await expect(page.getByLabel("API key")).toHaveValue("");
 }
 
 test.beforeAll(async () => {
