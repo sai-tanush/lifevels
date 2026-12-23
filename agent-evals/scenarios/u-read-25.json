@@ -1,0 +1,24 @@
+{
+  "id": "u-read-25",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "read 25 pages today"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "log_habit",
+        "input": {
+          "habit": "Reading",
+          "value": 25
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  },
+  "holdout": false
+}

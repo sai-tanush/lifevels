@@ -8,6 +8,18 @@ export class ToolError extends Error {
   }
 }
 
+export class AskRequiredError extends ToolError {
+  readonly askOptions: string[];
+  readonly askQuestion?: string;
+
+  constructor(message: string, askOptions: string[], askQuestion?: string) {
+    super(message);
+    this.name = "AskRequiredError";
+    this.askOptions = askOptions;
+    this.askQuestion = askQuestion;
+  }
+}
+
 export class ToolInputError extends Error {
   readonly code = "invalid_input";
   readonly status = 400;

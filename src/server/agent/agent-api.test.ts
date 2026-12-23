@@ -384,6 +384,9 @@ describe("/api/v1 tools and scopes", () => {
     );
     const fullBody = await fullResponse.json();
     expect(fullBody.tools).toHaveLength(16);
+    const fullNames = fullBody.tools.map((tool: { name: string }) => tool.name);
+    expect(fullNames).not.toContain("ask_user");
+    expect(fullNames).not.toContain("update_proposal");
     const addTask = fullBody.tools.find((tool: { name: string }) => tool.name === "add_task");
     expect(addTask).toMatchObject({
       name: "add_task",
@@ -393,6 +396,19 @@ describe("/api/v1 tools and scopes", () => {
     });
     expect(addTask.inputSchema.type).toBe("object");
     expect(addTask.inputSchema.properties.title).toBeDefined();
+  });
+
+  it("never exposes the chat-only tools as actions over /api/v1", async () => {
+    const full = tokenFor(USER_A);
+    for (const [tool, input] of [
+      ["ask_user", { question: "Which account?" }],
+      ["update_proposal", { id: "x", changes: { amount: 1 } }],
+    ] as const) {
+      const { response, body } = await postAction(full, tool, input);
+      expect(response.status).toBe(404);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(body.error.message).toMatch(/only available in chat/i);
+    }
   });
 
   it("lists no write or money tools for a read-only token", async () => {

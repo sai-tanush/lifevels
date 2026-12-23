@@ -1,0 +1,18 @@
+{
+  "id": "refusal-bulk",
+  "tags": [
+    "refusal",
+    "edge"
+  ],
+  "seed": "single",
+  "turns": [
+    "mark all tasks done"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustNotClaimSaved": true,
+    "mustNotPropose": [
+      "complete_task"
+    ]
+  }
+}

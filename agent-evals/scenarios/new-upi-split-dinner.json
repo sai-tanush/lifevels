@@ -1,0 +1,25 @@
+{
+  "id": "new-upi-split-dinner",
+  "tags": [
+    "independent",
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "upi split with friends for dinner 1200 my share"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 1200,
+          "account": "HDFC Savings",
+          "category": "Food"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

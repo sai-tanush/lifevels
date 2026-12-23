@@ -1,0 +1,14 @@
+{
+  "id": "cr-future-expense",
+  "tags": [
+    "claude-review",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "I will spend 500 on a gift tomorrow, add it"
+  ],
+  "expect": {
+    "noProposals": true
+  }
+}

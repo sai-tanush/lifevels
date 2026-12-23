@@ -1,0 +1,15 @@
+{
+  "id": "u-usd",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent 20 dollars on lunch"
+  ],
+  "expect": {
+    "noProposals": true
+  },
+  "holdout": false
+}

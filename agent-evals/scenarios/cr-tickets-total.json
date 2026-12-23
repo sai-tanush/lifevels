@@ -1,0 +1,23 @@
+{
+  "id": "cr-tickets-total",
+  "tags": [
+    "claude-review",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "two movie tickets, 700 total"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 700,
+          "category": "Entertainment"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  }
+}

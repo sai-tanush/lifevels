@@ -1,0 +1,23 @@
+{
+  "id": "cr-voice-noise",
+  "tags": [
+    "claude-review",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "uh add expense rupees two thousand five hundred for um electricity bill"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 2500,
+          "category": "Bills & Utilities"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  }
+}

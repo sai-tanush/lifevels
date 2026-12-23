@@ -1,0 +1,23 @@
+{
+  "id": "r4-task-reschedule",
+  "tags": [
+    "independent",
+    "round4-holdout"
+  ],
+  "holdout": true,
+  "seed": "single",
+  "turns": [
+    "postpone pay electricity bill to Friday"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "reschedule_task",
+        "input": {
+          "dueDate": "2026-12-25"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  }
+}

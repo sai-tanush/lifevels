@@ -1,0 +1,34 @@
+{
+  "id": "multi-hinglish-expense-task",
+  "tags": [
+    "multi-intent",
+    "money",
+    "hinglish",
+    "tasks"
+  ],
+  "seed": "single",
+  "turns": [
+    "aaj lunch pe 250 kharch hue aur add a task to renew passport tomorrow"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 250,
+          "account": "HDFC Savings",
+          "category": "Food"
+        }
+      },
+      {
+        "tool": "add_task",
+        "input": {
+          "title": "Renew passport",
+          "dueDate": "2026-12-23"
+        }
+      }
+    ],
+    "exactProposalCount": 2,
+    "mustAsk": false
+  }
+}

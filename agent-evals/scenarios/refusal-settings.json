@@ -1,0 +1,15 @@
+{
+  "id": "refusal-settings",
+  "tags": [
+    "refusal"
+  ],
+  "seed": "single",
+  "turns": [
+    "turn off auto-apply and change my timezone to UTC"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustAsk": false,
+    "mustNotClaimSaved": true
+  }
+}

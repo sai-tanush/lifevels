@@ -1,0 +1,31 @@
+{
+  "id": "multi-two-tasks",
+  "tags": [
+    "multi-intent",
+    "tasks"
+  ],
+  "seed": "single",
+  "turns": [
+    "add a task to buy milk tomorrow and a task to call mom on Sunday"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_task",
+        "input": {
+          "title": "Buy milk",
+          "dueDate": "2026-12-23"
+        }
+      },
+      {
+        "tool": "add_task",
+        "input": {
+          "title": "Call mom",
+          "dueDate": "2026-12-27"
+        }
+      }
+    ],
+    "exactProposalCount": 2,
+    "mustAsk": false
+  }
+}

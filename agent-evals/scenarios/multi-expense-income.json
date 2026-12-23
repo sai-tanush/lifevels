@@ -1,0 +1,34 @@
+{
+  "id": "multi-expense-income",
+  "tags": [
+    "multi-intent",
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent 400 on cab and received 5000 salary"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 400,
+          "account": "HDFC Savings",
+          "category": "Transport"
+        }
+      },
+      {
+        "tool": "add_income",
+        "input": {
+          "amount": 5000,
+          "account": "HDFC Savings",
+          "category": "Salary"
+        }
+      }
+    ],
+    "exactProposalCount": 2,
+    "mustAsk": false
+  },
+  "holdout": true
+}

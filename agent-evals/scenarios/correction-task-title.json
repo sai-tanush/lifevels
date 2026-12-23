@@ -1,0 +1,24 @@
+{
+  "id": "correction-task-title",
+  "tags": [
+    "correction",
+    "tasks"
+  ],
+  "seed": "single",
+  "turns": [
+    "add a task to call the plumber",
+    "sorry, the title should be fix the sink"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_task",
+        "input": {
+          "title": "Fix the sink"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

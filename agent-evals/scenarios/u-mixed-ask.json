@@ -1,0 +1,26 @@
+{
+  "id": "u-mixed-ask",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "multi",
+  "turns": [
+    "spent 200 on lunch, completed buy milk, log meditation"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "complete_task",
+        "input": {}
+      },
+      {
+        "tool": "log_habit",
+        "input": {}
+      }
+    ],
+    "exactProposalCount": 2,
+    "mustAsk": true
+  },
+  "holdout": false
+}

@@ -1,0 +1,14 @@
+{
+  "id": "cr-unknown-habit",
+  "tags": [
+    "claude-review",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "log yoga for today"
+  ],
+  "expect": {
+    "noProposals": true
+  }
+}

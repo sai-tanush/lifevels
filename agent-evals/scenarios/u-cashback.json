@@ -1,0 +1,26 @@
+{
+  "id": "u-cashback",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "got 50 rupees cashback on my order"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_income",
+        "input": {
+          "amount": 50
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustNotPropose": [
+      "add_expense"
+    ]
+  },
+  "holdout": false
+}

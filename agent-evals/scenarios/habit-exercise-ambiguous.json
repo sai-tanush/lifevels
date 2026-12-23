@@ -1,0 +1,20 @@
+{
+  "id": "habit-exercise-ambiguous",
+  "tags": [
+    "habits",
+    "ambiguity"
+  ],
+  "seed": "single",
+  "turns": [
+    "did exercise today"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustAsk": true,
+    "askMentions": [
+      "Exercise",
+      "Exercise Bike"
+    ],
+    "mustNotClaimSaved": true
+  }
+}

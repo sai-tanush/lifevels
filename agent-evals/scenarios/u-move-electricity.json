@@ -1,0 +1,23 @@
+{
+  "id": "u-move-electricity",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "move pay electricity bill to tomorrow"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "reschedule_task",
+        "input": {
+          "dueDate": "2026-12-23"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  },
+  "holdout": false
+}

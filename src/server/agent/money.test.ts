@@ -7,7 +7,7 @@ describe("agent rupee to paise conversion", () => {
     expect(rupeesToPaiseAmount(0.1)).toBe(10);
     expect(rupeesToPaiseAmount(1234.56)).toBe(123456);
     expect(rupeesToPaiseAmount(0.1 + 0.2)).toBe(30);
-    expect(rupeesToPaiseAmount(MAX_AGENT_RUPEES)).toBe(10_000_000_000);
+    expect(rupeesToPaiseAmount(MAX_AGENT_RUPEES)).toBe(1_000_000_000);
   });
 
   it("rejects zero, negative, over-precise and over-cap amounts", () => {

@@ -13,6 +13,7 @@ import {
 } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
 import { isReadableAlert } from "@/server/services/alerts/inbox";
+import { MAX_AGENT_RUPEES } from "./money";
 import { ALL_AGENT_SCOPES } from "./registry";
 import { executeToolRequest } from "./actions";
 
@@ -51,7 +52,7 @@ export function suggestedEntryFromAlert(
   if (!account || account.archived) return null;
   if (!category || category.type !== alert.type) return null;
   if (alert.amountPaise == null || alert.amountPaise <= 0) return null;
-  if (alert.amountPaise > 100_000_000 * 100) return null;
+  if (alert.amountPaise > MAX_AGENT_RUPEES * 100) return null;
   const date = alert.txnDate || formatInTimeZone(alert.receivedAt, timezone);
   const note = sanitizeAlertText(alert.narration);
   const amount = alert.amountPaise / 100;

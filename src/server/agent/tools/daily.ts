@@ -4,7 +4,7 @@ import { defineTool } from "../registry";
 
 export const addJournalTool = defineTool<{ text: string }>({
   name: "add_journal",
-  description: "Append text to today's journal entry without overwriting what is already there.",
+  description: "Propose appending text to today's journal.",
   scope: "journal:write",
   risk: "write",
   input: z.object({
@@ -42,7 +42,7 @@ export const addJournalTool = defineTool<{ text: string }>({
 
 export const addWinTool = defineTool<{ text: string }>({
   name: "add_win",
-  description: "Add a win to today's daily entry.",
+  description: "Propose adding a win to today.",
   scope: "journal:write",
   risk: "write",
   input: z.object({

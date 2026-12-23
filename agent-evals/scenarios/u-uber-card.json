@@ -1,0 +1,25 @@
+{
+  "id": "u-uber-card",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "multi",
+  "turns": [
+    "uber 230 on icici card"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 230,
+          "account": "ICICI Credit Card",
+          "category": "Transport"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  },
+  "holdout": false
+}

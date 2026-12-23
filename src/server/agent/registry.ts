@@ -28,6 +28,10 @@ export type ToolPreview = {
   title: string;
   lines: string[];
   risk: ToolRisk;
+  /** Slots that were filled with a safe assumption (e.g. ["category"]). */
+  assumed?: string[];
+  /** Server-corrected fields (e.g. ["direction"]). */
+  corrected?: string[];
 };
 
 export type ToolContext = {
@@ -36,6 +40,8 @@ export type ToolContext = {
   today: string;
   /** Scopes granted to the caller (used by tools like list_today that filter sections). */
   scopes?: readonly string[];
+  /** Slots assumed by chat guards (e.g. ["category"]) so previews can label them. */
+  assumptions?: readonly string[];
 };
 
 export type ToolRunResult = {
@@ -48,6 +54,8 @@ export type ToolDefinition<I> = {
   description: string;
   scope: AgentScope | AgentScope[];
   risk: ToolRisk;
+  /** Chat-only helper tools (ask_user, update_proposal) are never exposed over /api/v1 or MCP. */
+  chatOnly?: boolean;
   input: z.ZodType<I>;
   preview?: (input: I, context: ToolContext) => Promise<ToolPreview>;
   run: (input: I, context: ToolContext) => Promise<ToolRunResult>;
@@ -101,7 +109,9 @@ export function toolAllowsScopes(
 
 export function toolJsonSchema(tool: Pick<RegisteredTool, "input">): Record<string, unknown> {
   try {
-    return z.toJSONSchema(tool.input, { io: "input" }) as Record<string, unknown>;
+    const schema = { ...(z.toJSONSchema(tool.input, { io: "input" }) as Record<string, unknown>) };
+    delete schema.$schema;
+    return schema;
   } catch {
     return { type: "object" };
   }

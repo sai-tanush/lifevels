@@ -5,6 +5,8 @@ export type AgentProposalPreview = {
   title: string;
   lines: string[];
   risk: "read" | "write" | "money";
+  assumed?: string[];
+  corrected?: string[];
 };
 
 export type AgentProposalView = {
@@ -24,11 +26,23 @@ export type AgentProposalView = {
   alertId: string | null;
 };
 
+export type AgentAskView = {
+  question: string;
+  options?: string[];
+  field?: string;
+};
+
+export type AgentMessageMetaView = {
+  asks?: AgentAskView[];
+  pending?: { request: string; missing: string[] };
+};
+
 export type AgentChatMessageView = {
   id: string;
   role: "user" | "assistant";
   content: string;
   proposalIds: string[];
+  meta?: AgentMessageMetaView | null;
   createdAt: string;
 };
 

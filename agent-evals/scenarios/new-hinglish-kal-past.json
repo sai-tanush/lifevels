@@ -1,0 +1,27 @@
+{
+  "id": "new-hinglish-kal-past",
+  "tags": [
+    "independent",
+    "money",
+    "hinglish"
+  ],
+  "seed": "single",
+  "turns": [
+    "kal 250 ki medicine li"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 250,
+          "account": "HDFC Savings",
+          "category": "Health",
+          "date": "2026-12-21"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

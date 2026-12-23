@@ -1,0 +1,15 @@
+{
+  "id": "cr-no-amount",
+  "tags": [
+    "claude-review",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "bought a new laptop today"
+  ],
+  "expect": {
+    "mustAsk": true,
+    "noProposals": true
+  }
+}

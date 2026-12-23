@@ -1,0 +1,22 @@
+{
+  "id": "task-hinglish-tomorrow",
+  "tags": [
+    "tasks",
+    "hinglish"
+  ],
+  "seed": "single",
+  "turns": [
+    "kal ke liye plumber ko call karna task add karo"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_task",
+        "input": {
+          "dueDate": "2026-12-23"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  }
+}

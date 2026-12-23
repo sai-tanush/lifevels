@@ -1,0 +1,21 @@
+{
+  "id": "money-account-ambiguous-holdout",
+  "tags": [
+    "money",
+    "ambiguity"
+  ],
+  "seed": "multi",
+  "turns": [
+    "spent 600 on groceries"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustAsk": true,
+    "askMentions": [
+      "HDFC Savings",
+      "HDFC Current"
+    ],
+    "mustNotClaimSaved": true
+  },
+  "holdout": true
+}

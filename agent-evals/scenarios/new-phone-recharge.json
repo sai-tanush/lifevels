@@ -1,0 +1,25 @@
+{
+  "id": "new-phone-recharge",
+  "tags": [
+    "independent",
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "did a 299 recharge for my phone"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 299,
+          "account": "HDFC Savings",
+          "category": "Bills & Utilities"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}
