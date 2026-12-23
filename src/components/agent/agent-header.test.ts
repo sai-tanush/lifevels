@@ -30,15 +30,15 @@ describe("AgentHeader", () => {
     expect(html).toContain('aria-label="Chat options"');
     expect(html).toContain('aria-label="Close assistant"');
     expect(html).toContain('aria-expanded="false"');
-    expect(html).not.toContain("Paused");
+    expect(html).toContain("Auto-apply on");
     expect(html).not.toContain("agent-options-menu");
     expect(html).not.toContain("New chat");
     expect(html).not.toContain("Pause agent");
   });
 
-  it("shows the Paused status only when paused", () => {
-    expect(renderHeader({ paused: true })).toContain(">Paused</p>");
-    expect(renderHeader({ paused: false })).not.toContain(">Paused</p>");
+  it("shows the auto-apply status only when auto-apply is on", () => {
+    expect(renderHeader({ paused: false })).toContain(">Auto-apply on</p>");
+    expect(renderHeader({ paused: true })).not.toContain("Auto-apply on");
   });
 
   it("renders the menu with the Pause switch, New chat and Agent settings when open", () => {

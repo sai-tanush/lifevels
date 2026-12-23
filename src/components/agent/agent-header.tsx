@@ -146,7 +146,7 @@ export function AgentHeader({
       <AgentMark size="sm" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[14px] font-semibold leading-tight text-text">Ask Planvell</p>
-        {paused ? <p className="text-[11px] leading-tight text-text-muted">Paused</p> : null}
+        {paused ? null : <p className="text-[11px] leading-tight text-text-muted">Auto-apply on</p>}
       </div>
       <div className="relative flex shrink-0 items-center gap-0.5">
         <button

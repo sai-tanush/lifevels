@@ -145,3 +145,23 @@ touched.
 - Screenshots: 36 final-state PNGs (under 150 KB each) in `docs/agent/screenshots/` for
   the main screens and token dialogs at 1280/390 in light and dark; embedded in
   `docs/AGENT.md`.
+
+## Chat redesign
+
+The Ask Planvell panel follows the ChatGPT and Claude layout, in Planvell tokens only.
+
+- **Composer:** one rounded box. The text area grows to about six lines. The mic and send buttons sit inside the box. While the agent works, send becomes Stop. Enter sends, Shift+Enter adds a line, and IME composition is respected. Under the box: "Planvell can make mistakes. Check changes before you confirm."
+- **Voice:** while listening, "Listening…" and a Stop control appear inside the box. The browser-speech privacy note shows as a tooltip on the mic while idle, and in the voice consent card for on-device voice.
+- **Header:** brand mark and title, one "Chat options" menu (Pause agent, New chat, Agent settings) and Close. A small "Auto-apply on" line shows only when auto-apply is enabled.
+- **Empty state:** "How can I help?" with four full-width suggestions.
+- **Messages:** your messages are right-aligned bubbles. The assistant's messages are plain text. Cards use one calm style. Money cards add a "Money" tag and a thin amber bar. "N changes waiting" is a slim tray above the composer.
+
+| | Light | Dark |
+|---|---|---|
+| Empty, desktop | ![](screenshots/redesign/empty-desktop-light.png) | ![](screenshots/redesign/empty-desktop-dark.png) |
+| Conversation, mobile | ![](screenshots/redesign/conversation-mobile-light.png) | ![](screenshots/redesign/conversation-mobile-dark.png) |
+| Listening, desktop | ![](screenshots/redesign/listening-desktop-light.png) | ![](screenshots/redesign/listening-desktop-dark.png) |
+| Options menu, mobile | ![](screenshots/redesign/menu-mobile-light.png) | ![](screenshots/redesign/menu-mobile-dark.png) |
+| Setup card, desktop | ![](screenshots/redesign/setup-desktop-light.png) | ![](screenshots/redesign/setup-desktop-dark.png) |
+
+All five states also exist at 390 and 1280 in `screenshots/redesign/`.

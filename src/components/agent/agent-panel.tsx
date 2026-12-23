@@ -583,7 +583,7 @@ export function AgentPanel({
         onClick={toggleMic}
       />
     );
-    if (voiceEngine !== "browser") return button;
+    if (voiceEngine !== "browser" || micActive) return button;
     return (
       <span className="group relative inline-flex">
         {button}
