@@ -6,6 +6,7 @@ import {
   Activity,
   ArrowLeft,
   BookOpen,
+  Bot,
   CheckCircle2,
   Dumbbell,
   ListChecks,
@@ -13,6 +14,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { openAgentPanel } from "@/components/agent/agent-panel-events";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { ExpenseMiniForm, TaskMiniForm, WeightMiniForm, WinMiniForm } from "./quick-forms";
 
@@ -115,6 +117,20 @@ export function QuickAddSheet({
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              openAgentPanel();
+            }}
+            className="col-span-2 flex min-h-[68px] flex-col items-start justify-center gap-0.5 rounded-md border border-accent/40 bg-bg px-3 py-2.5 text-left transition-colors duration-150 ease-out active:bg-bg-subtle hover:bg-bg-subtle"
+          >
+            <span className="flex items-center gap-2 text-[13px] font-medium text-text">
+              <Bot className="h-4 w-4 text-accent-text" strokeWidth={1.75} aria-hidden="true" />
+              Ask Planvell
+            </span>
+            <span className="pl-6 text-[11px] text-text-muted">Chat</span>
+          </button>
           {linkTiles.map((tile, index) => {
             const Icon = tile.icon;
             const wide = index === linkTiles.length - 1 && linkTiles.length % 2 === 1;

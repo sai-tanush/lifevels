@@ -14,6 +14,50 @@ export function withE2eDb<T>(fn: (sqlite: Database.Database) => T): T {
   }
 }
 
+/** Clears the signed-in user's agent state so agent specs do not depend on order. */
+export function resetAgentState(
+  options: {
+    trackerLogs?: boolean;
+    transactionNoteLike?: string;
+    alertInbox?: "pending" | "all";
+    systemTokens?: boolean;
+  } = {},
+): void {
+  withE2eDb((sqlite) => {
+    sqlite.prepare("delete from agent_actions").run();
+    sqlite.prepare("delete from agent_messages").run();
+    sqlite.prepare("delete from agent_usage").run();
+    sqlite.prepare("delete from settings where key like 'agent.%'").run();
+    sqlite.prepare("delete from settings where key like 'voice.%'").run();
+    if (options.alertInbox === "all") {
+      sqlite.prepare("delete from alert_inbox").run();
+    } else {
+      sqlite.prepare("delete from alert_inbox where status = 'pending'").run();
+    }
+    if (options.trackerLogs) {
+      sqlite.prepare("delete from tracker_logs").run();
+    }
+    if (options.transactionNoteLike) {
+      sqlite
+        .prepare("delete from transactions where note like ?")
+        .run(options.transactionNoteLike);
+    }
+  });
+  if (!options.systemTokens) return;
+  const dbPath = path.resolve(process.cwd(), process.env.DATABASE_PATH?.trim() || "./data/e2e.db");
+  const systemPath = process.env.SYSTEM_DATABASE_PATH?.trim()
+    ? path.resolve(process.cwd(), process.env.SYSTEM_DATABASE_PATH.trim())
+    : dbPath.replace(/\.db$/i, ".system.db");
+  const system = new Database(systemPath);
+  try {
+    system.pragma("busy_timeout = 5000");
+    system.prepare("delete from api_tokens").run();
+    system.prepare("delete from auth_attempts where key like 'agent:%'").run();
+  } finally {
+    system.close();
+  }
+}
+
 /** Deletes today's daily quest row so a spec can exercise quest generation/clearing freshly. */
 export function resetTodayDailyQuest(): void {
   withE2eDb((sqlite) => {
@@ -234,4 +278,49 @@ export async function openLearningLogger(page: Page): Promise<Locator> {
     return dialog;
   }
   return page.locator("#study-session");
+}
+
+export const E2E_PASSWORD = process.env.E2E_PASSWORD ?? "e2e";
+
+/** Opens the collapsed "Owner password" fallback section on /login. */
+export async function openOwnerPasswordForm(page: Page): Promise<Locator> {
+  const toggle = page.getByRole("button", { name: "Owner password" });
+  await expect(toggle).toBeVisible();
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+    await toggle.click();
+  }
+  const panel = page.locator("#owner-password-panel");
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
+export async function submitOwnerPassword(
+  page: Page,
+  password: string = E2E_PASSWORD,
+): Promise<void> {
+  const panel = await openOwnerPasswordForm(page);
+  await panel.getByLabel("Owner password", { exact: true }).fill(password);
+  await panel.getByRole("button", { name: "Sign in with owner password" }).click();
+}
+
+/** Signs in with the legacy APP_PASSWORD owner fallback from /login. */
+export async function signInWithOwnerPassword(
+  page: Page,
+  password: string = E2E_PASSWORD,
+): Promise<void> {
+  await page.goto("/login");
+  await submitOwnerPassword(page, password);
+}
+
+/** Opens the Ask Planvell header overflow menu and returns the menu locator. */
+export async function openAgentOptionsMenu(page: Page): Promise<Locator> {
+  const panel = page.getByTestId("agent-panel");
+  const trigger = panel.getByRole("button", { name: "Chat options" });
+  await expect(trigger).toBeVisible();
+  if ((await trigger.getAttribute("aria-expanded")) !== "true") {
+    await trigger.click();
+  }
+  const menu = panel.getByTestId("agent-options-menu");
+  await expect(menu).toBeVisible();
+  return menu;
 }

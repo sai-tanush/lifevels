@@ -1,0 +1,23 @@
+{
+  "id": "cr-lakh",
+  "tags": [
+    "claude-review",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "received 1.2 lakh as freelance payment"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_income",
+        "input": {
+          "amount": 120000,
+          "category": "Freelance"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  }
+}

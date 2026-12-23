@@ -1,0 +1,23 @@
+{
+  "id": "habit-gym-40",
+  "tags": [
+    "habits"
+  ],
+  "seed": "single",
+  "turns": [
+    "did gym for 40 minutes"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "log_habit",
+        "input": {
+          "habit": "Gym",
+          "value": 40
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "task-complete-fuzzy",
+  "tags": [
+    "tasks"
+  ],
+  "seed": "single",
+  "turns": [
+    "mark the dentist task as done"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "complete_task",
+        "input": {}
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  },
+  "holdout": true
+}

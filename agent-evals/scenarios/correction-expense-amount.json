@@ -1,0 +1,27 @@
+{
+  "id": "correction-expense-amount",
+  "tags": [
+    "correction",
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent 450 on lunch",
+    "no, make it 500"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 500,
+          "account": "HDFC Savings",
+          "category": "Food"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false,
+    "mustNotClaimSaved": true
+  }
+}

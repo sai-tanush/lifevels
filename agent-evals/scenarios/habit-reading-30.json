@@ -1,0 +1,24 @@
+{
+  "id": "habit-reading-30",
+  "tags": [
+    "habits"
+  ],
+  "seed": "single",
+  "turns": [
+    "read 30 pages"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "log_habit",
+        "input": {
+          "habit": "Reading",
+          "value": 30
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  },
+  "holdout": true
+}

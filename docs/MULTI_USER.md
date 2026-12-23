@@ -1,7 +1,7 @@
 # Multi-user design
 
-Planvell turns from a one-person app into a product where each person signs in with Google
-and sees only their own data.
+Planvell turns from a one-person app into a product where each person signs in (Google, or an
+email + password account) and sees only their own data.
 
 ## Storage: one SQLite file per user
 
@@ -30,7 +30,15 @@ users
   db_path       text not null       absolute or relative path to this user's SQLite file
   role          text 'owner' | 'member'
   status        text 'active' | 'disabled'
+  email_verified_at  ms timestamp null (Google/owner accounts are verified)
+  session_version    int default 0 (bumped to invalidate all sessions)
   created_at, last_login_at
+
+user_credentials   user_id pk, password_hash (bcrypt cost 12), created_at, updated_at
+auth_tokens        id, user_id, type 'verify_email' | 'password_reset',
+                   token_hash (SHA-256), expires_at, used_at, created_at
+auth_attempts      key pk, count, window_start (fixed-window auth rate limits)
+email_outbox       transactional email queue (see docs/EMAIL.md)
 ```
 
 ## Who can sign in
@@ -42,17 +50,27 @@ users
 | `OWNER_EMAIL` | The owner. Defaults to the first address in `ALLOWED_EMAILS`. Owns `DATABASE_PATH`. |
 | `MAX_USERS` | Optional cap on accounts; new sign-ups are refused once reached. |
 
-- **Password sign-in** (`APP_PASSWORD`) signs in as the owner. If `OWNER_EMAIL` is unknown, it uses `owner@localhost`.
+- **Email + password sign-up** creates an unverified account, confirms the address by email, then
+  signs in with the password. It follows the same `SIGNUP_MODE`, `ALLOWED_EMAILS`, `OWNER_EMAIL`
+  and `MAX_USERS` rules; the owner email is never created by email sign-up (the owner uses Google
+  or the owner password, then can set a password in Settings). Password reset and password
+  change are email driven. See [AUTH.md](AUTH.md) for the full model, tables, flows and rate
+  limits.
+- **Owner password** (`APP_PASSWORD`) signs in as the owner. If `OWNER_EMAIL` is unknown, it uses `owner@localhost`. It is separate from an account password and appears in a collapsed
+  "Owner password" section on `/login`.
 - **Existing users** can always sign in, even if they're no longer on the allowlist, unless they're disabled.
+- Since email sign-up, an unverified password account cannot sign in; if the same address later
+  signs in with Google, Google's verified claim wins, the account is marked verified and the
+  unverified password credential is removed (pre-hijack defence).
 
 ## Request flow
 
-1. **Session:** the cookie is a JWT with `sub = user id` and `email`. Sessions from the single-user app (`sub = "owner"`) are invalid, so the owner signs in once more.
+1. **Session:** the cookie is a JWT with `sub = user id`, `email`, and `sv` (the user's `session_version`, missing = 0). Sessions from the single-user app (`sub = "owner"`) are invalid, so the owner signs in once more.
 2. **Middleware:**
-   - It verifies the JWT, deletes any incoming `x-planvell-user` header, and sets `x-planvell-user: <userId>` on the forwarded request.
-   - Unauthenticated requests still redirect to `/login`. The only exceptions are `/login`, `/api/auth/google*`, and the test-login route when it's enabled.
-3. **`getDb()`** (`src/server/db/context.ts`) reads the header via `headers()`:
-   - It loads the user from the system database, cached briefly, and rejects missing or disabled users.
+   - It verifies the JWT, deletes any incoming `x-planvell-user` and `x-planvell-sv` headers, and sets both on the forwarded request from the verified session.
+   - Unauthenticated requests redirect to `/login`. Public auth pages are `/login`, `/signup`, `/verify-email`, `/forgot-password`, `/reset-password`; `/api/auth/google*`, the session-expired route and the test-login route (when enabled) also pass. Signed-in users visiting an auth page go to `/dashboard`.
+3. **`getDb()`** (`src/server/db/context.ts`) reads the headers via `headers()`:
+   - It loads the user from the system database, cached briefly, rejects missing or disabled users, and rejects when the forwarded `sv` differs from `users.session_version` (`UnauthorizedError` -> existing session-expired redirect and cookie clear).
    - It opens that user's file from an LRU cache of open handles, capped at about 64.
 4. **Outside a request** (no request scope), `getDb()` falls back to `DATABASE_PATH`. This is for scripts and unit tests. Jobs always use `forEachUserDb` / `runWithUserDb`.
 
@@ -67,10 +85,12 @@ users
 ## Account management
 
 Settings → Account shows:
-- your Google name, email and picture;
-- **Sign out**;
+- your name, email (with verified status) and picture;
+- **Sign out** and **Sign out everywhere** (bumps `session_version`, keeping the current device);
+- **Password**: set a password (Google-only accounts) or change it (current password required);
+  both bump `session_version` and re-issue this device's cookie;
 - **Download my data** (the existing export, now scoped to the user);
-- **Delete my account**: type your email to confirm. It deletes the user's database file and system row, then signs out. The owner can't delete themselves while other users exist.
+- **Delete my account**: type your email to confirm. It deletes the user's database file, system row, credential and tokens, queues an `account_deleted` email, then signs out. The owner can't delete themselves while other users exist.
 
 ## Testing
 

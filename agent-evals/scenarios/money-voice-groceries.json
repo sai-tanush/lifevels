@@ -1,0 +1,25 @@
+{
+  "id": "money-voice-groceries",
+  "tags": [
+    "money",
+    "voice-noise"
+  ],
+  "seed": "single",
+  "turns": [
+    "uh um spent four hundred on groceries"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 400,
+          "account": "HDFC Savings",
+          "category": "Groceries"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { BarChart3, ChevronRight, Menu, Plus, Search, Sun, Target, X } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { cn } from "@/lib/utils";
+import { AgentLauncher } from "@/components/agent/agent-launcher";
 import { CommandPalette, openCommandPalette } from "@/components/platform/command-palette";
 import { QuickAddSheet } from "@/components/platform/quick-add-sheet";
 import { NAV_GROUPS } from "./nav-items";
@@ -21,7 +22,15 @@ function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AppShell({ children, hunterEnabled = true }: { children: React.ReactNode; hunterEnabled?: boolean }) {
+export function AppShell({
+  children,
+  hunterEnabled = true,
+  pendingAgentCount = 0,
+}: {
+  children: React.ReactNode;
+  hunterEnabled?: boolean;
+  pendingAgentCount?: number;
+}) {
   const pathname = usePathname();
   const navigate = useViewTransitionNavigate();
   const [viewTransitionsEnabled, setViewTransitionsEnabled] = React.useState(false);
@@ -202,8 +211,13 @@ export function AppShell({ children, hunterEnabled = true }: { children: React.R
           </Dialog.Portal>
         </Dialog.Root>
 
-        <QuickAddSheet open={quickAddOpen} hunterEnabled={hunterEnabled} onClose={() => setQuickAddOpen(false)} />
+        <QuickAddSheet
+          open={quickAddOpen}
+          hunterEnabled={hunterEnabled}
+          onClose={() => setQuickAddOpen(false)}
+        />
         <CommandPalette hunterEnabled={hunterEnabled} />
+        <AgentLauncher pendingCount={pendingAgentCount} />
         <KeyboardShortcuts />
       </div>
     </ToastProvider>
@@ -237,12 +251,12 @@ function TopBar({ pathname }: { pathname: string }) {
           <span className="min-w-0 truncate font-medium text-text" aria-current="page">
             {label}
           </span>
-          <div className="ml-auto flex shrink-0 items-center gap-0.5">
+          <div className="ms-auto flex shrink-0 items-center gap-0.5">
             <ThemeToggle />
             <button
               type="button"
               onClick={openCommandPalette}
-              className="flex h-11 items-center gap-1.5 rounded-md px-2 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8 lg:gap-2"
+              className="flex h-11 items-center gap-1.5 rounded-md px-2 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-8 lg:gap-2"
             >
               <Search className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span className="sr-only">Search and commands</span>

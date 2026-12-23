@@ -1,0 +1,25 @@
+{
+  "id": "money-holdout-medicine",
+  "tags": [
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent 1200 on medicine"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 1200,
+          "account": "HDFC Savings",
+          "category": "Health"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  },
+  "holdout": true
+}

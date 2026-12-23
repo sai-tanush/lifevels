@@ -1,0 +1,29 @@
+{
+  "id": "multi-task-journal",
+  "tags": [
+    "multi-intent",
+    "tasks",
+    "journal"
+  ],
+  "seed": "single",
+  "turns": [
+    "add a task to buy flowers and add to my journal that today was good"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_task",
+        "input": {
+          "title": "Buy flowers"
+        }
+      },
+      {
+        "tool": "add_journal",
+        "input": {}
+      }
+    ],
+    "exactProposalCount": 2,
+    "mustAsk": false
+  },
+  "holdout": true
+}

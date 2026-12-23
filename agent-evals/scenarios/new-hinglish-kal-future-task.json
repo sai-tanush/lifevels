@@ -1,0 +1,24 @@
+{
+  "id": "new-hinglish-kal-future-task",
+  "tags": [
+    "independent",
+    "tasks",
+    "hinglish"
+  ],
+  "seed": "single",
+  "turns": [
+    "kal subah plumber ko call karna task add karo"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_task",
+        "input": {
+          "dueDate": "2026-12-23"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

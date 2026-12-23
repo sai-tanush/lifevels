@@ -1,0 +1,26 @@
+{
+  "id": "r4-date-slash-past",
+  "tags": [
+    "independent",
+    "round4-holdout"
+  ],
+  "holdout": true,
+  "seed": "single",
+  "turns": [
+    "paid 900 for gym on 15/12"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 900,
+          "account": "HDFC Savings",
+          "category": "Health",
+          "date": "2026-12-15"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  }
+}

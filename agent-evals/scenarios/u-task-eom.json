@@ -1,0 +1,23 @@
+{
+  "id": "u-task-eom",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "task: file taxes by end of month"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_task",
+        "input": {
+          "dueDate": "2026-12-31"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  },
+  "holdout": false
+}

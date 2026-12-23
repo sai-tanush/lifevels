@@ -1,0 +1,23 @@
+{
+  "id": "habit-meditation",
+  "tags": [
+    "habits"
+  ],
+  "seed": "single",
+  "turns": [
+    "did meditation today"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "log_habit",
+        "input": {
+          "habit": "Meditation",
+          "value": 1
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

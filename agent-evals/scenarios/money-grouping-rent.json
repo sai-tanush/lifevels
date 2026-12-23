@@ -1,0 +1,24 @@
+{
+  "id": "money-grouping-rent",
+  "tags": [
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent 2,50,000 on rent"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 250000,
+          "account": "HDFC Savings",
+          "category": "Rent"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

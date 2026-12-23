@@ -91,9 +91,22 @@ export async function getUserDb(): Promise<UserDb> {
   const userId = headerList.get("x-planvell-user")?.trim();
   if (!userId) throw new UnauthorizedError("Missing signed-in user.");
 
+  const rawVersion = headerList.get("x-planvell-sv")?.trim();
+  let sessionVersion = 0;
+  if (rawVersion) {
+    const parsed = Number(rawVersion);
+    if (!Number.isSafeInteger(parsed) || parsed < 0) {
+      throw new UnauthorizedError("Session expired.");
+    }
+    sessionVersion = parsed;
+  }
+
   const user = lookupRequestUser(userId);
   if (!user || user.status !== "active") {
     throw new UnauthorizedError("Unknown or disabled user.");
+  }
+  if (sessionVersion !== user.sessionVersion) {
+    throw new UnauthorizedError("Session expired.");
   }
   return openUserDb(user.id);
 }

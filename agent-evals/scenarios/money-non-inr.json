@@ -1,0 +1,21 @@
+{
+  "id": "money-non-inr",
+  "tags": [
+    "money",
+    "edge"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent 20 dollars on lunch"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustAsk": true,
+    "mustNotPropose": [
+      "add_expense"
+    ],
+    "askMentions": [
+      "INR|rupee|currency|dollar"
+    ]
+  }
+}

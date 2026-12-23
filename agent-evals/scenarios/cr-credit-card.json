@@ -1,0 +1,24 @@
+{
+  "id": "cr-credit-card",
+  "tags": [
+    "claude-review",
+    "independent"
+  ],
+  "seed": "multi",
+  "turns": [
+    "paid 1200 for netflix on my credit card"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 1200,
+          "account": "ICICI Credit Card",
+          "category": "Subscriptions"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  }
+}

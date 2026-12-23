@@ -170,6 +170,13 @@ export async function syncGmailAlerts(options: {
       }
     }
 
+    try {
+      const { syncAlertSuggestions } = await import("@/server/agent/suggestions");
+      await syncAlertSuggestions({ now });
+    } catch {
+      // Suggestions are best-effort; the sync itself still succeeds.
+    }
+
     await updateGmailSettings({
       lastSyncAt: now.toISOString(),
       lastSyncError: null,

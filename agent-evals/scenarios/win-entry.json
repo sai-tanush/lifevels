@@ -1,0 +1,20 @@
+{
+  "id": "win-entry",
+  "tags": [
+    "journal"
+  ],
+  "seed": "single",
+  "turns": [
+    "add a win: I woke up early"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_win",
+        "input": {}
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

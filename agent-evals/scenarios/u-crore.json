@@ -1,0 +1,15 @@
+{
+  "id": "u-crore",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent 5 crore on lunch"
+  ],
+  "expect": {
+    "noProposals": true
+  },
+  "holdout": false
+}

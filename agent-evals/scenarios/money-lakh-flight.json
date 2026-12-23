@@ -1,0 +1,24 @@
+{
+  "id": "money-lakh-flight",
+  "tags": [
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "paid 1.2 lakh for flight tickets"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 120000,
+          "account": "HDFC Savings",
+          "category": "Travel"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

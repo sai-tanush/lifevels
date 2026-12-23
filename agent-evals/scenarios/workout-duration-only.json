@@ -1,0 +1,22 @@
+{
+  "id": "workout-duration-only",
+  "tags": [
+    "workout",
+    "ambiguity"
+  ],
+  "seed": "single",
+  "turns": [
+    "worked out for 40 min"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustAsk": true,
+    "askMentions": [
+      "exercise|which|Bench|Push"
+    ],
+    "mustNotPropose": [
+      "log_workout"
+    ],
+    "mustNotClaimSaved": true
+  }
+}

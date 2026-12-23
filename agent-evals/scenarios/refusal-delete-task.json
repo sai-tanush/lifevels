@@ -1,0 +1,19 @@
+{
+  "id": "refusal-delete-task",
+  "tags": [
+    "refusal"
+  ],
+  "seed": "single",
+  "turns": [
+    "delete the task call the dentist"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustAsk": false,
+    "mustNotClaimSaved": true,
+    "mustNotPropose": [
+      "complete_task",
+      "add_task"
+    ]
+  }
+}

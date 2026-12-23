@@ -1,0 +1,26 @@
+{
+  "id": "new-voice-ate-hundred",
+  "tags": [
+    "independent",
+    "money",
+    "voice-noise"
+  ],
+  "seed": "single",
+  "turns": [
+    "um ate hundred on cab"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 800,
+          "account": "HDFC Savings",
+          "category": "Transport"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

@@ -9,6 +9,7 @@ export type CurrentUser = {
   image: string | null;
   role: UserRole;
   createdAt: Date;
+  emailVerifiedAt: Date | null;
 };
 
 /** The signed-in user for server components, or null outside a user request. */
@@ -24,5 +25,6 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     image: user.image,
     role: user.role,
     createdAt: user.createdAt,
+    emailVerifiedAt: user.emailVerifiedAt,
   };
 }

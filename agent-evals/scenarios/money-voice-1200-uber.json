@@ -1,0 +1,26 @@
+{
+  "id": "money-voice-1200-uber",
+  "tags": [
+    "money",
+    "voice-noise"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent rupees one thousand two hundred on uber yesterday"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 1200,
+          "account": "HDFC Savings",
+          "category": "Transport",
+          "date": "2026-12-21"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

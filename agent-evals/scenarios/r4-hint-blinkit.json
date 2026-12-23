@@ -1,0 +1,25 @@
+{
+  "id": "r4-hint-blinkit",
+  "tags": [
+    "independent",
+    "round4-holdout"
+  ],
+  "holdout": true,
+  "seed": "single",
+  "turns": [
+    "blinkit order 860"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 860,
+          "account": "HDFC Savings",
+          "category": "Groceries"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "u-got-from-ravi",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "got 500 from Ravi"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_income",
+        "input": {
+          "amount": 500
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustNotPropose": [
+      "add_expense"
+    ]
+  },
+  "holdout": false
+}

@@ -73,15 +73,28 @@ test.describe("keyboard-only login", () => {
 
   test("login completes with keyboard only and shows focus rings", async ({ page }) => {
     await page.goto("/login");
-    const password = page.getByLabel("Password");
+    await tabUntil(
+      page,
+      (info) => info.tag === "BUTTON" && info.label === "Owner password",
+      "owner password toggle",
+    );
+    await expectVisibleFocus(page, "owner password toggle");
+    await page.keyboard.press("Enter");
+
+    const password = page.getByLabel("Owner password", { exact: true });
     await expect(password).toBeFocused();
-    await expectVisibleFocus(page, "login password");
+    await expectVisibleFocus(page, "owner password field");
 
     await page.keyboard.type(process.env.E2E_PASSWORD ?? "e2e");
-    await page.keyboard.press("Tab");
-    const signIn = page.getByRole("button", { name: "Sign in" });
+    await tabUntil(
+      page,
+      (info) => info.tag === "BUTTON" && info.label === "Sign in with owner password",
+      "owner password sign in",
+      4,
+    );
+    const signIn = page.getByRole("button", { name: "Sign in with owner password" });
     await expect(signIn).toBeFocused();
-    await expectVisibleFocus(page, "login sign in");
+    await expectVisibleFocus(page, "owner password sign in");
 
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/dashboard$/);
@@ -122,6 +135,9 @@ test("command palette creates a task with keyboard only", async ({ page }) => {
 
   dialog = page.getByRole("dialog", { name: "Command menu" });
   await expect(dialog).toBeHidden();
+  // The dashboard previews only the first four due tasks, so verify on the full list.
+  await page.goto("/tasks?view=today");
+  await expect(page.getByRole("heading", { name: "Tasks", level: 1 })).toBeVisible();
   await expect(page.getByText(title, { exact: true })).toBeVisible();
 });
 

@@ -1,0 +1,34 @@
+{
+  "id": "multi-voice-expense-task",
+  "tags": [
+    "multi-intent",
+    "money",
+    "voice-noise",
+    "tasks"
+  ],
+  "seed": "single",
+  "turns": [
+    "uh spent 250 on lunch and add a task to buy milk tomorrow"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 250,
+          "account": "HDFC Savings",
+          "category": "Food"
+        }
+      },
+      {
+        "tool": "add_task",
+        "input": {
+          "title": "Buy milk",
+          "dueDate": "2026-12-23"
+        }
+      }
+    ],
+    "exactProposalCount": 2,
+    "mustAsk": false
+  }
+}

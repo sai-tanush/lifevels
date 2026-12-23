@@ -10,13 +10,14 @@ import { isHunterEnabled } from "@/server/services/onboarding";
 import { InstallPlanvellRow } from "@/components/platform/install-planvell";
 import { PreferencesForm } from "./preferences-form";
 import { TourSettings } from "@/components/onboarding/tours/tour-settings";
+import { isAgentEnabled } from "@/lib/agent-enabled";
 import { SETTINGS_NAV, SettingsFrame, type SettingsSectionKey } from "./settings-frame";
 
 export const metadata: Metadata = { title: "Settings" };
 
 const GROUPS: Array<{ label?: string; keys: SettingsSectionKey[] }> = [
   { label: "General", keys: ["preferences", "areas"] },
-  { label: "Platform", keys: ["integrations", "notifications", "data"] },
+  { label: "Platform", keys: ["integrations", "notifications", "agent", "data"] },
   { label: "Account", keys: ["account"] },
 ];
 
@@ -33,10 +34,12 @@ export default async function SettingsPage() {
     areas: `${areaRows.length} area${areaRows.length === 1 ? "" : "s"}`,
     integrations: "Google Calendar",
     notifications: "Push & reminders",
+    agent: "API tokens",
     data: "Export & backups",
     account: "Sign-in & password",
   };
   const navByKey = new Map(SETTINGS_NAV.map((item) => [item.key, item]));
+  const agentEnabled = isAgentEnabled();
 
   const mobileIndex = (
     <div className="space-y-6">
@@ -46,7 +49,9 @@ export default async function SettingsPage() {
             <h2 className="mb-2 px-1 text-[12px] font-medium text-text-muted">{group.label}</h2>
           ) : null}
           <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-bg">
-            {group.keys.map((key) => {
+            {group.keys
+              .filter((key) => key !== "agent" || agentEnabled)
+              .map((key) => {
               const item = navByKey.get(key);
               if (!item) return null;
               const Icon = item.icon;

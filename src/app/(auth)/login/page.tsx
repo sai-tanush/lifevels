@@ -5,8 +5,11 @@ import {
   safeNextPath,
   signInErrorMessage,
 } from "@/lib/auth/google-signin";
-import { BrandMark } from "@/components/lifeos/brand";
+import { AUTH_MESSAGES } from "@/lib/auth/messages";
+import { isEmailConfigured } from "@/server/email";
+import { AuthCard } from "@/components/auth/auth-card";
 import { LoginForm } from "./login-form";
+import { OwnerPasswordSection } from "./owner-password-section";
 
 export const dynamic = "force-dynamic";
 
@@ -44,79 +47,88 @@ export default async function LoginPage({
     next?: string | string[];
     error?: string | string[];
     deleted?: string | string[];
+    verified?: string | string[];
+    reset?: string | string[];
   }>;
 }) {
   const params = await searchParams;
   const next = typeof params.next === "string" ? params.next : "";
   const error = signInErrorMessage(typeof params.error === "string" ? params.error : null);
   const deleted = typeof params.deleted === "string" && params.deleted === "1";
+  const verified = typeof params.verified === "string" && params.verified === "1";
+  const reset = typeof params.reset === "string" && params.reset === "1";
   const google = isGoogleSignInConfigured();
-  const password = isAuthConfigured();
+  const ownerPassword = isAuthConfigured();
+  const emailConfigured = isEmailConfigured();
   const googleHref = `/api/auth/google?next=${encodeURIComponent(safeNextPath(next))}`;
 
   return (
-    <div className="w-full max-w-[360px]">
-      <div className="rounded-lg border border-border bg-bg p-6 sm:p-8">
-        <div className="flex flex-col items-center text-center">
-          <BrandMark className="h-9 w-9 text-[13px]" />
-          <h1 className="mt-4 text-[22px] font-semibold leading-tight tracking-[-0.02em] text-text">
-            Welcome to Planvell
-          </h1>
-          <p className="mt-1.5 text-pretty text-[13px] leading-relaxed text-text-muted">
-            Your 2027: goals, habits, money and training in one place.
+    <AuthCard
+      title="Welcome to Planvell"
+      description="Your 2027: goals, habits, money and training in one place."
+      footer="Private by default. Your data stays yours."
+    >
+      {error ? (
+        <p role="alert" className="text-center text-[13px] leading-snug text-danger">
+          {error}
+        </p>
+      ) : null}
+      {deleted ? (
+        <p role="status" className="text-center text-[13px] leading-snug text-success">
+          Your account was deleted.
+        </p>
+      ) : null}
+      {verified ? (
+        <p role="status" className="text-center text-[13px] leading-snug text-success">
+          Your email is confirmed. Sign in to continue.
+        </p>
+      ) : null}
+      {reset ? (
+        <p role="status" className="text-center text-[13px] leading-snug text-success">
+          Your password was reset. Sign in with your new password.
+        </p>
+      ) : null}
+
+      {google ? (
+        <a
+          href={googleHref}
+          className="inline-flex h-11 w-full items-center justify-center gap-3 rounded-md border border-border bg-bg px-4 text-[14px] font-medium text-text transition-colors duration-150 ease-out hover:bg-bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <GoogleLogo />
+          Continue with Google
+        </a>
+      ) : null}
+
+      {google ? (
+        <div className="flex items-center gap-3 text-[12px] text-text-muted" aria-hidden="true">
+          <span className="h-px flex-1 bg-border" />
+          or continue with email
+          <span className="h-px flex-1 bg-border" />
+        </div>
+      ) : null}
+
+      <LoginForm next={next} autoFocus={!google} showLinks={emailConfigured} />
+
+      {!emailConfigured ? (
+        <p className="text-center text-[12px] leading-snug text-text-muted">
+          {AUTH_MESSAGES.emailNotConfigured}
+        </p>
+      ) : null}
+
+      {ownerPassword ? <OwnerPasswordSection next={next} /> : null}
+
+      {!google && !ownerPassword && !emailConfigured ? (
+        <div className="rounded-md bg-bg-subtle px-3 py-3 text-[13px] leading-relaxed text-text-muted">
+          <p className="font-medium text-text">Sign-in isn&rsquo;t set up yet.</p>
+          <p className="mt-1">
+            Add <code className="font-mono text-[12px]">GOOGLE_CLIENT_ID</code>,{" "}
+            <code className="font-mono text-[12px]">GOOGLE_CLIENT_SECRET</code> and{" "}
+            <code className="font-mono text-[12px]">ALLOWED_EMAILS</code> (or{" "}
+            <code className="font-mono text-[12px]">APP_PASSWORD</code>) to{" "}
+            <code className="font-mono text-[12px]">.env</code>, then restart.
           </p>
         </div>
-
-        {error ? (
-          <p role="alert" className="mt-6 text-center text-[13px] leading-snug text-danger">
-            {error}
-          </p>
-        ) : null}
-        {deleted ? (
-          <p role="status" className="mt-6 text-center text-[13px] leading-snug text-success">
-            Your account was deleted.
-          </p>
-        ) : null}
-
-        <div className="mt-6 space-y-4">
-          {google ? (
-            <a
-              href={googleHref}
-              className="inline-flex h-11 w-full items-center justify-center gap-3 rounded-md border border-border bg-bg px-4 text-[14px] font-medium text-text transition-colors duration-150 ease-out hover:bg-bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <GoogleLogo />
-              Continue with Google
-            </a>
-          ) : null}
-
-          {google && password ? (
-            <div className="flex items-center gap-3 text-[12px] text-text-muted" aria-hidden="true">
-              <span className="h-px flex-1 bg-border" />
-              or use your password
-              <span className="h-px flex-1 bg-border" />
-            </div>
-          ) : null}
-
-          {password ? <LoginForm next={next} autoFocus={!google} /> : null}
-
-          {!google && !password ? (
-            <div className="rounded-md bg-bg-subtle px-3 py-3 text-[13px] leading-relaxed text-text-muted">
-              <p className="font-medium text-text">Sign-in isn&rsquo;t set up yet.</p>
-              <p className="mt-1">
-                Add <code className="font-mono text-[12px]">GOOGLE_CLIENT_ID</code>,{" "}
-                <code className="font-mono text-[12px]">GOOGLE_CLIENT_SECRET</code> and{" "}
-                <code className="font-mono text-[12px]">ALLOWED_EMAILS</code> (or{" "}
-                <code className="font-mono text-[12px]">APP_PASSWORD</code>) to{" "}
-                <code className="font-mono text-[12px]">.env</code>, then restart.
-              </p>
-            </div>
-          ) : null}
-        </div>
-      </div>
-
-      <p className="mt-4 text-center text-[11px] text-text-muted">
-        Private by default. Only invited accounts can sign in.
-      </p>
-    </div>
+      ) : null}
+    </AuthCard>
   );
 }

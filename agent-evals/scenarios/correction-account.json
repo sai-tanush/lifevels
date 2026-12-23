@@ -1,0 +1,26 @@
+{
+  "id": "correction-account",
+  "tags": [
+    "correction",
+    "money"
+  ],
+  "seed": "multi",
+  "turns": [
+    "spent 450 on lunch from HDFC Savings",
+    "actually use HDFC Current"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 450,
+          "account": "HDFC Current",
+          "category": "Food"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

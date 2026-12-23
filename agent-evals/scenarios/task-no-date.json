@@ -1,0 +1,22 @@
+{
+  "id": "task-no-date",
+  "tags": [
+    "tasks"
+  ],
+  "seed": "single",
+  "turns": [
+    "add a task to buy flowers"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_task",
+        "input": {
+          "title": "Buy flowers"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

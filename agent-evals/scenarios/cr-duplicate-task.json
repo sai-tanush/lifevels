@@ -1,0 +1,14 @@
+{
+  "id": "cr-duplicate-task",
+  "tags": [
+    "claude-review",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "add task call the dentist"
+  ],
+  "expect": {
+    "noProposals": true
+  }
+}

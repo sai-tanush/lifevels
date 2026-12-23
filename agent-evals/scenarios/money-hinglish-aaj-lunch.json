@@ -1,0 +1,26 @@
+{
+  "id": "money-hinglish-aaj-lunch",
+  "tags": [
+    "money",
+    "hinglish"
+  ],
+  "seed": "single",
+  "turns": [
+    "aaj lunch pe 250 kharch hue"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 250,
+          "account": "HDFC Savings",
+          "category": "Food"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  },
+  "holdout": true
+}

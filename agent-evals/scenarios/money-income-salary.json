@@ -1,0 +1,24 @@
+{
+  "id": "money-income-salary",
+  "tags": [
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "received salary 50000 in hdfc savings"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_income",
+        "input": {
+          "amount": 50000,
+          "account": "HDFC Savings",
+          "category": "Salary"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

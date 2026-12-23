@@ -52,11 +52,13 @@ test("analytics custom range works and tabs switch", async ({ page }) => {
   // Switch tabs client-side and make sure each loads without error.
   const nav = page.getByRole("navigation", { name: "Analytics sections" });
   for (const tab of TABS) {
-    await nav.getByRole("link", { name: tab.label, exact: true }).click();
-    await expect(nav.getByRole("link", { name: tab.label, exact: true })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    const link = nav.getByRole("link", { name: tab.label, exact: true });
+    const alreadyActive = (await link.getAttribute("aria-current")) === "page";
+    await link.click();
+    if (!alreadyActive) {
+      await expect(page).toHaveURL(new RegExp(`[?&]tab=${tab.key}(?:&|$)`));
+    }
+    await expect(link).toHaveAttribute("aria-current", "page");
     await expect(page.getByText("Could not load this section.")).toHaveCount(0);
   }
   expect(pageErrors).toEqual([]);

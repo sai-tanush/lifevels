@@ -171,3 +171,55 @@ registerJob(
   SCHEDULER_TIMEZONE,
   { perUser: true },
 );
+
+registerJob(
+  "email-outbox",
+  "* * * * *",
+  async () => {
+    const { isEmailConfigured, processEmailOutbox } = await import("@/server/email");
+    if (!isEmailConfigured()) return "skipped: email is off";
+    const result = await processEmailOutbox();
+    return `sent ${result.sent}, failed ${result.failed}`;
+  },
+  SCHEDULER_TIMEZONE,
+  { perUser: false },
+);
+
+registerJob(
+  "agent-actions-cleanup",
+  "20 3 * * *",
+  async () => {
+    const { cleanupAgentActions } = await import("@/server/agent/actions");
+    const result = await cleanupAgentActions();
+    return `expired ${result.expired} proposal(s), deleted ${result.deleted} old action(s)`;
+  },
+  SCHEDULER_TIMEZONE,
+  { perUser: true },
+);
+
+registerJob(
+  "agent-messages-cleanup",
+  "25 3 * * *",
+  async () => {
+    const { cleanupAgentMessages } = await import("@/server/agent/messages");
+    const result = await cleanupAgentMessages();
+    return `deleted ${result.deleted} old chat message(s)`;
+  },
+  SCHEDULER_TIMEZONE,
+  { perUser: true },
+);
+
+registerJob(
+  "auth-purge",
+  "15 3 * * *",
+  async () => {
+    const { purgeAuthTokens } = await import("@/server/system/auth-tokens");
+    const { purgeOldAuthAttempts } = await import("@/server/system/auth-attempts");
+    const now = new Date();
+    const tokens = purgeAuthTokens(now);
+    const attempts = purgeOldAuthAttempts(now);
+    return `purged ${tokens} token(s), ${attempts} attempt(s)`;
+  },
+  SCHEDULER_TIMEZONE,
+  { perUser: false },
+);

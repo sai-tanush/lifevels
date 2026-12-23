@@ -1054,3 +1054,125 @@ export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
 export type ReminderSetting = typeof reminderSettings.$inferSelect;
 export type ExternalActivity = typeof externalActivities.$inferSelect;
 export type AlertInboxRow = typeof alertInbox.$inferSelect;
+
+/* -------------------------------------------------------------------------- */
+/* Agent actions                                                              */
+/* -------------------------------------------------------------------------- */
+
+export const AGENT_ACTION_SOURCES = ["chat", "mcp", "api"] as const;
+export const AGENT_ACTION_STATUSES = [
+  "proposed",
+  "applying",
+  "applied",
+  "rejected",
+  "undoing",
+  "undone",
+  "failed",
+  "expired",
+] as const;
+
+export type AgentActionSource = (typeof AGENT_ACTION_SOURCES)[number];
+export type AgentActionStatus = (typeof AGENT_ACTION_STATUSES)[number];
+export type AgentActionPreview = {
+  title: string;
+  lines: string[];
+  risk: "read" | "write" | "money";
+  /** Slots that were filled with a safe assumption (e.g. ["category"]). */
+  assumed?: string[];
+  /** Server-corrected fields (e.g. ["direction"]). */
+  corrected?: string[];
+};
+
+/** One proposed, applied, rejected, undone or failed agent tool call (per user). */
+export const agentActions = sqliteTable(
+  "agent_actions",
+  {
+    id: id(),
+    source: text("source", { enum: AGENT_ACTION_SOURCES }).notNull(),
+    requestText: text("request_text"),
+    tool: text("tool").notNull(),
+    inputJson: text("input_json", { mode: "json" })
+      .$type<Record<string, unknown>>()
+      .notNull(),
+    previewJson: text("preview_json", { mode: "json" })
+      .$type<AgentActionPreview | Record<string, never>>()
+      .notNull()
+      .default(sql`'{}'`),
+    resultJson: text("result_json", { mode: "json" }).$type<Record<string, unknown> | null>(),
+    status: text("status", { enum: AGENT_ACTION_STATUSES }).notNull().default("proposed"),
+    fingerprint: text("fingerprint").notNull(),
+    undoJson: text("undo_json", { mode: "json" }).$type<unknown>(),
+    tokenId: text("token_id"),
+    /** Set for a proposal created from a bank alert (suggested entry). */
+    alertId: text("alert_id"),
+    /** True when the action was run automatically instead of waiting for confirmation. */
+    autoApplied: integer("auto_applied", { mode: "boolean" }).notNull().default(false),
+    createdAt: createdAt(),
+    appliedAt: integer("applied_at", { mode: "timestamp_ms" }),
+    claimStartedAt: integer("claim_started_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [
+    index("agent_actions_status_created_idx").on(t.status, t.createdAt),
+    index("agent_actions_fingerprint_idx").on(t.fingerprint),
+    index("agent_actions_alert_idx").on(t.alertId),
+  ],
+);
+
+export type AgentActionRow = typeof agentActions.$inferSelect;
+export type NewAgentActionRow = typeof agentActions.$inferInsert;
+
+/* -------------------------------------------------------------------------- */
+/* In-app agent chat                                                          */
+/* -------------------------------------------------------------------------- */
+
+export const AGENT_MESSAGE_ROLES = ["user", "assistant"] as const;
+export type AgentMessageRole = (typeof AGENT_MESSAGE_ROLES)[number];
+
+export type AgentMessageAsk = {
+  question: string;
+  options?: string[];
+  field?: string;
+};
+
+/** Structured metadata for an assistant message (e.g. questions asked with ask_user). */
+export type AgentMessageMeta = {
+  asks?: AgentMessageAsk[];
+  pending?: {
+    /** Original user utterance that triggered the question (capped). */
+    request: string;
+    /** Field names or question snippets that were missing. */
+    missing: string[];
+  };
+};
+
+/** Lightweight chat history per conversation (last 50 messages, purged after 30 days). */
+export const agentMessages = sqliteTable(
+  "agent_messages",
+  {
+    id: id(),
+    conversationId: text("conversation_id").notNull(),
+    role: text("role", { enum: AGENT_MESSAGE_ROLES }).notNull(),
+    content: text("content").notNull(),
+    proposalIdsJson: text("proposal_ids_json", { mode: "json" })
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    /** Nullable structured meta (e.g. `{ asks: [...] }` from ask_user). */
+    metaJson: text("meta_json", { mode: "json" }).$type<AgentMessageMeta | null>(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("agent_messages_conversation_idx").on(t.conversationId, t.createdAt),
+    index("agent_messages_created_idx").on(t.createdAt),
+  ],
+);
+
+/** Model calls made per local day, for the daily call cap. */
+export const agentUsage = sqliteTable("agent_usage", {
+  day: text("day").primaryKey(),
+  calls: integer("calls").notNull().default(0),
+});
+
+export type AgentMessageRow = typeof agentMessages.$inferSelect;
+export type NewAgentMessageRow = typeof agentMessages.$inferInsert;
+export type AgentUsageRow = typeof agentUsage.$inferSelect;

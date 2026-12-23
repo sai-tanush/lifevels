@@ -106,6 +106,21 @@ describe("checkEnv", () => {
     ).toEqual([]);
   });
 
+  it("warns when production has MCP enabled but no APP_URL", () => {
+    const env = { SESSION_SECRET: secret, ...google, NODE_ENV: "production" };
+    expect(messages(env).join()).toMatch(
+      /AGENT_ENABLED is on but APP_URL is not set; \/api\/mcp rejects non-loopback hosts\. Set APP_URL to this server's address to use MCP\./,
+    );
+    expect(messages({ ...env, AGENT_ENABLED: "false" }).join()).not.toMatch(/AGENT_ENABLED is on/);
+    expect(messages({ ...env, AGENT_ENABLED: "off" }).join()).not.toMatch(/AGENT_ENABLED is on/);
+    expect(
+      messages({ ...env, APP_URL: "https://planvell.example.com" }).join(),
+    ).not.toMatch(/AGENT_ENABLED is on/);
+    expect(
+      messages({ ...env, NODE_ENV: "development" }).join(),
+    ).not.toMatch(/AGENT_ENABLED is on/);
+  });
+
   it("checks APP_URL", () => {
     expect(messages({ SESSION_SECRET: secret, ...google, APP_URL: "not a url" }).join()).toMatch(
       /APP_URL is not a valid URL/,

@@ -1,0 +1,36 @@
+{
+  "id": "r2-answer-hinglish",
+  "tags": [
+    "independent",
+    "money",
+    "hinglish",
+    "ambiguity"
+  ],
+  "seed": "multi",
+  "turns": [
+    "spent 600 on dinner",
+    {
+      "text": "pehla wala",
+      "ifAsked": true
+    }
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 600,
+          "account": "HDFC Savings",
+          "category": "Food"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": true,
+    "askMentions": [
+      "HDFC Savings",
+      "HDFC Current"
+    ]
+  },
+  "holdout": true
+}

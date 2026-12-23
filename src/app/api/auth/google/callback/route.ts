@@ -90,7 +90,11 @@ export async function GET(request: NextRequest) {
     return fail("not_allowed");
   }
 
-  const token = await createSessionToken({ userId: result.user.id, email: result.user.email });
+  const token = await createSessionToken({
+    userId: result.user.id,
+    email: result.user.email,
+    sessionVersion: result.user.sessionVersion,
+  });
   const response = NextResponse.redirect(new URL(safeNextPath(stored.next), appUrl));
   response.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,

@@ -1,0 +1,26 @@
+{
+  "id": "r4-large-boundary",
+  "tags": [
+    "independent",
+    "round4-holdout"
+  ],
+  "holdout": true,
+  "seed": "single",
+  "turns": [
+    "paid 500000 for rent"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 500000,
+          "account": "HDFC Savings",
+          "category": "Rent"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

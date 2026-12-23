@@ -16,6 +16,7 @@ next-env.d.ts
 
 # database
 data/
+data/e2e-dev-mail/
 data/ui-audit/
 *.db
 *.db-*
@@ -31,5 +32,12 @@ yarn-error.log*
 .orca
 .orca/
 e2e/.auth/
+e2e-live/.auth/
 playwright-report/
 test-results/
+agent-evals/results/
+
+# generated on install/build (scripts/copy-ort-assets.mjs)
+/public/vendor/ort/
+# optional self-hosted speech models (see docs/AGENT.md)
+/public/models/

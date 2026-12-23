@@ -1,0 +1,25 @@
+{
+  "id": "r4-hint-medicines",
+  "tags": [
+    "independent",
+    "round4-holdout"
+  ],
+  "holdout": true,
+  "seed": "single",
+  "turns": [
+    "spent 240 on medicines"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 240,
+          "account": "HDFC Savings",
+          "category": "Health"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  }
+}

@@ -19,6 +19,7 @@ export function ResponsiveSheet({
   children,
   open: controlledOpen,
   onOpenChange,
+  dismissible = true,
   className,
 }: {
   /** Optional trigger element; pass a button/link so Radix can wire aria props. */
@@ -30,19 +31,74 @@ export function ResponsiveSheet({
   children: React.ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Turn off for steps that must not be dismissed (e.g. a token shown once). */
+  dismissible?: boolean;
   className?: string;
 }) {
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(false);
+  const [viewport, setViewport] = React.useState<{
+    height: number;
+    top: number;
+    innerHeight: number;
+  } | null>(null);
   const open = controlledOpen ?? uncontrolledOpen;
   const setOpen = onOpenChange ?? setUncontrolledOpen;
   const lastFocusedRef = React.useRef<HTMLElement | null>(null);
 
+  React.useEffect(() => {
+    if (!open) {
+      setViewport(null);
+      return;
+    }
+    const vv = window.visualViewport;
+    const update = () => {
+      if (!vv || window.matchMedia("(min-width: 768px)").matches) {
+        setViewport(null);
+        return;
+      }
+      setViewport({
+        height: Math.round(vv.height),
+        top: Math.round(vv.offsetTop),
+        innerHeight: window.innerHeight,
+      });
+    };
+    update();
+    vv?.addEventListener("resize", update);
+    vv?.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    return () => {
+      vv?.removeEventListener("resize", update);
+      vv?.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [open]);
+
+  const sheetStyle: React.CSSProperties | undefined = viewport
+    ? {
+        maxHeight: Math.max(240, Math.round(viewport.height * 0.9)),
+        bottom: Math.max(0, viewport.innerHeight - (viewport.top + viewport.height)),
+      }
+    : undefined;
+
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !dismissible) return;
+        setOpen(next);
+      }}
+    >
       {trigger ? <Dialog.Trigger asChild>{trigger}</Dialog.Trigger> : null}
       <Dialog.Portal>
         <Dialog.Overlay className="overlay-panel fixed inset-0 z-50 bg-overlay" />
         <Dialog.Content
+          style={sheetStyle}
+          onEscapeKeyDown={(event) => {
+            if (!dismissible) event.preventDefault();
+          }}
+          onPointerDownOutside={(event) => {
+            if (!dismissible) event.preventDefault();
+          }}
           onOpenAutoFocus={() => {
             lastFocusedRef.current =
               document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -73,15 +129,17 @@ export function ResponsiveSheet({
                 ) : null}
               </div>
             </div>
-            <Dialog.Close asChild>
-              <button
-                type="button"
-                aria-label="Close"
-                className="-mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-9 lg:w-9"
-              >
-                <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            </Dialog.Close>
+            {dismissible ? (
+              <Dialog.Close asChild>
+                <button
+                  type="button"
+                  aria-label="Close"
+                  className="-me-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-9 lg:w-9"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </Dialog.Close>
+            ) : null}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] md:px-5 md:pb-5">
             {children}

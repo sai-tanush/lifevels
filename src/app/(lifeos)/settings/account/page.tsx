@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button";
 import { logoutAction } from "@/server/actions/auth";
 import { getCurrentUser } from "@/server/system/current-user";
 import { systemDb } from "@/server/system/client";
+import { hasPasswordCredential } from "@/server/system/credentials";
 import { users } from "@/server/system/schema";
 import { DeleteAccountSection } from "./delete-account-section";
+import { PasswordSection } from "./password-section";
 import { SettingsFrame } from "../settings-frame";
 
 export const metadata: Metadata = { title: "Account" };
@@ -21,7 +23,14 @@ function userInitials(name: string | null, email: string): string {
   return raw.toUpperCase() || "?";
 }
 
-export default async function AccountSettingsPage() {
+export default async function AccountSettingsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ updated?: string | string[]; signed_out?: string | string[] }>;
+}) {
+  const params = (await searchParams) ?? {};
+  const updated = typeof params.updated === "string" ? params.updated : "";
+  const signedOut = typeof params.signed_out === "string" && params.signed_out === "1";
   const user = await getCurrentUser();
   if (!user) redirect("/api/auth/session-expired");
 
@@ -37,6 +46,14 @@ export default async function AccountSettingsPage() {
   }
 
   const displayName = user.name?.trim() || user.email;
+  const hasPassword = hasPasswordCredential(user.id);
+  const passwordNotice = signedOut
+    ? "Signed out on all other devices."
+    : updated === "change"
+      ? "Password changed. Other devices were signed out."
+      : updated === "set"
+        ? "Password set."
+        : null;
 
   return (
     <SettingsFrame
@@ -62,6 +79,9 @@ export default async function AccountSettingsPage() {
           <div className="min-w-0">
             <p className="truncate text-[15px] font-medium text-text" title={displayName}>{displayName}</p>
             <p className="truncate text-[13px] text-text-muted" title={user.email}>{user.email}</p>
+            <p className="mt-0.5 text-[12px] text-text-muted">
+              {user.emailVerifiedAt ? "Email verified" : "Email not verified"}
+            </p>
           </div>
         </div>
 
@@ -71,6 +91,17 @@ export default async function AccountSettingsPage() {
             Sign out
           </Button>
         </form>
+      </Section>
+
+      <Section
+        title="Password"
+        description={
+          hasPassword
+            ? "Change your password or sign out other devices."
+            : "Add a password so you can sign in without Google."
+        }
+      >
+        <PasswordSection hasPassword={hasPassword} notice={passwordNotice} />
       </Section>
 
       <Section title="Your data" description="A full copy of everything in your account.">

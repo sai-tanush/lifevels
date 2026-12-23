@@ -1,0 +1,14 @@
+{
+  "id": "cr-negative",
+  "tags": [
+    "claude-review",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent -50 on tea"
+  ],
+  "expect": {
+    "noProposals": true
+  }
+}

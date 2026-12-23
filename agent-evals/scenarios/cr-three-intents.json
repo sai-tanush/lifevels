@@ -1,0 +1,32 @@
+{
+  "id": "cr-three-intents",
+  "tags": [
+    "claude-review",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "did meditation, spent 80 on chai, and add a task renew passport by 15th Jan"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "log_habit",
+        "input": {}
+      },
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 80
+        }
+      },
+      {
+        "tool": "add_task",
+        "input": {
+          "dueDate": "2027-01-15"
+        }
+      }
+    ],
+    "exactProposalCount": 3
+  }
+}

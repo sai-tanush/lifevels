@@ -20,9 +20,24 @@ import { sendPush, type PushResult } from "@/server/integrations/push";
 import { getCurrentUser } from "@/server/system/current-user";
 import { addHook, type BudgetAlertPayload } from "./hooks";
 import { localTimeHM, safeTimeZone, zonedDateTimeToUtc } from "./schedule";
+import {
+  AGENT_CHECKIN_KEY,
+  AGENT_CHECKIN_TIME,
+  AGENT_CHECKIN_TITLE,
+  AGENT_CHECKIN_URL,
+  QUIET_HOURS_DEFAULT_END,
+  QUIET_HOURS_DEFAULT_START,
+  QUIET_HOURS_END_KEY,
+  QUIET_HOURS_START_KEY,
+  checkinPushPayload,
+  isInQuietHours,
+} from "@/lib/agent-checkin";
+import { getTodayCheckinGaps } from "@/server/agent/checkin";
+import { setSetting } from "@/server/settings";
 
 export const BUDGET_ALERT_KEY = "budget_alert";
 export const COMEBACK_KEY = "comeback";
+export const CHECKIN_KEY = AGENT_CHECKIN_KEY;
 export const COMEBACK_TIME = "19:00";
 export const COMEBACK_DAYS = [2, 3, 7] as const;
 export const COMEBACK_MAX_AGE_DAYS = 14;
@@ -85,6 +100,16 @@ export const REMINDER_DEFS = [
     title: COMEBACK_MESSAGES[2].title,
     body: COMEBACK_MESSAGES[2].body,
     url: "/dashboard",
+  },
+  {
+    key: CHECKIN_KEY,
+    label: "Evening check-in",
+    description: "One push at the end of the day when habits, journal, workout or tasks are still open.",
+    defaultTime: AGENT_CHECKIN_TIME,
+    defaultEnabled: false,
+    title: AGENT_CHECKIN_TITLE,
+    body: "",
+    url: AGENT_CHECKIN_URL,
   },
 ] as const;
 
@@ -303,6 +328,58 @@ async function runComebackReminder(
   return result.skipped ? `${COMEBACK_KEY}: skipped` : `${COMEBACK_KEY}: sent ${result.sent}`;
 }
 
+export async function getQuietHours(): Promise<{ start: string; end: string }> {
+  const [start, end] = await Promise.all([
+    getSetting(QUIET_HOURS_START_KEY),
+    getSetting(QUIET_HOURS_END_KEY),
+  ]);
+  return {
+    start: start?.trim() || QUIET_HOURS_DEFAULT_START,
+    end: end?.trim() || QUIET_HOURS_DEFAULT_END,
+  };
+}
+
+export async function saveQuietHours(start: string, end: string): Promise<void> {
+  const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
+  if (!timeRe.test(start) || !timeRe.test(end)) {
+    throw new Error("Use a 24-hour time like 22:00 or 07:00.");
+  }
+  await setSetting(QUIET_HOURS_START_KEY, start);
+  await setSetting(QUIET_HOURS_END_KEY, end);
+}
+
+async function runEveningCheckin(
+  now: Date,
+  zone: string,
+  today: ISODate,
+  currentTime: string,
+  map: Map<string, typeof reminderSettings.$inferSelect>,
+): Promise<string | null> {
+  const def = REMINDER_DEFS.find((item) => item.key === CHECKIN_KEY);
+  if (!def) return null;
+  const row = map.get(CHECKIN_KEY);
+  const enabled = row?.enabled ?? def.defaultEnabled;
+  const time = row?.time || def.defaultTime;
+  if (!enabled || time !== currentTime || row?.lastSentDate === today) return null;
+  const quiet = await getQuietHours();
+  if (isInQuietHours(currentTime, quiet.start, quiet.end)) return null;
+
+  const { gaps } = await getTodayCheckinGaps(today);
+  if (gaps.length === 0) return null;
+
+  const payload = checkinPushPayload(gaps);
+  const result = await sendPush(payload.title, payload.body, payload.url);
+  const db = await getDb();
+  await db
+    .insert(reminderSettings)
+    .values({ key: CHECKIN_KEY, enabled, time, lastSentDate: today })
+    .onConflictDoUpdate({
+      target: reminderSettings.key,
+      set: { lastSentDate: today, updatedAt: new Date() },
+    });
+  return result.skipped ? `${CHECKIN_KEY}: skipped` : `${CHECKIN_KEY}: sent ${result.sent}`;
+}
+
 export async function runReminders(
   now: Date = new Date(),
   context?: { date?: string; timezone?: string; userId?: string | null },
@@ -317,7 +394,7 @@ export async function runReminders(
   const actions: string[] = [];
 
   for (const def of REMINDER_DEFS) {
-    if (def.key === COMEBACK_KEY) continue;
+    if (def.key === COMEBACK_KEY || def.key === CHECKIN_KEY) continue;
     const row = map.get(def.key);
     const enabled = row?.enabled ?? def.defaultEnabled;
     const time = row?.time || def.defaultTime;
@@ -336,6 +413,9 @@ export async function runReminders(
 
   const comeback = await runComebackReminder(now, zone, today, currentTime, map);
   if (comeback) actions.push(comeback);
+
+  const checkin = await runEveningCheckin(now, zone, today, currentTime, map);
+  if (checkin) actions.push(checkin);
 
   return actions.length > 0 ? actions.join(", ") : "No reminders due";
 }

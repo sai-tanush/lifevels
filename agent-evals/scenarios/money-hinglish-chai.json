@@ -1,0 +1,25 @@
+{
+  "id": "money-hinglish-chai",
+  "tags": [
+    "money",
+    "hinglish"
+  ],
+  "seed": "single",
+  "turns": [
+    "aaj chai pe 40 kharch hue"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 40,
+          "account": "HDFC Savings",
+          "category": "Food"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

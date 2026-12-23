@@ -1,0 +1,24 @@
+{
+  "id": "cr-complete-two",
+  "tags": [
+    "claude-review",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "finished buy groceries and also call the dentist"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "complete_task",
+        "input": {}
+      },
+      {
+        "tool": "complete_task",
+        "input": {}
+      }
+    ],
+    "exactProposalCount": 2
+  }
+}

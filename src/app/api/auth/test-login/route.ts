@@ -61,7 +61,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: result.reason }, { status: 403 });
   }
 
-  const token = await createSessionToken({ userId: result.user.id, email: result.user.email });
+  const token = await createSessionToken({
+    userId: result.user.id,
+    email: result.user.email,
+    sessionVersion: result.user.sessionVersion,
+  });
   const response = NextResponse.json(
     {
       ok: true,

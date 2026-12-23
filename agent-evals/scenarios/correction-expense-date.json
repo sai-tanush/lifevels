@@ -1,0 +1,27 @@
+{
+  "id": "correction-expense-date",
+  "tags": [
+    "correction",
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent 450 on lunch",
+    "actually yesterday"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 450,
+          "account": "HDFC Savings",
+          "category": "Food",
+          "date": "2026-12-21"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

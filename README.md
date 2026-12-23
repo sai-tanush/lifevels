@@ -79,6 +79,15 @@ that file. `npm run setup` fills the secrets, and the app validates the rest at 
 | `STRAVA_API_BASE`      | Optional Strava API base override (default `https://www.strava.com/api/v3`)     |
 | `STRAVA_OAUTH_BASE`    | Optional Strava OAuth base override (default `https://www.strava.com`)         |
 
+### Email
+
+Transactional email (address confirmation, welcome and password reset) uses the MSG91 API with a local dev `log` provider; see [docs/EMAIL.md](docs/EMAIL.md) for setup, templates and troubleshooting.
+
+### Agent API
+
+- **Agent access** (Settings → Agent access): scoped, revocable bearer tokens for `/api/v1` plus the in-app Ask Planvell assistant. An agent can read and propose tasks, habits, journal entries, expenses and workouts; opt-in auto-apply can run only simple non-money tools (with an inline Done/Undo and a daily cap), money tools always ask, an optional evening check-in sends one push when habits/journal/workout/tasks are still open, and clean bank alerts become suggested entries to confirm or reject. See [docs/AGENT.md](docs/AGENT.md) for tools, scopes, flows, check-in, privacy, security rules and curl examples. Set `AGENT_ENABLED=false` to turn it off.
+- **Voice input** (Settings → Agent → Voice): free on-device speech-to-text using open-source Whisper via Transformers.js in a Web Worker (WebGPU when available, WASM fallback), with a one-time model download, English/Hindi/Hinglish, an optional English-only Moonshine model, and the browser speech service kept as an option. Audio never leaves the device on the on-device engine; see [docs/AGENT.md](docs/AGENT.md), [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) and [docs/agent/VOICE_REPORT.md](docs/agent/VOICE_REPORT.md).
+
 ## First-run setup wizard
 
 ### How to set up
@@ -118,6 +127,15 @@ account doesn't have access". Password sign-in stays available if `APP_PASSWORD`
    production redirect, so sign-in on the VM needs the domain and HTTPS (see the Caddyfile).
 
 Use a separate client for development and production if you like; only `.env` changes.
+
+### Email and password
+
+Planvell also supports email + password accounts: sign up at `/signup` (following the same
+`SIGNUP_MODE` / `ALLOWED_EMAILS` / `MAX_USERS` rules), confirm the address from the email, then
+sign in. Forgot password, verification resend and Settings → Account password changes are all
+included. Transactional mail goes through the outbox (`docs/EMAIL.md`); if email is not
+configured, sign-up and forgot-password links are hidden and Google / owner password keep
+working. See [docs/AUTH.md](docs/AUTH.md) for flows, tables, sessions and rate limits.
 
 ## Docker
 

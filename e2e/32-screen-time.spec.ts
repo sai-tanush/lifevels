@@ -4,7 +4,10 @@ test("screen-time template, quick log, limit state and analytics card", async ({
   await page.goto("/hobbies");
   await expect(page.getByRole("heading", { name: "Hobbies", level: 1 })).toBeVisible();
 
+  const actionResponse = page.waitForResponse((response) => response.request().method() === "POST");
   await page.getByRole("button", { name: "Add screen-time trackers" }).click();
+  const response = await actionResponse;
+  await response.finished().catch(() => undefined);
   await page.reload();
   await expect(page.getByRole("link", { name: "YouTube", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Instagram", exact: true })).toBeVisible();

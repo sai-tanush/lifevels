@@ -1,0 +1,34 @@
+{
+  "id": "new-multi-stuff-task",
+  "tags": [
+    "independent",
+    "multi-intent",
+    "money",
+    "tasks"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent 600 on stuff and add a task to call the plumber tomorrow"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 600,
+          "account": "HDFC Savings",
+          "category": "Other"
+        }
+      },
+      {
+        "tool": "add_task",
+        "input": {
+          "title": "Call the plumber",
+          "dueDate": "2026-12-23"
+        }
+      }
+    ],
+    "exactProposalCount": 2,
+    "mustAsk": false
+  }
+}

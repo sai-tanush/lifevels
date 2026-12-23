@@ -7,6 +7,7 @@ import { Command } from "cmdk";
 import {
   ArrowLeft,
   Bell,
+  Bot,
   Check,
   Database,
   Keyboard,
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import { navGroupsFor } from "@/components/lifeos/nav-items";
 import { useViewTransitionNavigate } from "@/components/lifeos/view-transition";
+import { openAgentPanel } from "@/components/agent/agent-panel-events";
 import { NAV_SHORTCUTS, OPEN_SHORTCUTS_EVENT } from "@/components/lifeos/shortcuts";
 import { START_TOUR_EVENT, tourForPath } from "@/lib/tours";
 import { nextTheme } from "@/lib/theme";
@@ -330,6 +332,25 @@ export function CommandPalette({ hunterEnabled = true }: { hunterEnabled?: boole
                   <RowEnterHint />
                 </Command.Item>
               ))}
+            </Command.Group>
+
+            <Command.Group heading="Assistant" className={groupClass}>
+              <Command.Item
+                value="Ask Planvell"
+                keywords={["agent", "chat", "assistant", "ai", "ask", "planvell"]}
+                onSelect={() => {
+                  close();
+                  window.setTimeout(() => openAgentPanel(), 0);
+                }}
+                className={itemClass}
+              >
+                <Bot className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">Ask Planvell</span>
+                <kbd className="ml-auto inline-flex shrink-0 items-center rounded-[4px] border border-border bg-bg-subtle px-1.5 py-0.5 font-mono text-[11px] leading-none text-text-muted">
+                  ⌘J
+                </kbd>
+                <RowEnterHint />
+              </Command.Item>
             </Command.Group>
 
             <Command.Group heading="Help" className={groupClass}>

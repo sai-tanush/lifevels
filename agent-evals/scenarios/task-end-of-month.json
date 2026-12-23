@@ -1,0 +1,23 @@
+{
+  "id": "task-end-of-month",
+  "tags": [
+    "tasks"
+  ],
+  "seed": "single",
+  "turns": [
+    "add a task to renew passport end of month"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_task",
+        "input": {
+          "title": "Renew passport",
+          "dueDate": "2026-12-31"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

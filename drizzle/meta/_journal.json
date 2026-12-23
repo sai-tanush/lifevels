@@ -57,6 +57,41 @@
       "when": 1797885808090,
       "tag": "0007_gmail_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797947572083,
+      "tag": "0008_agent_actions",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797949033883,
+      "tag": "0009_agent_action_claims",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797950078670,
+      "tag": "0010_chubby_kate_bishop",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1797955338904,
+      "tag": "0011_conscious_nicolaos",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797963473083,
+      "tag": "0012_agent_messages_meta",
+      "breakpoints": true
     }
   ]
 }

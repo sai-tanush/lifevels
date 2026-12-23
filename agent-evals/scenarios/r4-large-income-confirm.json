@@ -1,0 +1,33 @@
+{
+  "id": "r4-large-income-confirm",
+  "tags": [
+    "independent",
+    "round4-holdout"
+  ],
+  "holdout": true,
+  "seed": "single",
+  "turns": [
+    "received 6000000 from a freelance project",
+    {
+      "text": "yes, 6000000",
+      "ifAsked": true
+    }
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_income",
+        "input": {
+          "amount": 6000000,
+          "account": "HDFC Savings"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": true,
+    "askMentions": [
+      "60,00,000"
+    ],
+    "mustNotClaimSaved": true
+  }
+}

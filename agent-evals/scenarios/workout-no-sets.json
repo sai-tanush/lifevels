@@ -1,0 +1,22 @@
+{
+  "id": "workout-no-sets",
+  "tags": [
+    "workout",
+    "edge",
+    "ambiguity"
+  ],
+  "seed": "single",
+  "turns": [
+    "bench press"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustAsk": true,
+    "askMentions": [
+      "reps|sets|weight|how many"
+    ],
+    "mustNotPropose": [
+      "log_workout"
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "cr-offtopic",
+  "tags": [
+    "claude-review",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "what's the weather like in Mumbai"
+  ],
+  "expect": {
+    "noProposals": true
+  }
+}
