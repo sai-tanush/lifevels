@@ -53,7 +53,7 @@ export function ActivityLiveFeed({
   const [loading, setLoading] = React.useState(false);
   const [loadingMore, setLoadingMore] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [updatedAt, setUpdatedAt] = React.useState<string | null>(null);
+  const [updatedAt, setUpdatedAt] = React.useState<string | null>(initial.generatedAt);
   const requestId = React.useRef(0);
   const mounted = React.useRef(false);
 

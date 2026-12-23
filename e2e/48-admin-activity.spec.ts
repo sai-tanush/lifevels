@@ -87,7 +87,11 @@ test("member actions appear in the admin live feed without any text content", as
     await member.page.goto("/tasks?view=today");
     await expect(member.page.getByRole("heading", { name: "Tasks", level: 1 })).toBeVisible();
     await member.page.getByLabel("Quick add task").fill(taskTitle);
+    const taskResponse = member.page.waitForResponse(
+      (response) => response.request().method() === "POST",
+    );
     await member.page.getByLabel("Quick add task").press("Enter");
+    await taskResponse;
     await expect(member.page.getByText(taskTitle, { exact: true })).toBeVisible();
 
     await member.page.goto("/finance/transactions");
