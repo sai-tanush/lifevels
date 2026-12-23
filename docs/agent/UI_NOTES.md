@@ -187,3 +187,47 @@ Until a model is saved, the panel shows a "Set up a model" card. **Open model se
 | 6 Ready | ![](screenshots/setup-flow/6-ready-desktop-light.png) | ![](screenshots/setup-flow/6-ready-mobile-light.png) |
 
 Dark versions of every step are in `screenshots/setup-flow/`.
+
+## Quick-reply chips, assumptions and Updated mark (phase 8)
+
+Built on the redesigned chat panel with theme tokens only (no gradients, no nested
+bordered cards). Chips are 44 px tall, wrap at 390 px and use 6 px control radius;
+active chips use a border and hover fill, the sent chip keeps its label with a check
+and text "Sent" in an accent-tinted state, and answered chips stay in place muted and
+disabled. **Other…** focuses the composer, and a compact **Answer by voice** affordance
+sits under the chips while voice is enabled. Assumed preview lines show the value plus
+a small text **Assumed** tag and an inline **Change** action; the Updated mark sits as a
+quiet check + "Updated" line under the card title so the Money/Proposed badges do not
+wrap the title.
+
+| State | Desktop, light | Desktop, dark | Mobile, light | Mobile, dark |
+|---|---|---|---|---|
+| Question with chips | ![](screenshots/chips/question-1280-light.png) | ![](screenshots/chips/question-1280-dark.png) | ![](screenshots/chips/question-390-light.png) | ![](screenshots/chips/question-390-dark.png) |
+| Answered / sent state | ![](screenshots/chips/answered-1280-light.png) | ![](screenshots/chips/answered-1280-dark.png) | ![](screenshots/chips/answered-390-light.png) | ![](screenshots/chips/answered-390-dark.png) |
+| Assumed line with Change | ![](screenshots/chips/assumed-1280-light.png) | ![](screenshots/chips/assumed-1280-dark.png) | ![](screenshots/chips/assumed-390-light.png) | ![](screenshots/chips/assumed-390-dark.png) |
+| Updated mark | ![](screenshots/chips/updated-1280-light.png) | ![](screenshots/chips/updated-1280-dark.png) | ![](screenshots/chips/updated-390-light.png) | ![](screenshots/chips/updated-390-dark.png) |
+
+Visual pass (Orca embedded browser, `orca viewport` at 390x844 mobile and 1280x900,
+localStorage theme light/dark, real panel with seeded conversations): all 16 captures
+were taken from the running app with `orca screenshot`, then palette-compressed to
+under 150 KB each.
+
+Issues found and fixed in this pass:
+
+- **Duplicate cards after `update_proposal`.** The follow-up assistant message links the
+  same proposal id as the original message, so the panel rendered the card twice. The
+  panel now de-duplicates proposal ids and renders a card only on the first message that
+  links it.
+- **Updated pill crowded the money card header** at the 440 px panel width and wrapped
+  the card title onto two lines. It is now a subtle check + "Updated" line under the
+  title; the title stays on one line and the Money/Proposed badges keep their place.
+- **Editing an untouched field dropped the assumed mark.** `updateProposalInput`
+  recomputed the preview without carrying `assumed`; it now keeps assumptions for
+  unchanged fields and clears them when the user edits the assumed field itself.
+- The Orca 390 px capture of the first state caught the panel mid slide-in animation;
+  re-captured after the 180 ms panel transition with the final opaque panel.
+
+Verification for this pass: `e2e/45-agent-chips.spec.ts` covers the chip interactions,
+keyboard roving, persistence after reload, assumption Change focus, Updated expiry,
+390 px overflow and axe on the panel at 390/1280 in light and dark. No axe findings
+remained on the active-chip or assumed-card states.

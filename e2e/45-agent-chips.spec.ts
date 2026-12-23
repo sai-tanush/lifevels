@@ -59,6 +59,57 @@ function seedModelSettings(baseUrl: string): void {
   });
 }
 
+function seedVoiceSettings(input: { engine: "on-device" | "browser" | "off"; autoSend?: boolean }): void {
+  withE2eDb((sqlite) => {
+    sqlite.prepare("delete from settings where key like 'voice.%'").run();
+    upsertSetting(sqlite, "voice.engine", input.engine);
+    upsertSetting(sqlite, "voice.model", "whisper-base");
+    upsertSetting(sqlite, "voice.language", "en");
+    upsertSetting(sqlite, "voice.auto_send", input.autoSend ? "true" : "false");
+  });
+}
+
+async function installSpeechStub(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const scope = window as unknown as {
+      __fakeSpeech: {
+        instances: Array<{
+          onresult: ((event: unknown) => void) | null;
+          onend: (() => void) | null;
+          start: () => void;
+        }>;
+      };
+    };
+    scope.__fakeSpeech = { instances: [] };
+    class FakeSpeechRecognition {
+      continuous = false;
+      interimResults = false;
+      lang = "";
+      maxAlternatives = 1;
+      onresult: ((event: unknown) => void) | null = null;
+      onerror: ((event: { error: string }) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        scope.__fakeSpeech.instances.push(this);
+      }
+      stop() {
+        this.onend?.();
+      }
+      abort() {
+        this.onend?.();
+      }
+    }
+    Object.defineProperty(window, "SpeechRecognition", {
+      value: FakeSpeechRecognition,
+      configurable: true,
+    });
+    Object.defineProperty(window, "webkitSpeechRecognition", {
+      value: FakeSpeechRecognition,
+      configurable: true,
+    });
+  });
+}
+
 function seedAccount(name: string, type: "savings" | "credit_card" = "savings"): void {
   withE2eDb((sqlite) => {
     const sort = sqlite
@@ -617,6 +668,90 @@ async function prepareConversationPage(
   await expect(panel).toBeVisible();
   await expect(panel.getByTestId("agent-input")).toBeVisible();
 }
+
+test("Answer by voice starts voice from the chips, keeps the draft and auto-sends the answer", async ({
+  page,
+}) => {
+  resetAgentState();
+  clearTransactions(NOTE);
+  const accountA = uniqueName("Chips Voice A");
+  const accountB = uniqueName("Chips Voice B");
+  seedAccount(accountA);
+  seedAccount(accountB);
+  const provider = await startProvider((body, callIndex) => {
+    const messages = body.messages ?? [];
+    const last = messages[messages.length - 1] ?? ({} as ProviderMessage);
+    if (!body.tools || body.tools.length === 0) return completion(callIndex, "OK");
+    if (last.role === "tool") {
+      return completion(callIndex, "I drafted the expense. Confirm it to record it.");
+    }
+    const text = typeof last.content === "string" ? last.content : "";
+    if (last.role === "user" && text.includes(ASK_TRIGGER)) {
+      return completion(callIndex, null, [
+        {
+          name: "ask_user",
+          args: { question: ASK_QUESTION, options: [accountA, accountB], field: "account" },
+        },
+      ]);
+    }
+    if (last.role === "user" && text.includes(accountA)) {
+      return completion(callIndex, null, [
+        {
+          name: "add_expense",
+          args: {
+            amount: 300,
+            account: accountA,
+            category: "Food",
+            date: "today",
+            note: "stuff",
+          },
+        },
+      ]);
+    }
+    return completion(callIndex, "All set.");
+  });
+  try {
+    seedModelSettings(provider.url);
+    seedVoiceSettings({ engine: "browser", autoSend: true });
+    await installSpeechStub(page);
+    const panel = await openPanel(page);
+    await sendMessage(panel, ASK_TRIGGER);
+    const group = panel.getByRole("group", { name: ASK_QUESTION });
+    await expect(group).toBeVisible();
+    const voiceButton = panel.getByTestId("ask-voice-answer");
+    await expect(voiceButton).toHaveText("Answer by voice");
+    const input = panel.getByTestId("agent-input");
+    await input.fill("note ");
+    await voiceButton.click();
+    await expect(voiceButton).toHaveAttribute("aria-pressed", "true");
+    await expect(panel.getByText("Listening…")).toBeVisible();
+    await panel.evaluate((_element, transcript) => {
+      const scope = window as unknown as {
+        __fakeSpeech: {
+          instances: Array<{
+            onresult: ((event: unknown) => void) | null;
+            onend: (() => void) | null;
+          }>;
+        };
+      };
+      const instance = scope.__fakeSpeech.instances[scope.__fakeSpeech.instances.length - 1];
+      const result = Object.assign([{ transcript }], { isFinal: true });
+      instance.onresult?.({ resultIndex: 0, results: [result] });
+      instance.onend?.();
+    }, accountA);
+    const card = panel
+      .locator('[data-testid^="proposal-card-"]')
+      .filter({ hasText: "Add expense: ₹300.00" });
+    await expect(card).toBeVisible();
+    await expect(card).toContainText(accountA);
+    await expect(panel.getByRole("log").locator("p").filter({ hasText: "note " }).last()).toContainText(
+      accountA,
+    );
+    await expect(panel.getByTestId("agent-input")).toHaveValue("");
+  } finally {
+    await provider.close();
+  }
+});
 
 test("axe and 390/1280 layout pass on the panel with active chips and an assumed card", async ({
   page,

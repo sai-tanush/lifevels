@@ -65,8 +65,6 @@ test.beforeAll(async () => {
   if (skipReason) console.log(`JOURNEY_SKIP ${skipReason}`);
 });
 
-test.describe.configure({ mode: "serial" });
-
 function todayISO(): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
@@ -218,22 +216,6 @@ async function openAssistantPanel(page: Page): Promise<Locator> {
   await expect(panel).toBeVisible();
   await expect(panel.getByTestId("agent-input")).toBeVisible();
   return panel;
-}
-
-async function waitForTranscriptInput(
-  panel: Locator,
-  patterns: RegExp[],
-  timeout = 90_000,
-): Promise<void> {
-  await expect
-    .poll(
-      async () => {
-        const value = await panel.getByTestId("agent-input").inputValue();
-        return patterns.every((pattern) => pattern.test(value));
-      },
-      { timeout, intervals: [200, 300, 500, 1000] },
-    )
-    .toBe(true);
 }
 
 async function waitForTurnEnd(panel: Locator): Promise<void> {
@@ -529,10 +511,26 @@ for (const fixture of JOURNEY_FIXTURES) {
       if (consentVisible) {
         await consent.getByRole("button", { name: "Download" }).click();
       }
-      await waitForTranscriptInput(panel, fixture.transcriptPatterns);
-      record.heard = (await panel.getByTestId("agent-input").inputValue()).trim();
+      const transcriptInput = panel.getByTestId("agent-input");
+      await expect
+        .poll(
+          async () => {
+            const value = await transcriptInput.inputValue();
+            const phase = await mic.getAttribute("data-voice-phase");
+            return value.trim().length > 0 && phase === "idle";
+          },
+          { timeout: 90_000, intervals: [200, 300, 500, 1000] },
+        )
+        .toBe(true);
+      record.heard = (await transcriptInput.inputValue()).trim();
       record.transcriptSeconds = Number(((Date.now() - started) / 1000).toFixed(1));
-      expect(record.heard).not.toBe("");
+      for (const pattern of fixture.transcriptPatterns) {
+        if (!pattern.test(record.heard)) {
+          throw new Error(
+            `Whisper heard "${record.heard}", which does not match ${pattern} for the phrase "${fixture.phrase}".`,
+          );
+        }
+      }
 
       await panel.getByRole("button", { name: "Send message" }).click();
       await waitForTurnEnd(panel);

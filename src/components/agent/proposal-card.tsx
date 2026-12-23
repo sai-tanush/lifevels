@@ -383,25 +383,27 @@ export function ProposalCard({
         <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px] bg-warning" />
       ) : null}
       <div className="flex items-start justify-between gap-2">
-        <p
-          className={cn(
-            "min-w-0 flex-1 break-words text-[14px] font-semibold leading-snug [overflow-wrap:anywhere]",
-            muted ? "text-text-muted" : "text-text",
-          )}
-        >
-          {preview?.title ?? "Change"}
-        </p>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+        <div className="min-w-0 flex-1">
+          <p
+            className={cn(
+              "break-words text-[14px] font-semibold leading-snug [overflow-wrap:anywhere]",
+              muted ? "text-text-muted" : "text-text",
+            )}
+          >
+            {preview?.title ?? "Change"}
+          </p>
           {updated ? (
-            <span
+            <p
               role="status"
               data-testid="proposal-updated"
-              className="inline-flex items-center gap-1 rounded-full border border-border bg-bg px-2 py-0.5 text-[11px] font-medium leading-none text-accent-text"
+              className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium leading-none text-accent-text"
             >
               <Check className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
               Updated
-            </span>
+            </p>
           ) : null}
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
           {money ? (
             <span className="inline-flex items-center gap-1 rounded-full border border-border bg-bg px-2 py-0.5 text-[11px] font-medium leading-none text-warning">
               <IndianRupee className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
