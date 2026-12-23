@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { FormState } from "@/lib/form-state";
+import { withActivity } from "@/server/admin/activity/record";
 import { isValidISODate, todayISO } from "@/lib/dates";
 import { areaColorSchema, isoDateSchema, requiredText } from "@/lib/schemas/common";
 import { getDb } from "@/server/db/context";
@@ -342,16 +343,18 @@ export async function logSessionAction(_prev: FormState, formData: FormData): Pr
       if (item.fieldId !== fieldId) return { error: "That item belongs to another field." };
     }
     const noteRaw = String(formData.get("notes") ?? "").trim();
-    const inserted = await db
-      .insert(learningSessions)
-      .values({
-        fieldId,
-        itemId,
-        date: dateParsed.data,
-        minutes,
-        notes: noteRaw ? noteRaw.slice(0, 500) : null,
-      })
-      .returning({ id: learningSessions.id });
+    const inserted = await withActivity("learning.logged", () =>
+      db
+        .insert(learningSessions)
+        .values({
+          fieldId,
+          itemId,
+          date: dateParsed.data,
+          minutes,
+          notes: noteRaw ? noteRaw.slice(0, 500) : null,
+        })
+        .returning({ id: learningSessions.id }),
+    );
     if (inserted[0]?.id) {
       await award({
         module: "learning",

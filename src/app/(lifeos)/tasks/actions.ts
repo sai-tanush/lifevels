@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { FormState } from "@/lib/form-state";
+import { withActivity } from "@/server/admin/activity/record";
 import {
   createTask,
   deleteTask,
@@ -80,10 +81,10 @@ export async function saveTaskAction(_prev: FormState, formData: FormData): Prom
 
   try {
     if (data.id) {
-      const updated = await updateTask(data.id, input);
+      const updated = await withActivity("task.updated", () => updateTask(data.id!, input));
       if (!updated) return { error: "That task no longer exists." };
     } else {
-      await createTask(input);
+      await withActivity("task.created", () => createTask(input));
     }
   } catch {
     return { error: "Could not save the task. Try again." };
@@ -117,13 +118,15 @@ export async function quickAddTaskAction(input: {
     return { error: parsed.error.issues[0]?.message ?? "Check the task." };
   }
   try {
-    const task = await createTask({
-      title: parsed.data.title,
-      dueDate: parsed.data.dueDate ?? null,
-      goalId: parsed.data.goalId ?? null,
-      areaId: parsed.data.areaId ?? null,
-      priority: parsed.data.priority ?? "medium",
-    });
+    const task = await withActivity("task.created", () =>
+      createTask({
+        title: parsed.data.title,
+        dueDate: parsed.data.dueDate ?? null,
+        goalId: parsed.data.goalId ?? null,
+        areaId: parsed.data.areaId ?? null,
+        priority: parsed.data.priority ?? "medium",
+      }),
+    );
     revalidatePlanning();
     return { ok: true, id: task.id };
   } catch {
@@ -137,7 +140,7 @@ export async function toggleTaskAction(
 ): Promise<{ ok?: true; error?: string }> {
   if (!id) return { error: "Missing task." };
   try {
-    await toggleTaskDone(id, done);
+    await withActivity(done ? "task.completed" : "task.updated", () => toggleTaskDone(id, done));
     revalidatePlanning();
     return { ok: true };
   } catch {
@@ -151,7 +154,7 @@ export async function setTaskStatusAction(
 ): Promise<{ ok?: true; error?: string }> {
   if (!id) return { error: "Missing task." };
   try {
-    await setTaskStatus(id, status);
+    await withActivity(status === "done" ? "task.completed" : "task.updated", () => setTaskStatus(id, status));
     revalidatePlanning();
     return { ok: true };
   } catch {
@@ -178,7 +181,7 @@ export async function deleteTaskAction(
 ): Promise<{ ok?: true; error?: string; data?: { task: UndoTaskPayload } }> {
   if (!id) return { error: "Missing task." };
   try {
-    const row = await deleteTask(id);
+    const row = await withActivity("task.deleted", () => deleteTask(id));
     revalidatePlanning();
     return {
       ok: true,
@@ -237,7 +240,7 @@ export async function scheduleTaskAction(
   if (!id) return { error: "Missing task." };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) return { error: "Invalid date." };
   try {
-    await setTaskDueDate(id, dueDate);
+    await withActivity("task.updated", () => setTaskDueDate(id, dueDate));
     revalidatePlanning();
     return { ok: true };
   } catch {

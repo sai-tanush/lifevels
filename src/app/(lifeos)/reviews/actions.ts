@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { FormState } from "@/lib/form-state";
+import { withActivity } from "@/server/admin/activity/record";
 import type { ReviewAnswers } from "@/server/db/schema";
 import { award } from "@/server/gamification/award";
 import {
@@ -40,7 +41,7 @@ export async function saveReviewAction(_prev: FormState, formData: FormData): Pr
   }
 
   try {
-    const review = await saveReview(type, period, answers);
+    const review = await withActivity("review.saved", () => saveReview(type, period, answers));
     await award({ module: "reviews", sourceId: review.id, reason: "review.saved" });
   } catch {
     return { error: "Could not save the review. Try again." };
@@ -55,7 +56,7 @@ export async function saveReviewAction(_prev: FormState, formData: FormData): Pr
 export async function deleteReviewAction(id: string): Promise<{ ok?: true; error?: string }> {
   if (!id) return { error: "Missing review." };
   try {
-    await deleteReview(id);
+    await withActivity("review.deleted", () => deleteReview(id));
     revalidatePath("/reviews");
     revalidatePath("/reviews/[type]/[periodStart]", "page");
     return { ok: true };

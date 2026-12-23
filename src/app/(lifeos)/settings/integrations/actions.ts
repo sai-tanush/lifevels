@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { getCurrentUserId, getDb } from "@/server/db/context";
+import { withActivity } from "@/server/admin/activity/record";
 import { calendarEventsCache } from "@/server/db/schema";
 import {
   CALENDAR_SOURCE,
@@ -49,7 +50,7 @@ export async function disconnectGoogleAction(): Promise<void> {
 
 export async function syncGoogleAction(): Promise<void> {
   if (!isGoogleConfigured()) redirect("/settings/integrations?error=not_configured");
-  const result = await syncGoogleCalendar();
+  const result = await withActivity("calendar.synced", () => syncGoogleCalendar());
   revalidateCalendar();
   if (!result.ok) redirect("/settings/integrations?error=sync");
   redirect(`/settings/integrations?success=synced&count=${result.synced}`);
