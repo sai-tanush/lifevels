@@ -262,6 +262,24 @@ export async function createTracker(
   await expect(page.getByRole("link", { name: options.name, exact: true })).toBeVisible();
 }
 
+/**
+ * Waits until React has hydrated the current document, so client-side links,
+ * controlled inputs and onClick handlers are wired before interacting.
+ */
+export async function waitForHydrated(page: Page, timeout = 15_000): Promise<void> {
+  await page.waitForFunction(
+    () => {
+      const element = document.querySelector("a[href], button, input, select");
+      if (!element) return false;
+      return Object.keys(element).some(
+        (key) => key.startsWith("__reactProps$") || key.startsWith("__reactFiber$"),
+      );
+    },
+    undefined,
+    { timeout },
+  );
+}
+
 export async function expectNoPageErrors(page: Page): Promise<void> {
   await expect(page.locator("body")).not.toContainText("Application error");
   await expect(page.locator("body")).not.toContainText("This page could not be found");

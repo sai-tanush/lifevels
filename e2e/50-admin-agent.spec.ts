@@ -3,7 +3,7 @@ import http from "node:http";
 import path from "node:path";
 import Database from "better-sqlite3";
 import { expect, test, type Page } from "@playwright/test";
-import { resetAgentState } from "./helpers";
+import { resetAgentState, waitForHydrated } from "./helpers";
 
 let providerUrl = "";
 let providerRequests = 0;
@@ -76,6 +76,7 @@ async function configureModelForm(
   key = "sk-e2e-admin-agent-secret-1234",
 ): Promise<void> {
   await page.goto("/settings/agent", { waitUntil: "networkidle" });
+  await waitForHydrated(page);
   await expect(page.getByRole("heading", { name: "Agent access", level: 1 })).toBeVisible();
   // Wait for the hydrated form rather than interacting with server HTML.
   const provider = page.getByLabel("Provider");

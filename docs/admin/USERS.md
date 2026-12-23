@@ -6,9 +6,9 @@ database, `stat()` of the user's database file, or the existing delete path.
 
 ## Routes
 
-| Route | Access | Purpose |
-|---|---|---|
-| `/admin/users` | active `owner` only (others get a 404) | Server-paginated list (25/page) with search, filters and sorting |
+| Route               | Access                                      | Purpose                                                                                              |
+| ------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `/admin/users`      | active `owner` only (others get a 404)      | Server-paginated list (25/page) with search, filters and sorting                                     |
 | `/admin/users/[id]` | active `owner` only (unknown ids get a 404) | Profile, methods, sessions, tokens, email history, sign-in attempts, agent counters, audit, controls |
 
 Both pages call `requireSuperAdmin()` and render inside the existing admin shell. The path is
@@ -64,20 +64,23 @@ Every control is a client button that opens a confirm sheet in plain words stati
 then runs a server action. All actions are Zod-validated, guarded by `assertSuperAdminAction()`
 (non-owners get `{ error: "Not found." }`), return `{ ok?: boolean; error?: string }`, refuse
 self-targeting, and write one `admin_audit` row (`target_type: "user"`) on success with the
-truncated request IP when available.
+truncated request IP when available. Deleting an account additionally requires the 10-minute
+recent-auth cookie (see the delete row below); the reversible account controls are owner-only
+and audited after a normal owner sign-in. Final screenshots live in
+`docs/admin/screenshots/final/` (see [ADMIN.md](ADMIN.md)).
 
-| Control | Action | Effect | Refusals |
-|---|---|---|---|
-| Disable account | `disableUserAction` | `status = disabled`, bumps `session_version`, clears user cache; sign-in refused and existing sessions die | self, last active owner, already disabled, member caller |
-| Enable account | `enableUserAction` | `status = active`; they can sign in again | self, already active, member caller |
-| Sign out everywhere | `signOutEverywhereAction` | `bumpSessionVersion` + cache clear; every device is signed out | self, member caller |
-| Resend verification | `resendUserVerificationAction` | Issues a fresh 24h `verify_email` token (old links invalidated) and queues the email | verified user, disabled user, no email configured, self, member |
-| Send password reset | `sendUserPasswordResetAction` | Issues a fresh 60m `password_reset` token and queues the email | no password credential (Google-only), disabled user, no email configured, self, member |
-| Revoke one token | `revokeUserApiTokenAction` | Sets `revoked_at`; audit records only the prefix | unknown/already revoked token, token of another user, self, member |
-| Revoke all tokens | `revokeAllUserApiTokensAction` | Revokes every non-revoked token; audit records the count | no tokens, self, member |
-| Agent auto-apply off/on | `setUserAgentAutoApplyOffAction` | Writes/deletes `system_settings` key `user:<id>:agent_auto_apply_off` | self, member |
-| Set/remove daily cap | `setUserAgentDailyCapAction` | Writes/deletes `user:<id>:agent_daily_cap` (integer 1–1000; `null` clears) | out of range, non-integer, self, member |
-| Delete user | `deleteUserAction` | Requires recent auth + typed target email; uses `deleteUserAccount()` (existing path: system row, credential, auth tokens, API tokens, cache, DB files); queues `account_deleted` email; writes `user.delete` audit | missing/expired recent auth, empty/mismatched email, self, owner with other users, member |
+| Control                 | Action                           | Effect                                                                                                                                                                                                              | Refusals                                                                                  |
+| ----------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Disable account         | `disableUserAction`              | `status = disabled`, bumps `session_version`, clears user cache; sign-in refused and existing sessions die                                                                                                          | self, last active owner, already disabled, member caller                                  |
+| Enable account          | `enableUserAction`               | `status = active`; they can sign in again                                                                                                                                                                           | self, already active, member caller                                                       |
+| Sign out everywhere     | `signOutEverywhereAction`        | `bumpSessionVersion` + cache clear; every device is signed out                                                                                                                                                      | self, member caller                                                                       |
+| Resend verification     | `resendUserVerificationAction`   | Issues a fresh 24h `verify_email` token (old links invalidated) and queues the email                                                                                                                                | verified user, disabled user, no email configured, self, member                           |
+| Send password reset     | `sendUserPasswordResetAction`    | Issues a fresh 60m `password_reset` token and queues the email                                                                                                                                                      | no password credential (Google-only), disabled user, no email configured, self, member    |
+| Revoke one token        | `revokeUserApiTokenAction`       | Sets `revoked_at`; audit records only the prefix                                                                                                                                                                    | unknown/already revoked token, token of another user, self, member                        |
+| Revoke all tokens       | `revokeAllUserApiTokensAction`   | Revokes every non-revoked token; audit records the count                                                                                                                                                            | no tokens, self, member                                                                   |
+| Agent auto-apply off/on | `setUserAgentAutoApplyOffAction` | Writes/deletes `system_settings` key `user:<id>:agent_auto_apply_off`                                                                                                                                               | self, member                                                                              |
+| Set/remove daily cap    | `setUserAgentDailyCapAction`     | Writes/deletes `user:<id>:agent_daily_cap` (integer 1–1000; `null` clears)                                                                                                                                          | out of range, non-integer, self, member                                                   |
+| Delete user             | `deleteUserAction`               | Requires recent auth + typed target email; uses `deleteUserAccount()` (existing path: system row, credential, auth tokens, API tokens, cache, DB files); queues `account_deleted` email; writes `user.delete` audit | missing/expired recent auth, empty/mismatched email, self, owner with other users, member |
 
 ### Delete flow and export
 
@@ -102,7 +105,7 @@ Two reads were extended so admin overrides actually apply to the user's agent:
 
 1. `src/server/agent/auto-apply.ts` — `getAgentAutoApplySettings()` reads
    `user:<currentUserId>:agent_auto_apply_off` from the system database and forces `enabled:
-   false` while set. `shouldAutoApplyInApp()` uses that view, so the in-app agent asks before
+false` while set. `shouldAutoApplyInApp()` uses that view, so the in-app agent asks before
    every change. The user's own setting is preserved and comes back when the override is
    cleared; `saveAgentAutoApplySettings` is unchanged.
 2. `src/server/agent/model-settings.ts` — `getAgentModelSettings()` reads
@@ -147,12 +150,12 @@ Commands run: `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run build`,
 
 ## Screenshots
 
-| View | Light | Dark |
-|---|---|---|
-| Users · 1280 | ![Users list 1280 light](screenshots/users/users-list-1280-light.png) | ![Users list 1280 dark](screenshots/users/users-list-1280-dark.png) |
-| Users · 390 | ![Users list 390 light](screenshots/users/users-list-390-light.png) | ![Users list 390 dark](screenshots/users/users-list-390-dark.png) |
+| View               | Light                                                                    | Dark                                                                   |
+| ------------------ | ------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| Users · 1280       | ![Users list 1280 light](screenshots/users/users-list-1280-light.png)    | ![Users list 1280 dark](screenshots/users/users-list-1280-dark.png)    |
+| Users · 390        | ![Users list 390 light](screenshots/users/users-list-390-light.png)      | ![Users list 390 dark](screenshots/users/users-list-390-dark.png)      |
 | User detail · 1280 | ![User detail 1280 light](screenshots/users/users-detail-1280-light.png) | ![User detail 1280 dark](screenshots/users/users-detail-1280-dark.png) |
-| User detail · 390 | ![User detail 390 light](screenshots/users/users-detail-390-light.png) | ![User detail 390 dark](screenshots/users/users-detail-390-dark.png) |
+| User detail · 390  | ![User detail 390 light](screenshots/users/users-detail-390-light.png)   | ![User detail 390 dark](screenshots/users/users-detail-390-dark.png)   |
 
 All screenshots are under 150 KB (11–30 KB) and use flat UI tokens only.
 

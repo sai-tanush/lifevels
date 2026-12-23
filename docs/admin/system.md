@@ -8,10 +8,14 @@ content tables or database rows; the admin privacy test scans every source in
 ## Page sections
 
 ### Jobs
+
 Every job registered through `src/server/jobs/registry.ts` (name, cron,
 timezone, local target time, global vs per-user scope). Each row shows the
 latest `job_runs_system` row (`last run`, `status`, redacted message) and the
 error count in the last 7 days.
+
+Running a job now requires the 10-minute recent-auth cookie before the job is
+scheduled or audited.
 
 `runRecordedJob` in `src/server/jobs/scheduler.ts` writes `job_runs_system`
 additively alongside the existing per-user `job_runs` write:
@@ -29,6 +33,7 @@ through `runGlobalJobCore`, is rate-limited to 5 runs/minute per admin with
 audit row. Per-user jobs cannot be triggered from this page.
 
 ### Backups
+
 `getBackupOverview()` combines:
 
 - last `nightly-backup` row from `job_runs_system` (time, status, message);
@@ -38,11 +43,13 @@ audit row. Per-user jobs cannot be triggered from this page.
   existing parent).
 
 ### Storage
+
 File sizes via `stat` for the system database (`systemDatabasePath()`) and each
 user's `dbPath`, with masked emails, a total and the top 10 largest user
 databases. Missing files are shown as `0 B` rather than failing the page.
 
 ### Email outbox
+
 Counts of `email_outbox` rows by status (`pending`, `sending`, `sent`, `failed`,
 `dead`), plus recent `failed`/`dead` rows with masked recipient, template,
 attempt count, truncated error (160 characters) and a **Retry** button.
@@ -50,10 +57,11 @@ attempt count, truncated error (160 characters) and a **Retry** button.
 
 Retry (`retryOutboxRow`) only transitions `failed`/`dead` → `pending`, resets
 `attempts` to 0, clears `last_error` and sets `next_attempt_at = now`; other
-statuses return `not_retryable`. The server action also nudges
+statuses return `not_retryable`. The server action requires the 10-minute recent-auth cookie, nudges
 `processEmailOutbox()` and writes a `system.email.retry` audit row.
 
 ### Security
+
 Computed from system metadata only:
 
 - failed `login_events` by reason and masked IP prefix (`/24` IPv4, `/48`
@@ -70,6 +78,7 @@ Computed from system metadata only:
   - new accounts: 10+ today and 3× the prior 6-day average.
 
 ### Runtime
+
 App version from `package.json`, Node version, process uptime, and a summary
 of `checkEnv()` with counts plus sanitized messages. `sanitizeEnvIssueMessage`
 removes URLs, email addresses, quoted values after `:` and long tokens so no
@@ -78,16 +87,18 @@ environment value reaches the page.
 ## System controls
 
 ### Maintenance banner
+
 - Stored in `system_settings` under `maintenance_banner` as plain text.
 - `sanitizeBannerText` drops script/style blocks, strips HTML tags and stray
   angle brackets, collapses whitespace/control characters and caps at 200
   characters.
 - Rendered by `MaintenanceBanner` at the top of the `(lifeos)` layout for every
   signed-in user; React renders it as text (no HTML).
-- Saving/clearing is audited (`system.banner.set` / `system.banner.clear`)
-  with only presence and length in the detail.
+- Saving/clearing requires the 10-minute recent-auth cookie and is audited
+  (`system.banner.set` / `system.banner.clear`) with only presence and length in the detail.
 
 ### Rate limits
+
 - Scope: one IP address/prefix/CIDR, one email, or every key.
 - IP matching supports exact IPv4/IPv6, partial prefixes and IPv4 CIDR plus
   basic IPv6 prefix matching. Matched keys cover login/signup/forgot IP
@@ -98,6 +109,7 @@ environment value reaches the page.
   target.
 
 ### Sign-up policy and allowlist
+
 Stored in `system_settings` under `admin.signup_policy` as JSON with optional
 fields:
 
@@ -108,11 +120,11 @@ fields:
 `getEffectiveSignupPolicy()` merges each field over the environment defaults
 (`SIGNUP_MODE`, `MAX_USERS`, `ALLOWED_EMAILS`):
 
-| field | env default | override present |
-|---|---|---|
-| `mode` | `resolveSignupMode(SIGNUP_MODE)` | stored mode wins |
-| `maxUsers` | parsed `MAX_USERS` (or none) | stored number wins; `null` removes an env cap |
-| `allowedEmails` | `parseAllowedEmails(ALLOWED_EMAILS)` | stored list wins (including `[]`) |
+| field           | env default                          | override present                              |
+| --------------- | ------------------------------------ | --------------------------------------------- |
+| `mode`          | `resolveSignupMode(SIGNUP_MODE)`     | stored mode wins                              |
+| `maxUsers`      | parsed `MAX_USERS` (or none)         | stored number wins; `null` removes an env cap |
+| `allowedEmails` | `parseAllowedEmails(ALLOWED_EMAILS)` | stored list wins (including `[]`)             |
 
 `resolveNewAccountPolicy()` in `src/server/system/users.ts` uses this effective
 policy for Google sign-in and email sign-up. Until an admin saves something,
@@ -129,16 +141,16 @@ contain counts and redacted emails only.
 
 ## Audit actions
 
-| action | target | destructive/recent-auth |
-|---|---|---|
-| `system.banner.set` / `system.banner.clear` | `system:maintenance_banner` | no |
-| `system.rate_limit.clear` | `auth_attempts:<scope>` | yes |
-| `system.email.retry` | `email_outbox:<id>` | no |
-| `system.job.run` | `job:<name>` | no (rate-limited) |
-| `system.signup_policy.save` | `signup_policy:policy` | yes |
-| `system.signup_policy.invite` | `signup_policy:allowlist` | yes |
-| `system.signup_policy.remove` | `signup_policy:allowlist` | yes |
-| `system.signup_policy.reset` | `signup_policy:policy` | yes |
+| action                                      | target                      | destructive/recent-auth          |
+| ------------------------------------------- | --------------------------- | -------------------------------- |
+| `system.banner.set` / `system.banner.clear` | `system:maintenance_banner` | yes                              |
+| `system.rate_limit.clear`                   | `auth_attempts:<scope>`     | yes                              |
+| `system.email.retry`                        | `email_outbox:<id>`         | yes                              |
+| `system.job.run`                            | `job:<name>`                | yes (also rate-limited 5/minute) |
+| `system.signup_policy.save`                 | `signup_policy:policy`      | yes                              |
+| `system.signup_policy.invite`               | `signup_policy:allowlist`   | yes                              |
+| `system.signup_policy.remove`               | `signup_policy:allowlist`   | yes                              |
+| `system.signup_policy.reset`                | `signup_policy:policy`      | yes                              |
 
 All rows go through `recordAdminAudit` (append-only, email/token/amount
 redaction, 2 KB detail cap).
@@ -163,7 +175,10 @@ Unit tests in `src/server/admin/system/`:
 
 E2E `e2e/51-admin-system.spec.ts` covers sections rendering, banner sanitising
 and showing to a member (who gets 404 on `/admin/system`), retrying a dead
-email, and inviting an email that can then sign up.
+email, and inviting an email that can then sign up. Recent-auth requirements
+for banner, retry and run-job are covered by
+`src/app/(admin)/admin/system/actions.test.ts`. Final light/dark 1280/390
+screenshots live in `docs/admin/screenshots/final/` (see [ADMIN.md](ADMIN.md)).
 
 ## Screenshots
 
