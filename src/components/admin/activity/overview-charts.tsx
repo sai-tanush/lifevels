@@ -23,7 +23,12 @@ function DataTable({
   return (
     <details className="mt-2 text-[12px] text-text-muted">
       <summary className="cursor-pointer select-none py-1 hover:text-text">{summary}</summary>
-      <div className="mt-1 overflow-x-auto rounded-md border border-border">
+      <div
+        className="mt-1 overflow-x-auto rounded-md border border-border"
+        tabIndex={0}
+        role="region"
+        aria-label={summary}
+      >
         <table className="w-full min-w-[280px] border-collapse text-left">
           <thead>
             <tr className="border-b border-border bg-bg-subtle">
@@ -153,7 +158,8 @@ export function VerifiedSplitChart({
       <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[12px] text-text-muted">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
-          Verified <span className="tabular-nums text-text">{numberFormat.format(split.verified)}</span>
+          Verified{" "}
+          <span className="tabular-nums text-text">{numberFormat.format(split.verified)}</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-area-gray" aria-hidden="true" />
@@ -250,7 +256,10 @@ export function TopAreasChart({ data }: { data: AreaCount[] }) {
               >
                 <span className="truncate text-text">{row.area}</span>
                 <span className="h-2 overflow-hidden rounded-full bg-bg-muted" aria-hidden="true">
-                  <span className="block h-full rounded-full bg-accent" style={{ width: `${width}%` }} />
+                  <span
+                    className="block h-full rounded-full bg-accent"
+                    style={{ width: `${width}%` }}
+                  />
                 </span>
                 <span className="text-right text-[12px] tabular-nums text-text-muted">
                   {numberFormat.format(row.count)} · {pct}%
@@ -264,20 +273,19 @@ export function TopAreasChart({ data }: { data: AreaCount[] }) {
   );
 }
 
-export function RetentionStrip({
-  cohorts,
-  weeks,
-}: {
-  cohorts: RetentionCohort[];
-  weeks: number;
-}) {
+export function RetentionStrip({ cohorts, weeks }: { cohorts: RetentionCohort[]; weeks: number }) {
   const weekLabels = Array.from({ length: weeks }, (_, index) => `Week ${index}`);
   return (
     <ChartFrame
       title="Retention by signup week"
       takeaway="Share of each signup cohort with any recorded action in week N after signup."
     >
-      <div className="overflow-x-auto">
+      <div
+        className="overflow-x-auto"
+        tabIndex={0}
+        role="region"
+        aria-label="Retention by signup week (scrollable)"
+      >
         <table
           className="w-full min-w-[420px] border-separate border-spacing-[3px] text-[12px]"
           data-testid="admin-retention-strip"
@@ -311,8 +319,7 @@ export function RetentionStrip({
                   </span>
                 </th>
                 {cohort.cells.map((cell) => {
-                  const tint =
-                    cell.pct === null ? 0 : Math.max(4, Math.round(cell.pct * 0.24));
+                  const tint = cell.pct === null ? 0 : Math.max(4, Math.round(cell.pct * 0.24));
                   return (
                     <td key={cell.week} className="p-0">
                       <div
@@ -426,7 +433,12 @@ export function PeakHoursChart({
       title="Peak hours (IST)"
       takeaway={`${numberFormat.format(total)} recorded actions in the last 28 days · busiest ${WEEKDAYS[peak.weekday]} ${hourLabel(peak.hour)} (${peak.value})`}
     >
-      <div className="overflow-x-auto pb-1" tabIndex={0} role="region" aria-label="Peak hours heatmap (scrollable)">
+      <div
+        className="overflow-x-auto pb-1"
+        tabIndex={0}
+        role="region"
+        aria-label="Peak hours heatmap (scrollable)"
+      >
         <div
           role="img"
           aria-label={`Activity heatmap by IST weekday and hour for the last 28 days. ${total} total actions, peak ${peak.value} on ${WEEKDAYS[peak.weekday]} at ${hourLabel(peak.hour)}.`}

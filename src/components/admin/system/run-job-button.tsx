@@ -22,7 +22,7 @@ export function RunJobButton({ name, hasPassword }: { name: string; hasPassword:
           variant="outline"
           size="sm"
           disabled={pending}
-          aria-label={`Run ${name} now`}
+          aria-label={`Run now: ${name}`}
           data-testid={`system-job-run-${name}`}
         >
           {pending ? "Running…" : "Run now"}

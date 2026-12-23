@@ -1,7 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { revokeAllUserApiTokensAction, revokeUserApiTokenAction } from "@/server/admin/users/actions";
+import {
+  revokeAllUserApiTokensAction,
+  revokeUserApiTokenAction,
+} from "@/server/admin/users/actions";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmAction } from "./confirm-action";
 
@@ -34,14 +37,17 @@ export function TokenControls({
   tokens: TokenControlRow[];
 }) {
   if (tokens.length === 0) {
-    return <p className="text-[13px] text-text-muted">No API tokens have been created for this user.</p>;
+    return (
+      <p className="text-[13px] text-text-muted">No API tokens have been created for this user.</p>
+    );
   }
   const activeCount = tokens.filter((token) => token.status === "active").length;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[12px] text-text-muted">
-          {tokens.length} token{tokens.length === 1 ? "" : "s"} · prefixes only, hashes are never shown.
+          {tokens.length} token{tokens.length === 1 ? "" : "s"} · prefixes only, hashes are never
+          shown.
         </p>
         {activeCount > 0 ? (
           <ConfirmAction
@@ -59,28 +65,51 @@ export function TokenControls({
       </div>
 
       <div className="hidden overflow-hidden rounded-lg border border-border md:block">
-        <div className="overflow-x-auto">
+        <div
+          className="overflow-x-auto"
+          tabIndex={0}
+          role="region"
+          aria-label="API tokens table (scrollable)"
+        >
           <table className="w-full text-left text-[13px]">
             <thead className="border-b border-border bg-bg-subtle text-[11px] font-medium uppercase tracking-[0.06em] text-text-muted">
               <tr>
-                <th scope="col" className="px-3 py-2 font-medium">Token</th>
-                <th scope="col" className="px-3 py-2 font-medium">Scopes</th>
-                <th scope="col" className="px-3 py-2 font-medium">Created</th>
-                <th scope="col" className="px-3 py-2 font-medium">Last used</th>
-                <th scope="col" className="px-3 py-2 font-medium">Status</th>
-                <th scope="col" className="px-3 py-2 font-medium">Action</th>
+                <th scope="col" className="px-3 py-2 font-medium">
+                  Token
+                </th>
+                <th scope="col" className="px-3 py-2 font-medium">
+                  Scopes
+                </th>
+                <th scope="col" className="px-3 py-2 font-medium">
+                  Created
+                </th>
+                <th scope="col" className="px-3 py-2 font-medium">
+                  Last used
+                </th>
+                <th scope="col" className="px-3 py-2 font-medium">
+                  Status
+                </th>
+                <th scope="col" className="px-3 py-2 font-medium">
+                  Action
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {tokens.map((token) => (
-                <tr key={token.id} className="align-top hover:bg-bg-subtle" data-testid="admin-token-row">
+                <tr
+                  key={token.id}
+                  className="align-top hover:bg-bg-subtle"
+                  data-testid="admin-token-row"
+                >
                   <td className="px-3 py-2.5">
                     <p className="font-medium text-text">{token.name}</p>
                     <p className="mt-0.5 font-mono text-[11px] text-text-muted">{token.prefix}…</p>
                   </td>
                   <td className="max-w-[220px] px-3 py-2.5 text-[12px] text-text-muted">
                     {token.scopes.length > 0 ? token.scopes.join(", ") : "—"}
-                    {token.autoApply ? <span className="block text-[11px]">Auto-apply requested</span> : null}
+                    {token.autoApply ? (
+                      <span className="block text-[11px]">Auto-apply requested</span>
+                    ) : null}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-[12px] tabular-nums text-text-muted">
                     {token.createdAtLabel}
@@ -88,7 +117,9 @@ export function TokenControls({
                   <td className="whitespace-nowrap px-3 py-2.5 text-[12px] tabular-nums text-text-muted">
                     {token.lastUsedLabel}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5">{tokenStatusBadge(token.status)}</td>
+                  <td className="whitespace-nowrap px-3 py-2.5">
+                    {tokenStatusBadge(token.status)}
+                  </td>
                   <td className="px-3 py-2.5">
                     {token.status === "active" ? (
                       <ConfirmAction

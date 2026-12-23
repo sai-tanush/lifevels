@@ -208,6 +208,7 @@ for (const theme of ["light", "dark"] as const) {
         }
       }, theme);
       const page = await context.newPage();
+      const issues: Array<Record<string, unknown>> = [];
       try {
         for (const route of concreteRoutes(f)) {
           const response = await page.goto(route, { waitUntil: "load", timeout: 30_000 });
@@ -215,7 +216,7 @@ for (const theme of ["light", "dark"] as const) {
           await waitForRouteReady(page, theme);
           await injectAxe(page);
           const findings = await collectAxeFindings(page);
-          expect(findings, `${route} axe ${theme} @ ${width}px`).toEqual([]);
+          for (const finding of findings) issues.push({ route, ...finding });
           if (width === 390) {
             const overflow = await page.evaluate(() => ({
               scrollWidth: Math.max(
@@ -224,12 +225,12 @@ for (const theme of ["light", "dark"] as const) {
               ),
               innerWidth: window.innerWidth,
             }));
-            expect(
-              overflow.scrollWidth <= overflow.innerWidth + 1,
-              `${route} horizontal overflow ${theme} @ 390px: ${JSON.stringify(overflow)}`,
-            ).toBe(true);
+            if (overflow.scrollWidth > overflow.innerWidth + 1) {
+              issues.push({ route, type: "overflow", ...overflow });
+            }
           }
         }
+        expect(issues, `${theme} @ ${width}px`).toEqual([]);
       } finally {
         await context.close();
       }

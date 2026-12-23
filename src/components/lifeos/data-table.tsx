@@ -34,7 +34,12 @@ export function DataTable<T>({
     return <p className={cn("py-2 text-[13px] text-text-muted", className)}>{emptyLabel}</p>;
   }
   return (
-    <div className={cn("min-w-0 overflow-x-auto", className)}>
+    <div
+      className={cn("min-w-0 overflow-x-auto", className)}
+      tabIndex={0}
+      role="region"
+      aria-label={ariaLabel ?? "Table (scrollable)"}
+    >
       <table className="w-full min-w-0 border-collapse text-[13px]" aria-label={ariaLabel}>
         <thead>
           <tr className="border-b border-border">

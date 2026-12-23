@@ -179,8 +179,8 @@ test.describe("admin route matrix", () => {
         const response = await member.context.request.get(route, { maxRedirects: 0 });
         expect(response.status(), `member GET ${route}`).toBe(404);
         const body = await response.text();
-        expect(body, `member ${route} body`).not.toContain("Overview");
         expect(body, `member ${route} body`).not.toContain("Admin navigation");
+        expect(body, `member ${route} body`).not.toContain("Who is using Planvell right now");
       }
       for (const api of apis) {
         for (const method of api.methods) {
