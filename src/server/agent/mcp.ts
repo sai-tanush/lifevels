@@ -30,6 +30,8 @@ import { enforceProposalLimit, runAsAgentUser, type AgentAuth } from "./http-aut
 import { assertToolScopes, toolJsonSchema, type RegisteredTool, type ToolRisk } from "./registry";
 import { wrapUntrustedData } from "./system-prompt";
 import { getTool, listToolsForScopes } from "./tools";
+import { AGENT_DISABLED_MESSAGE, isAgentDisabled } from "./kill-switch";
+import { logAgentToolRun } from "./run-log";
 
 export const MCP_SERVER_NAME = "planvell";
 export const MCP_SERVER_VERSION = "0.1.0";
@@ -265,8 +267,53 @@ export type McpToolCallOptions = {
   now?: Date;
 };
 
+async function recordMcpRun(
+  options: McpToolCallOptions,
+  startedAt: number,
+  status: "ok" | "error" | "refused",
+  errorCode: string | null,
+  toolFailed: boolean,
+): Promise<void> {
+  try {
+    await runAsAgentUser(options.auth, () =>
+      logAgentToolRun({
+        userId: options.auth.userId,
+        source: "mcp",
+        toolName: options.name,
+        startedAt,
+        status,
+        errorCode,
+        toolFailed,
+        now: options.now,
+      }),
+    );
+  } catch {
+    // Logging must never break MCP calls.
+  }
+}
+
 /** Runs one MCP tools/call request against the same tool layer as /api/v1. */
 export async function executeMcpToolCall(options: McpToolCallOptions): Promise<CallToolResult> {
+  if (isAgentDisabled()) return mcpErrorResult(AGENT_DISABLED_MESSAGE);
+  const startedAt = Date.now();
+  try {
+    const result = await executeMcpToolCallInner(options);
+    const failed = result.isError === true;
+    await recordMcpRun(
+      options,
+      startedAt,
+      failed ? "refused" : "ok",
+      failed ? "tool_error" : null,
+      failed,
+    );
+    return result;
+  } catch (error) {
+    await recordMcpRun(options, startedAt, "error", "internal_error", true);
+    throw error;
+  }
+}
+
+async function executeMcpToolCallInner(options: McpToolCallOptions): Promise<CallToolResult> {
   const now = options.now ?? new Date();
   const { auth, name, appUrl } = options;
   const args = options.args ?? {};

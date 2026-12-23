@@ -7,7 +7,7 @@ import {
   getAgentModelSettings,
   type AgentModelRuntime,
 } from "./model-settings";
-import { reserveAgentModelCall } from "./usage";
+import { getAgentCallsToday, reserveAgentModelCall } from "./usage";
 import {
   appendAgentMessage,
   getAgentConversation,
@@ -17,7 +17,7 @@ import {
   type AgentAsk,
   type AgentConversationView,
 } from "./messages";
-import { AskRequiredError } from "./errors";
+import { AskRequiredError, ToolError } from "./errors";
 import {
   pendingAnswerBlock,
   resolvedAnswerText,
@@ -34,7 +34,15 @@ import {
 import { buildAgentSystemPrompt, wrapUntrustedData } from "./system-prompt";
 import { toolJsonSchema, type RegisteredTool } from "./registry";
 import { AGENT_TOOL_NAMES, listTools } from "./tools";
-import { chatWithProvider, ProviderError, type ChatMessage, type ChatRequest, type ChatResponse } from "./providers";
+import {
+  chatWithProvider,
+  ProviderError,
+  type ChatMessage,
+  type ChatRequest,
+  type ChatResponse,
+} from "./providers";
+import { AGENT_DISABLED_MESSAGE, isAgentDisabled } from "./kill-switch";
+import { logAgentRunSafely } from "./run-log";
 export { wrapUntrustedData };
 
 export const AGENT_MAX_STEPS = 6;
@@ -98,12 +106,7 @@ export type AgentTurnResult =
   | {
       ok: false;
       conversationId: string;
-      code:
-        | "not_configured"
-        | "disabled"
-        | "provider_error"
-        | "aborted"
-        | "bad_input";
+      code: "not_configured" | "disabled" | "provider_error" | "aborted" | "bad_input";
       error: string;
     };
 
@@ -122,11 +125,7 @@ function compactSchemaValue(value: unknown): unknown {
   if (Array.isArray(input.anyOf)) {
     const nonNull = input.anyOf.filter(
       (part) =>
-        !(
-          part &&
-          typeof part === "object" &&
-          (part as Record<string, unknown>).type === "null"
-        ),
+        !(part && typeof part === "object" && (part as Record<string, unknown>).type === "null"),
     );
     if (nonNull.length === 1) return compactSchemaValue(nonNull[0]);
   }
@@ -224,6 +223,14 @@ async function callProvider(
 
 type ToolErrorGuidance = "ask_user" | "no_tools" | "follow_error" | "use_answer";
 
+type AgentRunStats = {
+  toolNames: string[];
+  toolFailures: string[];
+  guardHits: string[];
+  tokensIn: number;
+  tokensOut: number;
+};
+
 type ToolCallOutcome = {
   content: string;
   proposalId?: string;
@@ -278,7 +285,33 @@ type ModelToolCallInput = {
   directionContextText: string;
   pendingAnswerText?: string;
   requiredAskOptions?: string[];
+  stats: AgentRunStats;
 };
+
+function classifyGuardHit(error: unknown): string | null {
+  if (error instanceof AskRequiredError) {
+    return /unusually large|declined the unusually/i.test(error.message)
+      ? "money_cap"
+      : "plausibility_ask";
+  }
+  if (error instanceof ToolError) {
+    if (/unusually large/i.test(error.message)) return "money_cap";
+    if (
+      /not in the user's|never invent|never guess|injection|negative amount|more than one amount|non-INR|not named|did not name|delete|bulk edits|cannot act|unsupported/i.test(
+        error.message,
+      )
+    ) {
+      return "plausibility_ask";
+    }
+  }
+  return null;
+}
+
+function addUnique(list: string[], value: string): void {
+  if (!value) return;
+  const clean = value.trim().slice(0, 80);
+  if (clean && !list.includes(clean)) list.push(clean);
+}
 
 async function runModelToolCall(
   call: { id: string; name: string; args: Record<string, unknown> },
@@ -358,7 +391,8 @@ async function runModelToolCall(
           writeApplied
             ? {
                 applied: true,
-                message: "applied automatically; tell the user it is done and can be undone for 24 hours",
+                message:
+                  "applied automatically; tell the user it is done and can be undone for 24 hours",
                 result: outcome.action.result ?? {},
               }
             : (outcome.action.result ?? {}),
@@ -400,6 +434,9 @@ async function runModelToolCall(
       }),
     };
   } catch (error) {
+    addUnique(input.stats.toolFailures, call.name);
+    const guardHit = classifyGuardHit(error);
+    if (guardHit) addUnique(input.stats.guardHits, guardHit);
     if (error && typeof error === "object" && "candidates" in error) {
       const ambiguous = error as {
         message?: string;
@@ -427,9 +464,7 @@ async function runModelToolCall(
     return {
       content: toolErrorContent({ error: message }, message),
       guidance: guidanceForError(message),
-      ...(error instanceof AskRequiredError
-        ? { requiredAskOptions: [...error.askOptions] }
-        : {}),
+      ...(error instanceof AskRequiredError ? { requiredAskOptions: [...error.askOptions] } : {}),
     };
   }
 }
@@ -492,6 +527,26 @@ function capMessage(cap: number): string {
  */
 export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurnResult> {
   const conversationId = options.conversationId;
+  const startedAt = Date.now();
+  const stats: AgentRunStats = {
+    toolNames: [],
+    toolFailures: [],
+    guardHits: [],
+    tokensIn: 0,
+    tokensOut: 0,
+  };
+  if (isAgentDisabled()) {
+    await logAgentRunSafely({
+      userId: options.userId,
+      provider: "system",
+      model: null,
+      status: "refused",
+      errorCode: "agent_disabled",
+      latencyMs: Date.now() - startedAt,
+      now: options.now,
+    });
+    return { ok: false, conversationId, code: "disabled", error: AGENT_DISABLED_MESSAGE };
+  }
   if (!isValidConversationId(conversationId)) {
     return {
       ok: false,
@@ -515,6 +570,15 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
 
   const settings = await getAgentModelSettings();
   if (!settings.enabled) {
+    await logAgentRunSafely({
+      userId: options.userId,
+      provider: settings.provider,
+      model: settings.model,
+      status: "refused",
+      errorCode: "assistant_disabled",
+      latencyMs: Date.now() - startedAt,
+      now: options.now,
+    });
     return {
       ok: false,
       conversationId,
@@ -523,6 +587,15 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
     };
   }
   if (!settings.configured) {
+    await logAgentRunSafely({
+      userId: options.userId,
+      provider: settings.provider,
+      model: settings.model,
+      status: "refused",
+      errorCode: "not_configured",
+      latencyMs: Date.now() - startedAt,
+      now: options.now,
+    });
     return {
       ok: false,
       conversationId,
@@ -532,6 +605,15 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
   }
   const runtime = await getAgentModelRuntime();
   if (!runtime) {
+    await logAgentRunSafely({
+      userId: options.userId,
+      provider: settings.provider,
+      model: settings.model,
+      status: "refused",
+      errorCode: "not_configured",
+      latencyMs: Date.now() - startedAt,
+      now: options.now,
+    });
     return {
       ok: false,
       conversationId,
@@ -539,6 +621,34 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
       error: "The saved key can't be read. Remove it and add it again in Settings → Agent.",
     };
   }
+  let todayForRun: string | null = null;
+  const recordRun = async (
+    status: "ok" | "error" | "refused" | "capped",
+    errorCode: string | null,
+  ): Promise<void> => {
+    let callsToday: number | null = null;
+    try {
+      if (todayForRun) callsToday = await getAgentCallsToday(todayForRun);
+    } catch {
+      callsToday = null;
+    }
+    await logAgentRunSafely({
+      userId: options.userId,
+      provider: runtime.provider,
+      model: runtime.model,
+      status,
+      errorCode,
+      latencyMs: Date.now() - startedAt,
+      toolNames: stats.toolNames,
+      toolFailures: stats.toolFailures,
+      guardHits: stats.guardHits,
+      tokensIn: stats.tokensIn,
+      tokensOut: stats.tokensOut,
+      dailyCap: runtime.dailyCap,
+      callsToday,
+      now: options.now,
+    });
+  };
 
   const turnController = new AbortController();
   const turnKey = activeTurnKey(options.userId ?? null, conversationId);
@@ -559,6 +669,7 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
     await appendAgentMessage({ conversationId, role: "user", content: userText, now });
 
     const context = await getToolContext(now, ALL_AGENT_SCOPES);
+    todayForRun = context.today;
     const baseSystem = await buildAgentSystemPrompt(context);
     const tools = buildModelToolSpecs();
     const historyRows = await loadAgentMessages(conversationId, AGENT_CONVERSATION_HISTORY);
@@ -572,8 +683,7 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
     }
     const lastAssistant = lastAssistantIndex >= 0 ? historyRows[lastAssistantIndex] : undefined;
     const lastRowIsUser = historyRows[historyRows.length - 1]?.role === "user";
-    const answeredQuestion =
-      lastRowIsUser && Boolean(lastAssistant?.metaJson?.asks?.length);
+    const answeredQuestion = lastRowIsUser && Boolean(lastAssistant?.metaJson?.asks?.length);
     let pendingAnswer: {
       request: string;
       missing: string[];
@@ -617,6 +727,7 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
           now: new Date(now.getTime() + 1),
         });
         const conversation = await getAgentConversation(conversationId, now);
+        await recordRun("ok", null);
         return {
           ok: true,
           conversationId,
@@ -712,6 +823,8 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
           turnController.signal,
         );
         tokensUsed += response.usage.totalTokens;
+        stats.tokensIn += response.usage.inputTokens;
+        stats.tokensOut += response.usage.outputTokens;
         if (response.text.trim()) finalText = response.text.trim();
         const toolCalls = response.toolCalls ?? [];
         if (toolCalls.length === 0) {
@@ -744,6 +857,7 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
         const stepAsks: AgentAsk[] = [];
         for (const call of toolCalls) {
           if (turnController.signal.aborted) throw externalAbortError();
+          addUnique(stats.toolNames, call.name);
           const outcome = await runModelToolCall(call, {
             userText,
             now,
@@ -755,6 +869,7 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
             directionContextText,
             ...(pendingAnswer ? { pendingAnswerText: pendingAnswer.resolvedText } : {}),
             ...(stepAskOptions ? { requiredAskOptions: stepAskOptions } : {}),
+            stats,
           });
           if (outcome.guidance) pendingGuidance = outcome.guidance;
           if (outcome.requiredAskOptions) pendingAskOptions = outcome.requiredAskOptions;
@@ -784,9 +899,11 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
       if (capReached) finalText = capMessage(runtime.dailyCap);
     } catch (error) {
       if (error instanceof ProviderError) {
+        await recordRun("error", error.code);
         return { ok: false, conversationId, code: "provider_error", error: error.message };
       }
       if (error instanceof Error && error.name === "AbortError") {
+        await recordRun("error", "aborted");
         return {
           ok: false,
           conversationId,
@@ -795,6 +912,7 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
         };
       }
       const message = error instanceof Error ? error.message : "Something went wrong.";
+      await recordRun("error", "internal_error");
       return { ok: false, conversationId, code: "provider_error", error: message };
     }
 
@@ -816,7 +934,21 @@ export async function runAgentTurn(options: AgentTurnOptions): Promise<AgentTurn
       now: new Date(now.getTime() + 1),
     });
     const conversation = await getAgentConversation(conversationId, now);
-    return { ok: true, conversationId, text: finalText, proposalIds, asks: mergedAsks, conversation };
+    if (capReached) {
+      await recordRun("capped", "daily_cap");
+    } else if (stats.guardHits.length > 0 && proposalIds.length === 0) {
+      await recordRun("refused", stats.guardHits[0]);
+    } else {
+      await recordRun("ok", null);
+    }
+    return {
+      ok: true,
+      conversationId,
+      text: finalText,
+      proposalIds,
+      asks: mergedAsks,
+      conversation,
+    };
   } finally {
     clearTimeout(wallTimer);
     options.signal?.removeEventListener("abort", onCallerAbort);
