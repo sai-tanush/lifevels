@@ -583,14 +583,18 @@ export function AgentPanel({
         onClick={toggleMic}
       />
     );
-    if (voiceEngine !== "browser" || micActive) return button;
+    if (voiceEngine !== "browser") return button;
     return (
       <span className="group relative inline-flex">
         {button}
         <span
           id="agent-voice-privacy-note"
           role="tooltip"
-          className="pointer-events-none invisible absolute bottom-full right-0 z-10 mb-2 w-60 rounded-lg border border-border bg-bg px-2.5 py-1.5 text-[11px] leading-snug text-text-muted opacity-0 shadow-[var(--shadow-popover)] transition-opacity duration-150 ease-out group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+          className={
+            micActive
+              ? "sr-only"
+              : "pointer-events-none invisible absolute bottom-full right-0 z-10 mb-2 w-60 rounded-lg border border-border bg-bg px-2.5 py-1.5 text-[11px] leading-snug text-text-muted opacity-0 shadow-[var(--shadow-popover)] transition-opacity duration-150 ease-out group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+          }
         >
           {AGENT_VOICE_PRIVACY_NOTE}
         </span>
