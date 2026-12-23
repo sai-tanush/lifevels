@@ -8,6 +8,7 @@ process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
 process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "planner.system.db");
 process.env.USERS_DIR = path.join(tmpDir, "planner-users");
 process.env.SESSION_SECRET = "admin-users-hooks-secret-0123456789abcdef";
+process.env.AGENT_SECRET = "admin-users-hooks-agent-secret-0123456789abcdef";
 
 type ContextModule = typeof import("@/server/db/context");
 type SchemaModule = typeof import("@/server/system/schema");
@@ -107,17 +108,36 @@ describe("admin agent overrides enforce on read paths", () => {
     expect(await asUser(() => autoApply.shouldAutoApplyInApp("add_task"))).toBe(true);
   });
 
-  it("overrides the daily model call cap where the existing cap is read", async () => {
+  it("caps the daily model call cap with the lower of admin and user values", async () => {
     expect(await asUser(() => modelSettings.getAgentModelSettings())).toMatchObject({ dailyCap: 100 });
 
+    // A higher admin ceiling never raises a lower user cap.
+    await asUser(() =>
+      modelSettings.saveAgentModelSettings({
+        provider: "anthropic",
+        model: "test-model",
+        baseUrl: "",
+        dailyCap: 20,
+        enabled: true,
+        apiKey: "sk-test-key",
+      }),
+    );
+    expect(
+      mutations.setUserAgentDailyCap({ actorId: OWNER, targetId: USER, dailyCap: 50 }),
+    ).toEqual({ ok: true });
+    expect(await asUser(() => modelSettings.getAgentModelSettings())).toMatchObject({ dailyCap: 20 });
+
+    // A lower admin ceiling caps a higher user cap, including the Settings read path.
     expect(
       mutations.setUserAgentDailyCap({ actorId: OWNER, targetId: USER, dailyCap: 7 }),
     ).toEqual({ ok: true });
     expect(await asUser(() => modelSettings.getAgentModelSettings())).toMatchObject({ dailyCap: 7 });
+    expect(await asUser(() => modelSettings.getAgentModelRuntime())).toMatchObject({ dailyCap: 7 });
 
+    // Clearing the admin cap returns to the user's own value.
     expect(
       mutations.setUserAgentDailyCap({ actorId: OWNER, targetId: USER, dailyCap: null }),
     ).toEqual({ ok: true });
-    expect(await asUser(() => modelSettings.getAgentModelSettings())).toMatchObject({ dailyCap: 100 });
+    expect(await asUser(() => modelSettings.getAgentModelSettings())).toMatchObject({ dailyCap: 20 });
   });
 });

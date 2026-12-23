@@ -73,6 +73,8 @@ async function readAdminDailyCap(): Promise<number | null> {
 export async function getAgentModelSettings(): Promise<AgentModelSettings> {
   const map = await readSettingsMap();
   const adminDailyCap = await readAdminDailyCap();
+  const userDailyCap = validDailyCap(map.get(AGENT_MODEL_KEYS.dailyCap));
+  const dailyCap = adminDailyCap === null ? userDailyCap : Math.min(adminDailyCap, userDailyCap);
   const provider = validProvider(map.get(AGENT_MODEL_KEYS.provider));
   const model = map.get(AGENT_MODEL_KEYS.model)?.trim() ?? "";
   const baseUrl = provider === "openai_compatible" ? (map.get(AGENT_MODEL_KEYS.baseUrl) ?? "") : "";
@@ -87,7 +89,7 @@ export async function getAgentModelSettings(): Promise<AgentModelSettings> {
     provider,
     model,
     baseUrl,
-    dailyCap: adminDailyCap ?? validDailyCap(map.get(AGENT_MODEL_KEYS.dailyCap)),
+    dailyCap,
     enabled,
     hasKey,
     keyLast4: hasKey ? keyLast4Value || null : null,

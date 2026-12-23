@@ -106,9 +106,11 @@ Two reads were extended so admin overrides actually apply to the user's agent:
    every change. The user's own setting is preserved and comes back when the override is
    cleared; `saveAgentAutoApplySettings` is unchanged.
 2. `src/server/agent/model-settings.ts` — `getAgentModelSettings()` reads
-   `user:<currentUserId>:agent_daily_cap` from the system database; a valid override (1–1000)
-   replaces the user's own `dailyCap`, and `getAgentModelRuntime()` / the loop therefore enforce
-   it where the cap was already read. Clearing the key restores the user's setting.
+   `user:<currentUserId>:agent_daily_cap` from the system database and uses
+   `Math.min(adminCap, userCap)` as a ceiling (a higher admin value never raises a lower user
+   cap, and a lower admin value caps a higher user cap). The effective value is what the user's
+   Settings page shows, and `getAgentModelRuntime()` / the loop enforce it where the cap was
+   already read. Clearing the key restores the user's own setting.
 
 Key builders live in `src/server/admin/users/keys.ts`. No schema, migration, nav or shell files
 were changed.
@@ -131,7 +133,7 @@ were changed.
     protection, email queue, token revocation, overrides, delete with recent auth + typed email.
   - `actions.test.ts` — every action through the guard: owner ok, Zod validation, member refused,
     self-target refused, delete re-auth/typed email.
-  - `hooks.test.ts` — admin auto-apply off and daily cap enforced on the existing agent read paths.
+  - `hooks.test.ts` — admin auto-apply off and daily cap ceiling (both directions) on the existing agent read paths.
   - Existing `privacy.test.ts` still passes with the new admin files.
 - E2E (`e2e/47-admin-users.spec.ts`, port 4811, workers 1):
   - list form filters, masked row, empty state, detail metadata and no user DB opened;
