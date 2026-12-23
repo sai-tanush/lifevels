@@ -27,6 +27,7 @@ import {
   isValidConversationId,
 } from "@/server/agent/messages";
 import { abortRunningAgentTurn, runAgentTurn } from "@/server/agent/loop";
+import { AGENT_DISABLED_MESSAGE, isAgentDisabled } from "@/server/agent/kill-switch";
 import { revalidateForTool } from "@/server/agent/revalidate";
 import { getTool } from "@/server/agent/tools";
 import { getDb } from "@/server/db/context";
@@ -89,6 +90,7 @@ const messageSchema = z.object({
 export async function getAgentChatState(conversationId?: string | null): Promise<AgentChatState> {
   const user = await signedInUser();
   if (!user) return { ok: false, error: "Sign in again to use the assistant." };
+  if (isAgentDisabled()) return { ok: false, error: AGENT_DISABLED_MESSAGE };
   const settings = await getAgentModelSettings();
   const id =
     conversationId && isValidConversationId(conversationId) ? conversationId : "default-session";
@@ -139,6 +141,7 @@ export async function sendAgentMessage(input: { conversationId: string; text: st
 > {
   const user = await signedInUser();
   if (!user) return { ok: false, error: "Sign in again to use the assistant." };
+  if (isAgentDisabled()) return { ok: false, error: AGENT_DISABLED_MESSAGE, code: "disabled" };
   const parsed = messageSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the message." };

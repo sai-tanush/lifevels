@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { AGENT_DISABLED_MESSAGE } from "./kill-switch";
 import {
   AgentConflictError,
   AgentForbiddenError,
@@ -60,6 +61,11 @@ export function agentErrorResponse(error: unknown): NextResponse {
 
 export function agentDisabledResponse(): NextResponse {
   return jsonNoStore(errorBody("not_found", "Not found."), { status: 404 });
+}
+
+/** Response when the global admin kill switch is on. */
+export function agentKillSwitchResponse(): NextResponse {
+  return jsonNoStore(errorBody("agent_disabled", AGENT_DISABLED_MESSAGE), { status: 503 });
 }
 
 export function agentNotFoundResponse(): NextResponse {

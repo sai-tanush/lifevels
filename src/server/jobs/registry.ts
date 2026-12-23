@@ -230,7 +230,7 @@ registerJob(
   async () => {
     const { purgeAdminRetention } = await import("@/server/admin/retention");
     const result = purgeAdminRetention();
-    return `purged ${result.loginEvents} login event(s), ${result.presence} presence row(s)`;
+    return `purged ${result.loginEvents} login event(s), ${result.presence} presence row(s), ${result.agentRuns} agent run(s)`;
   },
   SCHEDULER_TIMEZONE,
   { perUser: false },
