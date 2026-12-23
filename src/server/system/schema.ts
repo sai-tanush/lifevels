@@ -173,3 +173,86 @@ export const apiTokens = sqliteTable(
 
 export type ApiTokenRow = typeof apiTokens.$inferSelect;
 export type NewApiTokenRow = typeof apiTokens.$inferInsert;
+
+export const PRESENCE_DEVICES = ["desktop", "mobile"] as const;
+export type PresenceDevice = (typeof PRESENCE_DEVICES)[number];
+
+/** Last-seen metadata per user for the admin "online now" list (system DB only). */
+export const userPresence = sqliteTable(
+  "user_presence",
+  {
+    userId: text("user_id").primaryKey(),
+    lastSeenAt: integer("last_seen_at", { mode: "timestamp_ms" }).notNull(),
+    area: text("area").notNull(),
+    device: text("device", { enum: PRESENCE_DEVICES }).notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("user_presence_last_seen_idx").on(t.lastSeenAt)],
+);
+
+export type UserPresenceRow = typeof userPresence.$inferSelect;
+export type NewUserPresenceRow = typeof userPresence.$inferInsert;
+
+export const LOGIN_METHODS = ["google", "password", "owner_password"] as const;
+export type LoginMethod = (typeof LOGIN_METHODS)[number];
+
+export const LOGIN_REASONS = [
+  "ok",
+  "wrong_password",
+  "unverified",
+  "disabled",
+  "rate_limited",
+  "not_allowed",
+  "failed",
+] as const;
+export type LoginReason = (typeof LOGIN_REASONS)[number];
+
+/** Outcome of every sign-in attempt, with only masked email and truncated IP. */
+export const loginEvents = sqliteTable(
+  "login_events",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text("user_id"),
+    emailMasked: text("email_masked").notNull(),
+    method: text("method", { enum: LOGIN_METHODS }).notNull(),
+    success: integer("success", { mode: "boolean" }).notNull(),
+    reason: text("reason", { enum: LOGIN_REASONS }).notNull(),
+    ipTrunc: text("ip_trunc"),
+    uaFamily: text("ua_family").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("login_events_created_idx").on(t.createdAt),
+    index("login_events_success_created_idx").on(t.success, t.createdAt),
+  ],
+);
+
+export type LoginEventRow = typeof loginEvents.$inferSelect;
+export type NewLoginEventRow = typeof loginEvents.$inferInsert;
+
+/** Append-only record of admin actions. Only insert and read helpers exist. */
+export const adminAudit = sqliteTable(
+  "admin_audit",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    actorId: text("actor_id").notNull(),
+    action: text("action").notNull(),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id"),
+    detailJson: text("detail_json").notNull().default("{}"),
+    ipTrunc: text("ip_trunc"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("admin_audit_created_idx").on(t.createdAt),
+    index("admin_audit_action_idx").on(t.action),
+    index("admin_audit_target_idx").on(t.targetType, t.targetId),
+  ],
+);
+
+export type AdminAuditRow = typeof adminAudit.$inferSelect;
+export type NewAdminAuditRow = typeof adminAudit.$inferInsert;
