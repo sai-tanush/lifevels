@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { withActivity } from "@/server/admin/activity/record";
 import { getDb } from "@/server/db/context";
 import { GYM_STATS, WORKOUT_TYPES, quests } from "@/server/db/schema";
 import {
@@ -254,10 +255,12 @@ export async function startWorkoutAction(input: { type?: string; templateKey?: s
     const type: WorkoutType = WORKOUT_TYPES.includes(requestedType as WorkoutType)
       ? (requestedType as WorkoutType)
       : "strength";
-    const workout = await startWorkout({
-      type: template?.type ?? type,
-      notes: template?.name,
-    });
+    const workout = await withActivity("gym.workout.started", () =>
+      startWorkout({
+        type: template?.type ?? type,
+        notes: template?.name,
+      }),
+    );
     revalidateGym();
     return {
       ok: true,
@@ -353,7 +356,7 @@ export async function finishWorkoutAction(input: {
     if (rows.length === 0) {
       return { ok: false, error: "Add at least one set before finishing." };
     }
-    const summary = await finishWorkout({ workoutId: parsed.data.workoutId });
+    const summary = await withActivity("gym.logged", () => finishWorkout({ workoutId: parsed.data.workoutId }));
     revalidateGym();
     return { ok: true, summary };
   } catch (error) {

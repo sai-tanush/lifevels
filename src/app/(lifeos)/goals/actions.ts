@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { FormState } from "@/lib/form-state";
+import { withActivity } from "@/server/admin/activity/record";
 import { getDb } from "@/server/db/context";
 import { goals, type GoalStatus } from "@/server/db/schema";
 import {
@@ -113,10 +114,10 @@ export async function saveGoalAction(_prev: FormState, formData: FormData): Prom
 
   try {
     if (data.id) {
-      const updated = await updateGoal(data.id, input);
+      const updated = await withActivity("goal.updated", () => updateGoal(data.id!, input));
       if (!updated) return { error: "That goal no longer exists." };
     } else {
-      await createGoal(input);
+      await withActivity("goal.created", () => createGoal(input));
     }
   } catch {
     return { error: "Could not save the goal. Try again." };
@@ -131,7 +132,7 @@ export async function setGoalStatusAction(
 ): Promise<{ ok?: true; error?: string }> {
   if (!id) return { error: "Missing goal." };
   try {
-    await setGoalStatus(id, status);
+    await withActivity(status === "completed" ? "goal.completed" : "goal.updated", () => setGoalStatus(id, status));
     revalidatePlanning();
     return { ok: true };
   } catch {
@@ -145,7 +146,7 @@ export async function setGoalProgressAction(
 ): Promise<{ ok?: true; error?: string }> {
   if (!id) return { error: "Missing goal." };
   try {
-    await setGoalManualProgress(id, progress);
+    await withActivity("goal.updated", () => setGoalManualProgress(id, progress));
     revalidatePlanning();
     return { ok: true };
   } catch {
@@ -156,7 +157,7 @@ export async function setGoalProgressAction(
 export async function deleteGoalAction(id: string): Promise<{ ok?: true; error?: string }> {
   if (!id) return { error: "Missing goal." };
   try {
-    await deleteGoal(id);
+    await withActivity("goal.deleted", () => deleteGoal(id));
     revalidatePlanning();
     return { ok: true };
   } catch {

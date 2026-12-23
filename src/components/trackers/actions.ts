@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { FormState } from "@/lib/form-state";
+import { withActivity } from "@/server/admin/activity/record";
 import { isoDateSchema, requiredText } from "@/lib/schemas/common";
 import { getDb } from "@/server/db/context";
 import {
@@ -397,20 +398,22 @@ export async function toggleBoolTrackerAction(
     .limit(1);
 
   try {
-    if (existing.length > 0) {
-      await db
-        .delete(trackerLogs)
-        .where(and(eq(trackerLogs.trackerId, trackerId), eq(trackerLogs.date, date)));
-    } else {
-      const inserted = await db
-        .insert(trackerLogs)
-        .values({ trackerId, date, value: 1, note: null })
-        .returning({ id: trackerLogs.id });
-      const logId = inserted[0]?.id;
-      if (logId) {
-        await award({ module: "hobbies", sourceId: logId, reason: "tracker.log" });
+    await withActivity("habit.checked", async () => {
+      if (existing.length > 0) {
+        await db
+          .delete(trackerLogs)
+          .where(and(eq(trackerLogs.trackerId, trackerId), eq(trackerLogs.date, date)));
+      } else {
+        const inserted = await db
+          .insert(trackerLogs)
+          .values({ trackerId, date, value: 1, note: null })
+          .returning({ id: trackerLogs.id });
+        const logId = inserted[0]?.id;
+        if (logId) {
+          await award({ module: "hobbies", sourceId: logId, reason: "tracker.log" });
+        }
       }
-    }
+    });
   } catch {
     return { error: "Could not update the check-in. Try again." };
   }
@@ -441,14 +444,16 @@ export async function quickLogTrackerAction(
   if (tracker.kind === "bool") return { error: "Use the check-in button for done trackers." };
 
   try {
-    const inserted = await db
-      .insert(trackerLogs)
-      .values({ trackerId, date: dateParsed.data, value, note: null })
-      .returning({ id: trackerLogs.id });
-    const logId = inserted[0]?.id;
-    if (logId) {
-      await award({ module: "hobbies", sourceId: logId, reason: "tracker.log" });
-    }
+    await withActivity("habit.logged", async () => {
+      const inserted = await db
+        .insert(trackerLogs)
+        .values({ trackerId, date: dateParsed.data, value, note: null })
+        .returning({ id: trackerLogs.id });
+      const logId = inserted[0]?.id;
+      if (logId) {
+        await award({ module: "hobbies", sourceId: logId, reason: "tracker.log" });
+      }
+    });
   } catch {
     return { error: "Could not save the log. Try again." };
   }
@@ -491,25 +496,27 @@ export async function logTrackerAction(_prev: FormState, formData: FormData): Pr
   }
 
   try {
-    if (tracker.kind === "bool") {
-      await db
-        .delete(trackerLogs)
-        .where(and(eq(trackerLogs.trackerId, trackerId), eq(trackerLogs.date, dateParsed.data)));
-    }
-    const inserted = await db
-      .insert(trackerLogs)
-      .values({
-        trackerId,
-        date: dateParsed.data,
-        value,
-        note: parseNote(formData),
-        meta,
-      })
-      .returning({ id: trackerLogs.id });
-    const logId = inserted[0]?.id;
-    if (logId) {
-      await award({ module: "hobbies", sourceId: logId, reason: "tracker.log" });
-    }
+    await withActivity("habit.logged", async () => {
+      if (tracker.kind === "bool") {
+        await db
+          .delete(trackerLogs)
+          .where(and(eq(trackerLogs.trackerId, trackerId), eq(trackerLogs.date, dateParsed.data)));
+      }
+      const inserted = await db
+        .insert(trackerLogs)
+        .values({
+          trackerId,
+          date: dateParsed.data,
+          value,
+          note: parseNote(formData),
+          meta,
+        })
+        .returning({ id: trackerLogs.id });
+      const logId = inserted[0]?.id;
+      if (logId) {
+        await award({ module: "hobbies", sourceId: logId, reason: "tracker.log" });
+      }
+    });
   } catch {
     return { error: "Could not save the log. Try again." };
   }

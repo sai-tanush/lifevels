@@ -6,6 +6,7 @@ import { getDb } from "@/server/db/context";
 import { areas } from "@/server/db/schema";
 import { areaSchema } from "@/lib/schemas/common";
 import type { FormState } from "@/lib/form-state";
+import { withActivity } from "@/server/admin/activity/record";
 import { TIMEZONE_VALUES } from "@/lib/timezones";
 import { SETTING_KEYS, setSetting } from "@/server/settings";
 import { ONBOARDING_KEYS } from "@/lib/onboarding";
@@ -25,14 +26,16 @@ export async function updatePreferencesAction(
     return { error: "Choose a supported timezone." };
   }
   try {
-    await setSetting(SETTING_KEYS.timezone, timezone);
-    // Week start is Monday and currency is INR for now (DESIGN.md / PLAN.md).
-    await setSetting(SETTING_KEYS.weekStart, "1");
-    await setSetting(SETTING_KEYS.currency, "INR");
-    await setSetting(
-      ONBOARDING_KEYS.hunterEnabled,
-      formData.get("hunterEnabled") ? "true" : "false",
-    );
+    await withActivity("settings.updated", async () => {
+      await setSetting(SETTING_KEYS.timezone, timezone);
+      // Week start is Monday and currency is INR for now (DESIGN.md / PLAN.md).
+      await setSetting(SETTING_KEYS.weekStart, "1");
+      await setSetting(SETTING_KEYS.currency, "INR");
+      await setSetting(
+        ONBOARDING_KEYS.hunterEnabled,
+        formData.get("hunterEnabled") ? "true" : "false",
+      );
+    });
   } catch {
     return { error: "Could not save preferences. Try again." };
   }
