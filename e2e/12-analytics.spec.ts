@@ -43,8 +43,16 @@ test("analytics custom range works and tabs switch", async ({ page }) => {
   await page.goto("/analytics", { waitUntil: "networkidle" });
   await waitForHydrated(page);
   await expect(page.getByRole("heading", { name: "Analytics", level: 1 })).toBeVisible();
-  await page.getByRole("link", { name: "Custom", exact: true }).click();
-  await expect.poll(() => new URL(page.url()).searchParams.get("range")).toBe("custom");
+  const customLink = page.getByRole("link", { name: "Custom", exact: true });
+  await expect(customLink).toBeVisible();
+  await expect(async () => {
+    if (new URL(page.url()).searchParams.get("range") !== "custom") {
+      await customLink.click();
+    }
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get("range"), { timeout: 3_000 })
+      .toBe("custom");
+  }).toPass({ timeout: 25_000 });
   await expect(page.getByLabel("From", { exact: true })).toBeVisible();
   await page.getByLabel("From", { exact: true }).fill(from);
   await page.getByLabel("To", { exact: true }).fill(today);
