@@ -256,3 +256,162 @@ export const adminAudit = sqliteTable(
 
 export type AdminAuditRow = typeof adminAudit.$inferSelect;
 export type NewAdminAuditRow = typeof adminAudit.$inferInsert;
+
+/** Metadata-only activity events (never payloads or content). */
+export const activityEvents = sqliteTable(
+  "activity_events",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text("user_id").notNull(),
+    area: text("area").notNull(),
+    action: text("action").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("activity_events_user_created_idx").on(t.userId, t.createdAt),
+    index("activity_events_created_idx").on(t.createdAt),
+    index("activity_events_area_created_idx").on(t.area, t.createdAt),
+  ],
+);
+
+export type ActivityEventRow = typeof activityEvents.$inferSelect;
+export type NewActivityEventRow = typeof activityEvents.$inferInsert;
+
+/** Rolled-up daily counts per user, day and area. */
+export const activityDaily = sqliteTable(
+  "activity_daily",
+  {
+    userId: text("user_id").notNull(),
+    day: text("day").notNull(),
+    area: text("area").notNull(),
+    count: integer("count").notNull().default(0),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.day, t.area] }),
+    index("activity_daily_day_idx").on(t.day),
+    index("activity_daily_area_day_idx").on(t.area, t.day),
+  ],
+);
+
+export type ActivityDailyRow = typeof activityDaily.$inferSelect;
+export type NewActivityDailyRow = typeof activityDaily.$inferInsert;
+
+export const APP_ERROR_STATUSES = ["open", "resolved", "ignored"] as const;
+export type AppErrorStatus = (typeof APP_ERROR_STATUSES)[number];
+
+/** Redacted, grouped application errors. */
+export const appErrors = sqliteTable(
+  "app_errors",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    fingerprint: text("fingerprint").notNull(),
+    source: text("source").notNull(),
+    name: text("name").notNull(),
+    messageRedacted: text("message_redacted").notNull(),
+    stackRedacted: text("stack_redacted").notNull().default(""),
+    count: integer("count").notNull().default(1),
+    firstSeen: integer("first_seen", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+    lastSeen: integer("last_seen", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+    affectedUsers: integer("affected_users").notNull().default(0),
+    status: text("status", { enum: APP_ERROR_STATUSES }).notNull().default("open"),
+    resolvedAt: integer("resolved_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [
+    uniqueIndex("app_errors_fingerprint_unique").on(t.fingerprint),
+    index("app_errors_status_last_seen_idx").on(t.status, t.lastSeen),
+    index("app_errors_last_seen_idx").on(t.lastSeen),
+  ],
+);
+
+export type AppErrorRow = typeof appErrors.$inferSelect;
+export type NewAppErrorRow = typeof appErrors.$inferInsert;
+
+/** Capped per-error occurrence list (ids only, no error payloads). */
+export const appErrorHits = sqliteTable(
+  "app_error_hits",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    errorId: text("error_id").notNull(),
+    userId: text("user_id"),
+    at: integer("at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (t) => [
+    index("app_error_hits_error_at_idx").on(t.errorId, t.at),
+    index("app_error_hits_user_at_idx").on(t.userId, t.at),
+    index("app_error_hits_at_idx").on(t.at),
+  ],
+);
+
+export type AppErrorHitRow = typeof appErrorHits.$inferSelect;
+export type NewAppErrorHitRow = typeof appErrorHits.$inferInsert;
+
+/** Agent run metadata: no prompt or reply text is ever stored here. */
+export const agentRuns = sqliteTable(
+  "agent_runs",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text("user_id").notNull(),
+    provider: text("provider").notNull(),
+    model: text("model"),
+    status: text("status").notNull().default("ok"),
+    errorCode: text("error_code"),
+    latencyMs: integer("latency_ms"),
+    toolNamesJson: text("tool_names_json").notNull().default("[]"),
+    tokensIn: integer("tokens_in").notNull().default(0),
+    tokensOut: integer("tokens_out").notNull().default(0),
+    autoApplied: integer("auto_applied", { mode: "boolean" }).notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("agent_runs_user_created_idx").on(t.userId, t.createdAt),
+    index("agent_runs_created_idx").on(t.createdAt),
+    index("agent_runs_status_created_idx").on(t.status, t.createdAt),
+  ],
+);
+
+export type AgentRunRow = typeof agentRuns.$inferSelect;
+export type NewAgentRunRow = typeof agentRuns.$inferInsert;
+
+export const SYSTEM_JOB_RUN_STATUSES = ["running", "success", "error", "skipped"] as const;
+export type SystemJobRunStatus = (typeof SYSTEM_JOB_RUN_STATUSES)[number];
+
+/** System-level job run history (separate from per-user job_runs). */
+export const jobRunsSystem = sqliteTable(
+  "job_runs_system",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    jobName: text("job_name").notNull(),
+    userId: text("user_id"),
+    startedAt: integer("started_at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+    finishedAt: integer("finished_at", { mode: "timestamp_ms" }),
+    status: text("status", { enum: SYSTEM_JOB_RUN_STATUSES }).notNull().default("running"),
+    messageRedacted: text("message_redacted").notNull().default(""),
+  },
+  (t) => [
+    index("job_runs_system_job_started_idx").on(t.jobName, t.startedAt),
+    index("job_runs_system_started_idx").on(t.startedAt),
+    index("job_runs_system_user_idx").on(t.userId),
+  ],
+);
+
+export type JobRunSystemRow = typeof jobRunsSystem.$inferSelect;
+export type NewJobRunSystemRow = typeof jobRunsSystem.$inferInsert;

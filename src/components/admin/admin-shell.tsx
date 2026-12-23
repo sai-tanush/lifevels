@@ -3,38 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Activity,
-  AlertTriangle,
-  ArrowLeft,
-  Bot,
-  LayoutDashboard,
-  ScrollText,
-  Server,
-  ShieldCheck,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { BrandMark } from "@/components/lifeos/brand";
 import { ThemeToggle } from "@/components/lifeos/theme-toggle";
 import { cn } from "@/lib/utils";
-
-type AdminNavItem = {
-  label: string;
-  href: string;
-  icon: LucideIcon;
-  exact?: boolean;
-};
-
-const ADMIN_NAV: AdminNavItem[] = [
-  { label: "Overview", href: "/admin", icon: LayoutDashboard, exact: true },
-  { label: "Users", href: "/admin/users", icon: Users },
-  { label: "Activity", href: "/admin/activity", icon: Activity },
-  { label: "Errors", href: "/admin/errors", icon: AlertTriangle },
-  { label: "Agent logs", href: "/admin/agent-logs", icon: Bot },
-  { label: "System", href: "/admin/system", icon: Server },
-  { label: "Audit log", href: "/admin/audit", icon: ScrollText },
-];
+import { ADMIN_NAV, type AdminNavItem } from "./admin-nav";
 
 function isActive(pathname: string, item: AdminNavItem): boolean {
   if (item.exact) return pathname === item.href;
