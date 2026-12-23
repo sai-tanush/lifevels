@@ -267,18 +267,30 @@ export async function createTracker(
  * Waits until React has hydrated the current document, so client-side links,
  * controlled inputs and onClick handlers are wired before interacting.
  */
-export async function waitForHydrated(page: Page, timeout = 15_000): Promise<void> {
+export async function waitForHydrated(page: Page, timeout = 20_000): Promise<void> {
   await page.waitForFunction(
     () => {
-      const element = document.querySelector("a[href], button, input, select");
-      if (!element) return false;
-      return Object.keys(element).some(
-        (key) => key.startsWith("__reactProps$") || key.startsWith("__reactFiber$"),
+      const elements = Array.from(
+        document.querySelectorAll('a[href], button, input:not([type="hidden"]), select, textarea'),
+      );
+      if (elements.length === 0) return false;
+      return elements.every((element) =>
+        Object.keys(element).some(
+          (key) => key.startsWith("__reactProps$") || key.startsWith("__reactFiber$"),
+        ),
       );
     },
     undefined,
     { timeout },
   );
+  await page
+    .evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+    )
+    .catch(() => undefined);
 }
 
 export async function expectNoPageErrors(page: Page): Promise<void> {
@@ -336,6 +348,7 @@ export const E2E_PASSWORD = process.env.E2E_PASSWORD ?? "e2e";
 
 /** Opens the collapsed "Owner password" fallback section on /login. */
 export async function openOwnerPasswordForm(page: Page): Promise<Locator> {
+  await waitForHydrated(page);
   const toggle = page.getByRole("button", { name: "Owner password" });
   await expect(toggle).toBeVisible();
   if ((await toggle.getAttribute("aria-expanded")) !== "true") {

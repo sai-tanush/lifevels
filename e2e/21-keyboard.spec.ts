@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { createTracker, todayISO, uniqueName } from "./helpers";
+import { createTracker, todayISO, uniqueName, waitForHydrated } from "./helpers";
 
 type FocusInfo = {
   tag: string;
@@ -41,8 +41,7 @@ async function activeInfo(page: Page): Promise<FocusInfo | null> {
 async function expectVisibleFocus(page: Page, context: string): Promise<FocusInfo> {
   const info = await activeInfo(page);
   expect(info, `${context}: nothing focused`).not.toBeNull();
-  const hasOutline =
-    info!.outlineStyle !== "none" && parseFloat(info!.outlineWidth) > 0;
+  const hasOutline = info!.outlineStyle !== "none" && parseFloat(info!.outlineWidth) > 0;
   const hasShadow = info!.boxShadow !== "none" && info!.boxShadow.trim().length > 0;
   expect(
     hasOutline || hasShadow,
@@ -73,6 +72,7 @@ test.describe("keyboard-only login", () => {
 
   test("login completes with keyboard only and shows focus rings", async ({ page }) => {
     await page.goto("/login");
+    await waitForHydrated(page);
     await tabUntil(
       page,
       (info) => info.tag === "BUTTON" && info.label === "Owner password",
@@ -105,6 +105,7 @@ test.describe("keyboard-only login", () => {
 test("command palette creates a task with keyboard only", async ({ page }) => {
   const title = uniqueName("Keyboard task");
   await page.goto("/dashboard");
+  await waitForHydrated(page);
   await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
 
   await page.keyboard.press("Meta+k");
@@ -150,6 +151,7 @@ test("tabbing the daily page checks a habit and adds a win with keyboard only", 
 
   await page.goto("/daily");
   await expect(page).toHaveURL(new RegExp(`/daily/${todayISO()}$`));
+  await waitForHydrated(page);
 
   await tabUntil(
     page,
@@ -193,6 +195,7 @@ test("responsive sheet opens, submits and closes with Esc, returning focus to tr
 }) => {
   const title = uniqueName("Sheet task");
   await page.goto("/tasks?view=today");
+  await waitForHydrated(page);
   await expect(page.getByRole("heading", { name: "Tasks", level: 1 })).toBeVisible();
 
   const trigger = page.getByRole("button", { name: "New task" });
@@ -251,6 +254,7 @@ test("finance quick-add focuses via n and saves a transaction with keyboard only
   await page.goto("/finance/transactions");
   await expect(page.getByRole("heading", { name: "Transactions", level: 1 })).toBeVisible();
   await page.waitForLoadState("networkidle");
+  await waitForHydrated(page);
   await expect
     .poll(() => page.evaluate(() => document.activeElement?.tagName ?? ""))
     .not.toBe("INPUT");

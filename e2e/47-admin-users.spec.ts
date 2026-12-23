@@ -3,7 +3,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import bcrypt from "bcryptjs";
 import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
-import { E2E_PASSWORD, resetAdminState } from "./helpers";
+import { E2E_PASSWORD, resetAdminState, waitForHydrated } from "./helpers";
 
 const TEST_LOGIN_SECRET =
   process.env.E2E_TEST_LOGIN_SECRET ?? "e2e-test-login-secret-please-change-0123456789";
@@ -110,6 +110,7 @@ test.describe("admin users", () => {
     const member = await createMember(browser, baseURL!, { prefix: "filter", name });
     try {
       await page.goto("/admin/users");
+      await waitForHydrated(page);
       await expect(page.getByRole("heading", { name: "Users", level: 1 })).toBeVisible();
 
       await page.getByLabel("Search name or email").fill(member.email);
@@ -168,6 +169,7 @@ test.describe("admin users", () => {
       expect(meBefore.status()).toBe(200);
 
       await page.goto(`/admin/users/${member.id}`);
+      await waitForHydrated(page);
       await expect(page.getByTestId("admin-user-email")).toHaveText(member.email);
 
       // Sign out everywhere: existing session dies.
@@ -243,6 +245,7 @@ test.describe("admin users", () => {
       ensureOwnerPasswordCredential(E2E_PASSWORD);
       await page.context().clearCookies({ name: "planvell_admin_reauth" });
       await page.goto(`/admin/users/${member.id}`);
+      await waitForHydrated(page);
       await expect(page.getByTestId("admin-user-email")).toHaveText(member.email);
 
       // Without recent auth the delete trigger is gated behind "Confirm it's you".

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { E2E_PASSWORD, signInWithOwnerPassword } from "./helpers";
+import { E2E_PASSWORD, signInWithOwnerPassword, waitForHydrated } from "./helpers";
 import { waitForMail } from "./mail";
 
 const TEST_LOGIN_SECRET =
@@ -32,7 +32,9 @@ function resetSystemState(): void {
   if (!fs.existsSync(SYSTEM_DB_PATH)) return;
   withSystemDb((sqlite) => {
     sqlite
-      .prepare("delete from system_settings where key in ('maintenance_banner', 'admin.signup_policy')")
+      .prepare(
+        "delete from system_settings where key in ('maintenance_banner', 'admin.signup_policy')",
+      )
       .run();
   });
 }
@@ -102,7 +104,10 @@ function cleanupTracked(): void {
     }
     trackedUsers.length = 0;
   }
-  if (fs.existsSync(SYSTEM_DB_PATH) && (trackedOutboxIds.length > 0 || trackedOutboxEmails.length > 0)) {
+  if (
+    fs.existsSync(SYSTEM_DB_PATH) &&
+    (trackedOutboxIds.length > 0 || trackedOutboxEmails.length > 0)
+  ) {
     withSystemDb((sqlite) => {
       const byId = sqlite.prepare("delete from email_outbox where id = ?");
       for (const id of trackedOutboxIds) byId.run(id);
@@ -130,6 +135,7 @@ test("owner system page lists every section; banner sanitizes and shows for a me
 }) => {
   await freshOwnerLogin(page);
   await page.goto("/admin/system");
+  await waitForHydrated(page);
   await expect(page.getByRole("heading", { name: "System", level: 1 })).toBeVisible();
   for (const heading of [
     "Jobs",
@@ -154,9 +160,11 @@ test("owner system page lists every section; banner sanitizes and shows for a me
   expect(
     withSystemDb(
       (sqlite) =>
-        (sqlite.prepare("select value from system_settings where key = 'maintenance_banner'").get() as
-          | { value?: string }
-          | undefined)?.value,
+        (
+          sqlite
+            .prepare("select value from system_settings where key = 'maintenance_banner'")
+            .get() as { value?: string } | undefined
+        )?.value,
     ),
   ).toBe("Maintenance tonight 22:00");
 
@@ -178,9 +186,8 @@ test("owner system page lists every section; banner sanitizes and shows for a me
   await page.getByTestId("system-banner-save").click();
   await expect
     .poll(() =>
-      withSystemDb(
-        (sqlite) =>
-          sqlite.prepare("select value from system_settings where key = 'maintenance_banner'").get(),
+      withSystemDb((sqlite) =>
+        sqlite.prepare("select value from system_settings where key = 'maintenance_banner'").get(),
       ),
     )
     .toBeUndefined();
@@ -218,6 +225,7 @@ test("retries a dead email without showing its variables", async ({ baseURL, pag
   });
 
   await page.goto("/admin/system");
+  await waitForHydrated(page);
   const row = page.getByTestId("system-email-failure").filter({ hasText: masked });
   await expect(row).toBeVisible();
   await expect(row).toContainText("welcome");
@@ -231,9 +239,10 @@ test("retries a dead email without showing its variables", async ({ baseURL, pag
       () =>
         withSystemDb(
           (sqlite) =>
-            (sqlite.prepare("select status from email_outbox where id = ?").get(id) as
-              | { status?: string }
-              | undefined)?.status,
+            (
+              sqlite.prepare("select status from email_outbox where id = ?").get(id) as
+                { status?: string } | undefined
+            )?.status,
         ),
       { timeout: 20_000 },
     )
@@ -243,7 +252,9 @@ test("retries a dead email without showing its variables", async ({ baseURL, pag
     (sqlite) =>
       (
         sqlite
-          .prepare("select count(*) as c from admin_audit where action = 'system.email.retry' and target_id = ?")
+          .prepare(
+            "select count(*) as c from admin_audit where action = 'system.email.retry' and target_id = ?",
+          )
           .get(id) as { c: number }
       ).c,
   );
@@ -257,6 +268,7 @@ test("invite adds an email to the allowlist and lets it sign up", async ({
 }) => {
   await freshOwnerLogin(page);
   await page.goto("/admin/system");
+  await waitForHydrated(page);
 
   await page.getByLabel("Sign-up mode").selectOption("allowlist");
   await page.getByTestId("system-signup-save").click();
@@ -264,9 +276,11 @@ test("invite adds an email to the allowlist and lets it sign up", async ({
     .poll(() =>
       withSystemDb(
         (sqlite) =>
-          (sqlite.prepare("select value from system_settings where key = 'admin.signup_policy'").get() as
-            | { value?: string }
-            | undefined)?.value ?? "",
+          (
+            sqlite
+              .prepare("select value from system_settings where key = 'admin.signup_policy'")
+              .get() as { value?: string } | undefined
+          )?.value ?? "",
       ),
     )
     .toContain('"mode":"allowlist"');
@@ -288,15 +302,12 @@ test("invite adds an email to the allowlist and lets it sign up", async ({
     await signupPage.getByLabel("Email").fill(email);
     await signupPage.getByLabel("Password", { exact: true }).fill("correct-horse-battery");
     await signupPage.getByRole("button", { name: "Create account" }).click();
-    await expect(
-      signupPage.getByRole("heading", { name: "Check your email" }),
-    ).toBeVisible();
+    await expect(signupPage.getByRole("heading", { name: "Check your email" })).toBeVisible();
     await waitForMail({ to: email, template: "verify_email" });
     const user = withSystemDb(
       (sqlite) =>
         sqlite.prepare("select id, email from users where email = ?").get(email) as
-          | { id: string; email: string }
-          | undefined,
+          { id: string; email: string } | undefined,
     );
     expect(user?.email).toBe(email);
     if (user) trackedUsers.push({ id: user.id, email: user.email });

@@ -132,6 +132,7 @@ test("logs a chat run, shows metadata only, and flips the global kill switch", a
 
   await page.goto("/dashboard");
   await page.waitForLoadState("networkidle");
+  await waitForHydrated(page);
   await page.getByRole("button", { name: "Ask Planvell" }).click();
   const panel = page.getByTestId("agent-panel");
   await expect(panel).toBeVisible();
@@ -143,6 +144,7 @@ test("logs a chat run, shows metadata only, and flips the global kill switch", a
   await expect(panel).toBeHidden();
 
   await page.goto("/admin/agent-logs");
+  await waitForHydrated(page);
   await expect(page.getByRole("heading", { name: "Agent logs", level: 1 })).toBeVisible();
   await expect(page.getByTestId("agent-stat-runs")).toContainText("1");
 
@@ -194,12 +196,14 @@ test("logs a chat run, shows metadata only, and flips the global kill switch", a
 
   await page.goto("/dashboard");
   await page.waitForLoadState("networkidle");
+  await waitForHydrated(page);
   await page.getByRole("button", { name: "Ask Planvell" }).click();
   const blockedPanel = page.getByTestId("agent-panel");
   await expect(blockedPanel).toBeVisible();
   await expect(blockedPanel.getByText("The assistant is turned off right now.")).toBeVisible();
 
   await page.goto("/admin/agent-logs");
+  await waitForHydrated(page);
   await expect(page.getByRole("heading", { name: "Agent logs", level: 1 })).toBeVisible();
   const switchAgain = page.getByRole("switch", { name: "Global kill switch" });
   await expect(switchAgain).toHaveAttribute("aria-checked", "true");
