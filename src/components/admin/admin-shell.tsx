@@ -23,29 +23,30 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
 
-  const navLinks = (mobile: boolean) =>
-    ADMIN_NAV.map((item) => {
-      const Icon = item.icon;
-      const active = isActive(pathname, item);
-      return (
-        <Link
-          key={item.href}
-          href={item.href}
-          aria-current={active ? "page" : undefined}
-          className={cn(
-            mobile
-              ? "flex h-11 shrink-0 items-center gap-2 rounded-md px-2.5 text-[13px] transition-colors duration-150 ease-out"
-              : "flex h-11 items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors duration-150 ease-out lg:h-8",
-            active
-              ? "bg-bg-muted font-medium text-text"
-              : "text-text-muted hover:bg-bg-muted hover:text-text",
-          )}
-        >
-          <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-          <span className="whitespace-nowrap">{item.label}</span>
-        </Link>
-      );
-    });
+  const renderNavLink = (item: AdminNavItem, mobile: boolean) => {
+    const Icon = item.icon;
+    const active = isActive(pathname, item);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          mobile
+            ? "flex h-11 shrink-0 items-center gap-2 rounded-md px-2.5 text-[13px] transition-colors duration-150 ease-out"
+            : "flex h-11 items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors duration-150 ease-out lg:h-8",
+          active
+            ? "bg-bg-muted font-medium text-text"
+            : "text-text-muted hover:bg-bg-muted hover:text-text",
+        )}
+      >
+        <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+        <span className="whitespace-nowrap">{item.label}</span>
+      </Link>
+    );
+  };
+
+  const navLinks = (mobile: boolean) => ADMIN_NAV.map((item) => renderNavLink(item, mobile));
 
   return (
     <div className="min-h-dvh bg-bg text-text">
@@ -68,7 +69,11 @@ export function AdminShell({
         </div>
 
         <nav aria-label="Admin sections" className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-          <ul className="space-y-0.5">{navLinks(false)}</ul>
+          <ul className="space-y-0.5">
+            {ADMIN_NAV.map((item) => (
+              <li key={item.href}>{renderNavLink(item, false)}</li>
+            ))}
+          </ul>
         </nav>
 
         <div className="shrink-0 space-y-2 border-t border-border p-2">
