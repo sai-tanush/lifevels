@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Users } from "lucide-react";
+import { UserUsage } from "@/components/admin/activity/user-usage";
 import { AgentControls } from "@/components/admin/users/agent-controls";
 import { DeleteUserControl } from "@/components/admin/users/delete-user-control";
 import {
@@ -135,6 +136,8 @@ export default async function AdminUserDetailPage({
           </PropertyRow>
         </div>
       </Section>
+
+      <UserUsage userId={detail.id} />
 
       <Section
         title="Access controls"

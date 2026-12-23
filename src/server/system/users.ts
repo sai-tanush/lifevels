@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { count, eq, ne } from "drizzle-orm";
-import { isEmailAllowed, parseAllowedEmails, resolveSignupMode } from "@/lib/auth/google-signin";
+import { parseAllowedEmails } from "@/lib/auth/google-signin";
+import { getEffectiveSignupPolicy } from "@/server/admin/system/signup-policy";
 import { invalidateUserTokens } from "./auth-tokens";
 import { systemDb } from "./client";
 import { deletePasswordCredential } from "./credentials";
@@ -37,14 +38,6 @@ export function configuredOwnerEmail(): string {
   if (explicit) return explicit;
   const first = [...parseAllowedEmails(process.env.ALLOWED_EMAILS)][0];
   return first || "owner@localhost";
-}
-
-function configuredMaxUsers(): number | null {
-  const raw = process.env.MAX_USERS?.trim();
-  if (!raw) return null;
-  const parsed = Number(raw);
-  if (!Number.isInteger(parsed) || parsed < 0) return null;
-  return parsed;
 }
 
 export function findUserById(id: string): User | null {
@@ -154,15 +147,18 @@ export function resolveNewAccountPolicy(
   if (!email || !EMAIL_PATTERN.test(email)) return { ok: false, reason: "not_allowed" };
 
   const ownerEmail = configuredOwnerEmail();
-  const mode = resolveSignupMode();
-  if (mode !== "open" && !isEmailAllowed(email) && email !== ownerEmail) {
+  const policy = getEffectiveSignupPolicy();
+  if (
+    policy.mode !== "open" &&
+    !policy.allowedEmails.includes(email) &&
+    email !== ownerEmail
+  ) {
     return { ok: false, reason: "not_allowed" };
   }
 
-  const maxUsers = configuredMaxUsers();
-  if (maxUsers !== null) {
+  if (policy.maxUsers !== null) {
     const total = systemDb.select({ value: count() }).from(users).get()?.value ?? 0;
-    if (total >= maxUsers) return { ok: false, reason: "max_users" };
+    if (total >= policy.maxUsers) return { ok: false, reason: "max_users" };
   }
 
   const existingOwner = getOwner();
