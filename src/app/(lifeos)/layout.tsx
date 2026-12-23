@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/lifeos/app-shell";
+import { ErrorBeacon } from "@/components/admin/error-beacon";
 import { WhatsNewGate } from "@/components/onboarding/whats-new-gate";
 import { UnauthorizedError, getDb } from "@/server/db/context";
 import { shouldShowWelcome } from "@/lib/onboarding";
@@ -27,6 +28,7 @@ export default async function LifeOSLayout({ children }: { children: React.React
         {children}
       </AppShell>
       <WhatsNewGate />
+      <ErrorBeacon />
     </>
   );
 }
