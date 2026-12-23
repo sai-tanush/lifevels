@@ -1,0 +1,24 @@
+{
+  "id": "money-k-rent",
+  "tags": [
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "paid 4.5k for rent"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 4500,
+          "account": "HDFC Savings",
+          "category": "Rent"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

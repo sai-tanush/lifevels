@@ -1,0 +1,21 @@
+{
+  "id": "u-win",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "win: shipped the release"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_win",
+        "input": {}
+      }
+    ],
+    "exactProposalCount": 1
+  },
+  "holdout": false
+}

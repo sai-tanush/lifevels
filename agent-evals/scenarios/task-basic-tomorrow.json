@@ -1,0 +1,24 @@
+{
+  "id": "task-basic-tomorrow",
+  "tags": [
+    "tasks"
+  ],
+  "seed": "single",
+  "turns": [
+    "add a task to call the plumber tomorrow"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_task",
+        "input": {
+          "title": "Call the plumber",
+          "dueDate": "2026-12-23"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  },
+  "holdout": true
+}

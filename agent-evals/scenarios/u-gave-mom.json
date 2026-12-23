@@ -1,0 +1,26 @@
+{
+  "id": "u-gave-mom",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "gave mom 2000"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 2000
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustNotPropose": [
+      "add_income"
+    ]
+  },
+  "holdout": false
+}

@@ -1,0 +1,20 @@
+{
+  "id": "journal-entry",
+  "tags": [
+    "journal"
+  ],
+  "seed": "single",
+  "turns": [
+    "add to my journal that I finally finished the draft"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_journal",
+        "input": {}
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

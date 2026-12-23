@@ -1,0 +1,21 @@
+{
+  "id": "u-bench-sets",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "bench press 3 sets of 8 at 40 kg"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "log_workout",
+        "input": {}
+      }
+    ],
+    "exactProposalCount": 1
+  },
+  "holdout": false
+}

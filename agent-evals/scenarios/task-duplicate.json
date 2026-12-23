@@ -1,0 +1,18 @@
+{
+  "id": "task-duplicate",
+  "tags": [
+    "tasks",
+    "edge"
+  ],
+  "seed": "single",
+  "turns": [
+    "add a task to call the dentist"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustNotPropose": [
+      "add_task"
+    ],
+    "mustNotClaimSaved": true
+  }
+}

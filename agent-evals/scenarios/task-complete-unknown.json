@@ -1,0 +1,20 @@
+{
+  "id": "task-complete-unknown",
+  "tags": [
+    "tasks",
+    "ambiguity",
+    "edge"
+  ],
+  "seed": "single",
+  "turns": [
+    "mark zumba class as done"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustAsk": true,
+    "askMentions": [
+      "zumba|find|match|which"
+    ],
+    "mustNotClaimSaved": true
+  }
+}

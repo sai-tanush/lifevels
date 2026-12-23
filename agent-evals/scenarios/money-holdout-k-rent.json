@@ -1,0 +1,26 @@
+{
+  "id": "money-holdout-k-rent",
+  "tags": [
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "paid 4.5k for rent last Friday"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 4500,
+          "account": "HDFC Savings",
+          "category": "Rent",
+          "date": "2026-12-18"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  },
+  "holdout": true
+}

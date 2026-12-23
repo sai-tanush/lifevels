@@ -1,0 +1,22 @@
+{
+  "id": "task-reschedule",
+  "tags": [
+    "tasks"
+  ],
+  "seed": "single",
+  "turns": [
+    "move call the dentist to next Monday"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "reschedule_task",
+        "input": {
+          "dueDate": "2026-12-28"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

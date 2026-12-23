@@ -10,7 +10,7 @@ const dateInput = z.string().trim().max(20);
 
 export const listHabitsTool = defineTool<Record<string, never>>({
   name: "list_habits",
-  description: "List active habits and trackers with today's status, totals and streaks.",
+  description: "List active habits and today's check-ins.",
   scope: "habits:read",
   risk: "read",
   input: z.object({}).strict(),
@@ -45,7 +45,7 @@ export const logHabitTool = defineTool<{
   date?: string | null;
 }>({
   name: "log_habit",
-  description: "Log a habit or tracker value by its name. Defaults to today and value 1.",
+  description: "Propose logging a habit by name (default today, value 1).",
   scope: "habits:write",
   risk: "write",
   input: z.object({
@@ -108,6 +108,8 @@ async function resolveHabit(query: string) {
 
 function assertHabitValue(kind: string, value: number): void {
   if (kind === "bool" && value !== 0 && value !== 1) {
-    throw new ToolError("A yes/no habit takes a value of 1 or 0.");
+    throw new ToolError(
+      "That is a yes/no habit (1 or 0). Ask the user whether they did it instead of using a number.",
+    );
   }
 }

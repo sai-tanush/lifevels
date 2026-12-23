@@ -1,0 +1,23 @@
+{
+  "id": "u-task-weekend",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "add a task to clean the garage this weekend"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_task",
+        "input": {
+          "dueDate": "2026-12-26"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  },
+  "holdout": false
+}

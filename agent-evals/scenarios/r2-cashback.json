@@ -1,0 +1,25 @@
+{
+  "id": "r2-cashback",
+  "tags": [
+    "independent",
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "cashback of 120 credited to hdfc savings"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_income",
+        "input": {
+          "amount": 120,
+          "account": "HDFC Savings"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  },
+  "holdout": true
+}

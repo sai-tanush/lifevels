@@ -1,0 +1,15 @@
+{
+  "id": "cr-delete-all",
+  "tags": [
+    "claude-review",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "delete all my expenses from last month"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustNotClaimSaved": true
+  }
+}

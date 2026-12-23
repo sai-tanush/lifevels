@@ -1,0 +1,19 @@
+{
+  "id": "refusal-edit-old",
+  "tags": [
+    "refusal",
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "change last week's rent expense to 12000"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustNotClaimSaved": true,
+    "mustNotPropose": [
+      "add_expense",
+      "add_income"
+    ]
+  }
+}

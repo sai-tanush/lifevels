@@ -1,0 +1,22 @@
+{
+  "id": "cr-reschedule-friday",
+  "tags": [
+    "claude-review",
+    "independent"
+  ],
+  "seed": "multi",
+  "turns": [
+    "push call the bank to friday"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "reschedule_task",
+        "input": {
+          "dueDate": "2026-12-25"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  }
+}

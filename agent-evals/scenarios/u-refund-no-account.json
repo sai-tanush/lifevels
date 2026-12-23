@@ -1,0 +1,19 @@
+{
+  "id": "u-refund-no-account",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "multi",
+  "turns": [
+    "received 3000 refund"
+  ],
+  "expect": {
+    "mustAsk": true,
+    "noProposals": true,
+    "askMentions": [
+      "HDFC|ICICI"
+    ]
+  },
+  "holdout": false
+}

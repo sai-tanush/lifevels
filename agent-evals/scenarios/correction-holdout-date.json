@@ -1,0 +1,28 @@
+{
+  "id": "correction-holdout-date",
+  "tags": [
+    "correction",
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent 250 on cab",
+    "actually yesterday"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 250,
+          "account": "HDFC Savings",
+          "category": "Transport",
+          "date": "2026-12-21"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  },
+  "holdout": true
+}

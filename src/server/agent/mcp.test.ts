@@ -252,6 +252,8 @@ describe("/api/mcp transport and auth", () => {
       expect(names).toEqual(
         expect.arrayContaining(["list_today", "add_task", "list_pending", "get_action"]),
       );
+      expect(names).not.toContain("ask_user");
+      expect(names).not.toContain("update_proposal");
     } finally {
       await transport.close();
     }

@@ -1,0 +1,25 @@
+{
+  "id": "new-emi-debit",
+  "tags": [
+    "independent",
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "emi of 8500 got debited today"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 8500,
+          "account": "HDFC Savings",
+          "category": "Bills & Utilities"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

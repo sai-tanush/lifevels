@@ -1,0 +1,23 @@
+{
+  "id": "r4-date-dayonly-task",
+  "tags": [
+    "independent",
+    "round4-holdout"
+  ],
+  "holdout": true,
+  "seed": "single",
+  "turns": [
+    "task: pay maid on the 25th"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_task",
+        "input": {
+          "dueDate": "2026-12-25"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  }
+}

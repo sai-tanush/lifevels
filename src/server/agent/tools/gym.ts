@@ -12,7 +12,7 @@ import { defineTool } from "../registry";
 
 export const listWorkoutsRecentTool = defineTool<{ limit?: number }>({
   name: "list_workouts_recent",
-  description: "List recent finished workouts with volume and XP.",
+  description: "List recent finished workouts.",
   scope: "gym:read",
   risk: "read",
   input: z.object({ limit: z.number().int().min(1).max(20).optional() }),
@@ -57,8 +57,7 @@ async function resolveExercise(query: string) {
 
 export const logWorkoutTool = defineTool<LogWorkoutInput>({
   name: "log_workout",
-  description:
-    "Log a finished workout for one exercise with sets of reps and weight (kg). Uses exercise names you already have.",
+  description: "Propose a workout for one existing exercise with sets of reps and weight (kg).",
   scope: "gym:write",
   risk: "write",
   input: z.object({

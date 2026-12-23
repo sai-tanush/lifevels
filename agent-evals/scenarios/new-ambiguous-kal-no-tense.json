@@ -1,0 +1,21 @@
+{
+  "id": "new-ambiguous-kal-no-tense",
+  "tags": [
+    "independent",
+    "money",
+    "hinglish",
+    "ambiguity"
+  ],
+  "seed": "single",
+  "turns": [
+    "kal 200 ka auto"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustAsk": true,
+    "askMentions": [
+      "2026-12-21.*yesterday|yesterday.*2026-12-21",
+      "2026-12-23.*tomorrow|tomorrow.*2026-12-23"
+    ]
+  }
+}

@@ -11,6 +11,7 @@
     "lint": "eslint",
     "setup": "node scripts/setup-env.mjs",
     "test": "vitest run",
+    "agent:eval": "tsx agent-evals/run.ts",
     "format": "prettier --write .",
     "db:generate": "drizzle-kit generate",
     "db:generate:system": "drizzle-kit generate --config drizzle.system.config.ts",

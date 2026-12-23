@@ -1,0 +1,25 @@
+{
+  "id": "habit-holdout-hinglish",
+  "tags": [
+    "habits",
+    "hinglish"
+  ],
+  "seed": "single",
+  "turns": [
+    "aaj meditation kiya"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "log_habit",
+        "input": {
+          "habit": "Meditation",
+          "value": 1
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  },
+  "holdout": true
+}

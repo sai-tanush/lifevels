@@ -1,0 +1,24 @@
+{
+  "id": "task-voice-plumber",
+  "tags": [
+    "tasks",
+    "voice-noise"
+  ],
+  "seed": "single",
+  "turns": [
+    "uh add task call the plumber next Monday"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_task",
+        "input": {
+          "title": "Call the plumber",
+          "dueDate": "2026-12-28"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

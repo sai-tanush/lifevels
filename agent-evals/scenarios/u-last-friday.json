@@ -1,0 +1,25 @@
+{
+  "id": "u-last-friday",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "bought groceries for 900 last friday"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 900,
+          "category": "Groceries",
+          "date": "2026-12-18"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  },
+  "holdout": false
+}

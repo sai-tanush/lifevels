@@ -34,6 +34,7 @@ yarn-error.log*
 e2e/.auth/
 playwright-report/
 test-results/
+agent-evals/results/
 
 # generated on install/build (scripts/copy-ort-assets.mjs)
 /public/vendor/ort/

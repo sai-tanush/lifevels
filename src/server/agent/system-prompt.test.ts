@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { wrapUntrustedData } from "./system-prompt";
+import { wrapUntrustedData } from "./data-block";
 
 describe("wrapUntrustedData", () => {
   it("wraps content in a single untrusted data block with the data instruction", () => {

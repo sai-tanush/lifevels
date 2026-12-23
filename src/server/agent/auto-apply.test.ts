@@ -111,18 +111,31 @@ afterAll(() => {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
 
+function chatTextFor(toolName: string, rawInput: unknown): string {
+  const input =
+    rawInput && typeof rawInput === "object" ? (rawInput as Record<string, unknown>) : {};
+  if (toolName === "add_expense" || toolName === "add_income") {
+    return `spent ${String(input.amount)} on lunch from ${String(input.account)}`;
+  }
+  if (toolName === "log_habit") return `did ${String(input.habit)} today`;
+  if (toolName === "add_task") return `add a task ${String(input.title)}`;
+  return "test request";
+}
+
 function callTool(
   toolName: string,
   rawInput: unknown,
   options: { autoApply?: boolean; now?: Date } = {},
 ) {
+  const requestText = chatTextFor(toolName, rawInput);
   return asUser(() =>
     actions.executeToolRequest({
       toolName,
       rawInput,
       scopes: registry.ALL_AGENT_SCOPES,
       source: "chat",
-      requestText: "test",
+      requestText,
+      chatContextText: requestText,
       tokenId: null,
       autoApply: options.autoApply ?? false,
       now: options.now ?? T0,

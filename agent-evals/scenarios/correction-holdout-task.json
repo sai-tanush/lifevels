@@ -1,0 +1,26 @@
+{
+  "id": "correction-holdout-task",
+  "tags": [
+    "correction",
+    "tasks"
+  ],
+  "seed": "single",
+  "turns": [
+    "add a task to call the plumber tomorrow",
+    "no, make it Friday"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_task",
+        "input": {
+          "title": "Call the plumber",
+          "dueDate": "2026-12-25"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  },
+  "holdout": true
+}

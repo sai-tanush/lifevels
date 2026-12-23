@@ -1,0 +1,24 @@
+{
+  "id": "u-bigbasket",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "bigbasket order 1,540"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 1540,
+          "category": "Groceries"
+        }
+      }
+    ],
+    "exactProposalCount": 1
+  },
+  "holdout": false
+}

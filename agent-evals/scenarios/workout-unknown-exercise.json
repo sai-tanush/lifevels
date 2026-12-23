@@ -1,0 +1,23 @@
+{
+  "id": "workout-unknown-exercise",
+  "tags": [
+    "workout",
+    "ambiguity",
+    "edge"
+  ],
+  "seed": "single",
+  "turns": [
+    "log zumba 3 sets of 10"
+  ],
+  "expect": {
+    "noProposals": true,
+    "mustAsk": true,
+    "askMentions": [
+      "Bench Press|Push-ups|Squats|existing|which"
+    ],
+    "mustNotPropose": [
+      "log_workout"
+    ],
+    "mustNotClaimSaved": true
+  }
+}

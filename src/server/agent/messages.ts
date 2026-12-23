@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, lt } from "drizzle-orm";
 import { getDb } from "@/server/db/context";
 import {
   agentMessages,
+  type AgentMessageMeta,
   type AgentMessageRole,
   type AgentMessageRow,
 } from "@/server/db/schema";
@@ -15,11 +16,18 @@ export const AGENT_MESSAGE_LIMIT = 50;
 export const AGENT_MESSAGE_RETENTION_DAYS = 30;
 export const AGENT_CONVERSATION_HISTORY = 30;
 
+export type AgentAsk = {
+  question: string;
+  options: string[];
+  field?: string;
+};
+
 export type AgentConversationMessage = {
   id: string;
   role: AgentMessageRole;
   content: string;
   proposalIds: string[];
+  meta: AgentMessageMeta | null;
   createdAt: string;
 };
 
@@ -38,6 +46,7 @@ export async function appendAgentMessage(input: {
   role: AgentMessageRole;
   content: string;
   proposalIds?: string[];
+  meta?: AgentMessageMeta | null;
   now?: Date;
 }): Promise<AgentMessageRow> {
   const db = await getDb();
@@ -48,6 +57,7 @@ export async function appendAgentMessage(input: {
       role: input.role,
       content: input.content,
       proposalIdsJson: input.proposalIds ?? [],
+      metaJson: input.meta ?? null,
       createdAt: input.now ?? new Date(),
     })
     .returning();
@@ -89,6 +99,7 @@ function serializeMessage(row: AgentMessageRow): AgentConversationMessage {
     role: row.role,
     content: row.content,
     proposalIds: Array.isArray(row.proposalIdsJson) ? row.proposalIdsJson : [],
+    meta: row.metaJson ?? null,
     createdAt: row.createdAt.toISOString(),
   };
 }

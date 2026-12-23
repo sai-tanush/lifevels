@@ -1,0 +1,23 @@
+{
+  "id": "task-this-weekend",
+  "tags": [
+    "tasks"
+  ],
+  "seed": "single",
+  "turns": [
+    "remind me to buy milk this weekend"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_task",
+        "input": {
+          "title": "Buy milk",
+          "dueDate": "2026-12-26"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

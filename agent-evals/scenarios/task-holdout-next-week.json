@@ -1,0 +1,23 @@
+{
+  "id": "task-holdout-next-week",
+  "tags": [
+    "tasks"
+  ],
+  "seed": "single",
+  "turns": [
+    "add a task to pay the plumber next week"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_task",
+        "input": {
+          "dueDate": "2026-12-29"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  },
+  "holdout": true
+}

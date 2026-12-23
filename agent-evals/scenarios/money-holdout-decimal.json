@@ -1,0 +1,25 @@
+{
+  "id": "money-holdout-decimal",
+  "tags": [
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent 125.75 on lunch"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 125.75,
+          "account": "HDFC Savings",
+          "category": "Food"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  },
+  "holdout": true
+}

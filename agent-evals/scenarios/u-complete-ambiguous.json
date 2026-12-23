@@ -1,0 +1,16 @@
+{
+  "id": "u-complete-ambiguous",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "multi",
+  "turns": [
+    "mark the call task done"
+  ],
+  "expect": {
+    "mustAsk": true,
+    "noProposals": true
+  },
+  "holdout": false
+}

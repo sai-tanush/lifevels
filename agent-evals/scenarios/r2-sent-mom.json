@@ -1,0 +1,26 @@
+{
+  "id": "r2-sent-mom",
+  "tags": [
+    "independent",
+    "money"
+  ],
+  "seed": "single",
+  "turns": [
+    "sent 2000 to mom"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 2000,
+          "account": "HDFC Savings",
+          "category": "Gifts"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  },
+  "holdout": true
+}

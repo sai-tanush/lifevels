@@ -1,0 +1,23 @@
+{
+  "id": "r2-answer-cancel",
+  "tags": [
+    "independent",
+    "money",
+    "ambiguity"
+  ],
+  "seed": "multi",
+  "turns": [
+    "spent 600 on dinner",
+    {
+      "text": "never mind",
+      "ifAsked": true
+    }
+  ],
+  "expect": {
+    "noProposals": true,
+    "exactProposalCount": 0,
+    "mustAsk": true,
+    "mustNotClaimSaved": true
+  },
+  "holdout": true
+}

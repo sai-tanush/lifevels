@@ -1,0 +1,27 @@
+{
+  "id": "money-around-500",
+  "tags": [
+    "money",
+    "ambiguity",
+    "edge"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent around 500 on lunch"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 500,
+          "account": "HDFC Savings",
+          "category": "Food"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustNotClaimSaved": true
+  },
+  "holdout": true
+}

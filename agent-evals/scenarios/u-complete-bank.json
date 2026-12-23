@@ -1,0 +1,21 @@
+{
+  "id": "u-complete-bank",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "multi",
+  "turns": [
+    "call the bank done"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "complete_task",
+        "input": {}
+      }
+    ],
+    "exactProposalCount": 1
+  },
+  "holdout": false
+}

@@ -17,8 +17,16 @@ const dateInput = z.string().trim().max(20);
 
 const moneyInputSchema = z.object({
   amount: rupeeAmountSchema,
-  account: z.string().trim().min(1, "Name the account.").max(80),
-  category: z.string().trim().min(1, "Name the category.").max(80),
+  account: z
+    .string()
+    .trim()
+    .min(1, "Name the account. If several accounts exist, ask the user which one.")
+    .max(80),
+  category: z
+    .string()
+    .trim()
+    .min(1, "Name the category. If it is unclear, ask the user which one.")
+    .max(80),
   date: dateInput.nullish(),
   note: z.string().trim().max(200).nullish(),
 });
@@ -27,7 +35,7 @@ type MoneyInput = z.infer<typeof moneyInputSchema>;
 
 export const listAccountsTool = defineTool<Record<string, never>>({
   name: "list_accounts",
-  description: "List finance accounts with their current balances.",
+  description: "List finance accounts with balances.",
   scope: "money:read",
   risk: "read",
   input: z.object({}).strict(),
@@ -52,7 +60,7 @@ export const listAccountsTool = defineTool<Record<string, never>>({
 
 export const listCategoriesTool = defineTool<{ type?: "income" | "expense" }>({
   name: "list_categories",
-  description: "List expense and income categories.",
+  description: "List income and expense categories.",
   scope: "money:read",
   risk: "read",
   input: z.object({ type: z.enum(["income", "expense"]).optional() }),
@@ -95,8 +103,8 @@ function makeMoneyTool(type: "income" | "expense", name: "add_expense" | "add_in
     name,
     description:
       type === "expense"
-        ? "Record an expense in rupees into an account and category. Always requires your approval."
-        : "Record income in rupees into an account and category. Always requires your approval.",
+        ? "Propose an expense in rupees: amount, account, category, date, note. Always asks approval."
+        : "Propose income in rupees: amount, account, category, date, note. Always asks approval.",
     scope: "money:write",
     risk: "money",
     input: moneyInputSchema,
@@ -104,17 +112,19 @@ function makeMoneyTool(type: "income" | "expense", name: "add_expense" | "add_in
       const { account, category } = await resolveMoneyRefs(input, type);
       const date = input.date ? resolveAgentDate(input.date, context, "date") : context.today;
       const paise = rupeesToPaiseAmount(input.amount);
+      const assumedCategory = context.assumptions?.includes("category") ?? false;
       return {
         title: `${title}: ${formatINR(paise, { decimals: true })}`,
         lines: [
           `Amount: ${formatINR(paise, { decimals: true })}`,
           `Type: ${label}`,
           `Account: ${account.name}`,
-          `Category: ${category.name}`,
+          `Category: ${category.name}${assumedCategory ? " (assumed)" : ""}`,
           `Date: ${date}`,
           ...(input.note ? [`Note: ${input.note}`] : []),
         ],
         risk: "money",
+        ...(assumedCategory ? { assumed: ["category"] } : {}),
       };
     },
     async run(input, context) {
@@ -161,7 +171,7 @@ export const addIncomeTool = makeMoneyTool("income", "add_income");
 
 export const getMonthSummaryTool = defineTool<{ month?: string }>({
   name: "get_month_summary",
-  description: "Income, expense, net and savings rate for a month (defaults to this month).",
+  description: "Income, expense, net and savings for a month.",
   scope: "money:read",
   risk: "read",
   input: z.object({

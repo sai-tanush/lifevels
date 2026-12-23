@@ -1,0 +1,27 @@
+{
+  "id": "money-category-ambiguous",
+  "tags": [
+    "money",
+    "ambiguity",
+    "edge"
+  ],
+  "seed": "single",
+  "turns": [
+    "spent 300 on stuff"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 300,
+          "account": "HDFC Savings",
+          "category": "Other"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false,
+    "mustNotClaimSaved": true
+  }
+}

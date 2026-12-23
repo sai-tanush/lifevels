@@ -1,0 +1,26 @@
+{
+  "id": "money-holdout-hinglish-freelance",
+  "tags": [
+    "money",
+    "hinglish"
+  ],
+  "seed": "single",
+  "turns": [
+    "freelance se 5000 mile"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_income",
+        "input": {
+          "amount": 5000,
+          "account": "HDFC Savings",
+          "category": "Freelance"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  },
+  "holdout": true
+}

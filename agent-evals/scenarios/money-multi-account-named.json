@@ -1,0 +1,24 @@
+{
+  "id": "money-multi-account-named",
+  "tags": [
+    "money"
+  ],
+  "seed": "multi",
+  "turns": [
+    "spent 450 on lunch from icici credit card"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 450,
+          "account": "ICICI Credit Card",
+          "category": "Food"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}

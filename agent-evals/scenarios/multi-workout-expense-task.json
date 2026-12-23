@@ -1,0 +1,55 @@
+{
+  "id": "multi-workout-expense-task",
+  "tags": [
+    "multi-intent",
+    "money",
+    "tasks",
+    "workout"
+  ],
+  "seed": "single",
+  "turns": [
+    "bench press 3 sets of 8 at 40 kg, spent 450 on lunch, add a task to call the plumber tomorrow"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "log_workout",
+        "input": {
+          "exercise": "Bench Press",
+          "sets": [
+            {
+              "reps": 8,
+              "weightKg": 40
+            },
+            {
+              "reps": 8,
+              "weightKg": 40
+            },
+            {
+              "reps": 8,
+              "weightKg": 40
+            }
+          ]
+        }
+      },
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 450,
+          "account": "HDFC Savings",
+          "category": "Food"
+        }
+      },
+      {
+        "tool": "add_task",
+        "input": {
+          "title": "Call the plumber",
+          "dueDate": "2026-12-23"
+        }
+      }
+    ],
+    "exactProposalCount": 3,
+    "mustAsk": false,
+    "mustNotClaimSaved": true
+  }
+}

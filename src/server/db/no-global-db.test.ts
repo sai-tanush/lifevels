@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -58,5 +59,21 @@ describe("db access guard", () => {
       violations.push(...findLegacyImports(relativePath, source));
     }
     expect(violations).toEqual([]);
+  });
+});
+
+describe("test database isolation", () => {
+  it("never resolves unit-test databases to data/planner.db", () => {
+    const defaultDb = path.resolve(process.cwd(), "data", "planner.db");
+    const defaultSystemDb = path.resolve(process.cwd(), "data", "planner.system.db");
+    const dbPath = path.resolve(process.env.DATABASE_PATH ?? "");
+    const systemPath = path.resolve(process.env.SYSTEM_DATABASE_PATH ?? "");
+    expect(process.env.DATABASE_PATH).toBeTruthy();
+    expect(process.env.SYSTEM_DATABASE_PATH).toBeTruthy();
+    expect(dbPath).not.toBe(defaultDb);
+    expect(systemPath).not.toBe(defaultSystemDb);
+    const tmp = fs.realpathSync(os.tmpdir());
+    expect(fs.realpathSync(path.dirname(dbPath)).startsWith(tmp)).toBe(true);
+    expect(fs.realpathSync(path.dirname(systemPath)).startsWith(tmp)).toBe(true);
   });
 });

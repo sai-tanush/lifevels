@@ -1,0 +1,26 @@
+{
+  "id": "u-paid-back",
+  "tags": [
+    "claude-final",
+    "independent"
+  ],
+  "seed": "single",
+  "turns": [
+    "paid back Ravi 500"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 500
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustNotPropose": [
+      "add_income"
+    ]
+  },
+  "holdout": false
+}

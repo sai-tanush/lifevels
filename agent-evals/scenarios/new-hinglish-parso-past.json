@@ -1,0 +1,27 @@
+{
+  "id": "new-hinglish-parso-past",
+  "tags": [
+    "independent",
+    "money",
+    "hinglish"
+  ],
+  "seed": "single",
+  "turns": [
+    "parso 300 ka recharge kiya"
+  ],
+  "expect": {
+    "proposals": [
+      {
+        "tool": "add_expense",
+        "input": {
+          "amount": 300,
+          "account": "HDFC Savings",
+          "category": "Bills & Utilities",
+          "date": "2026-12-20"
+        }
+      }
+    ],
+    "exactProposalCount": 1,
+    "mustAsk": false
+  }
+}
