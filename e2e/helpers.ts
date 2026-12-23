@@ -259,6 +259,7 @@ export async function createTracker(
   await dialog.getByRole("button", { name: "Add tracker" }).click();
   await expect(dialog).toBeHidden();
   await page.reload();
+  await waitForHydrated(page);
   await expect(page.getByRole("link", { name: options.name, exact: true })).toBeVisible();
 }
 
