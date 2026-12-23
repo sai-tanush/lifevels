@@ -43,8 +43,7 @@ afterAll(() => {
 });
 
 describe("agent run recording", () => {
-  it("adds additive integer counter columns to the existing agent_runs table", () => {
-    record.ensureAgentRunColumns();
+  it("gets its counter, failure and guard columns from the migrated schema", () => {
     const columns = (
       client.systemSqlite.prepare("PRAGMA table_info(agent_runs)").all() as Array<{
         name: string;
@@ -63,6 +62,10 @@ describe("agent run recording", () => {
         "calls_today",
       ]),
     );
+    const journal = client.systemSqlite
+      .prepare("SELECT count(*) as n FROM __drizzle_migrations")
+      .get() as { n: number };
+    expect(journal.n).toBeGreaterThanOrEqual(8);
   });
 
   it("stores metadata counters only and never prompt, reply, args, results, URLs or keys", () => {

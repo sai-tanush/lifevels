@@ -22,10 +22,9 @@ Each run stores only:
 - `created_at`
 
 The phase-1 `agent_runs` table shipped without the integer proposal counters,
-failure/guard lists and usage snapshot columns. `src/server/admin/agent/record.ts`
-adds those columns on demand with additive `ALTER TABLE` statements so no shared
-schema or migration file is edited. They are created the first time a run is
-recorded or the admin page is queried.
+failure/guard lists and usage snapshot columns. Those columns now live in
+`src/server/system/schema.ts` and are added by the additive system migration
+`drizzle-system/0007_curvy_killraven.sql`; there is no runtime DDL.
 
 ### Recording hooks
 

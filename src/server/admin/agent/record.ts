@@ -1,4 +1,6 @@
-import { systemSqlite } from "@/server/system/client";
+import { lt } from "drizzle-orm";
+import { systemDb } from "@/server/system/client";
+import { agentRuns } from "@/server/system/schema";
 
 export const AGENT_RUN_STATUSES = ["ok", "error", "refused", "capped"] as const;
 export type AgentRunStatus = (typeof AGENT_RUN_STATUSES)[number];
@@ -56,49 +58,6 @@ export type AgentRunStoredRow = {
   createdAt: Date;
 };
 
-const EXTRA_COLUMNS: ReadonlyArray<readonly [string, string]> = [
-  ["auto_applied_count", "INTEGER NOT NULL DEFAULT 0"],
-  ["proposals_created", "INTEGER NOT NULL DEFAULT 0"],
-  ["proposals_confirmed", "INTEGER NOT NULL DEFAULT 0"],
-  ["proposals_rejected", "INTEGER NOT NULL DEFAULT 0"],
-  ["proposals_undone", "INTEGER NOT NULL DEFAULT 0"],
-  ["tool_failures_json", "TEXT NOT NULL DEFAULT '[]'"],
-  ["guard_hits_json", "TEXT NOT NULL DEFAULT '[]'"],
-  ["daily_cap", "INTEGER"],
-  ["calls_today", "INTEGER"],
-];
-
-let columnsReady = false;
-
-/**
- * The phase-1 `agent_runs` table shipped without the integer proposal counters
- * and failure/guard metadata needed by the admin logs page. These additive
- * columns are created on demand without touching shared schema or migrations.
- */
-export function ensureAgentRunColumns(): boolean {
-  if (columnsReady) return true;
-  try {
-    const existing = new Set(
-      (systemSqlite.prepare("PRAGMA table_info(agent_runs)").all() as Array<{ name: string }>).map(
-        (column) => column.name,
-      ),
-    );
-    if (existing.size === 0) return false;
-    for (const [name, definition] of EXTRA_COLUMNS) {
-      if (existing.has(name)) continue;
-      systemSqlite.exec(`ALTER TABLE agent_runs ADD COLUMN ${name} ${definition}`);
-    }
-    columnsReady = true;
-    return true;
-  } catch (error) {
-    console.error(
-      "[admin] could not prepare agent_runs columns:",
-      error instanceof Error ? error.message : String(error),
-    );
-    return false;
-  }
-}
-
 function text(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
@@ -149,7 +108,6 @@ function normalizeStatus(value: unknown): AgentRunStatus {
 export function recordAgentRun(input: RecordAgentRunInput): boolean {
   try {
     if (!input || typeof input.userId !== "string" || !input.userId.trim()) return false;
-    if (!ensureAgentRunColumns()) return false;
     const provider = text(input.provider, 40) ?? "unknown";
     const model = text(input.model, 120);
     const status = normalizeStatus(input.status);
@@ -166,40 +124,32 @@ export function recordAgentRun(input: RecordAgentRunInput): boolean {
     const proposalsRejected = nonNegativeInt(input.proposalsRejected);
     const proposalsUndone = nonNegativeInt(input.proposalsUndone);
     const now = input.now ?? new Date();
-    const id = crypto.randomUUID();
-    systemSqlite
-      .prepare(
-        `INSERT INTO agent_runs (
-          id, user_id, provider, model, status, error_code, latency_ms,
-          tool_names_json, tokens_in, tokens_out, auto_applied, created_at,
-          auto_applied_count, proposals_created, proposals_confirmed,
-          proposals_rejected, proposals_undone, tool_failures_json,
-          guard_hits_json, daily_cap, calls_today
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        id,
-        input.userId.trim().slice(0, 120),
+    systemDb
+      .insert(agentRuns)
+      .values({
+        id: crypto.randomUUID(),
+        userId: input.userId.trim().slice(0, 120),
         provider,
         model,
         status,
         errorCode,
-        latency,
-        stringList(input.toolNames),
+        latencyMs: latency,
+        toolNamesJson: stringList(input.toolNames),
         tokensIn,
         tokensOut,
-        autoAppliedCount > 0 ? 1 : 0,
-        now.getTime(),
+        autoApplied: autoAppliedCount > 0,
         autoAppliedCount,
         proposalsCreated,
         proposalsConfirmed,
         proposalsRejected,
         proposalsUndone,
-        stringList(input.toolFailures),
-        stringList(input.guardHits, 20, 40),
-        nullableNonNegativeInt(input.dailyCap),
-        nullableNonNegativeInt(input.callsToday),
-      );
+        toolFailuresJson: stringList(input.toolFailures),
+        guardHitsJson: stringList(input.guardHits, 20, 40),
+        dailyCap: nullableNonNegativeInt(input.dailyCap),
+        callsToday: nullableNonNegativeInt(input.callsToday),
+        createdAt: now,
+      })
+      .run();
     return true;
   } catch (error) {
     console.error(
@@ -213,9 +163,7 @@ export function recordAgentRun(input: RecordAgentRunInput): boolean {
 /** Deletes agent run metadata older than the cutoff. Called by daily retention. */
 export function purgeAgentRunsBefore(cutoff: Date): number {
   try {
-    const result = systemSqlite
-      .prepare("DELETE FROM agent_runs WHERE created_at < ?")
-      .run(cutoff.getTime());
+    const result = systemDb.delete(agentRuns).where(lt(agentRuns.createdAt, cutoff)).run();
     return Number(result.changes ?? 0);
   } catch (error) {
     console.error(

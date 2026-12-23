@@ -1,7 +1,7 @@
 import { maskEmail } from "@/server/email/mask";
 import { systemDb, systemSqlite } from "@/server/system/client";
 import { users } from "@/server/system/schema";
-import { ensureAgentRunColumns, type AgentRunStatus } from "./record";
+import type { AgentRunStatus } from "./record";
 
 export const AGENT_LOGS_PAGE_SIZE = 50;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -209,7 +209,6 @@ export function encodeAgentRunCursor(row: Pick<AgentRunListRow, "id" | "createdA
 
 function safeAll(sql: string, params: Array<string | number> = []): RawRunRow[] {
   try {
-    if (!ensureAgentRunColumns()) return [];
     return systemSqlite.prepare(sql).all(...params) as RawRunRow[];
   } catch (error) {
     console.error(
