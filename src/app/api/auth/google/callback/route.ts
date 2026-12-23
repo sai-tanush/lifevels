@@ -10,7 +10,11 @@ import {
   type GoogleSignInError,
 } from "@/lib/auth/google-signin";
 import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from "@/lib/auth/session";
+import { clientIpFromHeaders } from "@/lib/auth/http";
+import { recordLoginEvent } from "@/server/admin/login-events";
+import { recentAuthCookieBase, signRecentAuthToken } from "@/server/admin/recent-auth";
 import { getRequestOrigin, isSecureRequest } from "@/server/integrations/google/request";
+import type { LoginReason } from "@/server/system/schema";
 import { upsertUserOnSignIn } from "@/server/system/users";
 
 export const runtime = "nodejs";
@@ -41,8 +45,24 @@ export async function GET(request: NextRequest) {
   const appUrl = resolveAppUrl(origin);
   const params = new URL(request.url).searchParams;
   const stored = readStoredState(request);
+  const ip = clientIpFromHeaders(request.headers);
+  const userAgent = request.headers.get("user-agent");
+  const log = (input: {
+    email?: string | null;
+    userId?: string | null;
+    success: boolean;
+    reason: LoginReason;
+  }) => recordLoginEvent({ ...input, method: "google", ip, userAgent });
 
-  const fail = (error: GoogleSignInError) => {
+  const fail = (
+    error: GoogleSignInError,
+    email?: string | null,
+    reasonOverride?: LoginReason,
+  ) => {
+    const reason: LoginReason =
+      reasonOverride ??
+      (error === "unverified" ? "unverified" : error === "not_allowed" ? "not_allowed" : "failed");
+    log({ email: email ?? null, success: false, reason });
     const login = new URL("/login", appUrl);
     login.searchParams.set("error", error);
     const response = NextResponse.redirect(login);
@@ -82,27 +102,39 @@ export async function GET(request: NextRequest) {
   }
 
   if (!email) return fail("failed");
-  if (!emailVerified) return fail("unverified");
+  if (!emailVerified) return fail("unverified", email);
 
   const result = upsertUserOnSignIn({ email, name, image });
   if (!result.ok) {
     console.warn(`[auth] Google sign-in refused for ${email} (${result.reason}).`);
-    return fail("not_allowed");
+    return fail(
+      "not_allowed",
+      email,
+      result.reason === "disabled" ? "disabled" : "not_allowed",
+    );
   }
+  log({ userId: result.user.id, email: result.user.email, success: true, reason: "ok" });
 
   const token = await createSessionToken({
     userId: result.user.id,
     email: result.user.email,
     sessionVersion: result.user.sessionVersion,
   });
+  const secure = process.env.COOKIE_SECURE === "true" || isSecureRequest(request);
   const response = NextResponse.redirect(new URL(safeNextPath(stored.next), appUrl));
   response.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
     maxAge: SESSION_MAX_AGE_SECONDS,
-    secure: process.env.COOKIE_SECURE === "true" || isSecureRequest(request),
+    secure,
   });
+  if (result.user.role === "owner") {
+    const reauth = await signRecentAuthToken(result.user.id);
+    if (reauth) {
+      response.cookies.set({ ...recentAuthCookieBase(secure), value: reauth });
+    }
+  }
   response.cookies.delete({ name: GOOGLE_SIGNIN_STATE_COOKIE, path: "/api/auth/google" });
   return response;
 }

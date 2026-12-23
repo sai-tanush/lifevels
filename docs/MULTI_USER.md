@@ -92,6 +92,13 @@ Settings → Account shows:
 - **Download my data** (the existing export, now scoped to the user);
 - **Delete my account**: type your email to confirm. It deletes the user's database file, system row, credential and tokens, queues an `account_deleted` email, then signs out. The owner can't delete themselves while other users exist.
 
+### Admin panel
+
+The owner also gets `/admin`, a metadata-only super-admin area that reads only the system
+database (presence, sign-in attempts, audit log); every other user gets a plain 404. See
+[admin/ADMIN.md](admin/ADMIN.md) for the access model, tables, retention and what is never
+collected.
+
 ## Testing
 
 - **Unit:** resolution order, LRU cache, user creation and allowlist/open/max rules, owner adoption, and the per-user job loop.

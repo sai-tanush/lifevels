@@ -24,6 +24,12 @@ import * as schema from "./schema";
 import { seedDefaultsOnFirstBoot } from "./seed";
 import { clearUserCache, getCachedUser, setCachedUser } from "../system/user-cache";
 import { findUserById, listActiveUsers } from "../system/users";
+import {
+  areaForPath,
+  deviceForUserAgent,
+  recordPresence,
+  shouldRecordPresence,
+} from "../admin/presence";
 
 export type UserDb = {
   /** System user id; null for the legacy single database in scripts and tests. */
@@ -107,6 +113,13 @@ export async function getUserDb(): Promise<UserDb> {
   }
   if (sessionVersion !== user.sessionVersion) {
     throw new UnauthorizedError("Session expired.");
+  }
+  const requestPath = headerList.get("x-planvell-path") ?? "";
+  if (shouldRecordPresence(requestPath)) {
+    recordPresence(user.id, {
+      area: areaForPath(requestPath),
+      device: deviceForUserAgent(headerList.get("user-agent")),
+    });
   }
   return openUserDb(user.id);
 }

@@ -137,6 +137,14 @@ included. Transactional mail goes through the outbox (`docs/EMAIL.md`); if email
 configured, sign-up and forgot-password links are hidden and Google / owner password keep
 working. See [docs/AUTH.md](docs/AUTH.md) for flows, tables, sessions and rate limits.
 
+## Admin panel
+
+The owner account (`role = 'owner'`) has a metadata-only super-admin area at `/admin`:
+overview cards, online presence, sign-in attempts, audit log and guarded phase placeholders.
+Every other account and signed-out visitor gets a login redirect or a plain 404. See
+[docs/admin/ADMIN.md](docs/admin/ADMIN.md) for the access model, system tables, retention,
+presence and what is never collected.
+
 ## Docker
 
 ```bash

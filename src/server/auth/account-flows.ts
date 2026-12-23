@@ -36,9 +36,11 @@ export type FlowResult = { ok: true } | { ok: false; error: string };
 
 export type ResetPasswordResult = { ok: true; userId: string } | { ok: false; error: string };
 
+export type LoginFailureReason = "wrong_password" | "unverified" | "disabled";
+
 export type LoginFlowResult =
   | { ok: true; user: User }
-  | { ok: false; error: string; unverified?: boolean };
+  | { ok: false; error: string; unverified?: boolean; reason: LoginFailureReason };
 
 export type PasswordUpdateResult =
   | { ok: true; sessionVersion: number }
@@ -271,17 +273,28 @@ export async function authenticateWithPassword({
   const email = normalizeUserEmail(rawEmail ?? "");
   if (!email || !isValidUserEmail(email) || typeof password !== "string" || !password) {
     await runDummyPasswordCheck(password ?? "");
-    return { ok: false, error: AUTH_MESSAGES.invalidCredentials };
+    return { ok: false, error: AUTH_MESSAGES.invalidCredentials, reason: "wrong_password" };
   }
   const user = findUserByEmail(email);
   if (!user || user.status !== "active") {
     await runDummyPasswordCheck(password);
-    return { ok: false, error: AUTH_MESSAGES.invalidCredentials };
+    return {
+      ok: false,
+      error: AUTH_MESSAGES.invalidCredentials,
+      reason: user?.status === "disabled" ? "disabled" : "wrong_password",
+    };
   }
   const matches = await verifyUserPassword(user.id, password);
-  if (!matches) return { ok: false, error: AUTH_MESSAGES.invalidCredentials };
+  if (!matches) {
+    return { ok: false, error: AUTH_MESSAGES.invalidCredentials, reason: "wrong_password" };
+  }
   if (!user.emailVerifiedAt) {
-    return { ok: false, error: AUTH_MESSAGES.unverifiedEmail, unverified: true };
+    return {
+      ok: false,
+      error: AUTH_MESSAGES.unverifiedEmail,
+      unverified: true,
+      reason: "unverified",
+    };
   }
   return { ok: true, user };
 }

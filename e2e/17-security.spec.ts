@@ -11,6 +11,8 @@ const API_ROUTES: Array<{ method: string; path: string }> = [
   { method: "POST", path: "/api/push/subscribe" },
   { method: "DELETE", path: "/api/push/subscribe" },
   { method: "POST", path: "/api/push/test" },
+  { method: "GET", path: "/api/admin/anything" },
+  { method: "POST", path: "/api/admin/anything" },
 ];
 
 test.describe("unauthenticated API access", () => {
