@@ -61,6 +61,8 @@ export async function middleware(request: NextRequest) {
   const isAgentApi = pathname === "/api/v1" || pathname.startsWith("/api/v1/");
   // /api/mcp authenticates itself with an API bearer token.
   const isAgentMcp = pathname === "/api/mcp";
+  // Client error beacons work signed out: no session cookie is required.
+  const isErrorBeacon = pathname === "/api/errors";
 
   if (
     !authed &&
@@ -70,7 +72,8 @@ export async function middleware(request: NextRequest) {
     !isTestLogin &&
     !isStravaWebhook &&
     !isAgentApi &&
-    !isAgentMcp
+    !isAgentMcp &&
+    !isErrorBeacon
   ) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
@@ -100,7 +103,8 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/api/auth/") ||
     pathname === "/settings/account" ||
     isAgentApi ||
-    isAgentMcp
+    isAgentMcp ||
+    isErrorBeacon
   ) {
     return noStore(response);
   }

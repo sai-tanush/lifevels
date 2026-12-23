@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, count, eq, gte, lte, lt } from "drizzle-orm";
+import { captureServerError } from "@/server/admin/errors/capture";
 import { systemDb } from "@/server/system/client";
 import { emailOutbox, type EmailOutboxRow } from "@/server/system/schema";
 import { maskEmail } from "./mask";
@@ -170,6 +171,11 @@ function markFailedAttempt(row: EmailOutboxRow, now: Date, error: unknown): void
       })
       .where(eq(emailOutbox.id, row.id))
       .run();
+    captureServerError(error, {
+      source: "email",
+      userId: row.userId,
+      route: row.template,
+    });
     return;
   }
   const index = Math.min(row.attempts - 1, OUTBOX_RETRY_DELAYS_MS.length - 1);
