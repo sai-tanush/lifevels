@@ -54,7 +54,8 @@ function matchesDynamicPage(pattern: string, route: string): boolean {
 function assertLifeosRouteCoverage(): { lifeos: string[]; hunter: string[] } {
   const { lifeos, hunter } = allRoutes();
   const pages = appPageRoutes(path.join(process.cwd(), "src/app/(lifeos)"));
-  const staticRoutes = pages.filter((route) => !route.includes("[")).sort();
+  // /e2e/** pages are test-only triggers that 404 outside the e2e server.
+  const staticRoutes = pages.filter((route) => !route.includes("[") && !route.startsWith("/e2e/")).sort();
   const expectedDynamicPages = pages
     .filter((route) => route.includes("[") && !SWEEP_EXCLUDED_DYNAMIC_ROUTES.has(route))
     .sort();

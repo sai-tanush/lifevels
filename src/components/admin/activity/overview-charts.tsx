@@ -426,7 +426,7 @@ export function PeakHoursChart({
       title="Peak hours (IST)"
       takeaway={`${numberFormat.format(total)} recorded actions in the last 28 days · busiest ${WEEKDAYS[peak.weekday]} ${hourLabel(peak.hour)} (${peak.value})`}
     >
-      <div className="overflow-x-auto pb-1">
+      <div className="overflow-x-auto pb-1" tabIndex={0} role="region" aria-label="Peak hours heatmap (scrollable)">
         <div
           role="img"
           aria-label={`Activity heatmap by IST weekday and hour for the last 28 days. ${total} total actions, peak ${peak.value} on ${WEEKDAYS[peak.weekday]} at ${hourLabel(peak.hour)}.`}

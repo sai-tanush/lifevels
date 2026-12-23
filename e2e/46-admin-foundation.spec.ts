@@ -138,7 +138,6 @@ test("owner opens /admin, sees himself online, navigates every section, and sear
     await nav.getByRole("link", { name: section.label }).click();
     await expect(page).toHaveURL(section.url);
     await expect(page.getByRole("heading", { name: section.heading, level: 1 })).toBeVisible();
-    await expect(page.getByText("Coming in a later phase")).toBeVisible();
   }
 
   await nav.getByRole("link", { name: "Audit log" }).click();
@@ -251,7 +250,6 @@ test("admin pages work at 390px without horizontal overflow", async ({ page }) =
   await mobileNav.getByRole("link", { name: "Users" }).click();
   await expect(page).toHaveURL(/\/admin\/users$/);
   await expect(page.getByRole("heading", { name: "Users", level: 1 })).toBeVisible();
-  await expect(page.getByText("Coming in a later phase")).toBeVisible();
 
   await mobileNav.getByRole("link", { name: "Audit log" }).click();
   await expect(page).toHaveURL(/\/admin\/audit$/);
