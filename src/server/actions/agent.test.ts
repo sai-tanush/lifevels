@@ -189,6 +189,80 @@ describe("agent server actions", () => {
     expect(tasks[0].priority).toBe("high");
   });
 
+  it("keeps assumed tags for unchanged fields and clears them when that field is edited", async () => {
+    const id = "actions-assumed-edit";
+    await asUser(USER_A, async () => {
+      const db = await context.getDb();
+      await db.insert(schema.agentActions).values({
+        id,
+        source: "chat",
+        tool: "add_expense",
+        inputJson: {
+          amount: 300,
+          account: "HDFC Savings",
+          category: "Food",
+          date: "2027-06-01",
+          note: "Lunch",
+        },
+        previewJson: {
+          title: "Add expense: ₹300.00",
+          lines: [
+            "Amount: ₹300.00",
+            "Account: HDFC Savings",
+            "Category: Food (assumed)",
+            "Date: 2027-06-01",
+          ],
+          risk: "money",
+          assumed: ["category"],
+        },
+        status: "proposed",
+        fingerprint: id,
+        createdAt: new Date(),
+      });
+    });
+    const [first] = await asUser(USER_A, async () => {
+      const db = await context.getDb();
+      return db.select().from(schema.agentActions);
+    });
+    expect(first?.id).toBe(id);
+
+    const amountChanged = await asUser(USER_A, () =>
+      actions.updateProposalInput({
+        id,
+        input: {
+          amount: 350,
+          account: "HDFC Savings",
+          category: "Food",
+          date: "2027-06-01",
+          note: "Lunch",
+        },
+      }),
+    );
+    expect(amountChanged.ok).toBe(true);
+    if (!amountChanged.ok) return;
+    expect(amountChanged.action.preview?.lines).toContain("Category: Food (assumed)");
+    expect(amountChanged.action.preview?.assumed).toEqual(["category"]);
+
+    const categoryChanged = await asUser(USER_A, () =>
+      actions.updateProposalInput({
+        id,
+        input: {
+          amount: 350,
+          account: "HDFC Savings",
+          category: "Groceries",
+          date: "2027-06-01",
+          note: "Lunch",
+        },
+      }),
+    );
+    expect(categoryChanged.ok).toBe(true);
+    if (!categoryChanged.ok) return;
+    expect(categoryChanged.action.preview?.assumed).toBeUndefined();
+    expect(
+      (categoryChanged.action.preview?.lines ?? []).some((line) => line.includes("(assumed)")),
+    ).toBe(false);
+  });
+
   it("aborts only a valid conversation turn for the signed-in user", async () => {
     const idle = await asUser(USER_A, () => actions.abortAgentTurn("conv-abort-1"));
     expect(idle).toEqual({ ok: true, stopped: false });

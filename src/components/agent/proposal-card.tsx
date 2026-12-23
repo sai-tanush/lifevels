@@ -47,6 +47,7 @@ const FIELD_LABELS: Record<string, string> = {
 
 const LONG_TEXT_FIELDS = new Set(["description", "note", "text"]);
 const NUMBER_FIELDS = new Set(["amount", "value", "limit"]);
+const ASSUMED_SUFFIX = /\s*\(assumed\)\s*$/i;
 
 export type PreviewField = { label: string | null; value: string };
 
@@ -59,6 +60,74 @@ export function parsePreviewFields(lines: string[] | undefined): PreviewField[] 
     }
     return { label: null, value: line };
   });
+}
+
+const FIELD_LABEL_ALIASES: Record<string, string> = {
+  due: "dueDate",
+  note: "note",
+};
+
+export function fieldKeyForLabel(label: string | null): string | null {
+  if (!label) return null;
+  const lower = label.toLowerCase();
+  if (FIELD_LABEL_ALIASES[lower]) return FIELD_LABEL_ALIASES[lower];
+  for (const [key, value] of Object.entries(FIELD_LABELS)) {
+    if (value.toLowerCase() === lower) return key;
+  }
+  return lower.replace(/\s+/g, "");
+}
+
+/** Returns the input field key when this preview line is marked as assumed. */
+export function assumedKeyForField(
+  field: PreviewField,
+  assumed: readonly string[] | undefined,
+): string | null {
+  const key = fieldKeyForLabel(field.label);
+  const listed = (assumed ?? []).some((entry) => {
+    const lower = entry.toLowerCase();
+    return lower === key || lower === (field.label ?? "").toLowerCase();
+  });
+  const suffixed = ASSUMED_SUFFIX.test(field.value);
+  if (!listed && !suffixed) return null;
+  return key ?? field.label?.toLowerCase() ?? "assumed";
+}
+
+export function stripAssumedSuffix(value: string): string {
+  return value.replace(ASSUMED_SUFFIX, "").trim();
+}
+
+export type ProposalSnapshot = {
+  status: string;
+  input: string;
+  preview: string;
+};
+
+export function proposalSnapshot(
+  proposal: Pick<AgentProposalView, "status" | "input" | "preview">,
+): ProposalSnapshot {
+  return {
+    status: proposal.status,
+    input: JSON.stringify(proposal.input ?? {}),
+    preview: JSON.stringify(proposal.preview ?? null),
+  };
+}
+
+/** Proposal ids whose input or preview changed while still waiting for confirmation. */
+export function proposalsUpdatedSince(
+  previous: ReadonlyMap<string, ProposalSnapshot>,
+  next: readonly Pick<AgentProposalView, "id" | "status" | "input" | "preview">[],
+): string[] {
+  const updated: string[] = [];
+  for (const proposal of next) {
+    const before = previous.get(proposal.id);
+    if (!before) continue;
+    if (before.status !== "proposed" || proposal.status !== "proposed") continue;
+    const now = proposalSnapshot(proposal);
+    if (before.input !== now.input || before.preview !== now.preview) {
+      updated.push(proposal.id);
+    }
+  }
+  return updated;
 }
 
 function isAmountField(field: PreviewField): boolean {
@@ -99,10 +168,12 @@ function StatusNote({ proposal }: { proposal: AgentProposalView }) {
 
 function EditProposalForm({
   proposal,
+  focusField,
   onSaved,
   onCancel,
 }: {
   proposal: AgentProposalView;
+  focusField?: string | null;
   onSaved: (action: AgentProposalView) => void;
   onCancel: () => void;
 }) {
@@ -128,6 +199,20 @@ function EditProposalForm({
   });
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const fieldRefs = React.useRef<Record<string, HTMLElement | null>>({});
+
+  React.useEffect(() => {
+    if (!focusField) return;
+    const target = fieldRefs.current[focusField];
+    if (!target) return;
+    const frame = window.requestAnimationFrame(() => {
+      target.focus();
+      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+        target.select();
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [focusField]);
 
   function setField(key: string, value: string) {
     setValues((current) => ({ ...current, [key]: value }));
@@ -183,6 +268,9 @@ function EditProposalForm({
             {key === "priority" ? (
               <NativeSelect
                 id={id}
+                ref={(element) => {
+                  fieldRefs.current[key] = element;
+                }}
                 value={value || "medium"}
                 onChange={(event) => setField(key, event.target.value)}
                 disabled={pending}
@@ -195,6 +283,9 @@ function EditProposalForm({
             ) : key === "sets" || LONG_TEXT_FIELDS.has(key) ? (
               <Textarea
                 id={id}
+                ref={(element) => {
+                  fieldRefs.current[key] = element;
+                }}
                 value={value}
                 onChange={(event) => setField(key, event.target.value)}
                 disabled={pending}
@@ -204,6 +295,9 @@ function EditProposalForm({
             ) : (
               <Input
                 id={id}
+                ref={(element) => {
+                  fieldRefs.current[key] = element;
+                }}
                 value={value}
                 inputMode={NUMBER_FIELDS.has(key) ? "decimal" : undefined}
                 onChange={(event) => setField(key, event.target.value)}
@@ -240,17 +334,25 @@ function EditProposalForm({
 export function ProposalCard({
   proposal,
   onUpdated,
+  updated = false,
 }: {
   proposal: AgentProposalView;
   onUpdated: (action: AgentProposalView) => void;
+  updated?: boolean;
 }) {
   const [pending, setPending] = React.useState<"apply" | "reject" | "undo" | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState(false);
+  const [editField, setEditField] = React.useState<string | null>(null);
   const preview = proposal.preview;
   const money = proposal.risk === "money" || preview?.risk === "money";
   const fields = parsePreviewFields(preview?.lines);
   const muted = proposal.status === "rejected";
+
+  function openEdit(field: string | null = null) {
+    setEditField(field);
+    setEditing(true);
+  }
 
   async function run(kind: "apply" | "reject" | "undo") {
     setPending(kind);
@@ -290,6 +392,16 @@ export function ProposalCard({
           {preview?.title ?? "Change"}
         </p>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+          {updated ? (
+            <span
+              role="status"
+              data-testid="proposal-updated"
+              className="inline-flex items-center gap-1 rounded-full border border-border bg-bg px-2 py-0.5 text-[11px] font-medium leading-none text-accent-text"
+            >
+              <Check className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
+              Updated
+            </span>
+          ) : null}
           {money ? (
             <span className="inline-flex items-center gap-1 rounded-full border border-border bg-bg px-2 py-0.5 text-[11px] font-medium leading-none text-warning">
               <IndianRupee className="h-3 w-3" strokeWidth={2} aria-hidden="true" />
@@ -323,6 +435,8 @@ export function ProposalCard({
                 </React.Fragment>
               );
             }
+            const assumedKey = assumedKeyForField(field, preview?.assumed);
+            const displayValue = assumedKey ? stripAssumedSuffix(field.value) : field.value;
             return (
               <React.Fragment key={`${proposal.id}-field-${index}`}>
                 <dt className="whitespace-nowrap text-text-muted">{field.label}</dt>
@@ -333,7 +447,30 @@ export function ProposalCard({
                     muted ? "text-text-muted" : "text-text",
                   )}
                 >
-                  {field.value}
+                  {assumedKey ? (
+                    <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                      <span className="break-words [overflow-wrap:anywhere]">
+                        {displayValue}
+                      </span>
+                      <span
+                        data-testid="assumed-tag"
+                        className="inline-flex items-center rounded-[4px] border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-[11px] font-medium leading-none text-warning"
+                      >
+                        Assumed
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openEdit(assumedKey)}
+                        aria-label={`Change ${field.label ?? assumedKey}`}
+                        data-testid={`assumed-change-${assumedKey}`}
+                        className="-my-2 inline-flex min-h-11 items-center rounded-md px-1.5 text-[12px] font-medium text-accent-text underline-offset-2 transition-colors duration-150 ease-out hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:my-0 lg:min-h-8"
+                      >
+                        Change
+                      </button>
+                    </span>
+                  ) : (
+                    displayValue
+                  )}
                 </dd>
               </React.Fragment>
             );
@@ -357,7 +494,7 @@ export function ProposalCard({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => setEditing(true)}
+            onClick={() => openEdit(null)}
             disabled={pending !== null}
             aria-label={`Edit ${preview?.title ?? "change"}`}
           >
@@ -418,15 +555,23 @@ export function ProposalCard({
 
       <ResponsiveSheet
         open={editing}
-        onOpenChange={setEditing}
+        onOpenChange={(next) => {
+          setEditing(next);
+          if (!next) setEditField(null);
+        }}
         title="Edit change"
         description="Change the details, then save. Nothing changes until you press Confirm."
       >
         <EditProposalForm
           proposal={proposal}
-          onCancel={() => setEditing(false)}
+          focusField={editField}
+          onCancel={() => {
+            setEditing(false);
+            setEditField(null);
+          }}
           onSaved={(action) => {
             setEditing(false);
+            setEditField(null);
             onUpdated(action);
           }}
         />
