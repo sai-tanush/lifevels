@@ -303,10 +303,30 @@ export async function updateProposalInput(input: {
   }
   const now = new Date();
   const context = await getToolContext(now);
+  const previousPreview =
+    row.previewJson && typeof row.previewJson === "object"
+      ? (row.previewJson as { assumed?: unknown })
+      : {};
+  const previousAssumed = Array.isArray(previousPreview.assumed)
+    ? previousPreview.assumed.filter((entry): entry is string => typeof entry === "string")
+    : [];
+  const previousInput =
+    row.inputJson && typeof row.inputJson === "object"
+      ? (row.inputJson as Record<string, unknown>)
+      : {};
+  const nextInput = validated.data as Record<string, unknown>;
+  const changedKeys = new Set<string>();
+  for (const key of new Set([...Object.keys(previousInput), ...Object.keys(nextInput)])) {
+    if (JSON.stringify(previousInput[key]) !== JSON.stringify(nextInput[key])) {
+      changedKeys.add(key);
+    }
+  }
+  const assumptions = previousAssumed.filter((entry) => !changedKeys.has(entry));
+  const previewContext = assumptions.length > 0 ? { ...context, assumptions } : context;
   let preview;
   try {
     preview = tool.preview
-      ? await tool.preview(validated.data, context)
+      ? await tool.preview(validated.data, previewContext)
       : { title: tool.description, lines: [], risk: tool.risk };
   } catch (error) {
     return { ok: false, error: actionErrorMessage(error) };

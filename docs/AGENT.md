@@ -1061,3 +1061,87 @@ success and each refusal, tolerant tool args), `prompt.test.ts` (prompt content 
 token size), `providers/openai-args.test.ts` (argument repair), `loop.test.ts`
 (updated existing loop tests), and `agent-evals/*.test.ts`. The registry allowlist
 test includes the two chat-only names and checks they stay out of `/api/v1` and MCP.
+
+---
+
+# Tappable clarifications, visible assumptions and live journey — phase 8
+
+## Quick-reply chips for `ask_user`
+
+Assistant messages with `meta.asks` render `src/components/agent/ask-chips.tsx`
+instead of raw `question\nOptions: ...` text. Up to three questions render as separate
+`role="group"` blocks, each named by its visible question (`aria-labelledby`), with
+option buttons and an **Other…** chip. Tapping an option calls the normal
+`sendAgentMessage` path with exactly that option label; **Other…** only focuses the
+composer. Nothing is saved by a chip tap: a money question still just sends text and
+the agent creates a proposal that waits for Confirm.
+
+- Chips are at least 44 px high, wrap at 390 px, use only theme tokens and never
+  overflow. A sent chip keeps its label (with a check icon and a hidden-visible "Sent"
+  note) and none are removed when the question is answered; all chips become disabled
+  and muted once any later user message exists.
+- `askMessageState()` computes the reload-safe state from the message array: a question
+  is active only on the last assistant message when no later user message exists, and
+  the first later user message marks the matching option as sent. Persisted
+  conversations therefore reload with the same active/inert/sent state.
+- Keyboard: one roving tab stop per group (`Tab`), arrow keys wrap within the group,
+  `Home`/`End` jump to the ends, and native `Enter`/`Space` activate the focused chip.
+  `aria-pressed` reflects pressed/sent and the `role="log"` still announces the message.
+- When voice is enabled, an **Answer by voice** control renders with the chips. It
+  calls the same mic toggle as the composer button: the transcript lands at the cursor
+  in the composer without replacing a draft, and with **Send when I stop talking** on
+  the finished transcript is sent as the answer.
+
+## Visible assumptions and the Updated mark
+
+- `ProposalCard` (`src/components/agent/proposal-card.tsx`) parses
+  `preview.assumed` and the `(assumed)` preview suffix. An assumed line shows the value
+  without the suffix plus a small text **Assumed** tag (not colour-only) and an inline
+  **Change** button (`Change <Field>` for assistive tech). **Change** opens the existing
+  Edit change sheet with that field focused and selected (`EditProposalForm.focusField`).
+- Amount, account, date, direction and risk remain visible on money cards; the phase 5
+  Money badge and amber bar are unchanged.
+- `updateProposalInput` in `src/server/actions/agent.ts` now preserves previously
+  assumed field keys when those fields were not changed, and clears an assumption when
+  the user edits that field (for example changing Category removes `Food (assumed)`).
+  `update_proposal` already preserved untouched assumptions.
+- `proposalSnapshot()` / `proposalsUpdatedSince()` compare `input` and `preview` while
+  a proposal stays `proposed`. `AgentPanel` shows a subtle **Updated** status under the
+  card title for 4 seconds after `update_proposal` changes a card (manual edits through
+  the sheet also mark it). The status uses text and a check icon, not colour alone.
+- Proposal cards are de-duplicated by id: `update_proposal` links the same proposal id
+  to the follow-up assistant message as well as the original message, so the panel now
+  renders the card only on the first message that links it.
+
+## Live journey test
+
+`npm run agent:journey` runs `e2e-live/agent-voice-journey.spec.ts` with
+`playwright.live.config.ts`: real Chrome with a fake audio device fed from the four new
+`e2e/fixtures/voice/journey-*.wav` fixtures, the real on-device Whisper Base model
+(cached under `data/stt-live-cache/profile`), and the real local Ollama
+`qwen2.5:7b-instruct` at `http://localhost:11434/v1` with
+`AGENT_ALLOW_PRIVATE_BASE_URL=1` on the isolated `data/e2e-live.db` (never
+`data/planner.db`). Per fixture it speaks, waits for the transcript, sends it, checks
+and taps quick-reply chips when the agent asks, asserts the card fields, Confirms,
+checks the task/transaction/habit rows and applied audit row in SQLite, and runs one
+Undo case (Netflix). It skips with a clear reason when Ollama is unreachable, the model
+is not installed, or the Whisper model host cannot be reached. Three recorded runs,
+transcripts, timings and the honest ASR failure analysis are in
+[`agent/JOURNEY_REPORT.md`](agent/JOURNEY_REPORT.md).
+
+## Tests and screenshots
+
+- Unit/component: `src/components/agent/ask-chips.test.ts` (render, groups, roving
+  focus helpers, send vs Other path, inert/sent state, persistence helpers, voice
+  control), `proposal-card.test.ts` (assumed tag, inline Change label, money fields,
+  Updated mark, snapshot diff helper), `src/server/actions/agent.test.ts` (assumption
+  preserved for unchanged fields and cleared when Category is edited).
+- E2E `e2e/45-agent-chips.spec.ts`: fake OpenAI-compatible provider scripted to ask,
+  tap a chip and get the proposal, Other focuses the composer, nothing saved before
+  Confirm, inert/sent persisted after reload, keyboard roving + Enter/Space, inline
+  Change focuses Category and clears the assumption, `update_proposal` shows and expires
+  the Updated mark, 390 px run with no overflow, Answer by voice preserves a draft and
+  auto-sends, and axe + layout checks on active chips and an assumed card at 390/1280
+  in light and dark.
+- Screenshots (16 PNGs under 150 KB) are in `docs/agent/screenshots/chips/` and
+  embedded in [`agent/UI_NOTES.md`](agent/UI_NOTES.md).

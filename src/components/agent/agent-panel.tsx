@@ -54,8 +54,14 @@ import type { CheckinGap } from "@/lib/agent-checkin";
 import { AgentComposer, ComposerMicButton, isComposerSendEnter } from "./agent-composer";
 import { AgentHeader } from "./agent-header";
 import { AgentMark } from "./agent-mark";
+import { AskChips, askMessageState } from "./ask-chips";
 import { PendingProposals } from "./pending-proposals";
-import { ProposalCard } from "./proposal-card";
+import {
+  ProposalCard,
+  proposalSnapshot,
+  proposalsUpdatedSince,
+  type ProposalSnapshot,
+} from "./proposal-card";
 
 const SUGGESTIONS: ReadonlyArray<{ label: string; icon: LucideIcon }> = [
   { label: "Log today's habits", icon: ListChecks },
@@ -64,6 +70,7 @@ const SUGGESTIONS: ReadonlyArray<{ label: string; icon: LucideIcon }> = [
   { label: "Plan my day", icon: CalendarDays },
 ];
 const LEVEL_BARS = [0.5, 0.85, 1, 0.72, 0.45] as const;
+const UPDATED_MARK_MS = 4000;
 const ON_DEVICE_PRIVACY_NOTE =
   "Voice runs on this device. Your audio is not uploaded; the speech model downloads once.";
 
@@ -196,6 +203,10 @@ export function AgentPanel({
   const [clearing, setClearing] = React.useState(false);
   const [fallbackPending, setFallbackPending] = React.useState(false);
   const [nearBottom, setNearBottom] = React.useState(true);
+  const [updatedProposalIds, setUpdatedProposalIds] = React.useState<Set<string>>(new Set());
+  const proposalSnapshotsRef = React.useRef<Map<string, ProposalSnapshot>>(new Map());
+  const conversationRef = React.useRef<string | null>(null);
+  const updatedTimersRef = React.useRef<Map<string, number>>(new Map());
   const inputRef = React.useRef<HTMLTextAreaElement | null>(null);
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
   const lastFocusedRef = React.useRef<HTMLElement | null>(null);
@@ -253,6 +264,58 @@ export function AgentPanel({
     voicePhase === "listening" ||
     voicePhase === "transcribing";
 
+  function clearUpdatedTimers() {
+    for (const timer of updatedTimersRef.current.values()) window.clearTimeout(timer);
+    updatedTimersRef.current.clear();
+  }
+
+  function markProposalsUpdated(ids: string[]) {
+    if (ids.length === 0) return;
+    setUpdatedProposalIds((current) => {
+      const next = new Set(current);
+      for (const id of ids) next.add(id);
+      return next;
+    });
+    for (const id of ids) {
+      const existing = updatedTimersRef.current.get(id);
+      if (existing !== undefined) window.clearTimeout(existing);
+      const timer = window.setTimeout(() => {
+        updatedTimersRef.current.delete(id);
+        setUpdatedProposalIds((current) => {
+          if (!current.has(id)) return current;
+          const next = new Set(current);
+          next.delete(id);
+          return next;
+        });
+      }, UPDATED_MARK_MS);
+      updatedTimersRef.current.set(id, timer);
+    }
+  }
+
+  React.useEffect(() => {
+    const timers = updatedTimersRef.current;
+    return () => {
+      for (const timer of timers.values()) window.clearTimeout(timer);
+      timers.clear();
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (!conversation) return;
+    const current = new Map(
+      conversation.proposals.map((proposal) => [proposal.id, proposalSnapshot(proposal)]),
+    );
+    if (conversationRef.current !== conversation.conversationId) {
+      conversationRef.current = conversation.conversationId;
+      proposalSnapshotsRef.current = current;
+      setUpdatedProposalIds(new Set());
+      return;
+    }
+    const changed = proposalsUpdatedSince(proposalSnapshotsRef.current, conversation.proposals);
+    proposalSnapshotsRef.current = current;
+    if (changed.length > 0) markProposalsUpdated(changed);
+  }, [conversation]);
+
   React.useEffect(() => {
     if (!open) return;
     let cancelled = false;
@@ -266,6 +329,13 @@ export function AgentPanel({
           return;
         }
         setSettings(result.settings);
+        conversationRef.current = result.conversation.conversationId;
+        proposalSnapshotsRef.current = new Map(
+          result.conversation.proposals.map((proposal) => [
+            proposal.id,
+            proposalSnapshot(proposal),
+          ]),
+        );
         setConversation(result.conversation);
         setPendingProposals(result.pendingProposals);
         setSuggestedProposals(result.suggestedProposals ?? []);
@@ -348,7 +418,16 @@ export function AgentPanel({
     return () => window.removeEventListener("keydown", handler, true);
   }, [open, voiceActive]);
 
-  const messages = conversation?.messages ?? [];
+  const messages = React.useMemo(() => conversation?.messages ?? [], [conversation]);
+  const firstProposalMessage = React.useMemo(() => {
+    const owners = new Map<string, string>();
+    for (const message of messages) {
+      for (const id of message.proposalIds) {
+        if (!owners.has(id)) owners.set(id, message.id);
+      }
+    }
+    return owners;
+  }, [messages]);
   const proposals = React.useMemo(() => conversation?.proposals ?? [], [conversation]);
   const proposalsById = React.useMemo(
     () => new Map(proposals.map((proposal) => [proposal.id, proposal])),
@@ -440,6 +519,10 @@ export function AgentPanel({
     await clearAgentChat(conversationId);
     const next = newConversationId();
     onConversationIdChange(next);
+    clearUpdatedTimers();
+    setUpdatedProposalIds(new Set());
+    conversationRef.current = next;
+    proposalSnapshotsRef.current = new Map();
     setConversation({ conversationId: next, messages: [], proposals: [] });
     setInput("");
     nearBottomRef.current = true;
@@ -506,7 +589,10 @@ export function AgentPanel({
   function renderMessage(message: AgentChatMessageView) {
     const linked = message.proposalIds
       .map((id) => proposalsById.get(id))
-      .filter((proposal): proposal is NonNullable<typeof proposal> => Boolean(proposal));
+      .filter(
+        (proposal): proposal is NonNullable<typeof proposal> =>
+          Boolean(proposal) && firstProposalMessage.get(proposal!.id) === message.id,
+      );
     if (message.role === "user") {
       return (
         <div key={message.id} className="flex justify-end">
@@ -516,17 +602,45 @@ export function AgentPanel({
         </div>
       );
     }
+    const asks = (message.meta?.asks ?? []).filter((ask) => ask.question.trim().length > 0);
+    const askState = asks.length > 0 ? askMessageState(messages, message.id) : null;
     return (
       <div key={message.id} className="flex flex-col items-start gap-1.5 md:flex-row md:gap-3">
         <AgentMark size="xs" className="mt-0.5" />
         <div className="min-w-0 w-full space-y-2 md:flex-1">
-          <p className="whitespace-pre-wrap break-words text-[15px] leading-[1.6] text-text [overflow-wrap:anywhere]">
-            {message.content}
-          </p>
+          {asks.length > 0 && askState ? (
+            <AskChips
+              messageId={message.id}
+              asks={asks}
+              active={askState.active}
+              answerText={askState.answerText}
+              sending={sending}
+              onSend={(label) => void send(label)}
+              onFocusComposer={() => inputRef.current?.focus()}
+              voice={
+                voice.available
+                  ? {
+                      enabled: enabled,
+                      active: voiceActive,
+                      onAnswerByVoice: toggleMic,
+                    }
+                  : undefined
+              }
+            />
+          ) : (
+            <p className="whitespace-pre-wrap break-words text-[15px] leading-[1.6] text-text [overflow-wrap:anywhere]">
+              {message.content}
+            </p>
+          )}
           {linked.length > 0 ? (
             <div className="space-y-2">
               {linked.map((proposal) => (
-                <ProposalCard key={proposal.id} proposal={proposal} onUpdated={updateProposal} />
+                <ProposalCard
+                  key={proposal.id}
+                  proposal={proposal}
+                  updated={updatedProposalIds.has(proposal.id)}
+                  onUpdated={updateProposal}
+                />
               ))}
             </div>
           ) : null}
@@ -826,7 +940,7 @@ export function AgentPanel({
                         <EmptyState onSend={(text) => void send(text)} />
                       ) : (
                         <div role="log" aria-label="Conversation" className="space-y-6">
-                          {messages.map(renderMessage)}
+                          {messages.map((message) => renderMessage(message))}
                           {sending ? <ThinkingIndicator /> : null}
                         </div>
                       )}
