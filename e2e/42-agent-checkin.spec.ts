@@ -1,7 +1,13 @@
 import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { resetAgentState, todayISO, uniqueName, withE2eDb } from "./helpers";
+import {
+  openAgentOptionsMenu,
+  resetAgentState,
+  todayISO,
+  uniqueName,
+  withE2eDb,
+} from "./helpers";
 
 type Scenario = "habit" | "expense" | "text";
 
@@ -228,8 +234,11 @@ test("auto-apply logs a habit with Undo, asks for an expense, deep link prefills
   await page.getByRole("button", { name: "Ask Planvell" }).click();
   const panel = page.getByTestId("agent-panel");
   await expect(panel).toBeVisible();
-  const pauseSwitch = panel.getByRole("switch", { name: "Pause agent" });
+  const pauseMenu = await openAgentOptionsMenu(page);
+  const pauseSwitch = pauseMenu.getByRole("switch", { name: "Pause agent" });
   await expect(pauseSwitch).toHaveAttribute("aria-checked", "false");
+  await page.keyboard.press("Escape");
+  await expect(pauseMenu).toBeHidden();
   await panel.getByTestId("agent-input").fill("log meditation");
   await panel.getByRole("button", { name: "Send message" }).click();
   await expect(panel.getByText("Logged Meditation.")).toBeVisible();
@@ -263,15 +272,13 @@ test("auto-apply logs a habit with Undo, asks for an expense, deep link prefills
   // Pause switch in the header turns auto-apply off instantly.
   await page.goto("/dashboard");
   await page.getByRole("button", { name: "Ask Planvell" }).click();
-  await expect(panel.getByRole("switch", { name: "Pause agent" })).toHaveAttribute(
-    "aria-checked",
-    "false",
-  );
-  await panel.getByRole("switch", { name: "Pause agent" }).click();
-  await expect(panel.getByRole("switch", { name: "Pause agent" })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  );
+  const reopenedMenu = await openAgentOptionsMenu(page);
+  const reopenedPause = reopenedMenu.getByRole("switch", { name: "Pause agent" });
+  await expect(reopenedPause).toHaveAttribute("aria-checked", "false");
+  await reopenedPause.click();
+  await expect(reopenedPause).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
+  await expect(reopenedMenu).toBeHidden();
   await panel.getByRole("button", { name: "Close assistant" }).click();
 
   // Deep link opens the panel with the prefilled message and gap chips.

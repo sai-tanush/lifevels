@@ -283,14 +283,19 @@ test("consent card, real model download and on-device transcription", async () =
     const input = panel.getByTestId("agent-input");
     const mic = panel.getByTestId("agent-mic-button");
     await expect(mic).toBeVisible();
-    await expect(panel.getByText(/audio is not uploaded/i)).toBeVisible();
+    await expect(
+      panel.getByText("Planvell can make mistakes. Check changes before you confirm."),
+    ).toBeVisible();
+    await expect(panel.getByText(/audio is not uploaded/i)).toHaveCount(0);
     expect(requests.filter((request) => request.url.includes("huggingface.co"))).toHaveLength(0);
 
     await mic.click();
     const consent = panel.getByTestId("voice-consent-card");
     await expect(consent).toBeVisible();
     await expect(consent).toContainText("Download the speech model once (about 75 MB)?");
-    await expect(consent).toContainText("It runs on your device; your audio is not uploaded.");
+    await expect(consent).toContainText(
+      "Voice runs on this device. Your audio is not uploaded; the speech model downloads once.",
+    );
     await expect(consent.getByRole("button", { name: "Download" })).toBeVisible();
     await expect(consent.getByRole("button", { name: "Not now" })).toBeVisible();
     await consent.getByRole("button", { name: "Not now" }).click();
@@ -527,7 +532,10 @@ test("browser speech service option still works with a SpeechRecognition stub", 
       instance.onresult?.({ resultIndex: 0, results: [result] });
     });
     await expect(panel.getByTestId("agent-input")).toHaveValue("buy milk");
-    await expect(panel.getByText(/may send audio to its provider/i)).toBeVisible();
+    await mic.focus();
+    await expect(panel.getByRole("tooltip")).toContainText(
+      "Your browser's speech service may send audio to its provider (Chrome uses Google).",
+    );
     await expect(panel.getByText("All set.")).toHaveCount(0);
     // Escape cancels an active voice session without closing the panel.
     await page.keyboard.press("Escape");

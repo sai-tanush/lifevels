@@ -3,11 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, Bot, ChevronRight, Menu, Plus, Search, Sun, Target, X } from "lucide-react";
+import { BarChart3, ChevronRight, Menu, Plus, Search, Sun, Target, X } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { cn } from "@/lib/utils";
 import { AgentLauncher } from "@/components/agent/agent-launcher";
-import { openAgentPanel } from "@/components/agent/agent-panel-events";
 import { CommandPalette, openCommandPalette } from "@/components/platform/command-palette";
 import { QuickAddSheet } from "@/components/platform/quick-add-sheet";
 import { NAV_GROUPS } from "./nav-items";
@@ -167,7 +166,7 @@ export function AppShell({
             collapsed ? "md:pl-16" : "md:pl-60",
           )}
         >
-          <TopBar pathname={pathname} pendingAgentCount={pendingAgentCount} />
+          <TopBar pathname={pathname} />
           <main className="lifeos-main @container flex-1 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 md:px-12 md:pb-16 md:pt-0 lg:px-24">
             <div
               key={pathname}
@@ -218,24 +217,19 @@ export function AppShell({
           onClose={() => setQuickAddOpen(false)}
         />
         <CommandPalette hunterEnabled={hunterEnabled} />
-        <AgentLauncher />
+        <AgentLauncher pendingCount={pendingAgentCount} />
         <KeyboardShortcuts />
       </div>
     </ToastProvider>
   );
 }
 
-function TopBar({ pathname, pendingAgentCount }: { pathname: string; pendingAgentCount: number }) {
+function TopBar({ pathname }: { pathname: string }) {
   const router = useRouter();
   const current = NAV_GROUPS.flatMap((group) => group.items).find((item) =>
     isActivePath(pathname, item.href),
   );
   const label = current?.label ?? "Planvell";
-  const pendingBadge = pendingAgentCount > 99 ? "99+" : String(pendingAgentCount);
-  const launcherName =
-    pendingAgentCount > 0 ? `Ask Planvell, ${pendingBadge} waiting for you` : "Ask Planvell";
-  const launcherTitle =
-    pendingAgentCount > 0 ? `Ask Planvell — ${pendingBadge} waiting for you` : "Ask Planvell";
 
   return (
     <header className="lifeos-topbar sticky top-0 z-20 h-12 border-b border-border bg-bg md:border-0">
@@ -258,29 +252,6 @@ function TopBar({ pathname, pendingAgentCount }: { pathname: string; pendingAgen
             {label}
           </span>
           <div className="ms-auto flex shrink-0 items-center gap-0.5">
-            <button
-              type="button"
-              onClick={openAgentPanel}
-              data-agent-launcher=""
-              aria-label={launcherName}
-              title={launcherTitle}
-              className="flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-md px-2 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-8"
-            >
-              <Bot className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span className="hidden xl:inline">Ask Planvell</span>
-              {pendingAgentCount > 0 ? (
-                <>
-                  {" "}
-                  <span
-                    data-testid="agent-pending-badge"
-                    aria-hidden="true"
-                    className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent-solid px-1 text-[11px] font-semibold tabular-nums leading-none text-on-accent"
-                  >
-                    {pendingBadge}
-                  </span>
-                </>
-              ) : null}
-            </button>
             <ThemeToggle />
             <button
               type="button"

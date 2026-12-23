@@ -459,3 +459,60 @@ select:focus-visible {
     padding-top: 3rem;
   }
 }
+
+/* Ask Planvell chat redesign: one focus ring on the composer container, not its textarea. */
+.agent-composer textarea:focus,
+.agent-composer textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+@keyframes agent-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes agent-panel-in-desktop {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes agent-mic-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.82;
+    transform: scale(0.97);
+  }
+}
+
+.agent-panel-surface {
+  animation: agent-panel-in 180ms ease-out;
+}
+
+@media (min-width: 768px) {
+  .agent-panel-surface {
+    animation: agent-panel-in-desktop 180ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-panel-surface {
+    animation: none;
+  }
+}
