@@ -164,9 +164,9 @@ export function AgentRunsTable({ rows }: { rows: AgentRunListRow[] }) {
             <button
               type="button"
               onClick={() => setSelected(row)}
-              aria-label={`View run ${row.id}`}
               className="flex min-h-11 w-full items-start justify-between gap-3 px-3 py-3 text-left transition-colors duration-150 ease-out hover:bg-bg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
             >
+              <span className="sr-only">View run: </span>
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-medium text-text">
                   {row.provider}

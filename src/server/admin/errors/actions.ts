@@ -1,6 +1,7 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { clientIpFromHeaders } from "@/lib/auth/http";
@@ -10,6 +11,8 @@ import { systemDb } from "@/server/system/client";
 import { appErrors, type AppErrorStatus } from "@/server/system/schema";
 
 export type ErrorAction = "resolve" | "ignore" | "reopen";
+
+const errorIdSchema = z.string().trim().min(1).max(200);
 
 async function requestIp(): Promise<string | null> {
   try {
@@ -32,13 +35,11 @@ function revalidateErrors(id: string): void {
   }
 }
 
-async function applyErrorAction(
-  rawId: unknown,
-  action: ErrorAction,
-): Promise<void> {
+async function applyErrorAction(rawId: unknown, action: ErrorAction): Promise<void> {
   const admin = await assertSuperAdminAction();
-  const id = String(rawId ?? "").trim().slice(0, 200);
-  if (!id) return;
+  const parsed = errorIdSchema.safeParse(typeof rawId === "string" ? rawId : "");
+  if (!parsed.success) return;
+  const id = parsed.data;
 
   const row = systemDb.select().from(appErrors).where(eq(appErrors.id, id)).get();
   if (!row) return;

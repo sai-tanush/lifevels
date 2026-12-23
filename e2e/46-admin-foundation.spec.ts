@@ -1,11 +1,8 @@
 import path from "node:path";
 import Database from "better-sqlite3";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import {
-  collectAxeFindings,
-  injectAxe,
-  waitForRouteReady,
-} from "../scripts/ui-audit/checks";
+import { waitForHydrated } from "./helpers";
+import { collectAxeFindings, injectAxe, waitForRouteReady } from "../scripts/ui-audit/checks";
 
 const TEST_LOGIN_SECRET =
   process.env.E2E_TEST_LOGIN_SECRET ?? "e2e-test-login-secret-please-change-0123456789";
@@ -108,6 +105,7 @@ test("owner opens /admin, sees himself online, navigates every section, and sear
 
   const response = await page.goto("/admin");
   expect(response?.status()).toBe(200);
+  await waitForHydrated(page);
   expect(response?.headers()["cache-control"]).toContain("no-store");
   expect(response?.headers()["x-robots-tag"]).toContain("noindex");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
@@ -159,6 +157,7 @@ test("owner opens /admin, sees himself online, navigates every section, and sear
 test("the admin overview passes axe", async ({ page }) => {
   await page.goto("/admin");
   await waitForRouteReady(page, "light");
+  await waitForHydrated(page);
   await injectAxe(page);
   const findings = await collectAxeFindings(page);
   expect(findings).toEqual([]);
@@ -225,12 +224,10 @@ test("failed login shows in the overview card with reason and masked email, whil
   }
 
   await page.goto("/admin");
+  await waitForHydrated(page);
   const card = page.getByTestId("admin-stat-failed");
   await expect(card).toContainText(masked);
-  const failedRow = page
-    .getByTestId("admin-failed-signin-row")
-    .filter({ hasText: masked })
-    .first();
+  const failedRow = page.getByTestId("admin-failed-signin-row").filter({ hasText: masked }).first();
   await expect(failedRow).toContainText("Wrong password");
 });
 
@@ -238,6 +235,7 @@ test("admin pages work at 390px without horizontal overflow", async ({ page }) =
   await page.setViewportSize({ width: 390, height: 844 });
   const response = await page.goto("/admin");
   expect(response?.status()).toBe(200);
+  await waitForHydrated(page);
   await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
 
   const mobileNav = page.locator('header nav[aria-label="Admin sections"]');

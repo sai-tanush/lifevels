@@ -1,12 +1,8 @@
 import { and, desc, eq, gte, lt } from "drizzle-orm";
 import { maskEmail } from "@/server/email/mask";
 import { systemDb } from "@/server/system/client";
-import {
-  PRESENCE_DEVICES,
-  userPresence,
-  users,
-  type PresenceDevice,
-} from "@/server/system/schema";
+import { PRESENCE_DEVICES, userPresence, users, type PresenceDevice } from "@/server/system/schema";
+import { redact } from "./errors/redact";
 
 export const PRESENCE_THROTTLE_MS = 60_000;
 export const PRESENCE_ONLINE_WINDOW_MS = 5 * 60_000;
@@ -119,12 +115,11 @@ type GlobalWithPresence = typeof globalThis & {
 };
 
 const globalForPresence = globalThis as GlobalWithPresence;
-const state: PresenceState =
-  globalForPresence.__planvellPresenceState ?? {
-    lastWrite: new Map(),
-    pending: new Map(),
-    timer: null,
-  };
+const state: PresenceState = globalForPresence.__planvellPresenceState ?? {
+  lastWrite: new Map(),
+  pending: new Map(),
+  timer: null,
+};
 globalForPresence.__planvellPresenceState = state;
 
 function scheduleFlush(): void {
@@ -175,7 +170,7 @@ export function flushPresence(now: number = Date.now()): number {
   } catch (error) {
     console.error(
       "[admin] presence flush failed:",
-      error instanceof Error ? error.message : String(error),
+      redact(error instanceof Error ? error.message : String(error)).slice(0, 300),
     );
     return 0;
   }

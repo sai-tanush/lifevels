@@ -4,8 +4,12 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = path.resolve(process.cwd(), "src");
 
-/** Explicit allow-list of admin files permitted to touch per-user data. Empty for P1. */
-const ALLOWED_FILES: string[] = [];
+/**
+ * Explicit allow-list of admin files permitted to touch per-user data.
+ * Each entry maps a repo-relative file path to the justification written in
+ * docs/admin/ADMIN.md. Empty: no admin file may read per-user content.
+ */
+const ALLOWED_FILES: Record<string, string> = {};
 
 const CONTENT_TABLE_EXPORTS = [
   "areas",
@@ -91,7 +95,9 @@ function scanFile(file: string): Violation[] {
     const stripped = source
       .replace(/(["'`])(?:\\.|(?!\1).)*\1/g, '""')
       .replace(/\/\/.*$/gm, "")
-      .replace(/\/\*[\s\S]*?\*\//g, "");
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      // Bare JSX text (e.g. "All areas") is not a code identifier.
+      .replace(/>[^<>{}]*</g, "><");
     if (CONTENT_TABLE_PATTERN.test(stripped)) {
       violations.push({ file: rel, reason: "references a per-user content table" });
     }
@@ -108,11 +114,19 @@ function scanFile(file: string): Violation[] {
 }
 
 describe("admin privacy boundary", () => {
-  it("admin server and page sources never read per-user content tables or getDb", () => {
+  it("admin server, pages, components and API sources never read per-user content tables or getDb", () => {
+    for (const [file, reason] of Object.entries(ALLOWED_FILES)) {
+      expect(
+        reason.trim().length,
+        `allow-list entry ${file} needs a justification`,
+      ).toBeGreaterThan(0);
+    }
     const files = [
       ...walk(path.join(ROOT, "server", "admin")),
       ...walk(path.join(ROOT, "app", "(admin)")),
-    ].filter((file) => !ALLOWED_FILES.includes(relative(file)));
+      ...walk(path.join(ROOT, "components", "admin")),
+      ...walk(path.join(ROOT, "app", "api", "admin")),
+    ].filter((file) => !(relative(file) in ALLOWED_FILES));
 
     expect(files.length).toBeGreaterThan(0);
     const violations = files.flatMap(scanFile);

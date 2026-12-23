@@ -11,10 +11,7 @@ import { requireSuperAdmin } from "@/server/admin/guard";
 import { formatDbSize } from "@/server/admin/users/db-size";
 import { SIGN_IN_METHOD_LABELS } from "@/server/admin/users/methods";
 import { listAdminUsers, type AdminUserListRow, type UserSort } from "@/server/admin/users/queries";
-import {
-  formatIstDate,
-  formatRelative,
-} from "@/components/admin/users/format";
+import { formatIstDate, formatRelative } from "@/components/admin/users/format";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Users" };
@@ -41,14 +38,20 @@ function readFilters(raw: RawSearchParams): Filters {
   const sortRaw = first(raw.sort);
   return {
     q: first(raw.q).trim().slice(0, 200),
-    status: first(raw.status) === "active" || first(raw.status) === "disabled" ? first(raw.status) : "",
+    status:
+      first(raw.status) === "active" || first(raw.status) === "disabled" ? first(raw.status) : "",
     role: first(raw.role) === "owner" || first(raw.role) === "member" ? first(raw.role) : "",
     method:
-      first(raw.method) === "google" || first(raw.method) === "password" || first(raw.method) === "both"
+      first(raw.method) === "google" ||
+      first(raw.method) === "password" ||
+      first(raw.method) === "both"
         ? first(raw.method)
         : "",
-    verified: first(raw.verified) === "yes" || first(raw.verified) === "no" ? first(raw.verified) : "",
-    lastSeen: ["24h", "7d", "30d", "never"].includes(first(raw.lastSeen)) ? first(raw.lastSeen) : "",
+    verified:
+      first(raw.verified) === "yes" || first(raw.verified) === "no" ? first(raw.verified) : "",
+    lastSeen: ["24h", "7d", "30d", "never"].includes(first(raw.lastSeen))
+      ? first(raw.lastSeen)
+      : "",
     sort: sortRaw === "lastSeen" || sortRaw === "dbSize" ? sortRaw : "created",
   };
 }
@@ -70,12 +73,12 @@ function usersHref(filters: Filters, cursor?: string | null): string {
 function hasAnyFilter(filters: Filters): boolean {
   return Boolean(
     filters.q ||
-      filters.status ||
-      filters.role ||
-      filters.method ||
-      filters.verified ||
-      filters.lastSeen ||
-      filters.sort !== "created",
+    filters.status ||
+    filters.role ||
+    filters.method ||
+    filters.verified ||
+    filters.lastSeen ||
+    filters.sort !== "created",
   );
 }
 
@@ -97,9 +100,7 @@ function LastSeenCell({ row, now }: { row: AdminUserListRow; now: Date }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
       <span className="tabular-nums">{formatRelative(row.lastSeenAt, now)}</span>
-      {row.online ? (
-        <span className="text-[11px] font-medium text-success">Online</span>
-      ) : null}
+      {row.online ? <span className="text-[11px] font-medium text-success">Online</span> : null}
       {row.area ? <span className="text-[11px] text-text-muted">· {row.area}</span> : null}
     </span>
   );
@@ -160,19 +161,25 @@ export default async function AdminUsersPage({
           data-testid="admin-user-deleted"
           className="mb-5 rounded-md border border-border bg-bg-subtle px-3 py-2 text-[13px] text-text"
         >
-          User deleted. The account and its database file are gone, and the confirmation email
-          is queued.
+          User deleted. The account and its database file are gone, and the confirmation email is
+          queued.
         </p>
       ) : null}
 
-      <Section title="Find people" description="Search by name or email, then narrow by account metadata.">
+      <Section
+        title="Find people"
+        description="Search by name or email, then narrow by account metadata."
+      >
         <form
           method="get"
           action="/admin/users"
           className="grid gap-3 @min-[560px]:grid-cols-2 @min-[900px]:grid-cols-4"
         >
           <div className="min-w-0 space-y-1 @min-[560px]:col-span-2">
-            <label htmlFor="admin-users-q" className="block text-[12px] font-medium text-text-muted">
+            <label
+              htmlFor="admin-users-q"
+              className="block text-[12px] font-medium text-text-muted"
+            >
               Search name or email
             </label>
             <Input
@@ -185,7 +192,10 @@ export default async function AdminUsersPage({
             />
           </div>
           <div className="min-w-0 space-y-1">
-            <label htmlFor="admin-users-status" className="block text-[12px] font-medium text-text-muted">
+            <label
+              htmlFor="admin-users-status"
+              className="block text-[12px] font-medium text-text-muted"
+            >
               Status
             </label>
             <NativeSelect id="admin-users-status" name="status" defaultValue={filters.status}>
@@ -195,7 +205,10 @@ export default async function AdminUsersPage({
             </NativeSelect>
           </div>
           <div className="min-w-0 space-y-1">
-            <label htmlFor="admin-users-role" className="block text-[12px] font-medium text-text-muted">
+            <label
+              htmlFor="admin-users-role"
+              className="block text-[12px] font-medium text-text-muted"
+            >
               Role
             </label>
             <NativeSelect id="admin-users-role" name="role" defaultValue={filters.role}>
@@ -205,7 +218,10 @@ export default async function AdminUsersPage({
             </NativeSelect>
           </div>
           <div className="min-w-0 space-y-1">
-            <label htmlFor="admin-users-method" className="block text-[12px] font-medium text-text-muted">
+            <label
+              htmlFor="admin-users-method"
+              className="block text-[12px] font-medium text-text-muted"
+            >
               Sign-in method
             </label>
             <NativeSelect id="admin-users-method" name="method" defaultValue={filters.method}>
@@ -216,7 +232,10 @@ export default async function AdminUsersPage({
             </NativeSelect>
           </div>
           <div className="min-w-0 space-y-1">
-            <label htmlFor="admin-users-verified" className="block text-[12px] font-medium text-text-muted">
+            <label
+              htmlFor="admin-users-verified"
+              className="block text-[12px] font-medium text-text-muted"
+            >
               Email verified
             </label>
             <NativeSelect id="admin-users-verified" name="verified" defaultValue={filters.verified}>
@@ -226,10 +245,17 @@ export default async function AdminUsersPage({
             </NativeSelect>
           </div>
           <div className="min-w-0 space-y-1">
-            <label htmlFor="admin-users-last-seen" className="block text-[12px] font-medium text-text-muted">
+            <label
+              htmlFor="admin-users-last-seen"
+              className="block text-[12px] font-medium text-text-muted"
+            >
               Last seen
             </label>
-            <NativeSelect id="admin-users-last-seen" name="lastSeen" defaultValue={filters.lastSeen}>
+            <NativeSelect
+              id="admin-users-last-seen"
+              name="lastSeen"
+              defaultValue={filters.lastSeen}
+            >
               <option value="">Any time</option>
               <option value="24h">Last 24 hours</option>
               <option value="7d">Last 7 days</option>
@@ -238,7 +264,10 @@ export default async function AdminUsersPage({
             </NativeSelect>
           </div>
           <div className="min-w-0 space-y-1">
-            <label htmlFor="admin-users-sort" className="block text-[12px] font-medium text-text-muted">
+            <label
+              htmlFor="admin-users-sort"
+              className="block text-[12px] font-medium text-text-muted"
+            >
               Sort by
             </label>
             <NativeSelect id="admin-users-sort" name="sort" defaultValue={filters.sort}>
@@ -267,13 +296,21 @@ export default async function AdminUsersPage({
       <Section
         title="Accounts"
         description={`25 per page · sorted by ${
-          filters.sort === "lastSeen" ? "last seen" : filters.sort === "dbSize" ? "database size" : "newest account"
+          filters.sort === "lastSeen"
+            ? "last seen"
+            : filters.sort === "dbSize"
+              ? "database size"
+              : "newest account"
         }${page.rows.length > 0 ? ` · ${page.rows.length} shown` : ""}.`}
       >
         {page.rows.length === 0 ? (
           <EmptyState
             title="No users match these filters."
-            description={activeFilters ? "Try a broader search or clear the filters." : "Accounts appear here after the first sign-up."}
+            description={
+              activeFilters
+                ? "Try a broader search or clear the filters."
+                : "Accounts appear here after the first sign-up."
+            }
             action={
               activeFilters ? (
                 <Button asChild variant="outline" size="sm">
@@ -285,27 +322,55 @@ export default async function AdminUsersPage({
         ) : (
           <>
             <div className="hidden overflow-hidden rounded-lg border border-border xl:block">
-              <div className="overflow-x-auto">
+              <div
+                className="overflow-x-auto"
+                tabIndex={0}
+                role="region"
+                aria-label="Users table (scrollable)"
+              >
                 <table className="w-full text-left text-[12px]" aria-label="Users">
                   <thead className="border-b border-border bg-bg-subtle text-[11px] font-medium uppercase tracking-[0.06em] text-text-muted">
                     <tr>
-                      <th scope="col" className="px-3 py-2 font-medium">Email</th>
-                      <th scope="col" className="px-3 py-2 font-medium">Name</th>
-                      <th scope="col" className="px-3 py-2 font-medium">Status</th>
-                      <th scope="col" className="px-3 py-2 font-medium">Verified</th>
-                      <th scope="col" className="px-3 py-2 font-medium">Methods</th>
-                      <th scope="col" className="px-3 py-2 font-medium">Last seen</th>
-                      <th scope="col" className="px-3 py-2 font-medium">Created</th>
-                      <th scope="col" className="px-3 py-2 text-right font-medium">DB size</th>
+                      <th scope="col" className="px-3 py-2 font-medium">
+                        Email
+                      </th>
+                      <th scope="col" className="px-3 py-2 font-medium">
+                        Name
+                      </th>
+                      <th scope="col" className="px-3 py-2 font-medium">
+                        Status
+                      </th>
+                      <th scope="col" className="px-3 py-2 font-medium">
+                        Verified
+                      </th>
+                      <th scope="col" className="px-3 py-2 font-medium">
+                        Methods
+                      </th>
+                      <th scope="col" className="px-3 py-2 font-medium">
+                        Last seen
+                      </th>
+                      <th scope="col" className="px-3 py-2 font-medium">
+                        Created
+                      </th>
+                      <th scope="col" className="px-3 py-2 text-right font-medium">
+                        DB size
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {page.rows.map((row) => (
-                      <tr key={row.id} className="align-middle hover:bg-bg-subtle" data-testid="admin-user-row">
+                      <tr
+                        key={row.id}
+                        className="align-middle hover:bg-bg-subtle"
+                        data-testid="admin-user-row"
+                      >
                         <td className="whitespace-nowrap px-3 py-2.5">
                           <UserRowLink row={row} />
                         </td>
-                        <td className="max-w-[140px] truncate px-3 py-2.5 text-text" title={row.name ?? undefined}>
+                        <td
+                          className="max-w-[140px] truncate px-3 py-2.5 text-text"
+                          title={row.name ?? undefined}
+                        >
                           {row.name?.trim() || "—"}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2.5">
@@ -340,30 +405,43 @@ export default async function AdminUsersPage({
                     <UserRowLink row={row} />
                     <StatusLabel status={row.status} />
                   </div>
-                  <p className="mt-0.5 truncate text-[12px] text-text-muted" title={row.name ?? undefined}>
+                  <p
+                    className="mt-0.5 truncate text-[12px] text-text-muted"
+                    title={row.name ?? undefined}
+                  >
                     {row.name?.trim() || "No name"}
                   </p>
                   <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px]">
                     <div className="min-w-0">
-                      <dt className="text-[11px] uppercase tracking-[0.04em] text-text-muted">Verified</dt>
+                      <dt className="text-[11px] uppercase tracking-[0.04em] text-text-muted">
+                        Verified
+                      </dt>
                       <dd className="text-text">{row.verified ? "Yes" : "No"}</dd>
                     </div>
                     <div className="min-w-0">
-                      <dt className="text-[11px] uppercase tracking-[0.04em] text-text-muted">Methods</dt>
+                      <dt className="text-[11px] uppercase tracking-[0.04em] text-text-muted">
+                        Methods
+                      </dt>
                       <dd className="text-text">{SIGN_IN_METHOD_LABELS[row.methods]}</dd>
                     </div>
                     <div className="min-w-0">
-                      <dt className="text-[11px] uppercase tracking-[0.04em] text-text-muted">Last seen</dt>
+                      <dt className="text-[11px] uppercase tracking-[0.04em] text-text-muted">
+                        Last seen
+                      </dt>
                       <dd className="text-text">
                         <LastSeenCell row={row} now={now} />
                       </dd>
                     </div>
                     <div className="min-w-0">
-                      <dt className="text-[11px] uppercase tracking-[0.04em] text-text-muted">Created</dt>
+                      <dt className="text-[11px] uppercase tracking-[0.04em] text-text-muted">
+                        Created
+                      </dt>
                       <dd className="tabular-nums text-text">{formatIstDate(row.createdAt)}</dd>
                     </div>
                     <div className="min-w-0">
-                      <dt className="text-[11px] uppercase tracking-[0.04em] text-text-muted">DB size</dt>
+                      <dt className="text-[11px] uppercase tracking-[0.04em] text-text-muted">
+                        DB size
+                      </dt>
                       <dd className="tabular-nums text-text">{formatDbSize(row.dbSize)}</dd>
                     </div>
                   </dl>

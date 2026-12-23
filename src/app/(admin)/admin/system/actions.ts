@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { z } from "zod";
 import { clientIpFromHeaders } from "@/lib/auth/http";
 import { AdminNotFoundError, assertSuperAdminAction } from "@/server/admin/guard";
 import { requireRecentAuth } from "@/server/admin/recent-auth";
@@ -22,6 +23,7 @@ import type { SignupMode } from "@/server/admin/system/signup-policy";
 export type BannerActionState = {
   ok?: boolean;
   error?: string;
+  needsReauth?: boolean;
   message?: string;
   banner?: string | null;
 };
@@ -37,12 +39,14 @@ export type RateLimitActionState = {
 export type RetryEmailActionState = {
   ok?: boolean;
   error?: string;
+  needsReauth?: boolean;
   message?: string;
 };
 
 export type RunJobActionState = {
   ok?: boolean;
   error?: string;
+  needsReauth?: boolean;
   message?: string;
   status?: string;
 };
@@ -56,8 +60,7 @@ export type SignupActionState = {
 
 type Actor = { ok: true; adminId: string; ip: string } | { ok: false; error: string };
 type RecentActor =
-  | { ok: true; adminId: string; ip: string }
-  | { ok: false; error: string; needsReauth?: boolean };
+  { ok: true; adminId: string; ip: string } | { ok: false; error: string; needsReauth?: boolean };
 
 async function getActor(): Promise<Actor> {
   try {
@@ -83,6 +86,28 @@ async function getRecentActor(): Promise<RecentActor> {
   return actor;
 }
 
+const formText = (formData: FormData, key: string): string => {
+  const value = formData.get(key);
+  return typeof value === "string" ? value : "";
+};
+
+const bannerInputSchema = z.object({
+  text: z.string().max(4096, "Banner text is too long."),
+});
+
+const rateLimitInputSchema = z.object({
+  scope: z.enum(["ip", "email", "all"]).catch("ip"),
+  value: z.string().max(300, "That value is too long."),
+});
+
+const retryEmailInputSchema = z.object({
+  id: z.string().trim().min(1, "Choose an email to retry.").max(200, "That email id is too long."),
+});
+
+const runJobInputSchema = z.object({
+  name: z.string().trim().min(1, "Choose a job.").max(120, "That job name is too long."),
+});
+
 function revalidateSystem(): void {
   revalidatePath("/admin/system");
   revalidatePath("/", "layout");
@@ -92,12 +117,16 @@ export async function updateBannerAction(
   _prev: BannerActionState | undefined,
   formData: FormData,
 ): Promise<BannerActionState> {
-  const actor = await getActor();
-  if (!actor.ok) return { error: actor.error };
+  const actor = await getRecentActor();
+  if (!actor.ok) return { error: actor.error, needsReauth: actor.needsReauth };
+  const parsed = bannerInputSchema.safeParse({ text: formText(formData, "text") });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Check the banner text." };
+  }
   const result = setMaintenanceBannerCore({
     actorId: actor.adminId,
     ip: actor.ip,
-    text: formData.get("text") ?? "",
+    text: parsed.data.text,
   });
   revalidateSystem();
   return {
@@ -113,14 +142,19 @@ export async function clearRateLimitAction(
 ): Promise<RateLimitActionState> {
   const actor = await getRecentActor();
   if (!actor.ok) return { error: actor.error, needsReauth: actor.needsReauth };
-  const scopeRaw = String(formData.get("scope") ?? "ip");
-  const scope: RateLimitClearScope =
-    scopeRaw === "all" || scopeRaw === "ip" || scopeRaw === "email" ? scopeRaw : "ip";
+  const parsed = rateLimitInputSchema.safeParse({
+    scope: formText(formData, "scope") || "ip",
+    value: formText(formData, "value"),
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Check the request and try again." };
+  }
+  const scope: RateLimitClearScope = parsed.data.scope;
   const result = clearRateLimitsCore({
     actorId: actor.adminId,
     ip: actor.ip,
     scope,
-    value: String(formData.get("value") ?? ""),
+    value: parsed.data.value,
   });
   if (!result.ok) return { error: result.error };
   revalidateSystem();
@@ -138,21 +172,22 @@ export async function retryEmailAction(
   _prev: RetryEmailActionState | undefined,
   formData: FormData,
 ): Promise<RetryEmailActionState> {
-  const actor = await getActor();
-  if (!actor.ok) return { error: actor.error };
+  const actor = await getRecentActor();
+  if (!actor.ok) return { error: actor.error, needsReauth: actor.needsReauth };
+  const parsed = retryEmailInputSchema.safeParse({ id: formText(formData, "id") });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Choose an email to retry." };
+  }
   const result = retryEmailCore({
     actorId: actor.adminId,
     ip: actor.ip,
-    id: String(formData.get("id") ?? ""),
+    id: parsed.data.id,
   });
   if (!result.ok) return { error: result.error };
   revalidateSystem();
   setImmediate(() => {
-    void processEmailOutbox().catch((error) => {
-      console.error(
-        "[admin] email retry processing failed:",
-        error instanceof Error ? error.message : String(error),
-      );
+    void processEmailOutbox().catch(() => {
+      console.error("[admin] email retry processing failed.");
     });
   });
   return { ok: true, message: "Queued for retry." };
@@ -162,12 +197,16 @@ export async function runJobAction(
   _prev: RunJobActionState | undefined,
   formData: FormData,
 ): Promise<RunJobActionState> {
-  const actor = await getActor();
-  if (!actor.ok) return { error: actor.error };
+  const actor = await getRecentActor();
+  if (!actor.ok) return { error: actor.error, needsReauth: actor.needsReauth };
+  const parsed = runJobInputSchema.safeParse({ name: formText(formData, "name") });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Choose a job." };
+  }
   const result = await runGlobalJobCore({
     actorId: actor.adminId,
     ip: actor.ip,
-    name: String(formData.get("name") ?? ""),
+    name: parsed.data.name,
   });
   revalidateSystem();
   if (!result.ok) return { error: result.error };

@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
 import { expect, type Locator, type Page } from "@playwright/test";
@@ -38,9 +39,7 @@ export function resetAgentState(
       sqlite.prepare("delete from tracker_logs").run();
     }
     if (options.transactionNoteLike) {
-      sqlite
-        .prepare("delete from transactions where note like ?")
-        .run(options.transactionNoteLike);
+      sqlite.prepare("delete from transactions where note like ?").run(options.transactionNoteLike);
     }
   });
   if (!options.systemTokens) return;
@@ -53,6 +52,40 @@ export function resetAgentState(
     system.pragma("busy_timeout = 5000");
     system.prepare("delete from api_tokens").run();
     system.prepare("delete from auth_attempts where key like 'agent:%'").run();
+  } finally {
+    system.close();
+  }
+}
+
+/**
+ * Clears admin metadata tables in the system database so admin specs do not
+ * inherit login events, outbox rows, audit rows, activity, errors or agent
+ * runs from earlier specs. Never deletes accounts or settings.
+ */
+export function resetAdminState(): void {
+  const dbPath = path.resolve(process.cwd(), process.env.DATABASE_PATH?.trim() || "./data/e2e.db");
+  const systemPath = process.env.SYSTEM_DATABASE_PATH?.trim()
+    ? path.resolve(process.cwd(), process.env.SYSTEM_DATABASE_PATH.trim())
+    : dbPath.replace(/\.db$/i, ".system.db");
+  if (!fs.existsSync(systemPath)) return;
+  const system = new Database(systemPath);
+  try {
+    system.pragma("busy_timeout = 5000");
+    for (const table of [
+      "login_events",
+      "admin_audit",
+      "app_error_hits",
+      "app_errors",
+      "activity_events",
+      "activity_daily",
+      "agent_runs",
+      "email_outbox",
+    ]) {
+      const exists = system
+        .prepare("select name from sqlite_master where type = 'table' and name = ?")
+        .get(table);
+      if (exists) system.prepare(`delete from ${table}`).run();
+    }
   } finally {
     system.close();
   }
@@ -105,9 +138,7 @@ export function resetTodayDailyEntry(): void {
 /** Removes budgets for the current month so each project can add its own limits. */
 export function resetCurrentMonthBudgets(): void {
   withE2eDb((sqlite) => {
-    sqlite
-      .prepare("delete from budgets where month = ?")
-      .run(todayISO().slice(0, 7));
+    sqlite.prepare("delete from budgets where month = ?").run(todayISO().slice(0, 7));
   });
 }
 
@@ -140,8 +171,7 @@ export function resetLearningSessions(): void {
 export function getGoalIdByTitle(title: string): string {
   return withE2eDb((sqlite) => {
     const row = sqlite.prepare("select id from goals where title = ? limit 1").get(title) as
-      | { id: string }
-      | undefined;
+      { id: string } | undefined;
     if (!row) throw new Error(`Goal not found: ${title}`);
     return row.id;
   });
@@ -213,7 +243,10 @@ export async function createTracker(
   },
 ): Promise<void> {
   await page.goto("/hobbies");
-  await page.getByRole("button", { name: /New tracker|Add a tracker/ }).first().click();
+  await page
+    .getByRole("button", { name: /New tracker|Add a tracker/ })
+    .first()
+    .click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await dialog.getByLabel("Name").fill(options.name);
@@ -226,7 +259,38 @@ export async function createTracker(
   await dialog.getByRole("button", { name: "Add tracker" }).click();
   await expect(dialog).toBeHidden();
   await page.reload();
+  await waitForHydrated(page);
   await expect(page.getByRole("link", { name: options.name, exact: true })).toBeVisible();
+}
+
+/**
+ * Waits until React has hydrated the current document, so client-side links,
+ * controlled inputs and onClick handlers are wired before interacting.
+ */
+export async function waitForHydrated(page: Page, timeout = 20_000): Promise<void> {
+  await page.waitForFunction(
+    () => {
+      const elements = Array.from(
+        document.querySelectorAll('a[href], button, input:not([type="hidden"]), select, textarea'),
+      );
+      if (elements.length === 0) return false;
+      return elements.every((element) =>
+        Object.keys(element).some(
+          (key) => key.startsWith("__reactProps$") || key.startsWith("__reactFiber$"),
+        ),
+      );
+    },
+    undefined,
+    { timeout },
+  );
+  await page
+    .evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+    )
+    .catch(() => undefined);
 }
 
 export async function expectNoPageErrors(page: Page): Promise<void> {
@@ -284,6 +348,7 @@ export const E2E_PASSWORD = process.env.E2E_PASSWORD ?? "e2e";
 
 /** Opens the collapsed "Owner password" fallback section on /login. */
 export async function openOwnerPasswordForm(page: Page): Promise<Locator> {
+  await waitForHydrated(page);
   const toggle = page.getByRole("button", { name: "Owner password" });
   await expect(toggle).toBeVisible();
   if ((await toggle.getAttribute("aria-expanded")) !== "true") {

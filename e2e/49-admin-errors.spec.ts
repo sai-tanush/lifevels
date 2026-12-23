@@ -1,6 +1,7 @@
 import path from "node:path";
 import Database from "better-sqlite3";
 import { expect, test } from "@playwright/test";
+import { waitForHydrated } from "./helpers";
 
 const SYSTEM_DB_PATH = path.resolve(process.cwd(), "data/e2e.system.db");
 
@@ -23,10 +24,13 @@ function resetErrorTables(): void {
 }
 
 function auditRowsFor(errorId: string): Array<{ action: string; target_id: string }> {
-  return withSystemDb((sqlite) =>
-    sqlite
-      .prepare("select action, target_id from admin_audit where target_id = ? order by created_at")
-      .all(errorId) as Array<{ action: string; target_id: string }>,
+  return withSystemDb(
+    (sqlite) =>
+      sqlite
+        .prepare(
+          "select action, target_id from admin_audit where target_id = ? order by created_at",
+        )
+        .all(errorId) as Array<{ action: string; target_id: string }>,
   );
 }
 
@@ -37,6 +41,7 @@ test("captures client and server action errors, groups them, resolves and flags 
   resetErrorTables();
 
   await page.goto("/e2e/error-lab");
+  await waitForHydrated(page);
   await expect(page.getByRole("heading", { name: "Error lab", level: 1 })).toBeVisible();
 
   // Trigger the same client error twice; the beacon groups them by fingerprint.
@@ -67,6 +72,7 @@ test("captures client and server action errors, groups them, resolves and flags 
 
   await expect(async () => {
     await page.goto("/admin/errors");
+    await waitForHydrated(page);
     await expect(page.getByRole("heading", { name: "Errors", level: 1 })).toBeVisible();
     await expect(clientRow).toBeVisible({ timeout: 2500 });
     await expect(serverRow).toBeVisible({ timeout: 2500 });
@@ -94,9 +100,7 @@ test("captures client and server action errors, groups them, resolves and flags 
   const detailUrl = page.url();
   const errorId = detailUrl.split("/").pop() as string;
 
-  await expect(page.getByTestId("admin-error-message")).toContainText(
-    "E2E client error boom",
-  );
+  await expect(page.getByTestId("admin-error-message")).toContainText("E2E client error boom");
   await expect(page.getByTestId("admin-error-stack")).toContainText("Route: /e2e/error-lab");
   await expect(page.getByTestId("admin-error-first-seen")).toBeVisible();
   await expect(page.getByTestId("admin-error-last-seen")).toBeVisible();
@@ -108,6 +112,7 @@ test("captures client and server action errors, groups them, resolves and flags 
   await expect(affected.getByRole("link")).toHaveAttribute("href", /\/admin\/users\//);
 
   // Resolve the error; the action is audited.
+  await waitForHydrated(page);
   await expect(page.getByTestId("admin-error-status")).toHaveText("Open");
   await page.getByTestId("admin-error-action-resolve").click();
   await expect(page.getByTestId("admin-error-status")).toHaveText("Resolved");
@@ -117,14 +122,15 @@ test("captures client and server action errors, groups them, resolves and flags 
 
   // A resolved error that recurs reopens automatically and shows "regressed".
   await page.goto("/e2e/error-lab");
+  await waitForHydrated(page);
   const recur = page.waitForResponse(
-    (response) =>
-      response.url().endsWith("/api/errors") && response.request().method() === "POST",
+    (response) => response.url().endsWith("/api/errors") && response.request().method() === "POST",
   );
   await page.getByTestId("e2e-trigger-client-error").click();
   expect((await recur).status()).toBe(202);
 
   await page.goto(detailUrl);
+  await waitForHydrated(page);
   await expect(page.getByTestId("admin-error-status")).toHaveText("Regressed");
   await expect(page.getByTestId("admin-error-regressed")).toContainText("Regressed");
   await expect(page.getByTestId("admin-error-count")).toHaveText("3");

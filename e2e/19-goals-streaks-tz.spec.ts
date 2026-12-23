@@ -9,6 +9,7 @@ import {
   resetSavings,
   todayISO,
   uniqueName,
+  waitForHydrated,
 } from "./helpers";
 
 async function logTrackerDay(page: Page, date: string, value: string, valueLabel: string) {
@@ -38,9 +39,7 @@ test("tracker sum yearly goal matches the tracker page total", async ({ page }) 
   for (let index = 0; index < dates.length; index += 1) {
     await logTrackerDay(page, dates[index], values[index], "Value (pages)");
     await expect(
-      page.getByText(
-        `${index + 1} ${index === 0 ? "entry" : "entries"}, newest first.`,
-      ),
+      page.getByText(`${index + 1} ${index === 0 ? "entry" : "entries"}, newest first.`),
     ).toBeVisible();
   }
 
@@ -122,13 +121,20 @@ test("learning hours goal matches the learning page", async ({ page }) => {
   const monthEnd = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
 
   await page.goto("/learning");
-  await page.getByRole("button", { name: /Add a field|New field/ }).first().click();
+  await waitForHydrated(page);
+  await page
+    .getByRole("button", { name: /Add a field|New field/ })
+    .first()
+    .click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name").fill(fieldName);
   await dialog.getByRole("button", { name: "Add field" }).click();
   await expect(dialog).toBeHidden();
 
-  await page.getByRole("link", { name: new RegExp(fieldName) }).first().click();
+  await page
+    .getByRole("link", { name: new RegExp(fieldName) })
+    .first()
+    .click();
   await expect(page.getByRole("heading", { name: fieldName, level: 1 })).toBeVisible();
   const logger = await openLearningLogger(page);
   await logger.getByText("Log manually", { exact: true }).click();
@@ -140,6 +146,7 @@ test("learning hours goal matches the learning page", async ({ page }) => {
   await expect(page.getByText(/1\.5 h this month/).first()).toBeVisible();
 
   await page.goto("/goals");
+  await waitForHydrated(page);
   await page.getByRole("button", { name: "New goal" }).click();
   const goalDialog = page.getByRole("dialog");
   await goalDialog.getByLabel("Title").fill(goalTitle);
@@ -149,8 +156,13 @@ test("learning hours goal matches the learning page", async ({ page }) => {
   await goalDialog.getByLabel("Track automatically from").selectOption({ label: "Study hours" });
   await goalDialog.getByLabel("Target value").fill("10");
   await goalDialog.getByLabel("Unit").fill("h");
+  const savedGoal = page.waitForResponse(
+    (response) => response.request().method() === "POST" && response.url().includes("/goals"),
+    { timeout: 30_000 },
+  );
   await goalDialog.getByRole("button", { name: "Add goal" }).click();
-  await expect(goalDialog).toBeHidden();
+  await savedGoal;
+  await expect(goalDialog).toBeHidden({ timeout: 30_000 });
 
   const goalId = getGoalIdByTitle(goalTitle);
   await page.goto(`/goals/${goalId}`);
@@ -188,9 +200,10 @@ test("parent goal roll-up averages two sub-goals", async ({ page }) => {
     await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible();
   }
 
-  await expect(
-    page.getByRole("progressbar", { name: `${parentTitle} progress` }),
-  ).toHaveAttribute("aria-valuenow", "75");
+  await expect(page.getByRole("progressbar", { name: `${parentTitle} progress` })).toHaveAttribute(
+    "aria-valuenow",
+    "75",
+  );
   await expect(page.getByText("Roll-up", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Averaged from 2 sub-goals.")).toBeVisible();
   await expect(page.getByText("75%", { exact: true }).first()).toBeVisible();
@@ -216,9 +229,7 @@ test("daily tracker logged three consecutive days shows a 3-day streak everywher
   for (let index = 0; index < dates.length; index += 1) {
     await logTrackerDay(page, dates[index], "5", "Value (pages)");
     await expect(
-      page.getByText(
-        `${index + 1} ${index === 0 ? "entry" : "entries"}, newest first.`,
-      ),
+      page.getByText(`${index + 1} ${index === 0 ? "entry" : "entries"}, newest first.`),
     ).toBeVisible();
   }
 

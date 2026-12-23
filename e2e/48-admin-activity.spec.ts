@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { openQuickAddForm, transactionRow, uniqueName } from "./helpers";
+import { openQuickAddForm, transactionRow, uniqueName, waitForHydrated } from "./helpers";
 
 const TEST_LOGIN_SECRET =
   process.env.E2E_TEST_LOGIN_SECRET ?? "e2e-test-login-secret-please-change-0123456789";
@@ -85,6 +85,7 @@ test("member actions appear in the admin live feed without any text content", as
 
   try {
     await member.page.goto("/tasks?view=today");
+    await waitForHydrated(member.page);
     await expect(member.page.getByRole("heading", { name: "Tasks", level: 1 })).toBeVisible();
     await member.page.getByLabel("Quick add task").fill(taskTitle);
     const taskResponse = member.page.waitForResponse(
@@ -95,6 +96,7 @@ test("member actions appear in the admin live feed without any text content", as
     await expect(member.page.getByText(taskTitle, { exact: true })).toBeVisible();
 
     await member.page.goto("/finance/transactions");
+    await waitForHydrated(member.page);
     await expect(
       member.page.getByRole("heading", { name: "Transactions", level: 1 }),
     ).toBeVisible();
@@ -114,6 +116,7 @@ test("member actions appear in the admin live feed without any text content", as
     await expect(transactionRow(member.page, expenseNote)).toBeVisible();
 
     await page.goto("/admin/activity");
+    await waitForHydrated(page);
     await expect(page.getByRole("heading", { name: "Activity", level: 1 })).toBeVisible();
 
     const pause = page.getByTestId("activity-pause");

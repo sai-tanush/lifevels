@@ -1,6 +1,7 @@
 import { lt } from "drizzle-orm";
 import { systemDb } from "@/server/system/client";
 import { agentRuns } from "@/server/system/schema";
+import { redact } from "../errors/redact";
 
 export const AGENT_RUN_STATUSES = ["ok", "error", "refused", "capped"] as const;
 export type AgentRunStatus = (typeof AGENT_RUN_STATUSES)[number];
@@ -154,7 +155,7 @@ export function recordAgentRun(input: RecordAgentRunInput): boolean {
   } catch (error) {
     console.error(
       "[admin] failed to record agent run:",
-      error instanceof Error ? error.message : String(error),
+      redact(error instanceof Error ? error.message : String(error)).slice(0, 300),
     );
     return false;
   }
@@ -168,7 +169,7 @@ export function purgeAgentRunsBefore(cutoff: Date): number {
   } catch (error) {
     console.error(
       "[admin] failed to purge agent runs:",
-      error instanceof Error ? error.message : String(error),
+      redact(error instanceof Error ? error.message : String(error)).slice(0, 300),
     );
     return 0;
   }

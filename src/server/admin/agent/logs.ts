@@ -2,6 +2,7 @@ import { maskEmail } from "@/server/email/mask";
 import { systemDb, systemSqlite } from "@/server/system/client";
 import { users } from "@/server/system/schema";
 import type { AgentRunStatus } from "./record";
+import { redact } from "../errors/redact";
 
 export const AGENT_LOGS_PAGE_SIZE = 50;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -213,7 +214,7 @@ function safeAll(sql: string, params: Array<string | number> = []): RawRunRow[] 
   } catch (error) {
     console.error(
       "[admin] failed to query agent runs:",
-      error instanceof Error ? error.message : String(error),
+      redact(error instanceof Error ? error.message : String(error)).slice(0, 300),
     );
     return [];
   }

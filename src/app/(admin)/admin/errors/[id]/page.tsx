@@ -125,6 +125,9 @@ export default async function AdminErrorDetailPage({
       <Section title="Message" description="Redacted before it was stored.">
         <pre
           data-testid="admin-error-message"
+          tabIndex={0}
+          role="region"
+          aria-label="Redacted error message"
           className="overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-bg-subtle p-3 font-mono text-[12px] leading-relaxed text-text"
         >
           {error.messageRedacted}
@@ -137,6 +140,9 @@ export default async function AdminErrorDetailPage({
       >
         <pre
           data-testid="admin-error-stack"
+          tabIndex={0}
+          role="region"
+          aria-label="Redacted stack trace"
           className="max-h-[360px] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-bg-subtle p-3 font-mono text-[11px] leading-relaxed text-text-muted"
         >
           {error.stackRedacted || "No stack captured."}

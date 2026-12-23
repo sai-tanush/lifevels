@@ -7,6 +7,7 @@ import {
   type LoginMethod,
   type LoginReason,
 } from "@/server/system/schema";
+import { redact } from "./errors/redact";
 
 export type UaFamily = "Chrome" | "Safari" | "Firefox" | "Edge" | "Other";
 
@@ -101,7 +102,7 @@ export function recordLoginEvent(input: RecordLoginEventInput): boolean {
   } catch (error) {
     console.error(
       "[admin] failed to record login event:",
-      error instanceof Error ? error.message : String(error),
+      redact(error instanceof Error ? error.message : String(error)).slice(0, 300),
     );
     return false;
   }

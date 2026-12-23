@@ -2,6 +2,7 @@ import { and, count, desc, eq, gte } from "drizzle-orm";
 import { maskEmail } from "@/server/email/mask";
 import { systemDb } from "@/server/system/client";
 import { jobRunsSystem, type JobRunSystemRow } from "@/server/system/schema";
+import { redact } from "../errors/redact";
 
 export const JOB_MESSAGE_MAX_LENGTH = 500;
 
@@ -53,7 +54,7 @@ export function recordSystemJobStarted(input: {
   } catch (error) {
     console.error(
       "[admin] failed to record system job start:",
-      error instanceof Error ? error.message : String(error),
+      redact(error instanceof Error ? error.message : String(error)).slice(0, 300),
     );
     return null;
   }
@@ -79,7 +80,7 @@ export function recordSystemJobFinished(input: {
   } catch (error) {
     console.error(
       "[admin] failed to record system job finish:",
-      error instanceof Error ? error.message : String(error),
+      redact(error instanceof Error ? error.message : String(error)).slice(0, 300),
     );
   }
 }
