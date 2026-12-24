@@ -46,7 +46,7 @@ test.describe("unauthenticated API access", () => {
         expect(location, `${path} redirect target`).toContain("/login");
       }
       const body = await response.text();
-      expect(body, `${path} body`).not.toContain("Planvell");
+      expect(body, `${path} body`).not.toContain("Lifevels");
       expect(body).not.toContain("tables");
     }
   });
@@ -58,7 +58,7 @@ test.describe("authenticated API robustness", () => {
     expect(json.status()).toBe(200);
     expect(json.headers()["content-type"]).toContain("application/json");
     const data = (await json.json()) as { app?: string; tables?: Record<string, unknown[]> };
-    expect(data.app).toBe("Planvell");
+    expect(data.app).toBe("Lifevels");
     expect(Object.keys(data.tables ?? {}).length).toBeGreaterThan(0);
 
     const csv = await page.request.get("/api/export/csv");

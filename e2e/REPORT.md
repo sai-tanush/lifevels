@@ -1,4 +1,4 @@
-# Planvell testing reports
+# Lifevels testing reports
 
 ## Iteration 2 — mobile coverage, edge cases, unit tests
 
@@ -116,7 +116,7 @@ budgets/reflection) so desktop and mobile runs stay independent.
 
 ---
 
-# Planvell E2E suite — testing iteration 1
+# Lifevels E2E suite — testing iteration 1
 
 ## Results
 

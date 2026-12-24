@@ -28,7 +28,7 @@ export type RecorderCallbacks = {
 };
 
 const WORKLET_SOURCE = `
-class PlanvellVoiceCapture extends AudioWorkletProcessor {
+class LifevelsVoiceCapture extends AudioWorkletProcessor {
   process(inputs) {
     const channel = inputs[0] && inputs[0][0];
     if (channel && channel.length > 0) {
@@ -37,7 +37,7 @@ class PlanvellVoiceCapture extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor("planvell-voice-capture", PlanvellVoiceCapture);
+registerProcessor("lifevels-voice-capture", LifevelsVoiceCapture);
 `;
 
 type AudioContextCtor = new () => AudioContext;
@@ -124,7 +124,7 @@ export class VoiceRecorder {
     if (window.isSecureContext !== true) {
       throw new VoiceInputError(
         "insecure-context",
-        "Voice input needs a secure (https) connection. Open Planvell over https or localhost.",
+        "Voice input needs a secure (https) connection. Open Lifevels over https or localhost.",
       );
     }
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -182,7 +182,7 @@ export class VoiceRecorder {
       await context.audioWorklet.addModule(url);
       URL.revokeObjectURL(url);
       this.workletUrl = null;
-      const node = new AudioWorkletNode(context, "planvell-voice-capture");
+      const node = new AudioWorkletNode(context, "lifevels-voice-capture");
       node.port.onmessage = (event: MessageEvent) => {
         const data: unknown = event.data;
         if (data instanceof Float32Array) this.processChunk(data);

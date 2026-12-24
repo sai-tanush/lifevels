@@ -4,7 +4,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-backups-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-backups-test-"));
 const dbPath = path.join(tmpDir, "planner.db");
 const systemPath = path.join(tmpDir, "planner.system.db");
 const usersDir = path.join(tmpDir, "planner-users");

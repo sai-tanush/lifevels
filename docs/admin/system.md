@@ -18,7 +18,7 @@ cookie, Zod validation and write `admin.demo.seed` / `admin.demo.remove` audit r
 The set is deterministic and idempotent (re-seeding replaces previous demo rows), lives only in
 the system database, and never creates or opens per-user database files or writes content tables.
 Every demo row is tagged with a `demo-` user id or key/fingerprint prefix; fake users use
-`@demo.planvell.invalid` emails, have no credentials/Google identity and cannot sign in. They are
+`@demo.lifevels.invalid` emails, have no credentials/Google identity and cannot sign in. They are
 excluded from real-user limits (`MAX_USERS` and owner-delete counts), per-user job loops
 (`listActiveUsers`/`forEachUserDb`/`openUserDb`), per-user backups and the email sender/retry
 paths. Removal deletes only tagged rows, keeps real accounts/rows and audit history, and clears

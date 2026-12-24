@@ -7,7 +7,9 @@
  */
 export const ADMIN_DEMO_USER_PREFIX = "demo-";
 export const ADMIN_DEMO_ROW_PREFIX = "demo-";
-export const ADMIN_DEMO_EMAIL_DOMAIN = "demo.planvell.invalid";
+export const ADMIN_DEMO_EMAIL_DOMAIN = "demo.lifevels.invalid";
+/** Domain used before the Planvell to Lifevels rename; kept so old demo rows still match. */
+export const ADMIN_DEMO_LEGACY_EMAIL_DOMAIN = "demo.planvell.invalid";
 export const ADMIN_DEMO_MEMBER_COUNT = 12;
 
 export function isAdminDemoUserId(value: unknown): value is string {
@@ -19,7 +21,10 @@ export function isAdminDemoRowId(value: unknown): value is string {
 }
 
 export function isAdminDemoEmail(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  const email = value.trim().toLowerCase();
   return (
-    typeof value === "string" && value.trim().toLowerCase().endsWith(`@${ADMIN_DEMO_EMAIL_DOMAIN}`)
+    email.endsWith(`@${ADMIN_DEMO_EMAIL_DOMAIN}`) ||
+    email.endsWith(`@${ADMIN_DEMO_LEGACY_EMAIL_DOMAIN}`)
   );
 }

@@ -93,7 +93,7 @@ describe("checkEnv", () => {
         SESSION_SECRET: secret,
         ...google,
         E2E_TEST_LOGIN_SECRET: "e2e-secret",
-        APP_URL: "https://planvell.example.com",
+        APP_URL: "https://lifevels.example.com",
       }).join(),
     ).toMatch(/^error: E2E_TEST_LOGIN_SECRET is set while APP_URL is https/);
     expect(
@@ -114,7 +114,7 @@ describe("checkEnv", () => {
     expect(messages({ ...env, AGENT_ENABLED: "false" }).join()).not.toMatch(/AGENT_ENABLED is on/);
     expect(messages({ ...env, AGENT_ENABLED: "off" }).join()).not.toMatch(/AGENT_ENABLED is on/);
     expect(
-      messages({ ...env, APP_URL: "https://planvell.example.com" }).join(),
+      messages({ ...env, APP_URL: "https://lifevels.example.com" }).join(),
     ).not.toMatch(/AGENT_ENABLED is on/);
     expect(
       messages({ ...env, NODE_ENV: "development" }).join(),

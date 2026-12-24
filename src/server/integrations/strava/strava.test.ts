@@ -4,7 +4,7 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-strava-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-strava-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
 process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "planner.system.db");
 process.env.USERS_DIR = path.join(tmpDir, "planner-users");
@@ -703,7 +703,7 @@ describe("sync, subscription and disconnect", () => {
 
   it("creates the webhook subscription once when APP_URL is https", async () => {
     const previousAppUrl = process.env.APP_URL;
-    process.env.APP_URL = "https://planvell.example.com";
+    process.env.APP_URL = "https://lifevels.example.com";
     try {
       const calls: Array<{ method: string; url: string; body: string }> = [];
       let existing: unknown[] = [];
@@ -719,7 +719,7 @@ describe("sync, subscription and disconnect", () => {
       expect(calls).toHaveLength(2);
       const post = calls.find((call) => call.method === "POST");
       expect(post?.body).toContain(
-        "https://planvell.example.com/api/integrations/strava/webhook",
+        "https://lifevels.example.com/api/integrations/strava/webhook",
       );
       expect(post?.body).toContain("test-verify-token");
       expect(strava.getStoredStravaSubscriptionId()).toBe("42");

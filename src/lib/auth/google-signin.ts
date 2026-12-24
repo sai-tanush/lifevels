@@ -21,7 +21,7 @@ export const GOOGLE_SIGNIN_ERROR_MESSAGES: Record<GoogleSignInError, string> = {
   not_configured: "Google sign-in isn't set up on this server yet.",
   state_mismatch: "That sign-in link expired. Try again.",
   denied: "Google sign-in was cancelled.",
-  not_allowed: "That Google account doesn't have access to this Planvell.",
+  not_allowed: "That Google account doesn't have access to this Lifevels.",
   unverified: "That Google account's email isn't verified.",
   session_expired: "Your session ended. Sign in again.",
   failed: "Google sign-in didn't work. Try again.",

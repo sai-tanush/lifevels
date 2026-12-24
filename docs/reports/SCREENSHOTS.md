@@ -1,4 +1,4 @@
-# Planvell screenshots
+# Lifevels screenshots
 
 Final build screenshots captured from the production build with the demo data set. Life OS pages are shown in light mode, the Hunter System and a few sample pages in dark mode. Pages show laptop (1280px) and phone (390px) side by side.
 

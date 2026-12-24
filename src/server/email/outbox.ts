@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, count, eq, gte, lte, lt, notLike } from "drizzle-orm";
-import { ADMIN_DEMO_EMAIL_DOMAIN, ADMIN_DEMO_ROW_PREFIX, isAdminDemoEmail } from "@/lib/admin-demo";
+import {
+  ADMIN_DEMO_EMAIL_DOMAIN,
+  ADMIN_DEMO_LEGACY_EMAIL_DOMAIN,
+  ADMIN_DEMO_ROW_PREFIX,
+  isAdminDemoEmail,
+} from "@/lib/admin-demo";
 import { captureServerError } from "@/server/admin/errors/capture";
 import { systemDb } from "@/server/system/client";
 import { emailOutbox, type EmailOutboxRow } from "@/server/system/schema";
@@ -120,6 +125,7 @@ function claimDueRows(now: Date): EmailOutboxRow[] {
           lte(emailOutbox.nextAttemptAt, now),
           notLike(emailOutbox.id, `${ADMIN_DEMO_ROW_PREFIX}%`),
           notLike(emailOutbox.toEmail, `%@${ADMIN_DEMO_EMAIL_DOMAIN}`),
+          notLike(emailOutbox.toEmail, `%@${ADMIN_DEMO_LEGACY_EMAIL_DOMAIN}`),
         ),
       )
       .orderBy(asc(emailOutbox.createdAt))

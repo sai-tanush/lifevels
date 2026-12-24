@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export const COMPOSER_MIN_HEIGHT = 40;
 export const COMPOSER_MAX_HEIGHT = 160;
 export const COMPOSER_FOOTNOTE =
-  "Planvell can make mistakes. Check changes before you confirm.";
+  "Lifevels can make mistakes. Check changes before you confirm.";
 
 export function nextComposerTextareaHeight(
   scrollHeight: number,
@@ -200,7 +200,7 @@ export function AgentComposer({
         <textarea
           ref={textareaRef}
           data-testid="agent-input"
-          aria-label="Message Ask Planvell"
+          aria-label="Message Ask Lifevels"
           value={value}
           onChange={onChange}
           onKeyDown={onKeyDown}

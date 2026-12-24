@@ -837,9 +837,9 @@ export function AgentPanel({
             "md:inset-y-0 md:end-0 md:start-auto md:w-[440px] md:max-w-[92vw] md:border-s",
           )}
         >
-          <Dialog.Title className="sr-only">Ask Planvell</Dialog.Title>
+          <Dialog.Title className="sr-only">Ask Lifevels</Dialog.Title>
           <Dialog.Description className="sr-only">
-            Chat with the Planvell in-app assistant. Proposed changes wait for your confirmation.
+            Chat with the Lifevels in-app assistant. Proposed changes wait for your confirmation.
           </Dialog.Description>
 
           <AgentHeader
@@ -908,7 +908,7 @@ export function AgentPanel({
                   ) : null}
                   {!enabled ? (
                     <div className="mx-auto my-auto w-full max-w-[420px] rounded-xl border border-border bg-bg p-4">
-                      <p className="text-[16px] font-semibold text-text">Ask Planvell is off</p>
+                      <p className="text-[16px] font-semibold text-text">Ask Lifevels is off</p>
                       <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
                         Turn it back on in Settings → Agent access to chat with your planner.
                       </p>
@@ -925,7 +925,7 @@ export function AgentPanel({
                     >
                       <p className="text-[16px] font-semibold text-text">Set up a model</p>
                       <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
-                        Ask Planvell needs a provider, model and API key before it can chat. Add them
+                        Ask Lifevels needs a provider, model and API key before it can chat. Add them
                         in Settings → Agent access.
                       </p>
                       <Button asChild size="sm" className="mt-3">

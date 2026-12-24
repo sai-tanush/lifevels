@@ -282,7 +282,7 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-agent-evals-"));
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-agent-evals-"));
   process.env.DATABASE_PATH = path.join(tmpRoot, "legacy.db");
   process.env.SYSTEM_DATABASE_PATH = path.join(tmpRoot, "system.db");
   process.env.USERS_DIR = path.join(tmpRoot, "users");

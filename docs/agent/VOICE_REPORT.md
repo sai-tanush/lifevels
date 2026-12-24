@@ -117,7 +117,7 @@ phrase but garbled the lunch phrase (norm WER 108.3% vs 90.5% Auto). For Hinglis
 ### Observed misheard number and what protects the user
 
 In the Node run Whisper Base heard **"forty" as "14"** in "I did gym for forty minutes"
-("I did gym for 14 minutes."). The transcript is inserted into the editable Ask Planvell
+("I did gym for 14 minutes."). The transcript is inserted into the editable Ask Lifevels
 box before anything happens, **nothing is saved without the user's confirmation** (write
 and money tools still create proposals waiting for Confirm), and auto-send only sends
 the text to the assistant, never applies a change. The user can correct "14" to "40" in

@@ -1,5 +1,5 @@
 /**
- * Every setting Planvell reads from the environment, in one place.
+ * Every setting Lifevels reads from the environment, in one place.
  * `checkEnv()` runs at boot and prints what is missing or wrong, so the only
  * thing needed to run or deploy is filling in `.env` (see `.env.example`).
  */
@@ -101,7 +101,7 @@ export function checkEnv(env: EnvSource = process.env): EnvIssue[] {
     }
   } else if (production && clientId) {
     warn(
-      "APP_URL is not set. Set it to your public address (e.g. https://planvell.example.com) so Google redirects match.",
+      "APP_URL is not set. Set it to your public address (e.g. https://lifevels.example.com) so Google redirects match.",
     );
   }
   const agentEnabledRaw = value(env, "AGENT_ENABLED").toLowerCase();

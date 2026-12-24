@@ -1,4 +1,4 @@
-.driver-popover.planvell-tour-popover {
+.driver-popover.lifevels-tour-popover {
   --driver-popover-font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   position: fixed;
   z-index: 1000000000;
@@ -14,11 +14,11 @@
   box-shadow: var(--shadow-dialog);
 }
 
-.driver-popover.planvell-tour-popover .driver-popover-arrow {
+.driver-popover.lifevels-tour-popover .driver-popover-arrow {
   display: none;
 }
 
-.driver-popover.planvell-tour-popover .driver-popover-title {
+.driver-popover.lifevels-tour-popover .driver-popover-title {
   margin: 0 24px 4px 0;
   color: var(--text);
   font-size: 16px;
@@ -27,14 +27,14 @@
   line-height: 1.35;
 }
 
-.driver-popover.planvell-tour-popover .driver-popover-description {
+.driver-popover.lifevels-tour-popover .driver-popover-description {
   margin: 0;
   color: var(--text-muted);
   font-size: 13px;
   line-height: 1.5;
 }
 
-.driver-popover.planvell-tour-popover .driver-popover-footer {
+.driver-popover.lifevels-tour-popover .driver-popover-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -42,24 +42,24 @@
   margin-top: 16px;
 }
 
-.driver-popover.planvell-tour-popover .driver-popover-progress-text {
+.driver-popover.lifevels-tour-popover .driver-popover-progress-text {
   color: var(--text-muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
-.driver-popover.planvell-tour-popover .driver-popover-navigation-btns {
+.driver-popover.lifevels-tour-popover .driver-popover-navigation-btns {
   display: flex;
   flex-grow: 1;
   justify-content: flex-end;
   gap: 8px;
 }
 
-.driver-popover.planvell-tour-popover .driver-popover-navigation-btns button + button {
+.driver-popover.lifevels-tour-popover .driver-popover-navigation-btns button + button {
   margin-inline-start: 0;
 }
 
-.driver-popover.planvell-tour-popover .driver-popover-footer-btn {
+.driver-popover.lifevels-tour-popover .driver-popover-footer-btn {
   all: unset;
   display: inline-flex;
   min-height: 36px;
@@ -78,30 +78,30 @@
   transition: background-color 150ms ease-out, border-color 150ms ease-out;
 }
 
-.driver-popover.planvell-tour-popover .driver-popover-footer-btn:hover,
-.driver-popover.planvell-tour-popover .driver-popover-footer-btn:focus-visible {
+.driver-popover.lifevels-tour-popover .driver-popover-footer-btn:hover,
+.driver-popover.lifevels-tour-popover .driver-popover-footer-btn:focus-visible {
   background-color: var(--bg-subtle);
   outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
   outline-offset: 2px;
 }
 
-.driver-popover.planvell-tour-popover .driver-popover-next-btn {
+.driver-popover.lifevels-tour-popover .driver-popover-next-btn {
   border-color: transparent;
   background-color: var(--accent-solid);
   color: var(--on-accent);
 }
 
-.driver-popover.planvell-tour-popover .driver-popover-next-btn:hover,
-.driver-popover.planvell-tour-popover .driver-popover-next-btn:focus-visible {
+.driver-popover.lifevels-tour-popover .driver-popover-next-btn:hover,
+.driver-popover.lifevels-tour-popover .driver-popover-next-btn:focus-visible {
   background-color: var(--accent-solid-hover);
 }
 
-.driver-popover.planvell-tour-popover .driver-popover-btn-disabled {
+.driver-popover.lifevels-tour-popover .driver-popover-btn-disabled {
   opacity: 0.45;
   pointer-events: none;
 }
 
-.driver-popover.planvell-tour-popover .driver-popover-close-btn {
+.driver-popover.lifevels-tour-popover .driver-popover-close-btn {
   all: unset;
   position: absolute;
   top: 6px;
@@ -118,8 +118,8 @@
   cursor: pointer;
 }
 
-.driver-popover.planvell-tour-popover .driver-popover-close-btn:hover,
-.driver-popover.planvell-tour-popover .driver-popover-close-btn:focus-visible {
+.driver-popover.lifevels-tour-popover .driver-popover-close-btn:hover,
+.driver-popover.lifevels-tour-popover .driver-popover-close-btn:focus-visible {
   background-color: var(--bg-muted);
   color: var(--text);
   outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
@@ -127,7 +127,7 @@
 }
 
 @media (max-width: 639px) {
-  .driver-popover.planvell-tour-popover {
+  .driver-popover.lifevels-tour-popover {
     position: fixed !important;
     top: auto !important;
     right: 8px !important;
@@ -139,27 +139,27 @@
     padding: 14px 16px;
   }
 
-  .driver-popover.planvell-tour-popover.planvell-tour-top {
+  .driver-popover.lifevels-tour-popover.lifevels-tour-top {
     top: calc(12px + env(safe-area-inset-top)) !important;
     bottom: auto !important;
   }
 
-  .driver-popover.planvell-tour-popover .driver-popover-close-btn {
+  .driver-popover.lifevels-tour-popover .driver-popover-close-btn {
     width: 44px;
     height: 44px;
     top: 2px;
     right: 2px;
   }
 
-  .driver-popover.planvell-tour-popover .driver-popover-footer-btn {
+  .driver-popover.lifevels-tour-popover .driver-popover-footer-btn {
     min-height: 44px;
     padding: 8px 14px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .driver-popover.planvell-tour-popover,
-  .driver-popover.planvell-tour-popover * {
+  .driver-popover.lifevels-tour-popover,
+  .driver-popover.lifevels-tour-popover * {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }

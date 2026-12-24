@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-admin-users-mutations-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-admin-users-mutations-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
 process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "planner.system.db");
 process.env.USERS_DIR = path.join(tmpDir, "planner-users");
@@ -199,13 +199,13 @@ describe("resendUserVerificationEmail", () => {
     const result = await mutations.resendUserVerificationEmail({
       actorId: OWNER,
       targetId: UNVERIFIED,
-      appUrl: "https://planvell.example.com",
+      appUrl: "https://lifevels.example.com",
     });
     expect(result).toEqual({ ok: true });
     const mails = client.systemDb.select().from(schema.emailOutbox).all();
     expect(mails).toHaveLength(1);
     expect(mails[0]).toMatchObject({ template: "verify_email", userId: UNVERIFIED, toEmail: "unverified@example.com" });
-    expect(mails[0].variablesJson).toContain("https://planvell.example.com/verify-email?token=");
+    expect(mails[0].variablesJson).toContain("https://lifevels.example.com/verify-email?token=");
     const tokens = client.systemDb.select().from(schema.authTokens).all();
     expect(tokens).toHaveLength(1);
     expect(tokens[0]).toMatchObject({ userId: UNVERIFIED, type: "verify_email" });
@@ -241,7 +241,7 @@ describe("sendUserPasswordResetEmail", () => {
       await mutations.sendUserPasswordResetEmail({
         actorId: OWNER,
         targetId: TARGET,
-        appUrl: "https://planvell.example.com",
+        appUrl: "https://lifevels.example.com",
       }),
     ).toEqual({ ok: true });
     const mails = client.systemDb.select().from(schema.emailOutbox).all();

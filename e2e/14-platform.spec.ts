@@ -64,7 +64,7 @@ test("settings pages render and data export JSON downloads", async ({ page }) =>
     page.waitForEvent("download"),
     page.getByRole("link", { name: "Download JSON" }).click(),
   ]);
-  expect(download.suggestedFilename()).toMatch(/planvell-export-.*\.json$/);
+  expect(download.suggestedFilename()).toMatch(/lifevels-export-.*\.json$/);
 
   const response = await page.request.get("/api/export/json");
   expect(response.status()).toBe(200);
@@ -72,7 +72,7 @@ test("settings pages render and data export JSON downloads", async ({ page }) =>
     app?: string;
     tables?: Record<string, unknown[]>;
   };
-  expect(json.app).toBe("Planvell");
+  expect(json.app).toBe("Lifevels");
   expect(json.tables).toBeTruthy();
   expect(Object.keys(json.tables ?? {}).length).toBeGreaterThan(0);
 });
@@ -86,7 +86,7 @@ test("PWA manifest and service worker are served", async ({ page }) => {
     icons?: unknown[];
     start_url?: string;
   };
-  expect(manifest.name).toBe("Planvell");
+  expect(manifest.name).toBe("Lifevels");
   expect(manifest.display).toBe("standalone");
   expect(manifest.start_url).toBe("/dashboard");
   expect(Array.isArray(manifest.icons) && manifest.icons.length > 0).toBe(true);

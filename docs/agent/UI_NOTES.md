@@ -1,6 +1,6 @@
 # Agent UI polish notes (phase 5)
 
-Scope: Ask Planvell panel/sheet, change (proposal) cards, mic button, top-bar badge,
+Scope: Ask Lifevels panel/sheet, change (proposal) cards, mic button, top-bar badge,
 Settings → Agent (model, tokens, MCP, auto-apply, suggestions, recent actions), setup card,
 and empty/error/loading states at 375–1440px in light and dark. No Hunter/gym screen was
 touched.
@@ -8,13 +8,13 @@ touched.
 ## What changed
 
 ### Top bar launcher and badge
-- The visible "Ask Planvell" label now appears from 1280px (`xl`); below that the launcher
+- The visible "Ask Lifevels" label now appears from 1280px (`xl`); below that the launcher
   is an icon + badge with a 44px touch hit area. At 1024, 1280 and 1440 the launcher,
   search, theme toggle and breadcrumb never wrap or overlap with badges `1`, `12` or `99+`.
 - Badge text moved from 10px to 11px with tabular numbers and a slightly taller pill.
 - Restored the visible space between the label and badge so axe's
   `label-content-name-mismatch` does not fire on the `aria-label` including the count
-  ("Ask Planvell, 1 waiting for you").
+  ("Ask Lifevels, 1 waiting for you").
 - Added visible focus rings to the launcher and search button.
 
 ### Settings → Agent
@@ -41,7 +41,7 @@ touched.
   before you press **I saved it**.
 - Wiring: `ResponsiveSheet` accepts `dismissible={false}` (used for the token-once step).
 
-### Ask Planvell panel
+### Ask Lifevels panel
 - Focus enters the dialog reliably: Radix focuses inside on mount, then the composer
   receives focus after the loading skeleton resolves. Tab stays inside; Escape/Close
   returns focus to the launcher (or the previously focused control).
@@ -148,9 +148,9 @@ touched.
 
 ## Chat redesign
 
-The Ask Planvell panel follows the ChatGPT and Claude layout, in Planvell tokens only.
+The Ask Lifevels panel follows the ChatGPT and Claude layout, in Lifevels tokens only.
 
-- **Composer:** one rounded box. The text area grows to about six lines. The mic and send buttons sit inside the box. While the agent works, send becomes Stop. Enter sends, Shift+Enter adds a line, and IME composition is respected. Under the box: "Planvell can make mistakes. Check changes before you confirm."
+- **Composer:** one rounded box. The text area grows to about six lines. The mic and send buttons sit inside the box. While the agent works, send becomes Stop. Enter sends, Shift+Enter adds a line, and IME composition is respected. Under the box: "Lifevels can make mistakes. Check changes before you confirm."
 - **Voice:** while listening, "Listening…" and a Stop control appear inside the box. The browser-speech privacy note shows as a tooltip on the mic while idle, and in the voice consent card for on-device voice.
 - **Header:** brand mark and title, one "Chat options" menu (Pause agent, New chat, Agent settings) and Close. A small "Auto-apply on" line shows only when auto-apply is enabled.
 - **Empty state:** "How can I help?" with four full-width suggestions.

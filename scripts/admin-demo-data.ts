@@ -156,8 +156,8 @@ async function main(): Promise<void> {
   const userRows: Array<typeof schema.users.$inferInsert> = [
     {
       id: ownerId,
-      email: "owner@planvell.app",
-      name: "Planvell Owner",
+      email: "owner@lifevels.app",
+      name: "Lifevels Owner",
       image: null,
       dbPath,
       role: "owner",
@@ -335,7 +335,7 @@ async function main(): Promise<void> {
     });
   }
   for (const [userId, email] of [
-    [ownerId, "owner@planvell.app"],
+    [ownerId, "owner@lifevels.app"],
     [meeraId, "meera.sharma@example.com"],
     [rohanId, "rohan.patel@example.com"],
     [ananyaId, "ananya.rao@example.com"],

@@ -279,12 +279,12 @@ test("owner loads demo data, sees every admin view populated, then removes it", 
   await waitForHydrated(page);
   await expect(page.getByRole("heading", { name: "Users", level: 1 })).toBeVisible();
   await expect(page.getByTestId("admin-demo-banner")).toBeVisible();
-  await page.getByLabel("Search name or email").fill("demo.planvell.invalid");
+  await page.getByLabel("Search name or email").fill("demo.lifevels.invalid");
   await page.getByRole("button", { name: "Apply" }).click();
-  await expect(page).toHaveURL(/q=demo\.planvell\.invalid/);
+  await expect(page).toHaveURL(/q=demo\.lifevels\.invalid/);
   const userRows = page.getByTestId("admin-user-row");
   await expect(userRows).toHaveCount(12);
-  await expect(userRows.first()).toContainText("@demo.planvell.invalid");
+  await expect(userRows.first()).toContainText("@demo.lifevels.invalid");
   await page.getByLabel("Status").selectOption("disabled");
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(userRows).toHaveCount(1);
@@ -301,7 +301,7 @@ test("owner loads demo data, sees every admin view populated, then removes it", 
   expect(await numericValue(page, "admin-stat-mau")).toBeGreaterThan(0);
   const onlineDemo = page
     .getByTestId("admin-online-user")
-    .filter({ hasText: "@demo.planvell.invalid" });
+    .filter({ hasText: "@demo.lifevels.invalid" });
   await expect(onlineDemo).toHaveCount(3);
 
   await page.goto("/admin/errors");
@@ -322,7 +322,7 @@ test("owner loads demo data, sees every admin view populated, then removes it", 
   await waitForHydrated(page);
   await expect(page.getByTestId("admin-demo-banner")).toBeVisible();
   await expect(page.getByTestId("activity-feed-row").first()).toBeVisible();
-  await expect(page.getByTestId("activity-feed")).toContainText("@demo.planvell.invalid");
+  await expect(page.getByTestId("activity-feed")).toContainText("@demo.lifevels.invalid");
 
   await page.goto("/admin/system");
   await waitForHydrated(page);

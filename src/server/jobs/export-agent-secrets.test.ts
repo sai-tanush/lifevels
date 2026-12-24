@@ -4,7 +4,7 @@ import path from "node:path";
 import JSZip from "jszip";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-export-agent-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-export-agent-"));
 const PLAINTEXT_KEY = "sk-export-plaintext-marker-should-not-leak";
 process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
 process.env.SESSION_SECRET = "export-agent-test-session-secret-0123456789abcdef";

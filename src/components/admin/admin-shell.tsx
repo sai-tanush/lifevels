@@ -61,7 +61,7 @@ export function AdminShell({
             <BrandMark />
             <span className="min-w-0">
               <span className="block truncate text-[13px] font-semibold tracking-[-0.01em] text-text">
-                Planvell
+                Lifevels
               </span>
               <span className="block text-[11px] font-medium uppercase tracking-[0.06em] text-text-muted">
                 Admin
@@ -93,7 +93,7 @@ export function AdminShell({
               className="flex h-11 items-center gap-2 rounded-md px-2 text-[12px] text-text-muted transition-colors duration-150 ease-out hover:bg-bg-muted hover:text-text lg:h-8"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              Back to Planvell
+              Back to Lifevels
             </Link>
             <ThemeToggle />
           </div>
@@ -105,12 +105,12 @@ export function AdminShell({
           <div className="flex h-12 items-center gap-2 px-4">
             <Link href="/admin" className="flex items-center gap-2">
               <BrandMark />
-              <span className="text-[13px] font-semibold text-text">Planvell Admin</span>
+              <span className="text-[13px] font-semibold text-text">Lifevels Admin</span>
             </Link>
             <div className="ms-auto flex items-center gap-1">
               <Link
                 href="/dashboard"
-                aria-label="Back to Planvell"
+                aria-label="Back to Lifevels"
                 className="flex h-11 w-11 items-center justify-center rounded-md text-text-muted hover:bg-bg-muted hover:text-text"
               >
                 <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />

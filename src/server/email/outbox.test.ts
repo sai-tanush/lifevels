@@ -8,7 +8,7 @@ import { EmailSendError } from "./providers/types";
 import { sampleVariables } from "./samples";
 import type { NewEmailOutboxRow } from "@/server/system/schema";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-email-outbox-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-email-outbox-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
 process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "planner.system.db");
 process.env.USERS_DIR = path.join(tmpDir, "planner-users");
@@ -43,7 +43,7 @@ afterAll(() => {
 
 const verifyVariables = {
   ...sampleVariables("verify_email"),
-  verifyUrl: "https://planvell.example.com/auth/verify-email?token=one-time-secret",
+  verifyUrl: "https://lifevels.example.com/auth/verify-email?token=one-time-secret",
 };
 
 function insertRow(overrides: Partial<NewEmailOutboxRow> = {}): string {

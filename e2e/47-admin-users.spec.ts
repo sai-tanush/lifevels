@@ -243,7 +243,7 @@ test.describe("admin users", () => {
     const member = await createMember(browser, baseURL!, { prefix: "delete", name });
     try {
       ensureOwnerPasswordCredential(E2E_PASSWORD);
-      await page.context().clearCookies({ name: "planvell_admin_reauth" });
+      await page.context().clearCookies({ name: "lifevels_admin_reauth" });
       await page.goto(`/admin/users/${member.id}`);
       await waitForHydrated(page);
       await expect(page.getByTestId("admin-user-email")).toHaveText(member.email);

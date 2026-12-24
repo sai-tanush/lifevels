@@ -112,7 +112,7 @@ function snapshot(sqlite: Database.Database) {
 }
 
 beforeAll(async () => {
-  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-export-integrity-"));
+  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-export-integrity-"));
   process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
   process.env.BACKUP_DIR = path.join(tmpDir, "backups");
   const migrateMod = await import("@/server/db/migrate");

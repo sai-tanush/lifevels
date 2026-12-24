@@ -20,8 +20,8 @@ export async function register() {
     warmPasswordCache();
 
     const { captureRequestError } = await import("@/server/admin/errors/capture");
-    (globalThis as typeof globalThis & { __planvellCaptureRequestError?: typeof captureRequestError })
-      .__planvellCaptureRequestError = captureRequestError;
+    (globalThis as typeof globalThis & { __lifevelsCaptureRequestError?: typeof captureRequestError })
+      .__lifevelsCaptureRequestError = captureRequestError;
 
     const { startScheduler } = await import("@/server/jobs/scheduler");
     startScheduler();
@@ -56,9 +56,9 @@ export async function onRequestError(
   try {
     const capture = (
       globalThis as typeof globalThis & {
-        __planvellCaptureRequestError?: ErrorCaptureHandler;
+        __lifevelsCaptureRequestError?: ErrorCaptureHandler;
       }
-    ).__planvellCaptureRequestError;
+    ).__lifevelsCaptureRequestError;
     if (capture) capture(error, request, context);
   } catch {
     // Error capture must never interfere with Next's error handling.

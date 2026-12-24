@@ -181,7 +181,7 @@ async function launchVoiceContext(options: LaunchOptions): Promise<BrowserContex
 async function openAssistantPanel(page: Page): Promise<ReturnType<Page["getByTestId"]>> {
   await page.goto(`${BASE_URL}/dashboard`);
   await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Ask Planvell" }).click();
+  await page.getByRole("button", { name: "Ask Lifevels" }).click();
   const panel = page.getByTestId("agent-panel");
   await expect(panel).toBeVisible();
   await expect(panel.getByTestId("agent-input")).toBeVisible();
@@ -255,7 +255,7 @@ function buildLongFixture(): string {
     seconds += 2.49 + 1 + 2.96 + 1;
   }
   parts.push(silence);
-  const out = path.join(os.tmpdir(), `planvell-voice-long-${process.pid}-${Date.now()}.wav`);
+  const out = path.join(os.tmpdir(), `lifevels-voice-long-${process.pid}-${Date.now()}.wav`);
   writePcmWav(out, Buffer.concat(parts));
   return out;
 }
@@ -284,7 +284,7 @@ test("consent card, real model download and on-device transcription", async () =
     const mic = panel.getByTestId("agent-mic-button");
     await expect(mic).toBeVisible();
     await expect(
-      panel.getByText("Planvell can make mistakes. Check changes before you confirm."),
+      panel.getByText("Lifevels can make mistakes. Check changes before you confirm."),
     ).toBeVisible();
     await expect(panel.getByText(/audio is not uploaded/i)).toHaveCount(0);
     expect(requests.filter((request) => request.url.includes("huggingface.co"))).toHaveLength(0);
@@ -753,7 +753,7 @@ test("self-hosted model mirror on the app origin works with the tiny model", asy
   await ensureTinyModelFiles();
   const context = await launchVoiceContext({
     fixturePath: fixturePath("task-dentist.wav"),
-    initScript: 'window.__PLANVELL_STT_MODEL_HOST__ = "/models/";',
+    initScript: 'window.__LIFEVELS_STT_MODEL_HOST__ = "/models/";',
   });
   await context.route(`${BASE_URL}/models/**`, async (route) => {
     const url = new URL(route.request().url());

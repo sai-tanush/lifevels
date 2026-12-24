@@ -12,7 +12,7 @@ import {
   isInQuietHours,
 } from "@/lib/agent-checkin";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-checkin-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-checkin-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 type DbClient = typeof import("@/server/db/client");

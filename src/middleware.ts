@@ -2,9 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySessionToken, type SessionPayload } from "@/lib/auth/session";
 import { isTestLoginEnabled } from "@/lib/auth/test-login";
 
-const USER_HEADER = "x-planvell-user";
-const SESSION_VERSION_HEADER = "x-planvell-sv";
-const PATH_HEADER = "x-planvell-path";
+const USER_HEADER = "x-lifevels-user";
+const SESSION_VERSION_HEADER = "x-lifevels-sv";
+const PATH_HEADER = "x-lifevels-path";
 
 function isAdminPath(pathname: string): boolean {
   return (

@@ -339,7 +339,7 @@ async function main(): Promise<void> {
     if (existing.endsWith(".png")) fs.rmSync(path.join(shotsDir, existing), { force: true });
   }
 
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-ui-audit-"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-ui-audit-"));
   const workDb = path.join(tmpDir, "audit.db");
   copyDatabase(path.resolve(root, options.db), workDb);
 

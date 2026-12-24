@@ -40,7 +40,7 @@ export const users = sqliteTable(
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 
-/** Maps an external provider account (e.g. a Strava athlete) to a Planvell user. */
+/** Maps an external provider account (e.g. a Strava athlete) to a Lifevels user. */
 export const externalIdentities = sqliteTable(
   "external_identities",
   {

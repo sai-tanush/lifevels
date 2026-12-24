@@ -6,12 +6,12 @@ export const DB_SIZE_CACHE_TTL_MS = 60_000;
 type SizeCacheEntry = { size: number | null; expiresAt: number };
 
 type GlobalWithSizeCache = typeof globalThis & {
-  __planvellAdminDbSizeCache?: Map<string, SizeCacheEntry>;
+  __lifevelsAdminDbSizeCache?: Map<string, SizeCacheEntry>;
 };
 
 const globalForSize = globalThis as GlobalWithSizeCache;
-const sizeCache = globalForSize.__planvellAdminDbSizeCache ?? new Map<string, SizeCacheEntry>();
-globalForSize.__planvellAdminDbSizeCache = sizeCache;
+const sizeCache = globalForSize.__lifevelsAdminDbSizeCache ?? new Map<string, SizeCacheEntry>();
+globalForSize.__lifevelsAdminDbSizeCache = sizeCache;
 
 function resolveDbFilePath(dbPath: string): string {
   return path.isAbsolute(dbPath) ? dbPath : path.resolve(process.cwd(), dbPath);

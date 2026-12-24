@@ -26,7 +26,7 @@ function renderHeader(props: Partial<React.ComponentProps<typeof AgentHeader>> =
 describe("AgentHeader", () => {
   it("shows the brand mark, title, overflow menu trigger and close button only", () => {
     const html = renderHeader();
-    expect(html).toContain("Ask Planvell");
+    expect(html).toContain("Ask Lifevels");
     expect(html).toContain('aria-label="Chat options"');
     expect(html).toContain('aria-label="Close assistant"');
     expect(html).toContain('aria-expanded="false"');

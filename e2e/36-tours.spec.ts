@@ -165,7 +165,7 @@ test("what's new dialog shows once and remembers dismissal", async ({ page }) =>
 
   try {
     await page.goto("/dashboard");
-    const dialog = page.getByRole("dialog", { name: "What's new in Planvell" });
+    const dialog = page.getByRole("dialog", { name: "What's new in Lifevels" });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText(/Accounts and investments/)).toBeVisible();
     await expect(dialog.getByText(/Multi-user sign-in/)).toBeVisible();
@@ -176,7 +176,7 @@ test("what's new dialog shows once and remembers dismissal", async ({ page }) =>
 
     await page.reload();
     await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
-    await expect(page.getByRole("dialog", { name: "What's new in Planvell" })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "What's new in Lifevels" })).toHaveCount(0);
   } finally {
     restoreSettings(saved);
   }

@@ -43,7 +43,7 @@ export type ImportPreviewSummary = {
 
 export type ImportBalanceCheck = {
   statementClosingPaise: number | null;
-  planvellBalancePaise: number | null;
+  lifevelsBalancePaise: number | null;
   asOf: string | null;
   matches: boolean | null;
 };

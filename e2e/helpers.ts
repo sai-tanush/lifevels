@@ -377,7 +377,7 @@ export async function signInWithOwnerPassword(
   await submitOwnerPassword(page, password);
 }
 
-/** Opens the Ask Planvell header overflow menu and returns the menu locator. */
+/** Opens the Ask Lifevels header overflow menu and returns the menu locator. */
 export async function openAgentOptionsMenu(page: Page): Promise<Locator> {
   const panel = page.getByTestId("agent-panel");
   const trigger = panel.getByRole("button", { name: "Chat options" });

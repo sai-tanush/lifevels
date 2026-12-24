@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export async function GET() {
   try {
     const data = await exportAllTables();
-    const filename = `planvell-export-${exportStamp()}.json`;
+    const filename = `lifevels-export-${exportStamp()}.json`;
     return new Response(JSON.stringify(data, null, 2), {
       headers: {
         "Content-Type": "application/json; charset=utf-8",

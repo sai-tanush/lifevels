@@ -260,7 +260,7 @@ function askDrivenHandler(input: {
 async function openPanel(page: Page): Promise<Locator> {
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Ask Planvell" }).click();
+  await page.getByRole("button", { name: "Ask Lifevels" }).click();
   const panel = page.getByTestId("agent-panel");
   await expect(panel).toBeVisible();
   await expect(panel.getByTestId("agent-input")).toBeVisible();
@@ -366,7 +366,7 @@ test("tapping a chip sends exactly its label, shows the assumed line and persist
     // Reloading the page loads the persisted conversation with the same chip state.
     await page.reload();
     await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
-    await page.getByRole("button", { name: "Ask Planvell" }).click();
+    await page.getByRole("button", { name: "Ask Lifevels" }).click();
     const reloadedPanel = page.getByTestId("agent-panel");
     await expect(reloadedPanel).toBeVisible();
     const reloadedCard = reloadedPanel

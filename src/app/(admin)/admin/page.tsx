@@ -63,7 +63,7 @@ export default async function AdminOverviewPage() {
       <PageHeader
         icon={ShieldCheck}
         title="Overview"
-        description="Who is using Planvell right now. Metadata only — never user content."
+        description="Who is using Lifevels right now. Metadata only — never user content."
       />
 
       {showDemoHint ? <DemoHintCard hasPassword={hasPassword} /> : null}

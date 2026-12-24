@@ -169,14 +169,14 @@ export async function previewImport(input: {
   const balanceRow = input.accountId
     ? await getAccountBalance(input.accountId, to ?? undefined)
     : null;
-  const planvellBalancePaise = balanceRow?.balancePaise ?? null;
+  const lifevelsBalancePaise = balanceRow?.balancePaise ?? null;
   const matches =
-    closingPaise != null && planvellBalancePaise != null
-      ? closingPaise === planvellBalancePaise
+    closingPaise != null && lifevelsBalancePaise != null
+      ? closingPaise === lifevelsBalancePaise
       : null;
   const balance: ImportBalanceCheck = {
     statementClosingPaise: closingPaise,
-    planvellBalancePaise,
+    lifevelsBalancePaise,
     asOf: to,
     matches,
   };

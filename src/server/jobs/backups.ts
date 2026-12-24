@@ -309,7 +309,7 @@ function currentRequestContext(): RequestContext {
     if (typeof headerList?.get !== "function") {
       return { inRequest: true, userId: null };
     }
-    const value = headerList.get("x-planvell-user");
+    const value = headerList.get("x-lifevels-user");
     return { inRequest: true, userId: value?.trim() || null };
   } catch {
     return { inRequest: false, userId: null };

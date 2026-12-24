@@ -229,7 +229,7 @@ function TopBar({ pathname }: { pathname: string }) {
   const current = NAV_GROUPS.flatMap((group) => group.items).find((item) =>
     isActivePath(pathname, item.href),
   );
-  const label = current?.label ?? "Planvell";
+  const label = current?.label ?? "Lifevels";
 
   return (
     <header className="lifeos-topbar sticky top-0 z-20 h-12 border-b border-border bg-bg md:border-0">
@@ -241,7 +241,7 @@ function TopBar({ pathname }: { pathname: string }) {
             onTouchStart={() => router.prefetch("/dashboard")}
             className="shrink-0 text-text-muted transition-colors duration-150 ease-out hover:text-text"
           >
-            Planvell
+            Lifevels
           </Link>
           <ChevronRight
             className="h-4 w-4 shrink-0 text-text-muted/70"

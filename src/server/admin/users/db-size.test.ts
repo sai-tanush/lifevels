@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 type SizeModule = typeof import("./db-size");
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-admin-db-size-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-admin-db-size-test-"));
 let sizeMod: SizeModule;
 
 beforeAll(async () => {

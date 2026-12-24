@@ -4,12 +4,12 @@ export const STRAVA_WEBHOOK_MAX_EVENTS = 120;
 type Bucket = { count: number; resetAt: number };
 
 type GlobalWithStravaWebhookBuckets = typeof globalThis & {
-  __planvellStravaWebhookBuckets?: Map<string, Bucket>;
+  __lifevelsStravaWebhookBuckets?: Map<string, Bucket>;
 };
 
 const globalForBuckets = globalThis as GlobalWithStravaWebhookBuckets;
-const buckets = globalForBuckets.__planvellStravaWebhookBuckets ?? new Map<string, Bucket>();
-globalForBuckets.__planvellStravaWebhookBuckets = buckets;
+const buckets = globalForBuckets.__lifevelsStravaWebhookBuckets ?? new Map<string, Bucket>();
+globalForBuckets.__lifevelsStravaWebhookBuckets = buckets;
 
 export function getWebhookClientIp(headers: Headers): string {
   const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();

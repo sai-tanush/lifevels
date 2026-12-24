@@ -1,6 +1,6 @@
 # Multi-user design
 
-Planvell turns from a one-person app into a product where each person signs in (Google, or an
+Lifevels turns from a one-person app into a product where each person signs in (Google, or an
 email + password account) and sees only their own data.
 
 ## Storage: one SQLite file per user
@@ -67,7 +67,7 @@ email_outbox       transactional email queue (see docs/EMAIL.md)
 
 1. **Session:** the cookie is a JWT with `sub = user id`, `email`, and `sv` (the user's `session_version`, missing = 0). Sessions from the single-user app (`sub = "owner"`) are invalid, so the owner signs in once more.
 2. **Middleware:**
-   - It verifies the JWT, deletes any incoming `x-planvell-user` and `x-planvell-sv` headers, and sets both on the forwarded request from the verified session.
+   - It verifies the JWT, deletes any incoming `x-lifevels-user` and `x-lifevels-sv` headers, and sets both on the forwarded request from the verified session.
    - Unauthenticated requests redirect to `/login`. Public auth pages are `/login`, `/signup`, `/verify-email`, `/forgot-password`, `/reset-password`; `/api/auth/google*`, the session-expired route and the test-login route (when enabled) also pass. Signed-in users visiting an auth page go to `/dashboard`.
 3. **`getDb()`** (`src/server/db/context.ts`) reads the headers via `headers()`:
    - It loads the user from the system database, cached briefly, rejects missing or disabled users, and rejects when the forwarded `sv` differs from `users.session_version` (`UnauthorizedError` -> existing session-expired redirect and cookie clear).
@@ -92,7 +92,7 @@ Settings → Account shows:
   both bump `session_version` and re-issue this device's cookie;
 - **Download my data** (the existing export, now scoped to the user);
 - **Delete my account**: type your email to confirm. It deletes the user's database file, system row, credential and tokens, queues an `account_deleted` email, then signs out. The owner can't delete themselves while other users exist.
-- **Privacy**: a plain-language section explains what the owner of this Planvell can see (that you signed in, when you were last active, which area of the app you used and how often, errors the app reported, assistant run counts/outcomes, and email delivery status) and what they never see (tasks, goals, notes, journal, money, chat text or API keys).
+- **Privacy**: a plain-language section explains what the owner of this Lifevels can see (that you signed in, when you were last active, which area of the app you used and how often, errors the app reported, assistant run counts/outcomes, and email delivery status) and what they never see (tasks, goals, notes, journal, money, chat text or API keys).
 
 ### Admin panel
 

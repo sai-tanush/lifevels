@@ -1,7 +1,7 @@
 # Super-admin panel
 
 The owner account (`users.role = 'owner'`) has a separate, metadata-only admin area at `/admin`.
-It answers who uses Planvell, what fails and what the owner changes — never what anyone wrote.
+It answers who uses Lifevels, what fails and what the owner changes — never what anyone wrote.
 This page is the index for the whole admin area and links the detailed docs:
 
 - [Users & user controls](USERS.md)
@@ -60,7 +60,7 @@ This page is the index for the whole admin area and links the detailed docs:
    no update, delete or purge functions (asserted by a unit test). Every admin write appends
    one row with redacted detail.
 4. **Fresh sign-in for destructive actions.** `requireRecentAuth(userId)` checks a signed
-   httpOnly cookie valid for 10 minutes (`planvell_admin_reauth`), paired with the
+   httpOnly cookie valid for 10 minutes (`lifevels_admin_reauth`), paired with the
    `ReAuthDialog` component. See the controls table below.
 5. **Bounded input.** Filter and cursor strings are trimmed/capped, enum filters are
    allow-listed, raw SQL is parameterised, and every page size is capped (users 100, activity
@@ -152,7 +152,7 @@ redacted errors (open/resolved/ignored plus one regressed), 18 agent runs across
 providers/models with ok/error/capped outcomes and latencies, system job runs including a failure,
 and sent/failed/dead outbox rows with empty variables.
 
-**Safety and exact marking.** Fake users have `demo-` ids, `<name>@demo.planvell.invalid` emails
+**Safety and exact marking.** Fake users have `demo-` ids, `<name>@demo.lifevels.invalid` emails
 and non-existent `dbPath`s under the users directory; nothing opens or creates their database
 files. They have no credentials or Google identity and never sign in (blocked by domain prefix,
 no-credential checks, flow guards and `openUserDb`). Every seeded row in `user_presence`,

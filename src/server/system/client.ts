@@ -18,19 +18,19 @@ function createSystemSqlite(dbPath: string): Database.Database {
 }
 
 type GlobalWithSystemDb = typeof globalThis & {
-  __planvellSystemSqlite?: Database.Database;
-  __planvellSystemDb?: SystemDatabase;
-  __planvellSystemPath?: string;
+  __lifevelsSystemSqlite?: Database.Database;
+  __lifevelsSystemDb?: SystemDatabase;
+  __lifevelsSystemPath?: string;
 };
 
 const globalForSystem = globalThis as GlobalWithSystemDb;
 const resolvedPath = systemDatabasePath();
 
-let sqlite = globalForSystem.__planvellSystemSqlite;
-let db = globalForSystem.__planvellSystemDb;
+let sqlite = globalForSystem.__lifevelsSystemSqlite;
+let db = globalForSystem.__lifevelsSystemDb;
 
-if (!sqlite || !db || globalForSystem.__planvellSystemPath !== resolvedPath) {
-  if (sqlite && globalForSystem.__planvellSystemPath !== resolvedPath) {
+if (!sqlite || !db || globalForSystem.__lifevelsSystemPath !== resolvedPath) {
+  if (sqlite && globalForSystem.__lifevelsSystemPath !== resolvedPath) {
     try {
       sqlite.close();
     } catch {
@@ -46,9 +46,9 @@ const systemDb: SystemDatabase = db;
 
 // Reuse one connection across HMR reloads in development.
 if (process.env.NODE_ENV !== "production") {
-  globalForSystem.__planvellSystemSqlite = systemSqlite;
-  globalForSystem.__planvellSystemDb = systemDb;
-  globalForSystem.__planvellSystemPath = resolvedPath;
+  globalForSystem.__lifevelsSystemSqlite = systemSqlite;
+  globalForSystem.__lifevelsSystemDb = systemDb;
+  globalForSystem.__lifevelsSystemPath = resolvedPath;
 }
 
 export { systemDb, systemSqlite };

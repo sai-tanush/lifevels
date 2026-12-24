@@ -132,7 +132,7 @@ export const COMMON_PASSWORDS: ReadonlySet<string> = new Set([
   "kolkata",
   "mumbai",
   "india",
-  "planvell",
+  "lifevels",
 ]);
 
 function emailLocalPart(email: string): string {

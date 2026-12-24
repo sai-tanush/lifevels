@@ -231,7 +231,7 @@ test("auto-apply logs a habit with Undo, asks for an expense, deep link prefills
 
   // Ask the agent to log a habit: auto-applied with an inline Done + Undo line.
   await page.goto("/dashboard");
-  await page.getByRole("button", { name: "Ask Planvell" }).click();
+  await page.getByRole("button", { name: "Ask Lifevels" }).click();
   const panel = page.getByTestId("agent-panel");
   await expect(panel).toBeVisible();
   const pauseMenu = await openAgentOptionsMenu(page);
@@ -271,7 +271,7 @@ test("auto-apply logs a habit with Undo, asks for an expense, deep link prefills
 
   // Pause switch in the header turns auto-apply off instantly.
   await page.goto("/dashboard");
-  await page.getByRole("button", { name: "Ask Planvell" }).click();
+  await page.getByRole("button", { name: "Ask Lifevels" }).click();
   const reopenedMenu = await openAgentOptionsMenu(page);
   const reopenedPause = reopenedMenu.getByRole("switch", { name: "Pause agent" });
   await expect(reopenedPause).toHaveAttribute("aria-checked", "false");

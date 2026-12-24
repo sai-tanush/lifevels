@@ -147,7 +147,7 @@ test("launcher accessible name follows the pending count and stays axe-clean", a
         } else {
           await expect(page.getByTestId("agent-pending-badge")).toHaveText(badgeText);
         }
-        const name = count > 0 ? `Ask Planvell, ${badgeText} waiting for you` : "Ask Planvell";
+        const name = count > 0 ? `Ask Lifevels, ${badgeText} waiting for you` : "Ask Lifevels";
         await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
         await injectAxe(page);
         const axe = (await collectAxeFindings(page)).filter((finding) => finding.type === "axe");

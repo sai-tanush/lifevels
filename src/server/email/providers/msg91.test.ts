@@ -27,10 +27,10 @@ function rendered(template: EmailTemplate = "verify_email"): RenderedEmail {
 
 const config = {
   authKey: "key-123",
-  domain: "planvell.example.com",
-  fromEmail: "no-reply@planvell.example.com",
-  fromName: "Planvell",
-  replyTo: "help@planvell.example.com",
+  domain: "lifevels.example.com",
+  fromEmail: "no-reply@lifevels.example.com",
+  fromName: "Lifevels",
+  replyTo: "help@lifevels.example.com",
   templateIds: {
     verify_email: "tpl_verify",
     welcome: "tpl_welcome",
@@ -57,12 +57,12 @@ describe("buildMsg91Payload", () => {
           variables: { ...mail.variables, subject: mail.subject },
         },
       ],
-      from: { name: "Planvell", email: "no-reply@planvell.example.com" },
-      domain: "planvell.example.com",
+      from: { name: "Lifevels", email: "no-reply@lifevels.example.com" },
+      domain: "lifevels.example.com",
       template_id: "tpl_verify",
-      reply_to: [{ email: "help@planvell.example.com" }],
+      reply_to: [{ email: "help@lifevels.example.com" }],
     });
-    expect(payload.recipients[0].variables.subject).toBe("Confirm your email for Planvell");
+    expect(payload.recipients[0].variables.subject).toBe("Confirm your email for Lifevels");
     expect("attachments" in payload).toBe(false);
   });
 

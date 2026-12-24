@@ -22,13 +22,13 @@ function positionMobilePopover(popover: PopoverDOM, driverInstance: Driver) {
   const element = driverInstance.getActiveElement();
   const wrapper = popover.wrapper;
   if (!element || element.id === "driver-dummy-element") {
-    wrapper.classList.remove("planvell-tour-top");
+    wrapper.classList.remove("lifevels-tour-top");
     return;
   }
   const rect = element.getBoundingClientRect();
   const cardSpace = 210;
   const nearBottom = rect.bottom > window.innerHeight - cardSpace;
-  wrapper.classList.toggle("planvell-tour-top", nearBottom);
+  wrapper.classList.toggle("lifevels-tour-top", nearBottom);
 }
 
 export function Tour({ tourId, autoStart }: { tourId: TourId; autoStart: boolean }) {
@@ -107,7 +107,7 @@ export function Tour({ tourId, autoStart }: { tourId: TourId; autoStart: boolean
       prevBtnText: "Back",
       doneBtnText: "Done",
       closeBtnLabel: "Close tour",
-      popoverClass: "planvell-tour-popover",
+      popoverClass: "lifevels-tour-popover",
       focus: "popover",
       onPopoverRender: (popover, opts) => {
         positionMobilePopover(popover, opts.driver);
