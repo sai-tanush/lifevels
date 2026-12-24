@@ -29,7 +29,7 @@ import {
   areaForPath,
   deviceForUserAgent,
   recordPresence,
-  shouldRecordPresence,
+  shouldTrackPresence,
 } from "../admin/presence";
 import { recordPageView } from "../admin/activity/record";
 
@@ -117,12 +117,13 @@ export async function getUserDb(): Promise<UserDb> {
     throw new UnauthorizedError("Session expired.");
   }
   const requestPath = headerList.get("x-lifevels-path") ?? "";
-  if (shouldRecordPresence(requestPath)) {
+  if (shouldTrackPresence(requestPath, user)) {
+    const area = areaForPath(requestPath);
     recordPresence(user.id, {
-      area: areaForPath(requestPath),
+      area,
       device: deviceForUserAgent(headerList.get("user-agent")),
     });
-    recordPageView(user.id, areaForPath(requestPath));
+    recordPageView(user.id, area);
   }
   return openUserDb(user.id);
 }
