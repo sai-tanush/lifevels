@@ -33,20 +33,25 @@ const STATUS_TONE: Record<string, string> = {
   skipped: "text-text-muted",
 };
 
-export default async function DataSettingsPage() {
+async function loadOwnerData() {
   const db = await getDb();
-  const currentUserId = await getCurrentUserId();
-  const isOwner = Boolean(currentUserId && getOwner()?.id === currentUserId);
   const [backups, recentRuns] = await Promise.all([
     listBackups(10),
     db.select().from(jobRuns).orderBy(desc(jobRuns.startedAt)).limit(8),
   ]);
+  return { backups, recentRuns };
+}
+
+export default async function DataSettingsPage() {
+  const currentUserId = await getCurrentUserId();
+  const isOwner = Boolean(currentUserId && getOwner()?.id === currentUserId);
+  const ownerData = isOwner ? await loadOwnerData() : null;
 
   return (
     <SettingsFrame
       active="data"
       title="Data & backups"
-      description="Export, back up, and review jobs."
+      description={isOwner ? "Export, back up, and review jobs." : "Export your data."}
     >
       <Section title="Export" description="JSON snapshot or per-table CSV.">
         <div className="flex flex-wrap items-center gap-2">
@@ -64,98 +69,99 @@ export default async function DataSettingsPage() {
           </Button>
         </div>
         <p className="mt-3 max-w-[640px] text-[12px] leading-relaxed text-text-muted">
-          Exports include every table in the database, except agent model settings and
-          encrypted API keys. Full backups stay whole-database copies. Store exports
-          somewhere private.
+          {isOwner
+            ? "Exports include every table in the database, except agent model settings and encrypted API keys. Full backups stay whole-database copies. Store exports somewhere private."
+            : "Exports include every table in your database, except agent model settings and encrypted API keys. Store exports somewhere private."}
         </p>
       </Section>
 
-      <Section
-        id="backups"
-        title="Database backups"
-        description="Nightly at 02:30 IST. Keeps 30 dated folders."
-        action={isOwner && backups.length > 0 ? <BackupNowButton /> : undefined}
-      >
-        {backups.length === 0 ? (
-          <EmptyState
-            icon={HardDrive}
-            title="No backups yet."
-            action={isOwner ? <BackupNowButton /> : undefined}
-          />
-        ) : (
-          <ul className="divide-y divide-border border-y border-border">
-            {backups.map((backup) => (
-              <li
-                key={backup.folder}
-                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-3"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-mono text-[12px] text-text">{backup.folder}/</p>
-                  <p className="text-[12px] tabular-nums text-text-muted">
-                    {formatDate(backup.date)} · system {formatBytes(backup.systemSize)} ·{" "}
-                    {backup.userCount} user db{backup.userCount === 1 ? "" : "s"}{" "}
-                    {formatBytes(backup.usersSize)} · total {formatBytes(backup.totalSize)}
-                  </p>
-                </div>
-                {isOwner ? (
+      {ownerData ? (
+        <>
+          <Section
+            id="backups"
+            title="Database backups"
+            description="Nightly at 02:30 IST. Keeps 30 dated folders."
+            action={ownerData.backups.length > 0 ? <BackupNowButton /> : undefined}
+          >
+            {ownerData.backups.length === 0 ? (
+              <EmptyState
+                icon={HardDrive}
+                title="No backups yet."
+                action={<BackupNowButton />}
+              />
+            ) : (
+              <ul className="divide-y divide-border border-y border-border">
+                {ownerData.backups.map((backup) => (
+                  <li
+                    key={backup.folder}
+                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-mono text-[12px] text-text">{backup.folder}/</p>
+                      <p className="text-[12px] tabular-nums text-text-muted">
+                        {formatDate(backup.date)} · system {formatBytes(backup.systemSize)} ·{" "}
+                        {backup.userCount} user db{backup.userCount === 1 ? "" : "s"}{" "}
+                        {formatBytes(backup.usersSize)} · total {formatBytes(backup.totalSize)}
+                      </p>
+                    </div>
+                    <Button asChild variant="outline" size="sm">
+                      <a href={`/api/backups/${encodeURIComponent(backup.filename)}`} download>
+                        <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        Download
+                      </a>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-3 max-w-[640px] text-[12px] leading-relaxed text-text-muted">
+              Showing the {ownerData.backups.length === 0 ? "latest" : `latest ${ownerData.backups.length}`} backup
+              {ownerData.backups.length === 1 ? "" : "s"}. Each folder holds the system database and every
+              user&apos;s database; you can download your own copy. Older copies are pruned
+              automatically. For host-level cron and off-VM copies, see the README.
+            </p>
+          </Section>
+
+          <Section title="Scheduled jobs" description="Recent scheduled runs.">
+            {ownerData.recentRuns.length === 0 ? (
+              <EmptyState
+                title="No job runs yet."
+                action={
                   <Button asChild variant="outline" size="sm">
-                    <a href={`/api/backups/${encodeURIComponent(backup.filename)}`} download>
-                      <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                      Download
-                    </a>
+                    <a href="#backups">Run a backup</a>
                   </Button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="mt-3 max-w-[640px] text-[12px] leading-relaxed text-text-muted">
-          Showing the {backups.length === 0 ? "latest" : `latest ${backups.length}`} backup
-          {backups.length === 1 ? "" : "s"}. Each folder holds the system database and every
-          user&apos;s database; {isOwner ? "you can download your own copy." : "only the owner can download a copy."}{" "}
-          Older copies are pruned automatically. For host-level cron and off-VM copies, see the
-          README.
-        </p>
-      </Section>
-
-      <Section title="Scheduled jobs" description="Recent scheduled runs.">
-        {recentRuns.length === 0 ? (
-          <EmptyState
-            title="No job runs yet."
-            action={
-              <Button asChild variant="outline" size="sm">
-                <a href="#backups">Run a backup</a>
-              </Button>
-            }
-          />
-        ) : (
-          <ul className="divide-y divide-border border-y border-border">
-            {recentRuns.map((run) => (
-              <li key={run.id} className="py-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <div className="flex min-w-0 items-baseline gap-2">
-                    <span className="font-mono text-[12px] text-text">{run.jobName}</span>
-                    <span
-                      className={`text-[11px] font-medium ${
-                        STATUS_TONE[run.status] ?? "text-text-muted"
-                      }`}
-                    >
-                      {run.status}
-                    </span>
-                  </div>
-                  <span className="text-[12px] tabular-nums text-text-muted">
-                    {formatRunTime(run.startedAt)}
-                    {run.durationMs != null ? ` · ${run.durationMs} ms` : ""}
-                  </span>
-                </div>
-                {run.message ? (
-                  <p className="mt-0.5 break-words text-[12px] text-text-muted">{run.message}</p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+                }
+              />
+            ) : (
+              <ul className="divide-y divide-border border-y border-border">
+                {ownerData.recentRuns.map((run) => (
+                  <li key={run.id} className="py-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                      <div className="flex min-w-0 items-baseline gap-2">
+                        <span className="font-mono text-[12px] text-text">{run.jobName}</span>
+                        <span
+                          className={`text-[11px] font-medium ${
+                            STATUS_TONE[run.status] ?? "text-text-muted"
+                          }`}
+                        >
+                          {run.status}
+                        </span>
+                      </div>
+                      <span className="text-[12px] tabular-nums text-text-muted">
+                        {formatRunTime(run.startedAt)}
+                        {run.durationMs != null ? ` · ${run.durationMs} ms` : ""}
+                      </span>
+                    </div>
+                    {run.message ? (
+                      <p className="mt-0.5 break-words text-[12px] text-text-muted">{run.message}</p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+        </>
+      ) : null}
     </SettingsFrame>
   );
 }
