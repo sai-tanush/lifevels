@@ -121,8 +121,9 @@ and writes one `admin_audit` row on success.
 | Error triage (`resolveErrorAction` / `ignoreErrorAction` / `reopenErrorAction`)                                                                                        | Reversible status change on a grouped error                                                        | `error.resolve` / `.ignore` / `.reopen`                                                                                                                                                                                   | No (still owner-only + audited)                              |
 | User detail access/agent controls (disable/enable, sign out everywhere, resend verification, send password reset, revoke token(s), auto-apply and daily-cap overrides) | Metadata/account changes; each has its own confirmation sheet                                      | `user.disable`, `user.enable`, `user.sign_out_everywhere`, `user.resend_verification`, `user.send_password_reset`, `user.revoke_api_token`, `user.revoke_all_api_tokens`, `user.agent_auto_apply`, `user.agent_daily_cap` | No (owner-only + audited; delete is the irreversible action) |
 
-Re-authentication (`reauthAction`) verifies the owner's password when a credential exists and
-stores the 10-minute cookie; Google-only owners use "Sign in with Google again". A successful
+Re-authentication (`reauthAction`) verifies the owner's account password when a credential
+exists, or the configured `APP_PASSWORD` / `APP_PASSWORD_HASH` when none is stored, and stores
+the 10-minute cookie; five wrong passwords per owner are allowed per 15 minutes. A successful
 owner sign-in also sets the cookie. See [USERS.md](USERS.md) and [system.md](system.md) for
 each control's effect and refusal cases.
 

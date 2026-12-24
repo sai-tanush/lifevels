@@ -31,8 +31,40 @@ export function hitAuthAttempt(
   windowMs: number,
   now: Date = new Date(),
 ): AuthAttemptResult {
+  const { allowed, remaining, retryAfterMs } = reserveAuthAttempt(key, limit, windowMs, now);
+  return { allowed, remaining, retryAfterMs };
+}
+
+export type AuthAttemptReservation = AuthAttemptResult & {
+  /** Returns a reserved attempt to the window after a valid credential. */
+  release: () => void;
+};
+
+function releaseAuthAttempt(key: string, windowStartMs: number): void {
+  systemDb.transaction((tx) => {
+    const row = tx.select().from(authAttempts).where(eq(authAttempts.key, key)).get();
+    if (!row || row.windowStart.getTime() !== windowStartMs || row.count <= 0) return;
+    if (row.count === 1) {
+      tx.delete(authAttempts).where(eq(authAttempts.key, key)).run();
+      return;
+    }
+    tx.update(authAttempts).set({ count: row.count - 1 }).where(eq(authAttempts.key, key)).run();
+  });
+}
+
+/**
+ * Atomically reserves one attempt for `key`. Reserve before checking a
+ * password so parallel requests cannot check more guesses than the limit;
+ * call `release` on success so valid credentials do not consume the budget.
+ */
+export function reserveAuthAttempt(
+  key: string,
+  limit: number,
+  windowMs: number,
+  now: Date = new Date(),
+): AuthAttemptReservation {
   if (!key || !Number.isFinite(limit) || limit <= 0 || !Number.isFinite(windowMs) || windowMs <= 0) {
-    return { allowed: false, remaining: 0, retryAfterMs: 0 };
+    return { allowed: false, remaining: 0, retryAfterMs: 0, release: () => {} };
   }
   const nowMs = now.getTime();
   return systemDb.transaction((tx) => {
@@ -46,28 +78,46 @@ export function hitAuthAttempt(
           set: { count: 1, windowStart: now },
         })
         .run();
-      return { allowed: 1 <= limit, remaining: Math.max(0, limit - 1), retryAfterMs: 0 };
+      let released = false;
+      return {
+        allowed: 1 <= limit,
+        remaining: Math.max(0, limit - 1),
+        retryAfterMs: 0,
+        release: () => {
+          if (released) return;
+          released = true;
+          releaseAuthAttempt(key, nowMs);
+        },
+      };
     }
     if (row.count >= limit) {
       return {
         allowed: false,
         remaining: 0,
         retryAfterMs: Math.max(0, row.windowStart.getTime() + windowMs - nowMs),
+        release: () => {},
       };
     }
     const next = row.count + 1;
     tx.update(authAttempts).set({ count: next }).where(eq(authAttempts.key, key)).run();
+    const windowStartMs = row.windowStart.getTime();
+    let released = false;
     return {
       allowed: next <= limit,
       remaining: Math.max(0, limit - next),
       retryAfterMs: 0,
+      release: () => {
+        if (released) return;
+        released = true;
+        releaseAuthAttempt(key, windowStartMs);
+      },
     };
   });
 }
 
 /**
  * Reads whether `key` would still be allowed in its current window without
- * recording an attempt. Use it when only failures should consume the budget.
+ * recording an attempt. Use it to refuse early without consuming a slot.
  */
 export function peekAuthAttempt(
   key: string,

@@ -148,10 +148,14 @@ address and signs out.
   | Forgot password per IP | 10 / hour |
   | Resend verification per email | 3 / hour |
 
-  The owner-password global window counts only failed password checks, so a correct
-  sign-in is never blocked by (and never uses up) the failure budget; once 20 failures
-  land in 15 minutes, every owner-password attempt gets the rate-limit message until
-  the window passes. Limited requests reply
+  The owner-password global window counts wrong passwords across all IPs. Once 20
+  wrong owner passwords land in 15 minutes, every owner-password attempt, including
+  the correct password, is refused with `Too many tries. Try again in N minutes.`
+  until the window passes, and the refusal is logged as a `rate_limited` login event.
+  Anyone who can reach `/login` can therefore temporarily lock this fallback by
+  guessing; Google sign-in and email-and-password sign-in are unaffected. Successful
+  owner-password sign-ins do not use up the failure budget. Admin re-auth allows 5
+  wrong passwords per owner per 15 minutes. Other limited requests reply
   `Too many tries. Wait a few minutes and try again.` Client IP is the
   first `x-forwarded-for` entry (set by Caddy), then `x-real-ip`, then `unknown`.
 - Sessions carry `sv`. Middleware strips any client-supplied `x-lifevels-user` and

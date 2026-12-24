@@ -78,6 +78,41 @@ describe("fixed-window auth attempts", () => {
     expect(attempts.hitAuthAttempt("ip:1", 5, WINDOW, NOW).allowed).toBe(true);
   });
 
+  it("reserves attempts atomically and returns them on release", () => {
+    const reservations = Array.from({ length: 5 }, () =>
+      attempts.reserveAuthAttempt("k", 3, WINDOW, NOW),
+    );
+    expect(reservations.map((reservation) => reservation.allowed)).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+    ]);
+    expect(client.systemDb.select().from(schema.authAttempts).all()[0].count).toBe(3);
+
+    reservations[0].release();
+    reservations[0].release();
+    expect(client.systemDb.select().from(schema.authAttempts).all()[0].count).toBe(2);
+    const afterRelease = attempts.reserveAuthAttempt("k", 3, WINDOW, new Date(NOW.getTime() + 1_000));
+    expect(afterRelease).toMatchObject({ allowed: true, remaining: 0 });
+    expect(client.systemDb.select().from(schema.authAttempts).all()[0].count).toBe(3);
+
+    const old = attempts.reserveAuthAttempt("k2", 1, WINDOW, NOW);
+    const next = new Date(NOW.getTime() + WINDOW + 1);
+    const newer = attempts.reserveAuthAttempt("k2", 1, WINDOW, next);
+    expect(old.allowed).toBe(true);
+    expect(newer.allowed).toBe(true);
+    old.release();
+    const row = client.systemDb
+      .select()
+      .from(schema.authAttempts)
+      .all()
+      .find((entry) => entry.key === "k2");
+    expect(row?.count).toBe(1);
+    expect(row?.windowStart.getTime()).toBe(next.getTime());
+  });
+
   it("peeks at a key without consuming the attempt budget", () => {
     expect(attempts.peekAuthAttempt("k", 2, WINDOW, NOW)).toEqual({
       allowed: true,

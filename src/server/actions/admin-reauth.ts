@@ -8,7 +8,11 @@ import { recordAdminAudit } from "@/server/admin/audit";
 import { AdminNotFoundError, assertSuperAdminAction } from "@/server/admin/guard";
 import { setRecentAuthCookie } from "@/server/admin/recent-auth";
 import { hasPasswordCredential, verifyUserPassword } from "@/server/system/credentials";
-import { AUTH_RATE_LIMITS, hitAuthAttempt, peekAuthAttempt } from "@/server/system/auth-attempts";
+import {
+  AUTH_RATE_LIMITS,
+  peekAuthAttempt,
+  reserveAuthAttempt,
+} from "@/server/system/auth-attempts";
 
 export type ReauthActionState = { error?: string; ok?: boolean };
 
@@ -34,18 +38,23 @@ export async function reauthAction(
 
   const password = String(formData.get("password") ?? "");
   if (!password) return { error: "Enter your password." };
-  const matches = hasPasswordCredential(admin.id)
-    ? await verifyUserPassword(admin.id, password)
-    : verifyPassword(password);
-  if (!matches) {
-    const failure = hitAuthAttempt(
-      limitKey,
-      AUTH_RATE_LIMITS.adminReauth.limit,
-      AUTH_RATE_LIMITS.adminReauth.windowMs,
-    );
-    if (!failure.allowed) return { error: AUTH_MESSAGES.rateLimited };
-    return { error: "That password is not right." };
+  const reservation = reserveAuthAttempt(
+    limitKey,
+    AUTH_RATE_LIMITS.adminReauth.limit,
+    AUTH_RATE_LIMITS.adminReauth.windowMs,
+  );
+  if (!reservation.allowed) return { error: AUTH_MESSAGES.rateLimited };
+  let matches = false;
+  try {
+    matches = hasPasswordCredential(admin.id)
+      ? await verifyUserPassword(admin.id, password)
+      : verifyPassword(password);
+  } catch (error) {
+    reservation.release();
+    throw error;
   }
+  if (!matches) return { error: "That password is not right." };
+  reservation.release();
 
   const stored = await setRecentAuthCookie(admin.id);
   if (!stored) return { error: "Couldn't confirm your session. Try again." };

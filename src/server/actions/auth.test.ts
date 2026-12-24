@@ -126,13 +126,19 @@ describe("owner password login rate limits", () => {
 
     const blockedCorrect = await attempt(OWNER_PASSWORD, "198.51.100.20");
     expect(blockedCorrect).toEqual({
-      error: "Too many tries. Wait a few minutes and try again.",
+      error: expect.stringMatching(/^Too many tries\. Try again in \d+ minutes?\.$/),
     });
     const blockedWrong = await attempt(WRONG_PASSWORD, "198.51.100.21");
     expect(blockedWrong).toEqual({
-      error: "Too many tries. Wait a few minutes and try again.",
+      error: expect.stringMatching(/^Too many tries\. Try again in \d+ minutes?\.$/),
     });
     expect(mockCookieStore.values.size).toBe(0);
+    const limited = client.systemDb
+      .select()
+      .from(schema.loginEvents)
+      .where(eq(schema.loginEvents.reason, "rate_limited"))
+      .all();
+    expect(limited.length).toBeGreaterThanOrEqual(2);
 
     const pastWindow = new Date(Date.now() - 16 * 60 * 1000);
     client.systemDb
@@ -161,7 +167,7 @@ describe("owner password login rate limits", () => {
 
     const blocked = await attempt(OWNER_PASSWORD, "198.51.100.3");
     expect(blocked).toEqual({
-      error: "Too many tries. Wait a few minutes and try again.",
+      error: expect.stringMatching(/^Too many tries\. Try again in \d+ minutes?\.$/),
     });
   }, 30000);
 });

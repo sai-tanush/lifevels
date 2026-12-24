@@ -9,13 +9,23 @@ import { safeNextPath } from "@/lib/auth/google-signin";
 import { clearSessionCookie, setSessionCookie } from "@/server/auth/session-cookie";
 import { recordLoginEvent } from "@/server/admin/login-events";
 import { setRecentAuthCookie } from "@/server/admin/recent-auth";
-import { AUTH_RATE_LIMITS, hitAuthAttempt, peekAuthAttempt } from "@/server/system/auth-attempts";
+import {
+  AUTH_RATE_LIMITS,
+  hitAuthAttempt,
+  peekAuthAttempt,
+  reserveAuthAttempt,
+} from "@/server/system/auth-attempts";
 import type { LoginReason } from "@/server/system/schema";
 import { configuredOwnerEmail, ensureOwner, touchLastLogin } from "@/server/system/users";
 
 type LoginState = { error?: string };
 
 const OWNER_PASSWORD_GLOBAL_KEY = "login:owner:global";
+
+function ownerPasswordRateLimited(retryAfterMs: number): string {
+  const minutes = Math.max(1, Math.ceil(retryAfterMs / 60_000));
+  return `Too many tries. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`;
+}
 
 export async function loginAction(_prev: LoginState | undefined, formData: FormData) {
   const headerList = await headers();
@@ -43,7 +53,7 @@ export async function loginAction(_prev: LoginState | undefined, formData: FormD
   );
   if (!globalLimit.allowed) {
     log({ email: configuredOwnerEmail(), success: false, reason: "rate_limited" });
-    return { error: AUTH_MESSAGES.rateLimited };
+    return { error: ownerPasswordRateLimited(globalLimit.retryAfterMs) };
   }
 
   const password = String(formData.get("password") ?? "");
@@ -55,19 +65,27 @@ export async function loginAction(_prev: LoginState | undefined, formData: FormD
     log({ email: configuredOwnerEmail(), success: false, reason: "wrong_password" });
     return { error: "Enter your password." };
   }
-  if (!verifyPassword(password)) {
-    const failure = hitAuthAttempt(
-      OWNER_PASSWORD_GLOBAL_KEY,
-      AUTH_RATE_LIMITS.loginOwner.limit,
-      AUTH_RATE_LIMITS.loginOwner.windowMs,
-    );
-    if (!failure.allowed) {
-      log({ email: configuredOwnerEmail(), success: false, reason: "rate_limited" });
-      return { error: AUTH_MESSAGES.rateLimited };
-    }
+  const reservation = reserveAuthAttempt(
+    OWNER_PASSWORD_GLOBAL_KEY,
+    AUTH_RATE_LIMITS.loginOwner.limit,
+    AUTH_RATE_LIMITS.loginOwner.windowMs,
+  );
+  if (!reservation.allowed) {
+    log({ email: configuredOwnerEmail(), success: false, reason: "rate_limited" });
+    return { error: ownerPasswordRateLimited(reservation.retryAfterMs) };
+  }
+  let matches = false;
+  try {
+    matches = verifyPassword(password);
+  } catch (error) {
+    reservation.release();
+    throw error;
+  }
+  if (!matches) {
     log({ email: configuredOwnerEmail(), success: false, reason: "wrong_password" });
     return { error: "That password is not right. Try again." };
   }
+  reservation.release();
 
   const owner = ensureOwner();
   if (owner.status === "disabled") {
