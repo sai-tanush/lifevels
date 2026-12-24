@@ -12,7 +12,7 @@ import { EmptyState } from "@/components/lifeos/empty-state";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { useToast } from "@/components/lifeos/toast";
 import { formatDayMonth } from "@/lib/dates";
-import { formatINR, parseRupeesToPaise } from "@/lib/money";
+import { formatINR, parseAmount } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { FinType } from "@/components/finance/types";
 import type { AlertListItem } from "@/server/services/alerts/inbox";
@@ -232,11 +232,12 @@ export function AlertInbox({
     event.preventDefault();
     if (!editing || editPending) return;
     setEditError(null);
-    const amountPaise = parseRupeesToPaise(editAmount);
-    if (amountPaise == null || amountPaise <= 0) {
-      setEditError("Enter an amount above zero.");
+    const parsedAmount = parseAmount(editAmount);
+    if (!parsedAmount.ok) {
+      setEditError(parsedAmount.message);
       return;
     }
+    const amountPaise = parsedAmount.paise;
     if (!editDate || !editNarration.trim()) {
       setEditError("Add a date and narration.");
       return;

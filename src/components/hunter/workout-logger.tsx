@@ -6,6 +6,15 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Dumbbell, Play, Plus, Search, Square, Trash2 } from "lucide-react";
 import type { Rank } from "@/lib/xp";
 import { formatDate } from "@/lib/dates";
+import {
+  DISTANCE_RANGE_MESSAGE,
+  DURATION_RANGE_MESSAGE,
+  IMPLAUSIBLE_SET_NOTE,
+  REPS_RANGE_MESSAGE,
+  WEIGHT_RANGE_MESSAGE,
+  isPlausibleSet,
+  validateGymSetValues,
+} from "@/lib/gym-limits";
 import type { RecentWorkout, WorkoutSummary } from "@/server/services/gym";
 import {
   addSetAction,
@@ -233,6 +242,7 @@ export function WorkoutLogger({
   const [prSetIds, setPrSetIds] = React.useState<string[]>([]);
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [setInputError, setSetInputError] = React.useState<string | null>(null);
   const [summary, setSummary] = React.useState<WorkoutSummary | null>(null);
   const [discardConfirm, setDiscardConfirm] = React.useState(false);
   const [startType, setStartType] = React.useState<string>(workoutTypes[0] ?? "strength");
@@ -300,7 +310,12 @@ export function WorkoutLogger({
     restEndsAt !== null && now !== null ? Math.max(0, Math.ceil((restEndsAt - now) / 1000)) : null;
 
   const sessionVolume = active
-    ? Math.round(active.sets.reduce((sum, set) => sum + (set.reps ?? 0) * (set.weightKg ?? 0), 0))
+    ? Math.round(
+        active.sets.reduce(
+          (sum, set) => sum + (isPlausibleSet(set) ? (set.reps ?? 0) * (set.weightKg ?? 0) : 0),
+          0,
+        ),
+      )
     : 0;
 
   const exerciseCount = active
@@ -355,6 +370,7 @@ export function WorkoutLogger({
   const selectExercise = (exerciseId: string) => {
     setSelectedExerciseId(exerciseId);
     setError(null);
+    setSetInputError(null);
     const last = active
       ? ([...active.sets].reverse().find((set) => set.exerciseId === exerciseId) ?? null)
       : null;
@@ -379,6 +395,7 @@ export function WorkoutLogger({
           return;
         }
         setSummary(null);
+        setSetInputError(null);
         setActive({ workout: result.workout, sets: [] });
         setSuggested(result.suggested);
         setPrSetIds([]);
@@ -453,12 +470,16 @@ export function WorkoutLogger({
     if (isCardioGroup(selectedExercise.muscleGroup)) {
       const km = distanceInput.trim() === "" ? 0 : Number(distanceInput);
       const minutes = minutesInput.trim() === "" ? 0 : Number(minutesInput);
-      if (!Number.isFinite(km) || km < 0 || !Number.isFinite(minutes) || minutes < 0) {
-        setError("Enter valid distance and minutes.");
+      if (!Number.isFinite(km) || km < 0) {
+        setSetInputError(DISTANCE_RANGE_MESSAGE);
+        return;
+      }
+      if (!Number.isFinite(minutes) || minutes < 0) {
+        setSetInputError(DURATION_RANGE_MESSAGE);
         return;
       }
       if (km <= 0 && minutes <= 0) {
-        setError("Enter distance in km or minutes.");
+        setSetInputError("Enter distance in km or minutes.");
         return;
       }
       payload = {
@@ -467,20 +488,30 @@ export function WorkoutLogger({
       };
     } else if (isMobilityGroup(selectedExercise.muscleGroup)) {
       const minutes = minutesInput.trim() === "" ? 0 : Number(minutesInput);
-      if (!Number.isFinite(minutes) || minutes <= 0) {
-        setError("Enter minutes for the mobility hold.");
+      if (!Number.isFinite(minutes) || minutes < 0) {
+        setSetInputError(DURATION_RANGE_MESSAGE);
+        return;
+      }
+      if (minutes <= 0) {
+        setSetInputError("Enter minutes for the mobility hold.");
         return;
       }
       payload = { durationSec: Math.round(minutes * 60) };
     } else {
-      const reps = repsInput.trim() === "" ? 0 : Number(repsInput);
-      const weight = weightInput.trim() === "" ? 0 : Number(weightInput);
-      if (!Number.isFinite(reps) || reps <= 0) {
-        setError("Enter reps for the set.");
+      const repsRaw = repsInput.trim();
+      const weightRaw = weightInput.trim();
+      if (repsRaw === "") {
+        setSetInputError("Enter reps for the set.");
+        return;
+      }
+      const reps = Number(repsRaw);
+      const weight = weightRaw === "" ? 0 : Number(weightRaw);
+      if (!Number.isFinite(reps)) {
+        setSetInputError(REPS_RANGE_MESSAGE);
         return;
       }
       if (!Number.isFinite(weight) || weight < 0) {
-        setError("Enter a valid weight.");
+        setSetInputError(WEIGHT_RANGE_MESSAGE);
         return;
       }
       payload = {
@@ -489,7 +520,14 @@ export function WorkoutLogger({
       };
     }
 
+    const limitError = validateGymSetValues(payload);
+    if (limitError) {
+      setSetInputError(limitError);
+      return;
+    }
+
     setError(null);
+    setSetInputError(null);
     setPending(true);
     void addSetAction({
       workoutId: active.workout.id,
@@ -498,7 +536,7 @@ export function WorkoutLogger({
     })
       .then((result) => {
         if (!result.ok) {
-          setError(result.error);
+          setSetInputError(result.error);
           return;
         }
         setActive((current) => (current ? { ...current, sets: result.sets } : current));
@@ -510,13 +548,14 @@ export function WorkoutLogger({
         notifyFromResult(selectedExercise.name, result);
         startRest();
       })
-      .catch(() => setError("Could not add the set."))
+      .catch(() => setSetInputError("Could not add the set."))
       .finally(() => setPending(false));
   };
 
   const handleRepeatSet = (set: SetRowClient) => {
     if (!active || pending || !set.exerciseId) return;
     setError(null);
+    setSetInputError(null);
     setPending(true);
     void addSetAction({
       workoutId: active.workout.id,
@@ -528,7 +567,7 @@ export function WorkoutLogger({
     })
       .then((result) => {
         if (!result.ok) {
-          setError(result.error);
+          setSetInputError(result.error);
           return;
         }
         setActive((current) => (current ? { ...current, sets: result.sets } : current));
@@ -540,7 +579,7 @@ export function WorkoutLogger({
         notifyFromResult(set.exerciseName, result);
         startRest();
       })
-      .catch(() => setError("Could not add the set."))
+      .catch(() => setSetInputError("Could not add the set."))
       .finally(() => setPending(false));
   };
 
@@ -987,11 +1026,6 @@ export function WorkoutLogger({
                 </div>
               ) : null}
 
-              {error ? (
-                <p role="alert" className="hunter-mono mt-3 text-[11px] text-[#FF8A95]">
-                  {error}
-                </p>
-              ) : null}
             </SystemPanel>
 
             {selectedExercise ? (
@@ -1147,9 +1181,9 @@ export function WorkoutLogger({
                   ) : null}
                 </div>
 
-                {error ? (
+                {setInputError ? (
                   <p role="alert" className="hunter-mono mt-3 text-[11px] text-[#FF8A95]">
-                    {error}
+                    {setInputError}
                   </p>
                 ) : null}
               </SystemPanel>
@@ -1201,8 +1235,15 @@ export function WorkoutLogger({
                               <span className="hunter-mono flex h-8 w-8 shrink-0 items-center justify-center border border-[#3FA9FF]/20 bg-[#05070F]/70 text-[11px] text-[#8FA9CC]">
                                 #{set.setNo}
                               </span>
-                              <span className="hunter-mono truncate text-[13px] text-[#DCEBFF]">
-                                {formatSetSummary(set)}
+                              <span className="min-w-0">
+                                <span className="hunter-mono block truncate text-[13px] text-[#DCEBFF]">
+                                  {formatSetSummary(set)}
+                                </span>
+                                {!isPlausibleSet(set) ? (
+                                  <span className="hunter-mono block text-[11px] text-[#F5C451]">
+                                    {IMPLAUSIBLE_SET_NOTE}
+                                  </span>
+                                ) : null}
                               </span>
                               {prSetIds.includes(set.id) ? (
                                 <span className="hunter-mono shrink-0 border border-[#F5C451]/60 bg-[#F5C451]/12 px-1.5 py-0.5 text-[11px] font-bold text-[#F5C451] shadow-[0_0_8px_rgba(245,196,81,0.3)]">
@@ -1248,7 +1289,7 @@ export function WorkoutLogger({
           {error ? (
             <p
               role="alert"
-              className="hunter-mono hidden min-w-0 flex-1 truncate text-[11px] text-[#FF8A95] sm:block"
+              className="hunter-mono min-w-0 flex-1 truncate text-[11px] text-[#FF8A95]"
             >
               {error}
             </p>

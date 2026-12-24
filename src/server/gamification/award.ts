@@ -1,6 +1,9 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt, gte, lt, sql } from "drizzle-orm";
+import { addDays, startOfDayTimestamp, todayISO } from "@/lib/dates";
+import { GYM_DAILY_XP_CAP, GYM_SESSION_XP_CAP } from "@/lib/gym-limits";
 import { getDb } from "@/server/db/context";
 import { xpEvents } from "@/server/db/schema";
+import { getAppSettings } from "@/server/settings";
 import { getGymStreakSync } from "./streakData";
 
 export type XpModule =
@@ -26,6 +29,8 @@ export type AwardInput = {
   /** Explicit XP; when omitted the rules table decides. */
   xp?: number;
   stat?: GymStat;
+  /** Start of the gym session this award belongs to; caps session XP at 400. */
+  sessionStart?: Date;
 };
 
 /**
@@ -70,10 +75,10 @@ export function xpForWorkout(durationMin: number, volumeKg: number): number {
 /**
  * Shared XP entry point used by every module.
  * Idempotent per (module, sourceId, reason); the 7-day gym streak multiplies
- * positive gym awards by 1.2.
+ * positive gym awards by 1.2. Positive gym awards are capped at 1000 per day
+ * (user timezone) and 400 per session, checked atomically with the insert.
  */
 export async function award(input: AwardInput): Promise<{ xp: number; created: boolean }> {
-  const db = await getDb();
   let xp = input.xp ?? XP_RULES[input.reason] ?? DEFAULT_XP;
   if (input.module === "gym" && xp > 0 && STREAK_REASONS.has(input.reason)) {
     const streak = await getGymStreakSync();
@@ -82,27 +87,73 @@ export async function award(input: AwardInput): Promise<{ xp: number; created: b
     }
   }
 
-  const existing = db
-    .select({ id: xpEvents.id, xp: xpEvents.xp })
-    .from(xpEvents)
-    .where(
-      and(
-        eq(xpEvents.module, input.module),
-        eq(xpEvents.sourceId, input.sourceId),
-        eq(xpEvents.reason, input.reason),
-      ),
-    )
-    .get();
-  if (existing) return { xp: existing.xp, created: false };
+  const timezone = input.module === "gym" && xp > 0 ? (await getAppSettings()).timezone : null;
+  const db = await getDb();
+  return db.transaction(
+    (tx) => {
+      const existing = tx
+        .select({ id: xpEvents.id, xp: xpEvents.xp })
+        .from(xpEvents)
+        .where(
+          and(
+            eq(xpEvents.module, input.module),
+            eq(xpEvents.sourceId, input.sourceId),
+            eq(xpEvents.reason, input.reason),
+          ),
+        )
+        .get();
+      if (existing) return { xp: existing.xp, created: false };
 
-  db.insert(xpEvents)
-    .values({
-      module: input.module,
-      sourceId: input.sourceId,
-      reason: input.reason,
-      xp,
-      stat: input.stat ?? null,
-    })
-    .run();
-  return { xp, created: true };
+      if (input.module === "gym" && xp > 0) {
+        if (timezone) {
+          const day = todayISO(timezone);
+          const start = new Date(startOfDayTimestamp(day, timezone));
+          const end = new Date(startOfDayTimestamp(addDays(day, 1), timezone));
+          const todayRow = tx
+            .select({ total: sql<number>`coalesce(sum(${xpEvents.xp}), 0)` })
+            .from(xpEvents)
+            .where(
+              and(
+                eq(xpEvents.module, "gym"),
+                gt(xpEvents.xp, 0),
+                gte(xpEvents.ts, start),
+                lt(xpEvents.ts, end),
+              ),
+            )
+            .get();
+          const remainingToday = Math.max(0, GYM_DAILY_XP_CAP - Number(todayRow?.total ?? 0));
+          xp = Math.min(xp, remainingToday);
+        }
+        if (xp > 0 && input.sessionStart) {
+          const sessionRow = tx
+            .select({
+              total: sql<number>`coalesce(sum(case when ${xpEvents.xp} > 0 then ${xpEvents.xp} else 0 end), 0)`,
+            })
+            .from(xpEvents)
+            .where(and(eq(xpEvents.module, "gym"), gte(xpEvents.ts, input.sessionStart)))
+            .get();
+          const remainingSession = Math.max(0, GYM_SESSION_XP_CAP - Number(sessionRow?.total ?? 0));
+          xp = Math.min(xp, remainingSession);
+        }
+      }
+
+      const latest = tx
+        .select({ value: sql<number>`coalesce(max(${xpEvents.ts}), 0)` })
+        .from(xpEvents)
+        .get();
+      const ts = new Date(Math.max(Date.now(), Number(latest?.value ?? 0) + 1));
+      tx.insert(xpEvents)
+        .values({
+          ts,
+          module: input.module,
+          sourceId: input.sourceId,
+          reason: input.reason,
+          xp,
+          stat: input.stat ?? null,
+        })
+        .run();
+      return { xp, created: true };
+    },
+    { behavior: "immediate" },
+  );
 }

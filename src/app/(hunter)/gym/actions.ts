@@ -26,7 +26,15 @@ import {
   WORKOUT_TEMPLATES,
   type WorkoutType,
 } from "@/server/services/gym";
+import {
+  DISTANCE_RANGE_MESSAGE,
+  DURATION_RANGE_MESSAGE,
+  GYM_SET_LIMITS,
+  REPS_RANGE_MESSAGE,
+  WEIGHT_RANGE_MESSAGE,
+} from "@/lib/gym-limits";
 import { serializeQuestView, serializeSetRows, serializeWorkout } from "./serialize";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 function revalidateGym() {
   for (const path of ["/gym", "/gym/quest", "/gym/log", "/gym/records", "/dashboard"]) {
@@ -38,6 +46,14 @@ function errorMessage(error: unknown): string {
   return error instanceof Error && error.message ? error.message : "Something went wrong.";
 }
 
+function setValidationMessage(error: z.ZodError): string {
+  const message = error.issues[0]?.message;
+  if (!message || /^Invalid input|^Too (?:big|small)/i.test(message)) {
+    return "Enter numbers for the set values.";
+  }
+  return message;
+}
+
 export async function renameHunterAction(input: {
   name: string;
 }): Promise<{ ok: boolean; error?: string }> {
@@ -47,7 +63,7 @@ export async function renameHunterAction(input: {
     })
     .safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the name." };
+    return { ok: false, error: friendlyValidationMessage(parsed.error, { fallback: "Check the name." }) };
   }
   try {
     await setHunterName(parsed.data.name);
@@ -113,7 +129,7 @@ export async function incrementQuestAction(input: {
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid increment.",
+      error: friendlyValidationMessage(parsed.error, { fallback: "Invalid increment." }),
       view: null,
       cleared: false,
       xpGained: 0,
@@ -158,7 +174,7 @@ export async function decrementQuestAction(input: {
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid decrement.",
+      error: friendlyValidationMessage(parsed.error, { fallback: "Invalid decrement." }),
       view: null,
     };
   }
@@ -222,7 +238,7 @@ export async function updateTemplateAction(input: {
     })
     .safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the template." };
+    return { ok: false, error: friendlyValidationMessage(parsed.error, { fallback: "Check the template." }) };
   }
   try {
     await updateDailyTemplate(parsed.data);
@@ -289,6 +305,8 @@ export async function addSetAction(input: {
       xpGained: number;
       questCleared: boolean;
       dungeonsCleared: string[];
+      countsForXp: boolean;
+      note: string | null;
     }
   | { ok: false; error: string }
 > {
@@ -296,14 +314,35 @@ export async function addSetAction(input: {
     .object({
       workoutId: z.string().min(1),
       exerciseId: z.string().min(1),
-      reps: z.number().int().min(0).max(10_000).nullable().optional(),
-      weightKg: z.number().min(0).max(10_000).nullable().optional(),
-      durationSec: z.number().min(0).max(86_400).nullable().optional(),
-      distanceKm: z.number().min(0).max(1_000).nullable().optional(),
+      reps: z
+        .number()
+        .int()
+        .min(GYM_SET_LIMITS.repsMin, REPS_RANGE_MESSAGE)
+        .max(GYM_SET_LIMITS.repsMax, REPS_RANGE_MESSAGE)
+        .nullable()
+        .optional(),
+      weightKg: z
+        .number()
+        .min(GYM_SET_LIMITS.weightMinKg, WEIGHT_RANGE_MESSAGE)
+        .max(GYM_SET_LIMITS.weightMaxKg, WEIGHT_RANGE_MESSAGE)
+        .nullable()
+        .optional(),
+      durationSec: z
+        .number()
+        .min(GYM_SET_LIMITS.durationMinSec, DURATION_RANGE_MESSAGE)
+        .max(GYM_SET_LIMITS.durationMaxSec, DURATION_RANGE_MESSAGE)
+        .nullable()
+        .optional(),
+      distanceKm: z
+        .number()
+        .min(GYM_SET_LIMITS.distanceMinKm, DISTANCE_RANGE_MESSAGE)
+        .max(GYM_SET_LIMITS.distanceMaxKm, DISTANCE_RANGE_MESSAGE)
+        .nullable()
+        .optional(),
     })
     .safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the set values." };
+    return { ok: false, error: setValidationMessage(parsed.error) };
   }
   try {
     const result = await addWorkoutSet(parsed.data);
@@ -318,6 +357,8 @@ export async function addSetAction(input: {
       xpGained: result.xpGained,
       questCleared: result.questCleared,
       dungeonsCleared: result.dungeonsCleared,
+      countsForXp: result.countsForXp,
+      note: result.note,
     };
   } catch (error) {
     return { ok: false, error: errorMessage(error) };

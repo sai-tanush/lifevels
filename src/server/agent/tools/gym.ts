@@ -7,6 +7,7 @@ import {
   listExercises,
   startWorkout,
 } from "@/server/services/gym";
+import { GYM_SET_LIMITS, REPS_RANGE_MESSAGE, WEIGHT_RANGE_MESSAGE } from "@/lib/gym-limits";
 import { resolveNamed } from "../names";
 import { defineTool } from "../registry";
 
@@ -36,8 +37,12 @@ export const listWorkoutsRecentTool = defineTool<{ limit?: number }>({
 });
 
 const setSchema = z.object({
-  reps: z.number().int().min(1, "Use at least 1 rep.").max(10000),
-  weightKg: z.number().min(0).max(1000).optional(),
+  reps: z.number().int().min(GYM_SET_LIMITS.repsMin, REPS_RANGE_MESSAGE).max(GYM_SET_LIMITS.repsMax, REPS_RANGE_MESSAGE),
+  weightKg: z
+    .number()
+    .min(GYM_SET_LIMITS.weightMinKg, WEIGHT_RANGE_MESSAGE)
+    .max(GYM_SET_LIMITS.weightMaxKg, WEIGHT_RANGE_MESSAGE)
+    .optional(),
 });
 
 type LogWorkoutInput = {

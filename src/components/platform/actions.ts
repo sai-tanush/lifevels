@@ -15,9 +15,10 @@ import {
   wins,
 } from "@/server/db/schema";
 import { isValidISODate, todayISO } from "@/lib/dates";
-import { parseRupeesToPaise } from "@/lib/money";
+import { parseAmount } from "@/lib/money";
 import { award } from "@/server/gamification/award";
 import type { QuickActionResult, QuickAddOptions } from "./types";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 function resolveDate(value: string | undefined, label = "date"): { date?: string; error?: string } {
   const raw = value?.trim();
@@ -54,7 +55,7 @@ export async function createQuickTaskAction(input: {
   const db = await getDb();
   const parsed = taskInputSchema.safeParse(input);
   if (!parsed.success) {
-    return fail(parsed.error.issues[0]?.message ?? "Check the task details.");
+    return fail(friendlyValidationMessage(parsed.error, { fallback: "Check the task details." }));
   }
   const dateResult = resolveDate(parsed.data.dueDate, "due date");
   if (dateResult.error || !dateResult.date) return fail(dateResult.error ?? "Invalid date.");
@@ -92,7 +93,7 @@ export async function createQuickWinAction(input: {
   const db = await getDb();
   const parsed = winInputSchema.safeParse(input);
   if (!parsed.success) {
-    return fail(parsed.error.issues[0]?.message ?? "Check the win details.");
+    return fail(friendlyValidationMessage(parsed.error, { fallback: "Check the win details." }));
   }
   const dateResult = resolveDate(parsed.data.date, "date");
   if (dateResult.error || !dateResult.date) return fail(dateResult.error ?? "Invalid date.");
@@ -135,12 +136,11 @@ export async function createQuickExpenseAction(input: {
   const db = await getDb();
   const parsed = expenseInputSchema.safeParse(input);
   if (!parsed.success) {
-    return fail(parsed.error.issues[0]?.message ?? "Check the expense details.");
+    return fail(friendlyValidationMessage(parsed.error, { fallback: "Check the expense details." }));
   }
-  const amountPaise = parseRupeesToPaise(parsed.data.amount);
-  if (amountPaise == null || amountPaise <= 0) {
-    return fail("Enter an amount above zero, e.g. 250 or 99.50.");
-  }
+  const parsedAmount = parseAmount(parsed.data.amount);
+  if (!parsedAmount.ok) return fail(parsedAmount.message);
+  const amountPaise = parsedAmount.paise;
   const dateResult = resolveDate(parsed.data.date, "date");
   if (dateResult.error || !dateResult.date) return fail(dateResult.error ?? "Invalid date.");
 
@@ -227,7 +227,7 @@ export async function createQuickWeightAction(input: {
   const db = await getDb();
   const parsed = weightInputSchema.safeParse(input);
   if (!parsed.success) {
-    return fail(parsed.error.issues[0]?.message ?? "Check the weight.");
+    return fail(friendlyValidationMessage(parsed.error, { fallback: "Check the weight." }));
   }
   const weight = Number(parsed.data.weight.replace(",", "."));
   if (!Number.isFinite(weight) || weight <= 0 || weight > 500) {

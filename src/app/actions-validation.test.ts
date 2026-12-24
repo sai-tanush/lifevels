@@ -208,6 +208,9 @@ describe("task and daily server actions reject invalid payloads", () => {
     expect(await taskActions.quickAddTaskAction({ title: "" })).toMatchObject({
       error: expect.any(String),
     });
+    expect(await taskActions.quickAddTaskAction({ title: "a".repeat(3000) })).toMatchObject({
+      error: "Keep it under 200 characters.",
+    });
     expect(
       await taskActions.quickAddTaskAction({ title: "Valid", dueDate: "not-a-date" }),
     ).toMatchObject({ error: expect.any(String) });

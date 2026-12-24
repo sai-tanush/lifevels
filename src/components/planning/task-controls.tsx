@@ -16,7 +16,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { addDays, parseISODate, relativeDayLabel, todayISO } from "@/lib/dates";
+import { addDays, relativeDayLabel, todayISO } from "@/lib/dates";
+import { parseQuickTaskInput } from "@/lib/task-quick-add";
 import { areaColorVar } from "@/lib/area-colors";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/components/lifeos/toast";
@@ -155,37 +156,8 @@ export type QuickAddTaskConfig = {
   defaultAreaId?: string | null;
   placeholder?: string;
   showDueHint?: boolean;
+  showHint?: boolean;
 };
-
-function parseNaturalDate(input: string, today: string): { title: string; dueDate: string | null } {
-  const match =
-    /\b(today|tomorrow|next\s+week|(?:next\s+)?(?:mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?))\s*$/i.exec(
-      input,
-    );
-  if (!match) return { title: input.trim(), dueDate: null };
-
-  const token = match[1].toLowerCase().replace(/\s+/g, " ");
-  let dueDate: string;
-  if (token === "today") {
-    dueDate = today;
-  } else if (token === "tomorrow") {
-    dueDate = addDays(today, 1);
-  } else if (token === "next week") {
-    dueDate = addDays(today, 7);
-  } else {
-    const isNext = token.startsWith("next ");
-    const name = token.replace("next ", "").slice(0, 3);
-    const names = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
-    const target = names.indexOf(name);
-    const current = (parseISODate(today).getUTCDay() + 6) % 7;
-    let delta = (target - current + 7) % 7;
-    if (delta === 0) delta = 7;
-    if (isNext) delta += 7;
-    dueDate = addDays(today, delta);
-  }
-
-  return { title: input.slice(0, match.index).trim(), dueDate };
-}
 
 export function QuickAddTask({
   today = todayISO(),
@@ -194,14 +166,16 @@ export function QuickAddTask({
   defaultAreaId = null,
   placeholder = "Add a task…",
   showDueHint = true,
-}: QuickAddTaskConfig) {
+  showHint = true,
+  areas = [],
+}: QuickAddTaskConfig & { areas?: Array<{ id: string; name: string }> }) {
   const [value, setValue] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [pending, startTransition] = React.useTransition();
   const addOptimisticTask = React.useContext(TaskOptimisticContext);
   const toast = useToast();
 
-  const parsed = parseNaturalDate(value, today);
+  const parsed = parseQuickTaskInput(value, { today, areas });
   const hint = parsed.dueDate ?? defaultDueDate;
 
   const submit = (event: React.FormEvent) => {
@@ -209,6 +183,8 @@ export function QuickAddTask({
     const title = parsed.title.trim();
     if (!title || pending) return;
     const dueDate = parsed.dueDate ?? defaultDueDate;
+    const priority = parsed.priority ?? "medium";
+    const areaId = parsed.areaId ?? defaultAreaId;
     const previousValue = value;
     setValue("");
     setError(null);
@@ -217,18 +193,19 @@ export function QuickAddTask({
         id: `optimistic-task-${Date.now()}`,
         title,
         description: null,
-        priority: "medium",
+        priority,
         dueDate,
         status: "todo",
         goalId: defaultGoalId,
-        areaId: defaultAreaId,
+        areaId,
         recurrenceRule: null,
       });
       const result = await quickAddTaskAction({
         title,
         dueDate,
+        priority,
         goalId: defaultGoalId,
-        areaId: defaultAreaId,
+        areaId,
       });
       if ("error" in result) {
         setValue(previousValue);
@@ -260,6 +237,9 @@ export function QuickAddTask({
           </span>
         ) : null}
       </div>
+      {showHint ? (
+        <p className="mt-1 text-[12px] text-text-muted">Try: Call Mum tomorrow p1</p>
+      ) : null}
       {error ? (
         <p role="alert" className="mt-1 text-[12px] text-danger">
           {error}
@@ -299,7 +279,7 @@ export function TaskCollection({
       <div className={className}>
         {quickAdd ? (
           <div className={quickAddClassName}>
-            <QuickAddTask {...quickAdd} />
+            <QuickAddTask {...quickAdd} areas={areas} />
           </div>
         ) : null}
         {combined.length === 0 ? (

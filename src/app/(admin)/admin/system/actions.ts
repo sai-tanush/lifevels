@@ -18,6 +18,7 @@ import {
   saveSignupPolicyCore,
   setMaintenanceBannerCore,
 } from "@/server/admin/system/actions-core";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 import type { RateLimitClearScope } from "@/server/admin/system/rate-limits";
 import type { SignupMode } from "@/server/admin/system/signup-policy";
 
@@ -133,7 +134,7 @@ export async function updateBannerAction(
   if (!actor.ok) return { error: actor.error, needsReauth: actor.needsReauth };
   const parsed = bannerInputSchema.safeParse({ text: formText(formData, "text") });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the banner text." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Check the banner text." }) };
   }
   const result = setMaintenanceBannerCore({
     actorId: actor.adminId,
@@ -159,7 +160,7 @@ export async function clearRateLimitAction(
     value: formText(formData, "value"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the request and try again." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Check the request and try again." }) };
   }
   const scope: RateLimitClearScope = parsed.data.scope;
   const result = clearRateLimitsCore({
@@ -188,7 +189,7 @@ export async function retryEmailAction(
   if (!actor.ok) return { error: actor.error, needsReauth: actor.needsReauth };
   const parsed = retryEmailInputSchema.safeParse({ id: formText(formData, "id") });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Choose an email to retry." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Choose an email to retry." }) };
   }
   const result = retryEmailCore({
     actorId: actor.adminId,
@@ -213,7 +214,7 @@ export async function runJobAction(
   if (!actor.ok) return { error: actor.error, needsReauth: actor.needsReauth };
   const parsed = runJobInputSchema.safeParse({ name: formText(formData, "name") });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Choose a job." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Choose a job." }) };
   }
   const result = await runGlobalJobCore({
     actorId: actor.adminId,
@@ -317,7 +318,7 @@ export async function loadDemoDataAction(
     confirm: formText(formData, "confirm") || undefined,
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the request and try again." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Check the request and try again." }) };
   }
   const result = seedAdminDemoData({ actorId: actor.adminId, ip: actor.ip, now: new Date() });
   revalidateSystem();
@@ -338,7 +339,7 @@ export async function removeDemoDataAction(
     confirm: formText(formData, "confirm") || undefined,
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the request and try again." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Check the request and try again." }) };
   }
   const before = getAdminDemoStatus();
   removeAdminDemoData({ actorId: actor.adminId, ip: actor.ip, now: new Date() });

@@ -2,6 +2,7 @@ import { count, sql } from "drizzle-orm";
 import { getDb } from "@/server/db/context";
 import { achievements, personalRecords, quests, workoutSets, workouts } from "@/server/db/schema";
 import { todayISO } from "@/lib/dates";
+import { isPlausibleSet } from "@/lib/gym-limits";
 import { getAppSettings } from "@/server/settings";
 import { levelProgress, RANKS, RANK_TITLES } from "./curve";
 import { getGymStreak } from "./streakData";
@@ -163,11 +164,14 @@ export async function getAchievementSnapshot(date?: string): Promise<Achievement
     .select({ value: count() })
     .from(quests)
     .where(sql`${quests.kind} <> 'daily' AND ${quests.status} = 'cleared'`);
-  const [volumeRow] = await db
-    .select({
-      value: sql<number>`coalesce(sum(${workoutSets.reps} * ${workoutSets.weightKg}), 0)`,
-    })
+  const volumeRows = await db
+    .select({ reps: workoutSets.reps, weightKg: workoutSets.weightKg })
     .from(workoutSets);
+  let totalVolumeKg = 0;
+  for (const row of volumeRows) {
+    if (!isPlausibleSet(row)) continue;
+    totalVolumeKg += (row.reps ?? 0) * (row.weightKg ?? 0);
+  }
   const streak = await getGymStreak(today);
   const totalXp = await getTotalXp("gym");
 
@@ -178,7 +182,7 @@ export async function getAchievementSnapshot(date?: string): Promise<Achievement
     bestStreak: streak.best,
     clearedQuests: Number(clearedRow?.value ?? 0),
     dungeonsCleared: Number(dungeonRow?.value ?? 0),
-    totalVolumeKg: Math.round(Number(volumeRow?.value ?? 0)),
+    totalVolumeKg: Math.round(totalVolumeKg),
     level: levelProgress(totalXp).level,
   };
 }

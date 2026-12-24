@@ -12,8 +12,9 @@ import {
   updateAccountAction,
 } from "@/app/(lifeos)/finance/actions";
 import type { AccountType } from "../types";
+import { parseAmount } from "@/lib/money";
 import { MoneyInput } from "../money-input";
-import { paiseToInput, parseAmountToPaise } from "../utils";
+import { paiseToInput } from "../utils";
 import { ACCOUNT_TYPE_OPTIONS } from "./account-utils";
 
 export type AccountFormData = {
@@ -96,10 +97,14 @@ export function AccountSheet({
       return;
     }
     const raw = values.openingBalance.trim();
-    const openingBalancePaise = raw ? parseAmountToPaise(raw, true) : 0;
-    if (openingBalancePaise === null) {
-      setError("Enter a valid opening balance.");
-      return;
+    let openingBalancePaise = 0;
+    if (raw) {
+      const parsed = parseAmount(raw, { allowMath: true, allowZero: true, allowNegative: true });
+      if (!parsed.ok) {
+        setError(parsed.message);
+        return;
+      }
+      openingBalancePaise = parsed.paise;
     }
     const last4 = values.last4.trim();
     if (last4 && !/^\d{4}$/.test(last4)) {

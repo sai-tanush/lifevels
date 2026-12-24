@@ -13,6 +13,7 @@ import {
   toggleTaskDone,
   updateTask,
 } from "@/server/services/tasks";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 function revalidatePlanning() {
   revalidatePath("/tasks");
@@ -64,7 +65,7 @@ export async function saveTaskAction(_prev: FormState, formData: FormData): Prom
   };
   const parsed = taskFormSchema.safeParse(raw);
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the task details." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Check the task details." }) };
   }
 
   const data = parsed.data;
@@ -115,7 +116,7 @@ export async function quickAddTaskAction(input: {
 }): Promise<QuickAddResult> {
   const parsed = quickAddSchema.safeParse(input);
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the task." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Check the task." }) };
   }
   try {
     const task = await withActivity("task.created", () =>

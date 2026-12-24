@@ -7,6 +7,7 @@ import {
   updateCategorizeRule,
 } from "@/server/services/ingest/rules";
 import { categorizeRuleInputSchema } from "@/server/services/ingest/schema";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 export type RuleActionResult = { ok: true; message?: string } | { ok: false; error: string };
 
@@ -16,7 +17,7 @@ function revalidate() {
 }
 
 function firstIssue(error: { issues: Array<{ message: string }> }): string {
-  return error.issues[0]?.message ?? "Check the rule and try again.";
+  return friendlyValidationMessage(error, { fallback: "Check the rule and try again." });
 }
 
 export async function createCategorizeRuleAction(values: {
