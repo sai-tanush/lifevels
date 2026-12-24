@@ -436,7 +436,6 @@ describe("admin demo data service", () => {
         .map((row) => row.area),
     );
     for (const area of catalog.ACTIVITY_AREAS) {
-      if (area === "Admin") continue;
       expect(eventAreas.has(area), `area ${area} covered`).toBe(true);
     }
 

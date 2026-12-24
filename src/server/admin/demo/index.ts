@@ -270,6 +270,7 @@ const AREA_SPECS: AreaSpec[] = [
   { area: "Analytics", actions: ["page.view"], weight: 2 },
   { area: "Agent", actions: ["agent.chat", "agent.action"], weight: 2 },
   { area: "Settings", actions: ["settings.updated", "settings.agent.updated"], weight: 1 },
+  { area: "Admin", actions: ["page.view"], weight: 1 },
   { area: "Vision", actions: ["page.view"], weight: 1 },
   { area: "Account", actions: ["settings.account.updated"], weight: 1 },
   { area: "Onboarding", actions: ["page.view"], weight: 1 },
@@ -884,7 +885,7 @@ function buildDemoData(now: Date): DemoDataSet {
       startedAt: new Date(now.getTime() - 6 * HOUR_MS),
       finishedAt: new Date(now.getTime() - 6 * HOUR_MS + 2 * MINUTE_MS),
       status: "success",
-      messageRedacted: "backup 2026-12-23/ (system 96 KB, 12 user db(s) 0 B, total 96 KB)",
+      messageRedacted: `backup ${istDay(new Date(now.getTime() - 6 * HOUR_MS))}/ (system 96 KB, 12 user db(s) 0 B, total 96 KB)`,
     },
     {
       id: "demo-job-email",

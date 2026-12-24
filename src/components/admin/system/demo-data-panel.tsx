@@ -179,7 +179,6 @@ export function DemoDataPanel({
     <div
       className="rounded-lg border border-border bg-bg-subtle p-4"
       data-testid="system-demo-panel"
-      id="demo-data"
     >
       <div className="flex flex-col gap-4 @min-[760px]:flex-row @min-[760px]:items-start @min-[760px]:justify-between">
         <div className="min-w-0 space-y-2">
@@ -188,7 +187,7 @@ export function DemoDataPanel({
               className={cn(
                 "border",
                 loaded
-                  ? "border-success/30 bg-success/10 text-success"
+                  ? "border-success/40 bg-success/10 text-text"
                   : "border-border bg-bg text-text-muted",
               )}
               data-testid="system-demo-badge"

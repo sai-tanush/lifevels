@@ -129,6 +129,7 @@ export default async function AdminSystemPage() {
       />
 
       <Section
+        id="demo-data"
         title="Demo data"
         description="Load or remove the marked sample set for testing the admin with believable data."
       >

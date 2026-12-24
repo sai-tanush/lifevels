@@ -21,7 +21,7 @@ This page is the index for the whole admin area and links the detailed docs:
 | Errors       | `/admin/errors`      | Grouped, redacted application errors with status/source/range filters and counts.                                                                                    |
 | Error detail | `/admin/errors/[id]` | One grouped error's redacted message/stack, 24-hour occurrence sparkline, affected users (masked) and resolve/ignore/reopen actions.                                 |
 | Agent logs   | `/admin/agent-logs`  | Global kill switch plus metadata run stats, error codes, model/user/tool/guard breakdowns and cursor-paginated run rows (50/page).                                   |
-| System       | `/admin/system`      | Jobs, backups, storage, email outbox failures, security signals, runtime/env summary, maintenance banner, rate-limit clearing and sign-up/allowlist policy.          |
+| System       | `/admin/system`      | Demo data loader/remover, jobs, backups, storage, email outbox failures, security signals, runtime/env summary, maintenance banner, rate-limit clearing and sign-up/allowlist policy. |
 | Audit log    | `/admin/audit`       | Append-only admin action history, 50/page, searchable by action, target and IST date.                                                                                |
 
 ## Access model
@@ -115,6 +115,8 @@ and writes one `admin_audit` row on success.
 | Sign-up policy (`saveSignupPolicyAction` / `resetSignupPolicyAction`)                                                                                                  | Overrides mode and `MAX_USERS`, or returns to env defaults                                         | `system.signup_policy.save` / `.reset`                                                                                                                                                                                    | **Yes**                                                      |
 | Allowlist (`inviteEmailAction` / `removeAllowlistEmailAction`)                                                                                                         | Adds/removes an allowlisted email                                                                  | `system.signup_policy.invite` / `.remove`                                                                                                                                                                                 | **Yes**                                                      |
 | Run job now (`runJobAction`)                                                                                                                                           | Runs a registered global job (5/minute/admin)                                                      | `system.job.run`                                                                                                                                                                                                          | **Yes**                                                      |
+| Load demo data (`loadDemoDataAction`)                                                                                                                                  | Seeds/replaces tagged sample rows in the system DB only; no per-user DB files                      | `admin.demo.seed`                                                                                                                                                                                                         | **Yes**                                                      |
+| Remove demo data (`removeDemoDataAction`)                                                                                                                              | Deletes only demo-tagged rows; real accounts/rows and audit history stay                           | `admin.demo.remove`                                                                                                                                                                                                       | **Yes**                                                      |
 | Retry email (`retryEmailAction`)                                                                                                                                       | Re-queues a failed/dead outbox row                                                                 | `system.email.retry`                                                                                                                                                                                                      | **Yes**                                                      |
 | Error triage (`resolveErrorAction` / `ignoreErrorAction` / `reopenErrorAction`)                                                                                        | Reversible status change on a grouped error                                                        | `error.resolve` / `.ignore` / `.reopen`                                                                                                                                                                                   | No (still owner-only + audited)                              |
 | User detail access/agent controls (disable/enable, sign out everywhere, resend verification, send password reset, revoke token(s), auto-apply and daily-cap overrides) | Metadata/account changes; each has its own confirmation sheet                                      | `user.disable`, `user.enable`, `user.sign_out_everywhere`, `user.resend_verification`, `user.send_password_reset`, `user.revoke_api_token`, `user.revoke_all_api_tokens`, `user.agent_auto_apply`, `user.agent_daily_cap` | No (owner-only + audited; delete is the irreversible action) |
@@ -123,6 +125,43 @@ Re-authentication (`reauthAction`) verifies the owner's password when a credenti
 stores the 10-minute cookie; Google-only owners use "Sign in with Google again". A successful
 owner sign-in also sets the cookie. See [USERS.md](USERS.md) and [system.md](system.md) for
 each control's effect and refusal cases.
+
+## Demo data (testing only)
+
+`/admin/system` has a **Demo data** section, marked "For testing only, remove before launch", with
+**Load demo data** and **Remove demo data** buttons. Each button opens a typed-free confirmation
+dialog describing the plain effect; loading says "Adds 12 sample members and their activity. Real
+accounts are never touched." Both server actions require `assertSuperAdminAction()`, the 10-minute
+recent-auth cookie, Zod validation and write a real `admin.demo.seed` / `admin.demo.remove` audit
+row. While demo rows exist, every admin page shows a **Demo data is loaded** banner at the top with
+a link back to the section. On the Overview, when there are no real users beyond the owner and no
+demo data, a small hint card shows the same **Load demo data** action.
+
+The service lives in `src/server/admin/demo/`:
+
+- `seedAdminDemoData()` builds a deterministic set from a fixed seed (relative to now) and replaces
+  any previous demo set inside one system-DB transaction, so seeding twice does not duplicate rows.
+- `removeAdminDemoData()` deletes only rows tagged with a `demo-` user id or `demo-` key/fingerprint
+  prefix (and clears the user lookup and DB-size caches).
+- `getAdminDemoStatus()` returns `{ loaded, counts }` for the section and banner.
+
+The set is 12 fake members with varied last-seen times and sign-in history (3 online now, one
+disabled, a few unverified), 30 days of weekday/hour-shaped activity across all areas, sign-ups
+spread over 30 days, login events with masked addresses/IPs and every failure reason, 9 grouped
+redacted errors (open/resolved/ignored plus one regressed), 18 agent runs across two
+providers/models with ok/error/capped outcomes and latencies, system job runs including a failure,
+and sent/failed/dead outbox rows with empty variables.
+
+**Safety and exact marking.** Fake users have `demo-` ids, `<name>@demo.planvell.invalid` emails
+and non-existent `dbPath`s under the users directory; nothing opens or creates their database
+files. They have no credentials or Google identity and never sign in (blocked by domain prefix,
+no-credential checks, flow guards and `openUserDb`). Every seeded row in `user_presence`,
+`login_events`, `activity_events`, `activity_daily`, `app_errors`/`app_error_hits`, `agent_runs`,
+`job_runs_system` and `email_outbox` carries a demo user id or `demo-` key prefix. Demo accounts
+are excluded from `MAX_USERS` and real-user owner-delete counts, from `listActiveUsers()` /
+`forEachUserDb()` per-user job loops, from per-user backups, and from the email sender/retry/enqueue
+paths (demo outbox rows are already terminal and are skipped even if forced back to pending). The
+seeding/removal audit rows are real and are kept by removal.
 
 ## Kill switch and maintenance banner
 
@@ -185,9 +224,19 @@ under 150 KB at 1280×900 and 390×844, light and dark.
 | System       | ![System light 1280](screenshots/final/system-light-1280.webp)             | ![System dark 1280](screenshots/final/system-dark-1280.webp)             | ![System light 390](screenshots/final/system-light-390.webp)             | ![System dark 390](screenshots/final/system-dark-390.webp)             |
 | Audit log    | ![Audit light 1280](screenshots/final/audit-light-1280.webp)               | ![Audit dark 1280](screenshots/final/audit-dark-1280.webp)               | ![Audit light 390](screenshots/final/audit-light-390.webp)               | ![Audit dark 390](screenshots/final/audit-dark-390.webp)               |
 
-To regenerate: seed a throwaway database with `scripts/admin-demo-data.ts` (it refuses
-`./data/planner*.db`, allowing only `./data/e2e.db` or a temp directory), point a running
-server at it, and capture with `scripts/admin-screenshots.ts`.
+To regenerate final screenshots: seed a throwaway database with `scripts/admin-demo-data.ts` (it
+refuses `./data/planner*.db`, allowing only `./data/e2e.db` or a temp directory), point a running
+server at it, and capture with `scripts/admin-screenshots.ts`. The in-app **Load demo data** button
+seeds the same kind of metadata-only set into the system database for manual checks.
+
+Demo data screenshots (light/dark, 1280 and 390, all under 150 KB) are in
+`docs/admin/screenshots/demo/`:
+
+| View              | Light · 1280                                                              | Dark · 1280                                                             | Light · 390                                                             | Dark · 390                                                            |
+| ----------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Demo data section | ![Demo section light 1280](screenshots/demo/demo-section-light-1280.webp) | ![Demo section dark 1280](screenshots/demo/demo-section-dark-1280.webp) | ![Demo section light 390](screenshots/demo/demo-section-light-390.webp) | ![Demo section dark 390](screenshots/demo/demo-section-dark-390.webp) |
+| Overview · demo   | ![Overview demo light 1280](screenshots/demo/overview-light-1280.webp)    | ![Overview demo dark 1280](screenshots/demo/overview-dark-1280.webp)    | ![Overview demo light 390](screenshots/demo/overview-light-390.webp)    | ![Overview demo dark 390](screenshots/demo/overview-dark-390.webp)    |
+| Users · demo      | ![Users demo light 1280](screenshots/demo/users-light-1280.webp)          | ![Users demo dark 1280](screenshots/demo/users-dark-1280.webp)          | ![Users demo light 390](screenshots/demo/users-light-390.webp)          | ![Users demo dark 390](screenshots/demo/users-dark-390.webp)          |
 
 ## Verification
 
@@ -197,6 +246,11 @@ server at it, and capture with `scripts/admin-screenshots.ts`.
   and checks page caps, redaction and log leakage; action tests cover Zod validation, audit
   rows and recent-auth requirements; `src/app/(admin)/admin/system/actions.test.ts` asserts
   recent auth is required for banner, retry-email and run-job actions.
+- **Demo data:** `src/server/admin/demo/demo.test.ts` covers deterministic counts, idempotence,
+  exact removal leaving real rows untouched, job/MAX_USERS/backup/email safety, no sign-in and no
+  per-user files; `src/app/(admin)/admin/system/demo-actions.test.ts` covers recent auth, member
+  refusal, Zod validation and audit rows; `e2e/55-admin-demo.spec.ts` covers load/populated
+  pages/remove, the Overview hint and banner, member 404 and axe at 1280/390 light/dark.
 - **E2E:** `e2e/46`–`e2e/51` cover each page; `e2e/52-admin-security.spec.ts` walks the
   filesystem to assert every page and API route is owner-only (member 404, signed-out
   redirect/401, owner 200, no-store/noindex); `e2e/53-admin-accessibility.spec.ts` runs axe on
