@@ -303,7 +303,7 @@ export function normalizeAreaName(value: string): string {
 }
 
 export function areaNameKey(value: string): string {
-  return normalizeAreaName(value).toLocaleLowerCase();
+  return normalizeAreaName(value).toLowerCase();
 }
 
 export function findAreaMatch(names: readonly string[], candidate: string): string | null {

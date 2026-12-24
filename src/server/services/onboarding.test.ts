@@ -269,6 +269,32 @@ describe("idempotent wizard step creation", () => {
     expect(names).toEqual(["Creative Work", "Health"]);
   });
 
+  it("caps custom areas at 12 and rejects long names without deleting seeded areas", async () => {
+    const custom = Array.from({ length: 13 }, (_, index) => `Custom ${index + 1}`);
+    await expect(
+      onboardingMod.saveAreasStep({ selected: custom, custom: [] }),
+    ).rejects.toThrow("up to 12");
+    await expect(
+      onboardingMod.saveAreasStep({ selected: ["Health"], custom: ["A".repeat(61)] }),
+    ).rejects.toThrow("under 60");
+    const names = (await dbMod.db.select().from(schemaMod.areas)).map((row) => row.name).sort();
+    expect(names).toEqual([
+      "Career",
+      "Finance",
+      "Health",
+      "Hobbies",
+      "Learning",
+      "Relationships",
+    ]);
+  });
+
+  it("returns the custom-area cap as a friendly action error", async () => {
+    const actions = await import("@/app/(onboarding)/welcome/actions");
+    const custom = Array.from({ length: 13 }, (_, index) => `Extra ${index + 1}`);
+    const result = await actions.saveStepAction(2, { selected: custom, custom });
+    expect(result).toEqual({ ok: false, error: "You can add up to 12 custom areas." });
+  });
+
   it("creates goals and theme once, linking the right area, unit and metric", async () => {
     await onboardingMod.saveAreasStep({
       selected: ["Health", "Finance", "Learning"],

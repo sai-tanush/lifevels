@@ -48,6 +48,8 @@ import {
 import { seedDefaults } from "@/server/db/seed";
 import { todayISO, yearPeriod } from "@/lib/dates";
 import {
+  MAX_AREA_NAME_LENGTH,
+  MAX_CUSTOM_AREAS,
   ONBOARDING_KEYS,
   SEEDED_AREAS,
   TRACKER_PRESETS,
@@ -174,8 +176,25 @@ export async function saveAreasStep(input: AreaSelectionInput): Promise<void> {
   );
   const selectedSeeded = new Set<string>();
   for (const name of selected) {
+    if (name.length > MAX_AREA_NAME_LENGTH) {
+      throw new OnboardingActionError("Keep it under 60 characters.");
+    }
     const seeded = seededByKey.get(areaNameKey(name));
     if (seeded) selectedSeeded.add(seeded);
+  }
+  const customByKey = new Map<string, string>();
+  for (const raw of [...selected, ...input.custom]) {
+    const name = normalizeAreaName(raw);
+    if (!name) continue;
+    if (name.length > MAX_AREA_NAME_LENGTH) {
+      throw new OnboardingActionError("Keep it under 60 characters.");
+    }
+    const key = areaNameKey(name);
+    if (seededByKey.has(key)) continue;
+    if (!customByKey.has(key)) customByKey.set(key, name);
+  }
+  if (customByKey.size > MAX_CUSTOM_AREAS) {
+    throw new OnboardingActionError("You can add up to 12 custom areas.");
   }
   for (const seed of SEEDED_AREAS) {
     if (selectedSeeded.has(seed.name)) {
@@ -183,14 +202,6 @@ export async function saveAreasStep(input: AreaSelectionInput): Promise<void> {
     } else {
       await db.delete(areas).where(eq(areas.name, seed.name));
     }
-  }
-  const customByKey = new Map<string, string>();
-  for (const raw of [...selected, ...input.custom]) {
-    const name = normalizeAreaName(raw);
-    if (!name) continue;
-    const key = areaNameKey(name);
-    if (seededByKey.has(key)) continue;
-    if (!customByKey.has(key)) customByKey.set(key, name);
   }
   const existingKeys = new Set(
     (await db.select({ name: areas.name }).from(areas)).map((row) => areaNameKey(row.name)),
