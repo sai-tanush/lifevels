@@ -1,10 +1,8 @@
 import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { isAdminDemoRowId } from "@/lib/admin-demo";
 import { maskEmail } from "@/server/email/mask";
 import { systemDb } from "@/server/system/client";
-import {
-  emailOutbox,
-  type EmailOutboxStatus,
-} from "@/server/system/schema";
+import { emailOutbox, type EmailOutboxStatus } from "@/server/system/schema";
 
 export const OUTBOX_ERROR_PREVIEW_MAX = 160;
 export const OUTBOX_FAILURE_LIMIT = 20;
@@ -37,9 +35,7 @@ export type EmailOutboxOverview = {
 
 export function truncateOutboxError(raw: string | null | undefined): string {
   const text = (raw ?? "").replace(/\s+/g, " ").trim();
-  return text.length > OUTBOX_ERROR_PREVIEW_MAX
-    ? text.slice(0, OUTBOX_ERROR_PREVIEW_MAX)
-    : text;
+  return text.length > OUTBOX_ERROR_PREVIEW_MAX ? text.slice(0, OUTBOX_ERROR_PREVIEW_MAX) : text;
 }
 
 /** Status counts and recent failed/dead rows. Never reads variables_json. */
@@ -80,8 +76,9 @@ export function getEmailOutboxOverview(): EmailOutboxOverview {
     .all();
 
   const failures: OutboxFailureRow[] = rows
-    .filter((row): row is typeof row & { status: "failed" | "dead" } =>
-      row.status === "failed" || row.status === "dead",
+    .filter(
+      (row): row is typeof row & { status: "failed" | "dead" } =>
+        row.status === "failed" || row.status === "dead",
     )
     .map((row) => ({
       id: row.id,
@@ -96,14 +93,13 @@ export function getEmailOutboxOverview(): EmailOutboxOverview {
   return { counts, total, failures };
 }
 
-export type RetryOutboxResult =
-  | { ok: true }
-  | { ok: false; reason: "not_found" | "not_retryable" };
+export type RetryOutboxResult = { ok: true } | { ok: false; reason: "not_found" | "not_retryable" };
 
 /** Moves a failed/dead row back to pending with a fresh retry budget. */
 export function retryOutboxRow(id: string, now: Date = new Date()): RetryOutboxResult {
   const rowId = id.trim();
   if (!rowId) return { ok: false, reason: "not_found" };
+  if (isAdminDemoRowId(rowId)) return { ok: false, reason: "not_retryable" };
   const result = systemDb
     .update(emailOutbox)
     .set({

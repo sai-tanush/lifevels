@@ -23,6 +23,7 @@ import { runMigrations } from "./migrate";
 import * as schema from "./schema";
 import { seedDefaultsOnFirstBoot } from "./seed";
 import { clearUserCache, getCachedUser, setCachedUser } from "../system/user-cache";
+import { isAdminDemoUserId } from "@/lib/admin-demo";
 import { findUserById, listActiveUsers } from "../system/users";
 import {
   areaForPath,
@@ -195,7 +196,7 @@ export function openUserDb(userId: string): UserDb {
   }
 
   const user = findUserById(userId);
-  if (!user || user.status !== "active") {
+  if (!user || user.status !== "active" || isAdminDemoUserId(user.id)) {
     throw new UnauthorizedError("Unknown or disabled user.");
   }
 
@@ -235,6 +236,7 @@ export async function forEachUserDb(
   const errors: string[] = [];
 
   for (const user of activeUsers) {
+    if (isAdminDemoUserId(user.id)) continue;
     ran += 1;
     try {
       const userDb = openUserDb(user.id);

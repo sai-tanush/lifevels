@@ -7,8 +7,11 @@ import { PageHeader } from "@/components/lifeos/page-header";
 import { Section } from "@/components/lifeos/section";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import { getAdminOverview } from "@/server/admin/overview";
+import { getAdminDemoStatus, hasRealUsersBeyondOwner } from "@/server/admin/demo";
 import { getActivityAnalytics } from "@/server/admin/activity/analytics";
 import { requireSuperAdmin } from "@/server/admin/guard";
+import { DemoHintCard } from "@/components/admin/system/demo-data-panel";
+import { hasPasswordCredential } from "@/server/system/credentials";
 import type { LoginReason } from "@/server/system/schema";
 import {
   DeviceSplitChart,
@@ -47,10 +50,13 @@ function seenLabel(date: Date, now: Date): string {
 }
 
 export default async function AdminOverviewPage() {
-  await requireSuperAdmin();
+  const admin = await requireSuperAdmin();
   const data = getAdminOverview();
   const analytics = getActivityAnalytics(data.generatedAt);
   const now = data.generatedAt;
+  const demo = getAdminDemoStatus();
+  const showDemoHint = !demo.loaded && !hasRealUsersBeyondOwner();
+  const hasPassword = hasPasswordCredential(admin.id);
 
   return (
     <Page width="dashboard">
@@ -60,21 +66,15 @@ export default async function AdminOverviewPage() {
         description="Who is using Planvell right now. Metadata only — never user content."
       />
 
+      {showDemoHint ? <DemoHintCard hasPassword={hasPassword} /> : null}
+
       <Section title="At a glance" description="Live counts from the system database.">
         <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border @min-[620px]:grid-cols-2 @min-[980px]:grid-cols-4">
           <div className="bg-bg p-4" data-testid="admin-stat-total-users">
-            <StatTile
-              label="Total users"
-              value={data.totalUsers}
-              hint="Accounts in the system"
-            />
+            <StatTile label="Total users" value={data.totalUsers} hint="Accounts in the system" />
           </div>
           <div className="bg-bg p-4" data-testid="admin-stat-active-now">
-            <StatTile
-              label="Active now"
-              value={data.activeNow}
-              hint="Seen in the last 5 minutes"
-            />
+            <StatTile label="Active now" value={data.activeNow} hint="Seen in the last 5 minutes" />
           </div>
           <div className="bg-bg p-4" data-testid="admin-stat-signups">
             <StatTile
@@ -99,9 +99,7 @@ export default async function AdminOverviewPage() {
                     className="flex items-baseline justify-between gap-2 text-[12px] leading-snug"
                   >
                     <span className="min-w-0 truncate text-text">{row.emailMasked}</span>
-                    <span className="shrink-0 text-text-muted">
-                      {REASON_LABELS[row.reason]}
-                    </span>
+                    <span className="shrink-0 text-text-muted">{REASON_LABELS[row.reason]}</span>
                   </li>
                 ))}
               </ul>

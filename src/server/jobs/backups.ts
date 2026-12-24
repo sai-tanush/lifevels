@@ -4,6 +4,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { headers } from "next/headers";
 import { formatInTimeZone } from "@/lib/dates";
+import { isAdminDemoUserId } from "@/lib/admin-demo";
 import { appDatabasePath } from "@/server/system/paths";
 import { systemDb, systemSqlite } from "@/server/system/client";
 import { users as systemUsers } from "@/server/system/schema";
@@ -63,7 +64,8 @@ function listSystemUsers(): SystemUserRow[] {
     return systemDb
       .select({ id: systemUsers.id, dbPath: systemUsers.dbPath, role: systemUsers.role })
       .from(systemUsers)
-      .all();
+      .all()
+      .filter((user) => !isAdminDemoUserId(user.id));
   } catch {
     return [];
   }

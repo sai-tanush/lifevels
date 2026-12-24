@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import { count, eq, ne } from "drizzle-orm";
+import { and, count, eq, ne, notLike } from "drizzle-orm";
 import { parseAllowedEmails } from "@/lib/auth/google-signin";
+import { ADMIN_DEMO_USER_PREFIX, isAdminDemoEmail, isAdminDemoUserId } from "@/lib/admin-demo";
 import { getEffectiveSignupPolicy } from "@/server/admin/system/signup-policy";
 import { invalidateUserTokens } from "./auth-tokens";
 import { systemDb } from "./client";
@@ -59,7 +60,7 @@ export function listActiveUsers(): User[] {
   return systemDb
     .select()
     .from(users)
-    .where(eq(users.status, "active"))
+    .where(and(eq(users.status, "active"), notLike(users.id, `${ADMIN_DEMO_USER_PREFIX}%`)))
     .orderBy(users.createdAt)
     .all();
 }
@@ -82,8 +83,7 @@ function removeDatabaseFiles(dbPath: string): void {
 }
 
 export type DeleteUserAccountResult =
-  | { ok: true; user: User }
-  | { ok: false; reason: "not_found" | "owner_has_other_users" };
+  { ok: true; user: User } | { ok: false; reason: "not_found" | "owner_has_other_users" };
 
 /**
  * Deletes a user's account: removes their system row and database files.
@@ -95,8 +95,11 @@ export function deleteUserAccount(userId: string): DeleteUserAccountResult {
   if (!user) return { ok: false, reason: "not_found" };
   if (user.role === "owner") {
     const others =
-      systemDb.select({ value: count() }).from(users).where(ne(users.id, userId)).get()?.value ??
-      0;
+      systemDb
+        .select({ value: count() })
+        .from(users)
+        .where(and(ne(users.id, userId), notLike(users.id, `${ADMIN_DEMO_USER_PREFIX}%`)))
+        .get()?.value ?? 0;
     if (others > 0) return { ok: false, reason: "owner_has_other_users" };
   }
   systemDb.delete(users).where(eq(users.id, userId)).run();
@@ -145,19 +148,21 @@ export function resolveNewAccountPolicy(
 ): { ok: true; email: string; isOwner: boolean } | { ok: false; reason: SignInRefusal } {
   const email = normalizeUserEmail(rawEmail);
   if (!email || !EMAIL_PATTERN.test(email)) return { ok: false, reason: "not_allowed" };
+  if (isAdminDemoEmail(email)) return { ok: false, reason: "not_allowed" };
 
   const ownerEmail = configuredOwnerEmail();
   const policy = getEffectiveSignupPolicy();
-  if (
-    policy.mode !== "open" &&
-    !policy.allowedEmails.includes(email) &&
-    email !== ownerEmail
-  ) {
+  if (policy.mode !== "open" && !policy.allowedEmails.includes(email) && email !== ownerEmail) {
     return { ok: false, reason: "not_allowed" };
   }
 
   if (policy.maxUsers !== null) {
-    const total = systemDb.select({ value: count() }).from(users).get()?.value ?? 0;
+    const total =
+      systemDb
+        .select({ value: count() })
+        .from(users)
+        .where(notLike(users.id, `${ADMIN_DEMO_USER_PREFIX}%`))
+        .get()?.value ?? 0;
     if (total >= policy.maxUsers) return { ok: false, reason: "max_users" };
   }
 
@@ -209,11 +214,7 @@ export function markUserEmailVerified(userId: string, verifiedAt: Date = new Dat
   const user = findUserById(userId);
   if (!user) return false;
   if (user.emailVerifiedAt) return false;
-  systemDb
-    .update(users)
-    .set({ emailVerifiedAt: verifiedAt })
-    .where(eq(users.id, userId))
-    .run();
+  systemDb.update(users).set({ emailVerifiedAt: verifiedAt }).where(eq(users.id, userId)).run();
   clearUserCache(userId);
   return true;
 }
@@ -246,9 +247,11 @@ export function bumpSessionVersion(userId: string): number | null {
 export function upsertUserOnSignIn(input: UpsertUserInput): UpsertUserResult {
   const email = normalizeUserEmail(input.email);
   if (!email || !EMAIL_PATTERN.test(email)) return refuse("not_allowed");
+  if (isAdminDemoEmail(email)) return refuse("not_allowed");
 
   const existing = findUserByEmail(email);
   if (existing) {
+    if (isAdminDemoUserId(existing.id)) return refuse("not_allowed");
     if (existing.status === "disabled") return refuse("disabled");
 
     const adopted = adoptOwnerIfEligible(existing);
@@ -289,11 +292,7 @@ export function ensureOwner(): User {
   if (current) {
     if (!current.emailVerifiedAt) {
       const now = new Date();
-      systemDb
-        .update(users)
-        .set({ emailVerifiedAt: now })
-        .where(eq(users.id, current.id))
-        .run();
+      systemDb.update(users).set({ emailVerifiedAt: now }).where(eq(users.id, current.id)).run();
       deletePasswordCredential(current.id);
       invalidateUserTokens(current.id, undefined, now);
       bumpSessionVersion(current.id);
