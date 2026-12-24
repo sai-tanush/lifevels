@@ -72,6 +72,7 @@ async function signInFresh(
   const context = await browser.newContext({
     baseURL,
     viewport: { width: 1280, height: 900 },
+    timezoneId: "Asia/Kolkata",
     storageState: { cookies: [], origins: [] },
   });
   const response = await context.request.post("/api/auth/test-login", {
@@ -184,6 +185,21 @@ test("step 2 validates long names, blocks duplicates and lets custom chips be re
     await page.getByRole("button", { name: "Remove Garden" }).click();
     await expect(page.getByRole("button", { name: "Garden", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Remove Garden" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Remove Creative Writing" }).click();
+
+    // Custom areas are capped at 12 with a visible explanation.
+    for (let index = 1; index <= 12; index += 1) {
+      await page.getByLabel("Add your own").fill(`Custom ${index}`);
+      await page.getByRole("button", { name: "Add", exact: true }).click();
+      await expect(page.getByRole("button", { name: `Custom ${index}`, exact: true })).toBeVisible();
+    }
+    await page.getByLabel("Add your own").fill("Custom 13");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByText("You can add up to 12 custom areas.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Custom 13", exact: true })).toHaveCount(0);
+    for (let index = 1; index <= 12; index += 1) {
+      await page.getByRole("button", { name: `Remove Custom ${index}`, exact: true }).click();
+    }
 
     // Next succeeds with the deselected custom chip dropped from the submitted list.
     await clickNext(page);
@@ -245,6 +261,24 @@ test("no habit is preselected, the summary stays empty and Preferences lists gro
     expect(readUserSetting(user.id, "onboarding.status")).toBe("completed");
     expect(readUserSetting(user.id, "whatsnew.seen_version")).toBe(CHANGELOG_VERSION);
     expect(readUserRows(user.id, "select name from trackers")).toEqual([]);
+
+    // A fresh account with zero trackers renders empty states, not errors or NaN.
+    await expect(page.getByText("No daily habits yet.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Create a tracker" })).toBeVisible();
+    await page.goto("/daily");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText("No daily habits yet.")).toBeVisible();
+    await expect(page.locator("main")).not.toContainText("NaN");
+    await page.goto("/hobbies");
+    await expect(page.getByText(/No active trackers yet/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add a tracker" })).toBeVisible();
+    await expect(page.locator("main")).not.toContainText("NaN");
+    await page.goto("/analytics?tab=habits");
+    await expect(page.getByText(/No activity logged in/)).toBeVisible();
+    await expect(page.locator("main")).not.toContainText("NaN");
+    await page.goto("/reviews");
+    await expect(page.getByRole("heading", { name: "Reviews", level: 1 })).toBeVisible();
+    await expect(page.locator("main")).not.toContainText("NaN");
 
     // Settings → Preferences uses the same grouped timezone list.
     await page.goto("/settings/preferences");

@@ -104,6 +104,9 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
+  withE2eDb((sqlite) => {
+    sqlite.prepare("delete from trackers where id = ?").run("e2e-meditation");
+  });
   providerServer.closeAllConnections?.();
   await new Promise<void>((resolve) => providerServer.close(() => resolve()));
 });

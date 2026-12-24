@@ -155,3 +155,9 @@ test("badminton matches, win rate, edit and delete log", async ({ page }) => {
   await expect(page.getByText("No logs yet. Add the first one above.")).toBeVisible();
   await expect(record.getByText("—", { exact: true }).first()).toBeVisible();
 });
+
+test.afterAll(() => {
+  withE2eDb((sqlite) => {
+    sqlite.prepare("delete from trackers where id = ?").run("e2e-badminton");
+  });
+});
