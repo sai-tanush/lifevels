@@ -26,7 +26,11 @@ import {
   normalizeUserEmail,
   resolveNewAccountPolicy,
 } from "@/server/system/users";
-import { AUTH_RATE_LIMITS, hitAuthAttempt } from "@/server/system/auth-attempts";
+import {
+  AUTH_RATE_LIMITS,
+  peekAuthAttempt,
+  reserveAuthAttempt,
+} from "@/server/system/auth-attempts";
 import { displayNameFor, formatAuthTimestamp, queueAuthEmail, trimAppUrl } from "./email-notify";
 
 export type FlowResult = { ok: true } | { ok: false; error: string };
@@ -297,7 +301,7 @@ export async function authenticateWithPassword({
     if (matches) {
       return { ok: false, error: AUTH_MESSAGES.accountDisabled, reason: "disabled" };
     }
-    return { ok: false, error: AUTH_MESSAGES.invalidCredentials, reason: "wrong_password" };
+    return { ok: false, error: AUTH_MESSAGES.invalidCredentials, reason: "disabled" };
   }
   if (!user || user.status !== "active" || isAdminDemoUserId(user.id)) {
     await runDummyPasswordCheck(password);
@@ -434,15 +438,30 @@ export async function verifyDeleteAccountConfirmation({
   }
 
   if (hasPasswordCredential(userId)) {
-    const limit = hitAuthAttempt(
-      `delete-account:user:${userId}`,
+    const limitKey = `delete-account:user:${userId}`;
+    const currentLimit = peekAuthAttempt(
+      limitKey,
       AUTH_RATE_LIMITS.deleteAccount.limit,
       AUTH_RATE_LIMITS.deleteAccount.windowMs,
       now,
     );
-    if (!limit.allowed) return { ok: false, error: AUTH_MESSAGES.rateLimited };
-    const matches = await verifyUserPassword(userId, password ?? "");
+    if (!currentLimit.allowed) return { ok: false, error: AUTH_MESSAGES.rateLimited };
+    const reservation = reserveAuthAttempt(
+      limitKey,
+      AUTH_RATE_LIMITS.deleteAccount.limit,
+      AUTH_RATE_LIMITS.deleteAccount.windowMs,
+      now,
+    );
+    if (!reservation.allowed) return { ok: false, error: AUTH_MESSAGES.rateLimited };
+    let matches = false;
+    try {
+      matches = await verifyUserPassword(userId, password ?? "");
+    } catch (error) {
+      reservation.release();
+      throw error;
+    }
     if (!matches) return { ok: false, error: AUTH_MESSAGES.currentPasswordWrong };
+    reservation.release();
     return { ok: true };
   }
 

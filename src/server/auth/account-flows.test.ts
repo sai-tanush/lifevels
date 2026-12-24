@@ -604,7 +604,7 @@ describe("disabled account sign-in", () => {
       ).toEqual({
         ok: false,
         error: "Email or password is wrong.",
-        reason: "wrong_password",
+        reason: "disabled",
       });
     },
     40000,
@@ -670,6 +670,58 @@ describe("delete account confirmation", () => {
     },
     40000,
   );
+
+  it(
+    "does not spend the rate limit budget on a correct password",
+    async () => {
+      await signUp("delete-release@example.com");
+      const user = users.findUserByEmail("delete-release@example.com")!;
+      const input = {
+        userId: user.id,
+        email: user.email,
+        typedEmail: user.email,
+      };
+
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        expect(
+          await flows.verifyDeleteAccountConfirmation({
+            ...input,
+            password: "wrong-long-password",
+          }),
+        ).toEqual({ ok: false, error: "Current password is wrong." });
+      }
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        expect(
+          await flows.verifyDeleteAccountConfirmation({
+            ...input,
+            password: GOOD_PASSWORD,
+          }),
+        ).toEqual({ ok: true });
+      }
+    },
+    40000,
+  );
+
+  it("treats a Google account with a password credential as password protected", async () => {
+    const google = users.upsertUserOnSignIn({ email: "delete-both@example.com" });
+    expect(google.ok).toBe(true);
+    if (!google.ok) return;
+    await credentials.setPasswordCredential(google.user.id, GOOD_PASSWORD);
+    const input = {
+      userId: google.user.id,
+      email: google.user.email,
+      typedEmail: google.user.email,
+      typedDelete: "DELETE",
+    };
+
+    expect(await flows.verifyDeleteAccountConfirmation(input)).toEqual({
+      ok: false,
+      error: "Current password is wrong.",
+    });
+    expect(
+      await flows.verifyDeleteAccountConfirmation({ ...input, password: GOOD_PASSWORD }),
+    ).toEqual({ ok: true });
+  });
 
   it("requires the typed word DELETE and email for accounts without a password", async () => {
     const google = users.upsertUserOnSignIn({ email: "delete-google@example.com" });

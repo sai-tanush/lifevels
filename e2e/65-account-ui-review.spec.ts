@@ -253,7 +253,7 @@ test("disabled accounts show the disabled message only after the right password"
     await submitLogin(loginPage, user.email, PASSWORD);
     await expect(loginPage.getByRole("alert").filter({ hasText: DISABLED_MESSAGE })).toBeVisible();
     await expect(loginPage).toHaveURL(/\/login/);
-    expect(loginReasons(user.email).slice(0, 2)).toEqual(["disabled", "wrong_password"]);
+    expect(loginReasons(user.email).slice(0, 2)).toEqual(["disabled", "disabled"]);
   } finally {
     await loginContext.close();
     await user.context.close();

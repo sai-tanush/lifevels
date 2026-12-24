@@ -120,7 +120,7 @@ describe("loginEmailAction disabled accounts", () => {
     });
   });
 
-  it("keeps the generic message and wrong_password reason for a wrong password", async () => {
+  it("keeps the generic message and logs disabled for a wrong password", async () => {
     await createDisabledUser("disabled-wrong@example.com");
     const result = await actions.loginEmailAction(
       undefined,
@@ -131,7 +131,7 @@ describe("loginEmailAction disabled accounts", () => {
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({
       success: false,
-      reason: "wrong_password",
+      reason: "disabled",
       method: "password",
     });
   });
