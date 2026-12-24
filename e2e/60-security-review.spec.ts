@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
 import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
+import { clearBackupThrottle } from "./helpers";
 
 const TEST_LOGIN_SECRET =
   process.env.E2E_TEST_LOGIN_SECRET ?? "e2e-test-login-secret-please-change-0123456789";
@@ -66,13 +67,6 @@ async function createMember(
   return { context, id: body.user.id };
 }
 
-function clearBackupThrottle(): void {
-  if (!fs.existsSync(SYSTEM_DB_PATH)) return;
-  withSystemDb((sqlite) => {
-    sqlite.prepare("delete from auth_attempts where key like 'backups:run:%'").run();
-  });
-}
-
 test("members are blocked from backups and only the owner sees backup and job sections", async ({
   browser,
   baseURL,
@@ -114,8 +108,16 @@ test("members are blocked from backups and only the owner sees backup and job se
 
       const ownerRun = await page.request.post("/api/backups");
       expect(ownerRun.status()).toBe(200);
-      expect(await ownerRun.json()).toMatchObject({ ok: true });
+      const ownerRunBody = (await ownerRun.json()) as { ok: boolean; filename: string };
+      expect(ownerRunBody).toMatchObject({ ok: true });
       expect(fs.existsSync(E2E_BACKUP_DIR)).toBe(true);
+
+      const memberDownload = await member.context.request.get(
+        `/api/backups/${encodeURIComponent(ownerRunBody.filename)}`,
+        { maxRedirects: 0 },
+      );
+      expect(memberDownload.status()).toBe(404);
+      expect(await memberDownload.text()).not.toContain("SQLite format 3");
 
       const ownerRepeat = await page.request.post("/api/backups");
       expect(ownerRepeat.status()).toBe(429);
