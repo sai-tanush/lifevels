@@ -13,9 +13,10 @@ const SYSTEM_DB_PATH = process.env.SYSTEM_DATABASE_PATH?.trim()
 const USERS_DIR = process.env.USERS_DIR?.trim()
   ? path.resolve(process.cwd(), process.env.USERS_DIR.trim())
   : DB_PATH.replace(/\.db$/i, "-users");
-const BACKUP_DIR = process.env.BACKUP_DIR?.trim()
-  ? path.resolve(process.cwd(), process.env.BACKUP_DIR.trim())
-  : path.join(path.dirname(DB_PATH), "backups");
+const BACKUP_DIR = path.resolve(
+  process.cwd(),
+  process.env.BACKUP_DIR?.trim() || "./data/e2e-backups",
+);
 
 function withSystemDb<T>(fn: (sqlite: Database.Database) => T): T {
   const sqlite = new Database(SYSTEM_DB_PATH);
@@ -233,7 +234,7 @@ test("user detail audit entries render detail as chips, not raw JSON", async ({ 
 test("system Backups and Storage sizes render human GB units and disk free is compact", async ({
   page,
 }) => {
-  const folder = path.join(BACKUP_DIR, "2099-12-31");
+  const folder = path.join(BACKUP_DIR, "9999-12-31");
   const usersFolder = path.join(folder, "users");
   const sparseSize = 1.5 * 1024 ** 3;
   fs.mkdirSync(usersFolder, { recursive: true });

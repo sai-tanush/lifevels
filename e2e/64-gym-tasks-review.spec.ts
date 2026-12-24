@@ -22,18 +22,86 @@ function gymXpTotal(): number {
   });
 }
 
+const FINANCE_TABLES = [
+  "fin_accounts",
+  "inv_holdings",
+  "fin_pockets",
+  "recurring_transactions",
+  "alert_inbox",
+  "transactions",
+  "fin_transfers",
+  "inv_valuations",
+] as const;
+
+type FinanceTable = (typeof FINANCE_TABLES)[number];
+type TableSnapshot = { table: FinanceTable; columns: string[]; rows: unknown[][] };
+
+function snapshotFinanceState(): TableSnapshot[] {
+  return withE2eDb((sqlite) =>
+    FINANCE_TABLES.map((table) => {
+      const columns = (
+        sqlite.prepare(`pragma table_info(${table})`).all() as Array<{ name: string }>
+      ).map((column) => column.name);
+      const rows = sqlite
+        .prepare(`select * from ${table}`)
+        .all()
+        .map((row) => columns.map((column) => (row as Record<string, unknown>)[column]));
+      return { table, columns, rows };
+    }),
+  );
+}
+
+function restoreFinanceState(snapshots: TableSnapshot[]): void {
+  const byTable = new Map(snapshots.map((snapshot) => [snapshot.table, snapshot]));
+  withE2eDb((sqlite) => {
+    const restore = sqlite.transaction(() => {
+      sqlite.prepare("delete from transactions").run();
+      sqlite.prepare("delete from fin_transfers").run();
+      sqlite.prepare("delete from inv_valuations").run();
+      sqlite.prepare("delete from alert_inbox").run();
+      sqlite.prepare("delete from recurring_transactions").run();
+      sqlite.prepare("delete from fin_pockets").run();
+      sqlite.prepare("delete from inv_holdings").run();
+      sqlite.prepare("delete from fin_accounts").run();
+      for (const table of [
+        "fin_accounts",
+        "inv_holdings",
+        "fin_pockets",
+        "recurring_transactions",
+        "alert_inbox",
+        "transactions",
+        "fin_transfers",
+        "inv_valuations",
+      ] as const) {
+        const snapshot = byTable.get(table);
+        if (!snapshot || snapshot.rows.length === 0) continue;
+        const columns = snapshot.columns.map((column) => `"${column}"`).join(", ");
+        const placeholders = snapshot.columns.map(() => "?").join(", ");
+        const insert = sqlite.prepare(
+          `insert into ${table} (${columns}) values (${placeholders})`,
+        );
+        for (const row of snapshot.rows) insert.run(...row);
+      }
+    });
+    restore();
+  });
+}
+
 function clearFinanceData(): void {
   withE2eDb((sqlite) => {
-    sqlite.prepare("delete from fin_transfers").run();
-    sqlite.prepare("delete from fin_pockets").run();
-    sqlite.prepare("delete from inv_valuations").run();
-    sqlite.prepare("delete from inv_holdings").run();
     sqlite.prepare("delete from transactions").run();
+    sqlite.prepare("delete from fin_transfers").run();
+    sqlite.prepare("delete from inv_valuations").run();
+    sqlite
+      .prepare("update alert_inbox set account_id = null where account_id is not null")
+      .run();
     sqlite
       .prepare(
-        "update recurring_transactions set account_id = null, pocket_id = null where account_id is not null or pocket_id is not null",
+        "update recurring_transactions set account_id = null, pocket_id = null, holding_id = null where account_id is not null or pocket_id is not null or holding_id is not null",
       )
       .run();
+    sqlite.prepare("delete from fin_pockets").run();
+    sqlite.prepare("delete from inv_holdings").run();
     sqlite.prepare("delete from fin_accounts").run();
   });
 }
@@ -117,46 +185,51 @@ test("net worth hides the vs last month delta on day one and shows it with older
 }) => {
   const today = todayISO();
   const lastMonth = addDays(`${today.slice(0, 7)}-01`, -1);
-  clearFinanceData();
+  const snapshot = snapshotFinanceState();
+  try {
+    clearFinanceData();
 
-  withE2eDb((sqlite) => {
-    sqlite
-      .prepare(
-        "insert into fin_accounts (id, name, type, opening_balance_paise, opening_date) values (?, ?, 'savings', ?, ?)",
-      )
-      .run(uniqueName("DayOne-id"), uniqueName("DayOne"), 15_000_000, today);
-  });
+    withE2eDb((sqlite) => {
+      sqlite
+        .prepare(
+          "insert into fin_accounts (id, name, type, opening_balance_paise, opening_date) values (?, ?, 'savings', ?, ?)",
+        )
+        .run(uniqueName("DayOne-id"), uniqueName("DayOne"), 15_000_000, today);
+    });
 
-  await page.goto("/dashboard");
-  const dashboardNetWorth = page.getByTestId("dashboard-net-worth");
-  await expect(dashboardNetWorth).toBeVisible();
-  await expect(dashboardNetWorth).toContainText("Started this month");
-  await expect(dashboardNetWorth).not.toContainText("vs last month");
+    await page.goto("/dashboard");
+    const dashboardNetWorth = page.getByTestId("dashboard-net-worth");
+    await expect(dashboardNetWorth).toBeVisible();
+    await expect(dashboardNetWorth).toContainText("Started this month");
+    await expect(dashboardNetWorth).not.toContainText("vs last month");
 
-  await page.goto("/finance");
-  const financeNetWorth = page.locator('[data-tour="finance-networth"]');
-  await expect(financeNetWorth.getByTestId("net-worth-tile")).toBeVisible();
-  await expect(financeNetWorth).toContainText("Started this month");
-  await expect(financeNetWorth).not.toContainText("vs last month");
+    await page.goto("/finance");
+    const financeNetWorth = page.locator('[data-tour="finance-networth"]');
+    await expect(financeNetWorth.getByTestId("net-worth-tile")).toBeVisible();
+    await expect(financeNetWorth).toContainText("Started this month");
+    await expect(financeNetWorth).not.toContainText("vs last month");
 
-  clearFinanceData();
-  withE2eDb((sqlite) => {
-    sqlite
-      .prepare(
-        "insert into fin_accounts (id, name, type, opening_balance_paise, opening_date) values (?, ?, 'savings', ?, ?)",
-      )
-      .run(uniqueName("Older-id"), uniqueName("Older"), 0, lastMonth);
-    sqlite
-      .prepare(
-        "insert into fin_accounts (id, name, type, opening_balance_paise, opening_date) values (?, ?, 'savings', ?, ?)",
-      )
-      .run(uniqueName("New-id"), uniqueName("New"), 15_000_000, today);
-  });
+    clearFinanceData();
+    withE2eDb((sqlite) => {
+      sqlite
+        .prepare(
+          "insert into fin_accounts (id, name, type, opening_balance_paise, opening_date) values (?, ?, 'savings', ?, ?)",
+        )
+        .run(uniqueName("Older-id"), uniqueName("Older"), 0, lastMonth);
+      sqlite
+        .prepare(
+          "insert into fin_accounts (id, name, type, opening_balance_paise, opening_date) values (?, ?, 'savings', ?, ?)",
+        )
+        .run(uniqueName("New-id"), uniqueName("New"), 15_000_000, today);
+    });
 
-  await page.goto("/dashboard");
-  await expect(page.getByTestId("dashboard-net-worth")).toContainText(
-    "+₹1,50,000 vs last month",
-  );
+    await page.goto("/dashboard");
+    await expect(page.getByTestId("dashboard-net-worth")).toContainText(
+      "+₹1,50,000 vs last month",
+    );
+  } finally {
+    restoreFinanceState(snapshot);
+  }
 });
 
 test("task quick add parses natural language on Tasks and Today", async ({ page }) => {
