@@ -248,6 +248,34 @@ describe("getSecurityOverview", () => {
     expect(serialized).not.toContain("Test token");
   });
 
+  it("surfaces owner-password and admin re-auth lockouts at their limits", () => {
+    client.systemDb
+      .insert(schema.authAttempts)
+      .values([
+        { key: "login:owner:global", count: 20, windowStart: minutesAgo(5) },
+        { key: "admin:reauth:owner-123456", count: 5, windowStart: minutesAgo(2) },
+      ])
+      .run();
+    const overview = security.getSecurityOverview(NOW);
+    expect(overview.rateLimits.top).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          category: "login:owner",
+          label: "Owner password · global",
+          count: 20,
+          limit: 20,
+        }),
+        expect.objectContaining({
+          category: "admin:reauth",
+          label: "Admin re-auth · user",
+          subject: "owner-…",
+          count: 5,
+          limit: 5,
+        }),
+      ]),
+    );
+  });
+
   it("flags a burst of failed sign-ins in the last hour", () => {
     for (let index = 0; index < 25; index += 1) {
       addLoginEvent({ ipTrunc: "203.0.113.0/24", at: minutesAgo(5) });
