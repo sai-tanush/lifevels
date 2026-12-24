@@ -107,8 +107,10 @@ test("dashboard tour shows once, closes with Esc and can be replayed", async ({ 
     await expect(popover.getByRole("button", { name: "Done" })).toBeVisible();
     await expect(popover.getByRole("button", { name: "Next" })).toHaveCount(0);
 
-    await page.keyboard.press("Escape");
+    await popover.getByRole("button", { name: "Done" }).click();
     await expect(popover).toBeHidden();
+    await expect(page.locator(".driver-overlay")).toHaveCount(0);
+    expect(await page.evaluate(() => document.body.classList.contains("driver-active"))).toBe(false);
     await waitForSetting("tour.dashboard.seen", "1");
 
     // Seen tours do not auto-start on the next visit.
@@ -121,10 +123,17 @@ test("dashboard tour shows once, closes with Esc and can be replayed", async ({ 
     await expect(page.getByRole("heading", { name: "Preferences", level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Product tours" })).toBeVisible();
     await page.getByRole("button", { name: "Replay Dashboard tour" }).click();
-    await expect(page.locator(".driver-popover")).toBeVisible();
-    await expect(page.locator(".driver-popover").getByText("This is today's plan")).toBeVisible();
-    await page.locator(".driver-popover").getByRole("button", { name: "Close tour" }).click();
-    await expect(page.locator(".driver-popover")).toBeHidden();
+    const replay = page.locator(".driver-popover");
+    await expect(replay).toBeVisible();
+    await expect(replay.getByText("This is today's plan")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(replay).toBeHidden();
+    await expect(page.locator(".driver-overlay")).toHaveCount(0);
+    expect(await page.evaluate(() => document.body.classList.contains("driver-active"))).toBe(false);
+    expect(
+      await page.evaluate(() => Boolean(document.activeElement?.closest(".driver-popover"))),
+    ).toBe(false);
+    await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
   } finally {
     restoreSettings(saved);
   }
@@ -142,6 +151,8 @@ test("at most one tour auto-starts per day and the rest stay replayable", async 
     await expect(popover.getByText("This is today's plan")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(popover).toBeHidden();
+    await expect(page.locator(".driver-overlay")).toHaveCount(0);
+    expect(await page.evaluate(() => document.body.classList.contains("driver-active"))).toBe(false);
     await waitForSetting("tour.auto.day", todayISO());
 
     await page.goto("/daily");
