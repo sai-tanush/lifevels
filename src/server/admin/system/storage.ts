@@ -1,6 +1,5 @@
-import fs from "node:fs";
-import path from "node:path";
 import { maskEmail } from "@/server/email/mask";
+import { statDbFile } from "@/server/admin/users/db-size";
 import { systemDb } from "@/server/system/client";
 import { systemDatabasePath } from "@/server/system/paths";
 import { users } from "@/server/system/schema";
@@ -23,23 +22,9 @@ export type StorageOverview = {
   topUsers: UserStorageRow[];
 };
 
-function resolveDbPath(raw: string): string {
-  return path.isAbsolute(raw) ? raw : path.resolve(process.cwd(), raw);
-}
-
-function fileSize(filePath: string): { size: number; exists: boolean } {
-  try {
-    const stat = fs.statSync(filePath);
-    if (!stat.isFile()) return { size: 0, exists: false };
-    return { size: stat.size, exists: true };
-  } catch {
-    return { size: 0, exists: false };
-  }
-}
-
 /** File sizes for the system database and each user database; metadata only. */
 export function getStorageOverview(): StorageOverview {
-  const system = fileSize(systemDatabasePath());
+  const system = statDbFile(systemDatabasePath());
   const rows = systemDb
     .select({
       id: users.id,
@@ -52,7 +37,7 @@ export function getStorageOverview(): StorageOverview {
 
   const userRows: UserStorageRow[] = rows
     .map((row) => {
-      const stat = fileSize(resolveDbPath(row.dbPath));
+      const stat = statDbFile(row.dbPath);
       return {
         id: row.id,
         maskedEmail: maskEmail(row.email),
