@@ -141,12 +141,18 @@ address and signs out.
   | --- | --- |
   | Login per email | 10 / 15 min |
   | Login per IP | 30 / 15 min |
+  | Owner password (all IPs, wrong passwords only) | 20 / 15 min |
+  | Admin re-auth per owner (wrong passwords only) | 5 / 15 min |
   | Sign-up per IP | 5 / hour |
   | Forgot password per email | 3 / hour |
   | Forgot password per IP | 10 / hour |
   | Resend verification per email | 3 / hour |
 
-  Limited requests reply `Too many tries. Wait a few minutes and try again.` Client IP is the
+  The owner-password global window counts only failed password checks, so a correct
+  sign-in is never blocked by (and never uses up) the failure budget; once 20 failures
+  land in 15 minutes, every owner-password attempt gets the rate-limit message until
+  the window passes. Limited requests reply
+  `Too many tries. Wait a few minutes and try again.` Client IP is the
   first `x-forwarded-for` entry (set by Caddy), then `x-real-ip`, then `unknown`.
 - Sessions carry `sv`. Middleware strips any client-supplied `x-lifevels-user` and
   `x-lifevels-sv` headers and forwards the verified values; `getUserDb()` rejects with

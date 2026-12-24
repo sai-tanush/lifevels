@@ -78,6 +78,44 @@ describe("fixed-window auth attempts", () => {
     expect(attempts.hitAuthAttempt("ip:1", 5, WINDOW, NOW).allowed).toBe(true);
   });
 
+  it("peeks at a key without consuming the attempt budget", () => {
+    expect(attempts.peekAuthAttempt("k", 2, WINDOW, NOW)).toEqual({
+      allowed: true,
+      remaining: 2,
+      retryAfterMs: 0,
+    });
+    expect(attempts.peekAuthAttempt("k", 2, WINDOW, NOW)).toEqual({
+      allowed: true,
+      remaining: 2,
+      retryAfterMs: 0,
+    });
+    attempts.hitAuthAttempt("k", 2, WINDOW, NOW);
+    expect(attempts.peekAuthAttempt("k", 2, WINDOW, NOW)).toEqual({
+      allowed: true,
+      remaining: 1,
+      retryAfterMs: 0,
+    });
+    expect(client.systemDb.select().from(schema.authAttempts).all()[0].count).toBe(1);
+    const blockedAt = new Date(NOW.getTime() + 15_000);
+    expect(attempts.peekAuthAttempt("k", 2, WINDOW, blockedAt)).toEqual({
+      allowed: true,
+      remaining: 1,
+      retryAfterMs: 0,
+    });
+    attempts.hitAuthAttempt("k", 2, WINDOW, blockedAt);
+    expect(attempts.peekAuthAttempt("k", 2, WINDOW, blockedAt)).toEqual({
+      allowed: false,
+      remaining: 0,
+      retryAfterMs: 45_000,
+    });
+    const nextWindow = new Date(NOW.getTime() + WINDOW);
+    expect(attempts.peekAuthAttempt("k", 2, WINDOW, nextWindow)).toEqual({
+      allowed: true,
+      remaining: 2,
+      retryAfterMs: 0,
+    });
+  });
+
   it("purges old counters but keeps recent ones", () => {
     attempts.hitAuthAttempt("old", 5, WINDOW, new Date("2026-12-20T00:00:00.000Z"));
     attempts.hitAuthAttempt("recent", 5, WINDOW, NOW);

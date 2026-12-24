@@ -9,11 +9,13 @@ import { safeNextPath } from "@/lib/auth/google-signin";
 import { clearSessionCookie, setSessionCookie } from "@/server/auth/session-cookie";
 import { recordLoginEvent } from "@/server/admin/login-events";
 import { setRecentAuthCookie } from "@/server/admin/recent-auth";
-import { AUTH_RATE_LIMITS, hitAuthAttempt } from "@/server/system/auth-attempts";
+import { AUTH_RATE_LIMITS, hitAuthAttempt, peekAuthAttempt } from "@/server/system/auth-attempts";
 import type { LoginReason } from "@/server/system/schema";
 import { configuredOwnerEmail, ensureOwner, touchLastLogin } from "@/server/system/users";
 
 type LoginState = { error?: string };
+
+const OWNER_PASSWORD_GLOBAL_KEY = "login:owner:global";
 
 export async function loginAction(_prev: LoginState | undefined, formData: FormData) {
   const headerList = await headers();
@@ -34,6 +36,15 @@ export async function loginAction(_prev: LoginState | undefined, formData: FormD
     log({ email: configuredOwnerEmail(), success: false, reason: "rate_limited" });
     return { error: AUTH_MESSAGES.rateLimited };
   }
+  const globalLimit = peekAuthAttempt(
+    OWNER_PASSWORD_GLOBAL_KEY,
+    AUTH_RATE_LIMITS.loginOwner.limit,
+    AUTH_RATE_LIMITS.loginOwner.windowMs,
+  );
+  if (!globalLimit.allowed) {
+    log({ email: configuredOwnerEmail(), success: false, reason: "rate_limited" });
+    return { error: AUTH_MESSAGES.rateLimited };
+  }
 
   const password = String(formData.get("password") ?? "");
   if (!isAuthConfigured()) {
@@ -45,6 +56,15 @@ export async function loginAction(_prev: LoginState | undefined, formData: FormD
     return { error: "Enter your password." };
   }
   if (!verifyPassword(password)) {
+    const failure = hitAuthAttempt(
+      OWNER_PASSWORD_GLOBAL_KEY,
+      AUTH_RATE_LIMITS.loginOwner.limit,
+      AUTH_RATE_LIMITS.loginOwner.windowMs,
+    );
+    if (!failure.allowed) {
+      log({ email: configuredOwnerEmail(), success: false, reason: "rate_limited" });
+      return { error: AUTH_MESSAGES.rateLimited };
+    }
     log({ email: configuredOwnerEmail(), success: false, reason: "wrong_password" });
     return { error: "That password is not right. Try again." };
   }

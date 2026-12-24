@@ -8,16 +8,15 @@ import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { Button } from "@/components/ui/button";
 
 /**
- * Fresh sign-in prompt for destructive admin actions. Password owners confirm
- * with their password; Google-only owners go back through the existing flow.
- * Either way the server stores a 10-minute signed httpOnly recent-auth cookie.
+ * Fresh sign-in prompt for destructive admin actions. Owners confirm with
+ * either their account password or the configured owner password, and the
+ * server stores a 10-minute signed httpOnly recent-auth cookie.
  */
 export function ReAuthDialog({
   hasPassword,
   trigger,
   title = "Confirm it's you",
   description = "Admin changes need a fresh sign-in from the last 10 minutes.",
-  googleHref = "/api/auth/google?next=%2Fadmin",
   open: controlledOpen,
   onOpenChange,
 }: {
@@ -25,7 +24,6 @@ export function ReAuthDialog({
   trigger?: React.ReactNode;
   title?: string;
   description?: string;
-  googleHref?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -56,39 +54,31 @@ export function ReAuthDialog({
       open={open}
       onOpenChange={setOpen}
     >
-      {hasPassword ? (
-        <form action={formAction} className="space-y-4 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:px-5 md:pb-5">
-          <PasswordField
-            id="admin-reauth-password"
-            name="password"
-            label="Password"
-            autoComplete="current-password"
-            autoFocus
-            required
-            disabled={pending}
-            invalid={Boolean(state?.error)}
-            describedBy={state?.error ? errorId : undefined}
-          />
-          {state?.error ? (
-            <p id={errorId} role="alert" className="text-[13px] leading-snug text-danger">
-              {state.error}
-            </p>
-          ) : null}
-          <Button type="submit" className="w-full" disabled={pending}>
-            {pending ? "Confirming…" : "Confirm"}
-          </Button>
-        </form>
-      ) : (
-        <div className="space-y-3 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:px-5 md:pb-5">
-          <p className="text-[13px] leading-relaxed text-text-muted">
-            This account signs in with Google. Sign in with Google again to confirm it&rsquo;s
-            you.
+      <form action={formAction} className="space-y-4 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:px-5 md:pb-5">
+        <p className="text-[13px] leading-relaxed text-text-muted">
+          Enter your password to confirm it&rsquo;s you.
+          {hasPassword ? null : " Use the owner password for this server."}
+        </p>
+        <PasswordField
+          id="admin-reauth-password"
+          name="password"
+          label="Password"
+          autoComplete="current-password"
+          autoFocus
+          required
+          disabled={pending}
+          invalid={Boolean(state?.error)}
+          describedBy={state?.error ? errorId : undefined}
+        />
+        {state?.error ? (
+          <p id={errorId} role="alert" className="text-[13px] leading-snug text-danger">
+            {state.error}
           </p>
-          <Button asChild className="w-full">
-            <a href={googleHref}>Sign in with Google again</a>
-          </Button>
-        </div>
-      )}
+        ) : null}
+        <Button type="submit" className="w-full" disabled={pending}>
+          {pending ? "Confirming…" : "Confirm"}
+        </Button>
+      </form>
     </ResponsiveSheet>
   );
 }
