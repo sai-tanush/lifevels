@@ -7,6 +7,7 @@ const USE_REMOTE_SERVER = Boolean(REMOTE_BASE_URL);
 
 const E2E_ENV = {
   DATABASE_PATH: "./data/e2e.db",
+  BACKUP_DIR: "./data/e2e-backups",
   APP_PASSWORD: "e2e",
   SIGNUP_MODE: "open",
   SESSION_SECRET: "e2e-session-secret-please-change-0123456789abcdef",
