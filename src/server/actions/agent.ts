@@ -35,6 +35,7 @@ import { withActivity } from "@/server/admin/activity/record";
 import { agentActions } from "@/server/db/schema";
 import { and, eq } from "drizzle-orm";
 import { getCurrentUser } from "@/server/system/current-user";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 import type {
   AgentActionResult,
   AgentApplyAllResult,
@@ -145,7 +146,7 @@ export async function sendAgentMessage(input: { conversationId: string; text: st
   if (isAgentDisabled()) return { ok: false, error: AGENT_DISABLED_MESSAGE, code: "disabled" };
   const parsed = messageSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the message." };
+    return { ok: false, error: friendlyValidationMessage(parsed.error, { fallback: "Check the message." }) };
   }
   if (!isValidConversationId(parsed.data.conversationId)) {
     return { ok: false, error: "That conversation id isn't valid." };
@@ -304,7 +305,7 @@ export async function updateProposalInput(input: {
   if (!validated.success) {
     return {
       ok: false,
-      error: validated.error.issues[0]?.message ?? "Check the change fields.",
+      error: friendlyValidationMessage(validated.error, { fallback: "Check the change fields." }),
     };
   }
   const now = new Date();

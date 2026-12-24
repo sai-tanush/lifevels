@@ -20,6 +20,7 @@ import { assertToolScopes } from "@/server/agent/registry";
 import { getTool } from "@/server/agent/tools";
 import { isAgentDisabled } from "@/server/agent/kill-switch";
 import { agentErrorCode, logAgentToolRun } from "@/server/agent/run-log";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -52,7 +53,7 @@ export async function GET(request: NextRequest) {
       offset: rawOffset,
     });
     if (!parsed.success) {
-      throw new ToolInputError(parsed.error.issues[0]?.message ?? "Check the query.");
+      throw new ToolInputError(friendlyValidationMessage(parsed.error, { fallback: "Check the query." }));
     }
     const result = await runAsAgentUser(auth, () =>
       listAgentActions({
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest) {
     }
     const parsed = createBodySchema.safeParse(body);
     if (!parsed.success) {
-      throw new ToolInputError(parsed.error.issues[0]?.message ?? "Check the request body.");
+      throw new ToolInputError(friendlyValidationMessage(parsed.error, { fallback: "Check the request body." }));
     }
     return await runAsAgentUser(auth, async () => {
       const startedAt = Date.now();

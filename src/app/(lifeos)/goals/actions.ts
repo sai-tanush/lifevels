@@ -15,6 +15,7 @@ import {
   updateGoal,
 } from "@/server/services/goals";
 import { GOAL_LEVEL_RANK } from "@/components/planning/goal-periods";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 function revalidatePlanning() {
   revalidatePath("/goals");
@@ -69,7 +70,7 @@ export async function saveGoalAction(_prev: FormState, formData: FormData): Prom
   };
   const parsed = goalFormSchema.safeParse(raw);
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the goal details." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Check the goal details." }) };
   }
 
   const data = parsed.data;

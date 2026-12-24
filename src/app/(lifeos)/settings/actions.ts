@@ -10,6 +10,7 @@ import { withActivity } from "@/server/admin/activity/record";
 import { TIMEZONE_VALUES } from "@/lib/timezones";
 import { SETTING_KEYS, setSetting } from "@/server/settings";
 import { ONBOARDING_KEYS } from "@/lib/onboarding";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 function revalidateApp() {
   revalidatePath("/settings");
@@ -56,7 +57,7 @@ export async function createAreaAction(_prev: FormState, formData: FormData): Pr
   const db = await getDb();
   const parsed = parseAreaForm(formData);
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the area details." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Check the area details." }) };
   }
   try {
     const duplicate = await db
@@ -90,7 +91,7 @@ export async function updateAreaAction(_prev: FormState, formData: FormData): Pr
   if (!id) return { error: "Missing area." };
   const parsed = parseAreaForm(formData);
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the area details." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Check the area details." }) };
   }
   try {
     const duplicate = await db

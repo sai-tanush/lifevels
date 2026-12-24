@@ -19,6 +19,8 @@ import {
   skipOnboarding,
 } from "@/server/services/onboarding";
 import type { OnboardingSummary } from "@/lib/onboarding-catalog";
+import { MAX_AMOUNT_PAISE } from "@/lib/money";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 export type SaveStepResult =
   | { ok: true; summary: OnboardingSummary }
@@ -59,7 +61,11 @@ const trackersSchema = z.object({
 const accountSchema = z.object({
   name: z.string().trim().min(1, "Name each account.").max(60),
   type: z.enum(FIN_ACCOUNT_TYPES),
-  openingBalancePaise: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+  openingBalancePaise: z
+    .number()
+    .int()
+    .min(0, "Amount can't be negative.")
+    .max(MAX_AMOUNT_PAISE, "That amount is too large."),
   last4: z
     .string()
     .trim()
@@ -69,7 +75,11 @@ const accountSchema = z.object({
   pocket: z
     .object({
       name: z.string().trim().min(1).max(60),
-      amountPaise: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+      amountPaise: z
+        .number()
+        .int()
+        .min(0, "Amount can't be negative.")
+        .max(MAX_AMOUNT_PAISE, "That amount is too large."),
     })
     .nullable()
     .optional(),
@@ -81,7 +91,11 @@ const moneySchema = z.object({
     .array(
       z.object({
         categoryName: z.string().trim().min(1).max(60),
-        limitPaise: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+        limitPaise: z
+          .number()
+          .int()
+          .min(0, "Amount can't be negative.")
+          .max(MAX_AMOUNT_PAISE, "That amount is too large."),
       }),
     )
     .max(30),
@@ -98,7 +112,10 @@ function revalidateAll() {
 
 function errorMessage(error: unknown): string {
   if (error instanceof z.ZodError) {
-    return error.issues[0]?.message ?? "Check the details and try again.";
+    return friendlyValidationMessage(error, {
+      fallback: "Check the details and try again.",
+      labels: { custom: "Custom areas", selected: "Areas", accounts: "Accounts", budgets: "Budgets" },
+    });
   }
   console.error("[onboarding] action failed:", error);
   return "Could not save this step. Try again.";
