@@ -9,6 +9,7 @@ import { Section } from "@/components/lifeos/section";
 import { Button } from "@/components/ui/button";
 import { formatDateWithWeekday, isValidISODate, relativeDayLabel, todayISO } from "@/lib/dates";
 import { getDb } from "@/server/db/context";
+import { getAppSettings } from "@/server/settings";
 import { areas, goals } from "@/server/db/schema";
 import { sortTasks } from "@/server/services/tasks";
 import { getDailyPageData } from "@/server/services/daily";
@@ -47,7 +48,8 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
       .orderBy(asc(areas.sortOrder), asc(areas.name)),
   ]);
 
-  const today = todayISO();
+  const { timezone } = await getAppSettings();
+  const today = todayISO(timezone);
   const isToday = date === today;
   const goalOptions = goalRows.map((goal) => ({ id: goal.id, title: goal.title }));
   const areaOptions = areaRows.map((area) => ({
@@ -90,7 +92,12 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
             <DateNav date={date} className="w-full justify-between md:w-auto md:justify-start" />
           </div>
           <div className="mt-2 border-t border-border pt-2 md:col-span-2 md:row-start-2 md:mt-4 md:border-t-0 md:pt-0">
-            <DailyQuickAdd key={`quick-${date}`} date={date} />
+            <DailyQuickAdd
+              key={`quick-${date}`}
+              date={date}
+              today={today}
+              areas={areaOptions}
+            />
           </div>
         </div>
       </header>
@@ -109,7 +116,12 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
             tasks={sortTasks(data.tasks)}
             goals={goalOptions}
             areas={areaOptions}
-            quickAdd={{ today, defaultDueDate: date, placeholder: "Add a task…" }}
+            quickAdd={{
+              today,
+              defaultDueDate: date,
+              placeholder: "Add a task…",
+              showHint: false,
+            }}
             emptyState={
               <EmptyState
                 icon={ListChecks}
