@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatInTimeZone } from "./dates";
 import { parseQuickTaskInput } from "./task-quick-add";
 
 const TODAY = "2027-03-10"; // Wednesday
@@ -117,5 +118,78 @@ describe("quick add task parser", () => {
       priority: null,
       areaId: null,
     });
+  });
+
+  it.each([
+    ["", "", null],
+    ["   ", "", null],
+    ["tomorrow", "tomorrow", "2027-03-11"],
+    ["call p1 tomorrow", "call", "2027-03-11"],
+    ["buy p5 milk", "buy p5 milk", null],
+    ["email #nonexistent", "email #nonexistent", null],
+    ["café ☕ tomorrow", "café ☕", "2027-03-11"],
+    ["in 0 days", "in 0 days", "2027-03-10"],
+    ["in 400 days", "in 400 days", "2028-04-13"],
+    ["in 4000 days", "in 4000 days", null],
+    ["29 feb", "29 feb", "2028-02-29"],
+    ["31 feb", "31 feb", null],
+    ["monday.com", "monday.com", null],
+    ["foo.monday", "foo.monday", null],
+    ["stoday", "stoday", null],
+    ["saturate", "saturate", null],
+    ["mark", "mark", null],
+    ["Pay #finance.com", "Pay #finance.com", null],
+    ["p1.com", "p1.com", null],
+  ])("handles boundary input %j", (input, title, dueDate) => {
+    const result = parse(input);
+    expect(result.title).toBe(title);
+    expect(result.dueDate).toBe(dueDate);
+  });
+
+  it("keeps a 3000-character title intact for the action to reject", () => {
+    const long = "a".repeat(3000);
+    expect(parse(long).title).toBe(long);
+  });
+
+  it("rolls weekday names forward and never treats today as this weekday", () => {
+    const monday = { today: "2027-03-08", areas: AREAS };
+    expect(parseQuickTaskInput("mon", monday)).toEqual({
+      title: "mon",
+      dueDate: "2027-03-15",
+      priority: null,
+      areaId: null,
+    });
+    expect(parseQuickTaskInput("Call Mum mon.", monday).dueDate).toBe("2027-03-15");
+  });
+
+  it("handles month-end, year-end and leap-day rollovers", () => {
+    const eve = { today: "2027-12-31", areas: AREAS };
+    expect(parseQuickTaskInput("Call Mum tomorrow", eve).dueDate).toBe("2028-01-01");
+    expect(parseQuickTaskInput("Call Mum 1 jan", eve).dueDate).toBe("2028-01-01");
+    expect(parseQuickTaskInput("Call Mum 31 dec", eve).dueDate).toBe("2027-12-31");
+    expect(
+      parseQuickTaskInput("Call Mum 30 jan", { today: "2027-01-31", areas: AREAS }).dueDate,
+    ).toBe("2028-01-30");
+    expect(
+      parseQuickTaskInput("Call Mum 29 feb", { today: "2028-03-01", areas: AREAS }).dueDate,
+    ).toBe("2032-02-29");
+    expect(
+      parseQuickTaskInput("Call Mum 29 feb 2028", { today: "2027-03-10", areas: AREAS }).dueDate,
+    ).toBe("2028-02-29");
+  });
+
+  it("resolves due words from the user's local today, not IST", () => {
+    // 23:30 on 24 Dec in Los Angeles is already 25 Dec in Kolkata.
+    const instant = new Date("2026-12-25T07:30:00Z");
+    const laToday = formatInTimeZone(instant, "America/Los_Angeles");
+    const istToday = formatInTimeZone(instant, "Asia/Kolkata");
+    expect(laToday).toBe("2026-12-24");
+    expect(istToday).toBe("2026-12-25");
+    expect(parseQuickTaskInput("Call Mum tomorrow", { today: laToday, areas: AREAS }).dueDate).toBe(
+      "2026-12-25",
+    );
+    expect(
+      parseQuickTaskInput("Call Mum tomorrow", { today: istToday, areas: AREAS }).dueDate,
+    ).toBe("2026-12-26");
   });
 });

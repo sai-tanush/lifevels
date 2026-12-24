@@ -74,6 +74,10 @@ const MONTH_BY_TOKEN: Record<string, number> = {
 const WEEKDAY_PATTERN =
   "mon(?:day)?|tue(?:sday|s)?|wed(?:nesday)?|thu(?:rsday|rs)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?";
 
+// Keep date words out of domains and other dotted tokens ("monday.com").
+const TOKEN_START = "(?<![#\\w])(?<!\\w\\.)";
+const TOKEN_END = "(?![#\\w])(?!\\.\\w)";
+
 function pad2(value: number): string {
   return String(value).padStart(2, "0");
 }
@@ -134,7 +138,7 @@ export function parseQuickTaskInput(
   {
     const result = replaceLastValid(
       text,
-      /(?<![#\w])in\s+(\d{1,4})\s+days?(?![#\w])/gi,
+      new RegExp(`${TOKEN_START}in\\s+(\\d{1,4})\\s+days?${TOKEN_END}`, "gi"),
       (match) => {
         const days = Number(match[1]);
         if (!Number.isFinite(days) || days < 0 || days > 3650) return null;
@@ -146,32 +150,13 @@ export function parseQuickTaskInput(
   }
 
   {
-    const result = replaceLastValid(text, /(?<!\w)(\d{4}-\d{2}-\d{2})(?!\w)/g, (match) => {
-      const iso = match[1];
-      if (!isValidISODate(iso)) return null;
-      return { value: iso };
-    });
-    text = result.text;
-    if (result.value) dueDate = result.value;
-  }
-
-  {
     const result = replaceLastValid(
       text,
-      /(?<![#\w])(\d{1,2})\s+([A-Za-z]{3,9})(?:\s+(\d{4}))?(?![#\w])/g,
+      new RegExp(`${TOKEN_START}(\\d{4}-\\d{2}-\\d{2})${TOKEN_END}`, "g"),
       (match) => {
-        const month = MONTH_BY_TOKEN[match[2].toLowerCase()];
-        if (!month) return null;
-        const day = Number(match[1]);
-        const yearRaw = match[3];
-        let year = yearRaw ? Number(yearRaw) : Number(today.slice(0, 4));
-        let iso = toISODate(year, month, day);
-        if (!iso) return null;
-        if (!yearRaw && iso < today) {
-          year += 1;
-          iso = toISODate(year, month, day);
-        }
-        return iso ? { value: iso } : null;
+        const iso = match[1];
+        if (!isValidISODate(iso)) return null;
+        return { value: iso };
       },
     );
     text = result.text;
@@ -179,9 +164,26 @@ export function parseQuickTaskInput(
   }
 
   {
-    const result = replaceLastValid(text, /(?<![#\w])next\s+week(?![#\w])/gi, () => ({
-      value: addDays(today, 7),
-    }));
+    const result = replaceLastValid(
+      text,
+      new RegExp(`${TOKEN_START}(\\d{1,2})\\s+([A-Za-z]{3,9})(?:\\s+(\\d{4}))?${TOKEN_END}`, "g"),
+      (match) => {
+        const month = MONTH_BY_TOKEN[match[2].toLowerCase()];
+        if (!month) return null;
+        const day = Number(match[1]);
+        const yearRaw = match[3];
+        if (yearRaw) {
+          const iso = toISODate(Number(yearRaw), month, day);
+          return iso ? { value: iso } : null;
+        }
+        const startYear = Number(today.slice(0, 4));
+        for (let offset = 0; offset < 8; offset += 1) {
+          const iso = toISODate(startYear + offset, month, day);
+          if (iso && iso >= today) return { value: iso };
+        }
+        return null;
+      },
+    );
     text = result.text;
     if (result.value) dueDate = result.value;
   }
@@ -189,7 +191,19 @@ export function parseQuickTaskInput(
   {
     const result = replaceLastValid(
       text,
-      /(?<![#\w])(today|tomorrow|tmr)(?![#\w])/gi,
+      new RegExp(`${TOKEN_START}next\\s+week${TOKEN_END}`, "gi"),
+      () => ({
+        value: addDays(today, 7),
+      }),
+    );
+    text = result.text;
+    if (result.value) dueDate = result.value;
+  }
+
+  {
+    const result = replaceLastValid(
+      text,
+      new RegExp(`${TOKEN_START}(today|tomorrow|tmr)${TOKEN_END}`, "gi"),
       (match) => {
         const lower = match[1].toLowerCase();
         return { value: lower === "today" ? today : addDays(today, 1) };
@@ -201,7 +215,7 @@ export function parseQuickTaskInput(
 
   {
     const weekdayPattern = new RegExp(
-      `(?<![#\\w])(?:next\\s+)?(${WEEKDAY_PATTERN})(?![#\\w])`,
+      `${TOKEN_START}(?:next\\s+)?(${WEEKDAY_PATTERN})${TOKEN_END}`,
       "gi",
     );
     const result = replaceLastValid(text, weekdayPattern, (match) => {
@@ -217,20 +231,23 @@ export function parseQuickTaskInput(
     if (result.value) dueDate = result.value;
   }
 
-  text = text.replace(/(?<![#\w])(p[1-4])(?![#\w])/gi, (_match, token: string) => {
+  text = text.replace(/(?<![#\w])(p[1-4])(?![#\w])(?!\.\w)/gi, (_match, token: string) => {
     priority = PRIORITY_BY_TOKEN[token.toLowerCase()] ?? null;
     return " ";
   });
 
-  text = text.replace(/(?<![\w#])#([A-Za-z0-9_-]+)/g, (match, token: string) => {
-    const lower = token.toLowerCase();
-    const area =
-      areas.find((item) => item.name.toLowerCase() === lower) ??
-      areas.find((item) => normalizeAreaName(item.name) === normalizeAreaName(token));
-    if (!area) return match;
-    areaId = area.id;
-    return " ";
-  });
+  text = text.replace(
+    /(?<![\w#])#([A-Za-z0-9_-]+)(?![A-Za-z0-9_-])(?!\.\w)/g,
+    (match, token: string) => {
+      const lower = token.toLowerCase();
+      const area =
+        areas.find((item) => item.name.toLowerCase() === lower) ??
+        areas.find((item) => normalizeAreaName(item.name) === normalizeAreaName(token));
+      if (!area) return match;
+      areaId = area.id;
+      return " ";
+    },
+  );
 
   const cleaned = text.replace(/\s+/g, " ").trim();
   return {

@@ -16,9 +16,16 @@ import { useViewTransitionNavigate } from "@/components/lifeos/view-transition";
 const navButtonClass =
   "inline-flex h-11 w-11 items-center justify-center rounded-md border border-border bg-bg text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:h-8 lg:w-8";
 
-export function DateNav({ date, className }: { date: string; className?: string }) {
+export function DateNav({
+  date,
+  today = todayISO(),
+  className,
+}: {
+  date: string;
+  today?: string;
+  className?: string;
+}) {
   const navigate = useViewTransitionNavigate();
-  const today = todayISO();
   const prev = addDays(date, -1);
   const next = addDays(date, 1);
   const inputRef = React.useRef<HTMLInputElement>(null);

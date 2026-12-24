@@ -89,7 +89,11 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
           data-tour="daily-quick-add"
         >
           <div className="md:col-start-2 md:row-start-1 md:flex md:justify-end">
-            <DateNav date={date} className="w-full justify-between md:w-auto md:justify-start" />
+            <DateNav
+              date={date}
+              today={today}
+              className="w-full justify-between md:w-auto md:justify-start"
+            />
           </div>
           <div className="mt-2 border-t border-border pt-2 md:col-span-2 md:row-start-2 md:mt-4 md:border-t-0 md:pt-0">
             <DailyQuickAdd
