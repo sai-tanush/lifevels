@@ -1,4 +1,5 @@
 import { AUTH_MESSAGES } from "@/lib/auth/messages";
+import { isAdminDemoEmail, isAdminDemoUserId } from "@/lib/admin-demo";
 import { passwordPolicyError } from "@/lib/auth/password-policy";
 import {
   PASSWORD_RESET_TTL_MS,
@@ -25,24 +26,20 @@ import {
   normalizeUserEmail,
   resolveNewAccountPolicy,
 } from "@/server/system/users";
-import {
-  displayNameFor,
-  formatAuthTimestamp,
-  queueAuthEmail,
-  trimAppUrl,
-} from "./email-notify";
+import { displayNameFor, formatAuthTimestamp, queueAuthEmail, trimAppUrl } from "./email-notify";
 
 export type FlowResult = { ok: true } | { ok: false; error: string };
 
 export type ResetPasswordResult = { ok: true; userId: string } | { ok: false; error: string };
 
+export type LoginFailureReason = "wrong_password" | "unverified" | "disabled";
+
 export type LoginFlowResult =
   | { ok: true; user: User }
-  | { ok: false; error: string; unverified?: boolean };
+  | { ok: false; error: string; unverified?: boolean; reason: LoginFailureReason };
 
 export type PasswordUpdateResult =
-  | { ok: true; sessionVersion: number }
-  | { ok: false; error: string };
+  { ok: true; sessionVersion: number } | { ok: false; error: string };
 
 export async function signUpWithPassword({
   name,
@@ -63,6 +60,10 @@ export async function signUpWithPassword({
   }
   const policyError = passwordPolicyError(password ?? "", email);
   if (policyError) return { ok: false, error: policyError };
+  if (isAdminDemoEmail(email)) {
+    await runDummyPasswordCheck(password);
+    return { ok: true };
+  }
 
   // No enumeration: existing accounts and refused sign-ups look identical,
   // including the cost of a bcrypt compare when we return early.
@@ -128,7 +129,15 @@ export async function resendVerification({
   const email = normalizeUserEmail(rawEmail ?? "");
   if (!email || !isValidUserEmail(email)) return { ok: true };
   const user = findUserByEmail(email);
-  if (!user || user.status !== "active" || user.emailVerifiedAt) return { ok: true };
+  if (
+    !user ||
+    user.status !== "active" ||
+    user.emailVerifiedAt ||
+    isAdminDemoUserId(user.id) ||
+    isAdminDemoEmail(user.email)
+  ) {
+    return { ok: true };
+  }
 
   const base = trimAppUrl(appUrl);
   const issued = issueAuthToken({
@@ -163,7 +172,7 @@ export async function verifyEmailWithToken({
   const consumed = consumeAuthToken(token, "verify_email", now);
   if (!consumed.ok) return { ok: false, error: AUTH_MESSAGES.linkInvalid };
   const user = findUserById(consumed.userId);
-  if (!user || user.status !== "active") {
+  if (!user || user.status !== "active" || isAdminDemoUserId(user.id)) {
     return { ok: false, error: AUTH_MESSAGES.linkInvalid };
   }
   const newlyVerified = markUserEmailVerified(user.id, now);
@@ -191,7 +200,15 @@ export async function requestPasswordReset({
   const email = normalizeUserEmail(rawEmail ?? "");
   if (!email || !isValidUserEmail(email)) return { ok: true };
   const user = findUserByEmail(email);
-  if (!user || user.status !== "active" || !user.emailVerifiedAt) return { ok: true };
+  if (
+    !user ||
+    user.status !== "active" ||
+    !user.emailVerifiedAt ||
+    isAdminDemoUserId(user.id) ||
+    isAdminDemoEmail(user.email)
+  ) {
+    return { ok: true };
+  }
 
   const base = trimAppUrl(appUrl);
   const issued = issueAuthToken({
@@ -233,7 +250,7 @@ export async function resetPasswordWithToken({
   const peeked = peekAuthToken(token, "password_reset", now);
   if (!peeked.ok) return { ok: false, error: AUTH_MESSAGES.linkInvalid };
   const user = findUserById(peeked.userId);
-  if (!user || user.status !== "active") {
+  if (!user || user.status !== "active" || isAdminDemoUserId(user.id)) {
     return { ok: false, error: AUTH_MESSAGES.linkInvalid };
   }
   const policyError = passwordPolicyError(password ?? "", user.email);
@@ -271,17 +288,29 @@ export async function authenticateWithPassword({
   const email = normalizeUserEmail(rawEmail ?? "");
   if (!email || !isValidUserEmail(email) || typeof password !== "string" || !password) {
     await runDummyPasswordCheck(password ?? "");
-    return { ok: false, error: AUTH_MESSAGES.invalidCredentials };
+    return { ok: false, error: AUTH_MESSAGES.invalidCredentials, reason: "wrong_password" };
   }
   const user = findUserByEmail(email);
-  if (!user || user.status !== "active") {
+  if (!user || user.status !== "active" || isAdminDemoUserId(user.id)) {
     await runDummyPasswordCheck(password);
-    return { ok: false, error: AUTH_MESSAGES.invalidCredentials };
+    return {
+      ok: false,
+      error: AUTH_MESSAGES.invalidCredentials,
+      reason:
+        user?.status === "disabled" && !isAdminDemoUserId(user.id) ? "disabled" : "wrong_password",
+    };
   }
   const matches = await verifyUserPassword(user.id, password);
-  if (!matches) return { ok: false, error: AUTH_MESSAGES.invalidCredentials };
+  if (!matches) {
+    return { ok: false, error: AUTH_MESSAGES.invalidCredentials, reason: "wrong_password" };
+  }
   if (!user.emailVerifiedAt) {
-    return { ok: false, error: AUTH_MESSAGES.unverifiedEmail, unverified: true };
+    return {
+      ok: false,
+      error: AUTH_MESSAGES.unverifiedEmail,
+      unverified: true,
+      reason: "unverified",
+    };
   }
   return { ok: true, user };
 }
@@ -348,7 +377,7 @@ export async function setPasswordWithoutCurrent({
   now?: Date;
 }): Promise<PasswordUpdateResult> {
   const user = findUserById(userId);
-  if (!user || user.status !== "active") {
+  if (!user || user.status !== "active" || isAdminDemoUserId(user.id)) {
     return { ok: false, error: "Your session ended. Sign in again." };
   }
   if (hasPasswordCredential(user.id)) {

@@ -16,16 +16,20 @@ import {
   verifyEmailWithToken,
 } from "@/server/auth/account-flows";
 import { setSessionCookie } from "@/server/auth/session-cookie";
+import { recordLoginEvent } from "@/server/admin/login-events";
+import { setRecentAuthCookie } from "@/server/admin/recent-auth";
 import { AUTH_RATE_LIMITS, hitAuthAttempt } from "@/server/system/auth-attempts";
+import type { LoginReason } from "@/server/system/schema";
 import { normalizeUserEmail, touchLastLogin } from "@/server/system/users";
 
 export type AuthActionState = { error?: string; ok?: boolean };
 
-async function requestContext(): Promise<{ ip: string; appUrl: string }> {
+async function requestContext(): Promise<{ ip: string; appUrl: string; userAgent: string | null }> {
   const headerList = await headers();
   return {
     ip: clientIpFromHeaders(headerList),
     appUrl: resolveAppUrl(requestOriginFromHeaders(headerList)),
+    userAgent: headerList.get("user-agent"),
   };
 }
 
@@ -182,9 +186,15 @@ export async function loginEmailAction(
   _prev: AuthActionState | undefined,
   formData: FormData,
 ): Promise<AuthActionState> {
-  const { ip } = await requestContext();
+  const { ip, userAgent } = await requestContext();
   const rawEmail = String(formData.get("email") ?? "");
   const normalized = normalizeUserEmail(rawEmail).slice(0, 254);
+  const log = (input: {
+    email?: string | null;
+    userId?: string | null;
+    success: boolean;
+    reason: LoginReason;
+  }) => recordLoginEvent({ ...input, method: "password", ip, userAgent });
   const emailLimit = hitAuthAttempt(
     `login:email:${normalized || "(empty)"}`,
     AUTH_RATE_LIMITS.loginEmail.limit,
@@ -196,6 +206,7 @@ export async function loginEmailAction(
     AUTH_RATE_LIMITS.loginIp.windowMs,
   );
   if (!emailLimit.allowed || !ipLimit.allowed) {
+    log({ email: normalized, success: false, reason: "rate_limited" });
     return { error: AUTH_MESSAGES.rateLimited };
   }
 
@@ -204,19 +215,29 @@ export async function loginEmailAction(
     password: formData.get("password") ?? "",
     next: typeof formData.get("next") === "string" ? (formData.get("next") as string) : "",
   });
-  if (!parsed.success) return { error: AUTH_MESSAGES.invalidCredentials };
+  if (!parsed.success) {
+    log({ email: normalized, success: false, reason: "wrong_password" });
+    return { error: AUTH_MESSAGES.invalidCredentials };
+  }
 
   const result = await authenticateWithPassword({
     email: parsed.data.email,
     password: parsed.data.password,
   });
-  if (!result.ok) return { error: result.error };
+  if (!result.ok) {
+    log({ email: normalized, success: false, reason: result.reason });
+    return { error: result.error };
+  }
 
+  log({ userId: result.user.id, email: result.user.email, success: true, reason: "ok" });
   touchLastLogin(result.user.id);
   await setSessionCookie({
     userId: result.user.id,
     email: result.user.email,
     sessionVersion: result.user.sessionVersion,
   });
+  if (result.user.role === "owner") {
+    await setRecentAuthCookie(result.user.id);
+  }
   redirect(safeNextPath(parsed.data.next));
 }

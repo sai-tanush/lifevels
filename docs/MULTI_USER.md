@@ -43,12 +43,12 @@ email_outbox       transactional email queue (see docs/EMAIL.md)
 
 ## Who can sign in
 
-| Env | Meaning |
-|---|---|
-| `SIGNUP_MODE=allowlist` (default) | Only `ALLOWED_EMAILS` can sign in (and get an account on first sign-in). |
-| `SIGNUP_MODE=open` | Any verified Google account can sign up. |
-| `OWNER_EMAIL` | The owner. Defaults to the first address in `ALLOWED_EMAILS`. Owns `DATABASE_PATH`. |
-| `MAX_USERS` | Optional cap on accounts; new sign-ups are refused once reached. |
+| Env                               | Meaning                                                                             |
+| --------------------------------- | ----------------------------------------------------------------------------------- |
+| `SIGNUP_MODE=allowlist` (default) | Only `ALLOWED_EMAILS` can sign in (and get an account on first sign-in).            |
+| `SIGNUP_MODE=open`                | Any verified Google account can sign up.                                            |
+| `OWNER_EMAIL`                     | The owner. Defaults to the first address in `ALLOWED_EMAILS`. Owns `DATABASE_PATH`. |
+| `MAX_USERS`                       | Optional cap on accounts; new sign-ups are refused once reached.                    |
 
 - **Email + password sign-up** creates an unverified account, confirms the address by email, then
   signs in with the password. It follows the same `SIGNUP_MODE`, `ALLOWED_EMAILS`, `OWNER_EMAIL`
@@ -85,12 +85,22 @@ email_outbox       transactional email queue (see docs/EMAIL.md)
 ## Account management
 
 Settings → Account shows:
+
 - your name, email (with verified status) and picture;
 - **Sign out** and **Sign out everywhere** (bumps `session_version`, keeping the current device);
 - **Password**: set a password (Google-only accounts) or change it (current password required);
   both bump `session_version` and re-issue this device's cookie;
 - **Download my data** (the existing export, now scoped to the user);
 - **Delete my account**: type your email to confirm. It deletes the user's database file, system row, credential and tokens, queues an `account_deleted` email, then signs out. The owner can't delete themselves while other users exist.
+- **Privacy**: a plain-language section explains what the owner of this Planvell can see (that you signed in, when you were last active, which area of the app you used and how often, errors the app reported, assistant run counts/outcomes, and email delivery status) and what they never see (tasks, goals, notes, journal, money, chat text or API keys).
+
+### Admin panel
+
+The owner also gets `/admin`, a metadata-only super-admin area that reads only the system
+database (presence, sign-in attempts, activity counts, redacted errors, assistant run logs,
+system health and the audit log); every other user gets a plain 404. See
+[admin/ADMIN.md](admin/ADMIN.md) for the index, access model, tables, retention, controls and
+what is never collected.
 
 ## Testing
 

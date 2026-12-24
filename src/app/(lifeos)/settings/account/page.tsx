@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { count, ne } from "drizzle-orm";
-import { Download, LogOut } from "lucide-react";
+import { Download, LogOut, ShieldCheck } from "lucide-react";
 import { Section } from "@/components/lifeos/section";
 import { Button } from "@/components/ui/button";
 import { logoutAction } from "@/server/actions/auth";
@@ -37,11 +38,8 @@ export default async function AccountSettingsPage({
   let ownerBlocked = false;
   if (user.role === "owner") {
     const others =
-      systemDb
-        .select({ value: count() })
-        .from(users)
-        .where(ne(users.id, user.id))
-        .get()?.value ?? 0;
+      systemDb.select({ value: count() }).from(users).where(ne(users.id, user.id)).get()?.value ??
+      0;
     ownerBlocked = others > 0;
   }
 
@@ -56,11 +54,7 @@ export default async function AccountSettingsPage({
         : null;
 
   return (
-    <SettingsFrame
-      active="account"
-      title="Account"
-      description="Your profile, data and sign-in."
-    >
+    <SettingsFrame active="account" title="Account" description="Your profile, data and sign-in.">
       <Section title="Profile">
         <div className="flex max-w-[640px] items-center gap-4">
           <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-bg-muted text-[16px] font-medium text-text-muted">
@@ -77,20 +71,34 @@ export default async function AccountSettingsPage({
             )}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[15px] font-medium text-text" title={displayName}>{displayName}</p>
-            <p className="truncate text-[13px] text-text-muted" title={user.email}>{user.email}</p>
+            <p className="truncate text-[15px] font-medium text-text" title={displayName}>
+              {displayName}
+            </p>
+            <p className="truncate text-[13px] text-text-muted" title={user.email}>
+              {user.email}
+            </p>
             <p className="mt-0.5 text-[12px] text-text-muted">
               {user.emailVerifiedAt ? "Email verified" : "Email not verified"}
             </p>
           </div>
         </div>
 
-        <form action={logoutAction} className="mt-5">
-          <Button type="submit" variant="outline" size="sm">
-            <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            Sign out
-          </Button>
-        </form>
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <form action={logoutAction}>
+            <Button type="submit" variant="outline" size="sm">
+              <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              Sign out
+            </Button>
+          </form>
+          {user.role === "owner" ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/admin">
+                <ShieldCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                Admin
+              </Link>
+            </Button>
+          ) : null}
+        </div>
       </Section>
 
       <Section
@@ -120,9 +128,30 @@ export default async function AccountSettingsPage({
           </Button>
         </div>
         <p className="mt-3 max-w-[640px] text-[12px] leading-relaxed text-text-muted">
-          Your export includes only your own tasks, goals, finance and settings. Store it
-          somewhere private.
+          Your export includes only your own tasks, goals, finance and settings. Store it somewhere
+          private.
         </p>
+      </Section>
+
+      <Section
+        title="Privacy"
+        description="What the owner of this Planvell can see — and what they never can."
+      >
+        <div
+          className="max-w-[640px] space-y-3 text-[13px] leading-relaxed text-text-muted"
+          data-testid="account-privacy-note"
+        >
+          <p>
+            The owner of this Planvell can see a small amount of metadata about how you use the app:
+            that you signed in, when you were last active, which area of the app you used and how
+            often, errors the app reported, how many assistant runs happened and how they ended, and
+            whether account emails were delivered.
+          </p>
+          <p>
+            They never see your tasks, goals, notes, journal, money, chat text or API keys. Your
+            planner content stays in your own database and is not part of the admin area.
+          </p>
+        </div>
       </Section>
 
       <Section title="Delete account" description="Permanent and immediate.">

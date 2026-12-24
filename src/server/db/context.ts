@@ -23,7 +23,15 @@ import { runMigrations } from "./migrate";
 import * as schema from "./schema";
 import { seedDefaultsOnFirstBoot } from "./seed";
 import { clearUserCache, getCachedUser, setCachedUser } from "../system/user-cache";
+import { isAdminDemoUserId } from "@/lib/admin-demo";
 import { findUserById, listActiveUsers } from "../system/users";
+import {
+  areaForPath,
+  deviceForUserAgent,
+  recordPresence,
+  shouldRecordPresence,
+} from "../admin/presence";
+import { recordPageView } from "../admin/activity/record";
 
 export type UserDb = {
   /** System user id; null for the legacy single database in scripts and tests. */
@@ -108,6 +116,14 @@ export async function getUserDb(): Promise<UserDb> {
   if (sessionVersion !== user.sessionVersion) {
     throw new UnauthorizedError("Session expired.");
   }
+  const requestPath = headerList.get("x-planvell-path") ?? "";
+  if (shouldRecordPresence(requestPath)) {
+    recordPresence(user.id, {
+      area: areaForPath(requestPath),
+      device: deviceForUserAgent(headerList.get("user-agent")),
+    });
+    recordPageView(user.id, areaForPath(requestPath));
+  }
   return openUserDb(user.id);
 }
 
@@ -180,7 +196,7 @@ export function openUserDb(userId: string): UserDb {
   }
 
   const user = findUserById(userId);
-  if (!user || user.status !== "active") {
+  if (!user || user.status !== "active" || isAdminDemoUserId(user.id)) {
     throw new UnauthorizedError("Unknown or disabled user.");
   }
 
@@ -220,6 +236,7 @@ export async function forEachUserDb(
   const errors: string[] = [];
 
   for (const user of activeUsers) {
+    if (isAdminDemoUserId(user.id)) continue;
     ran += 1;
     try {
       const userDb = openUserDb(user.id);

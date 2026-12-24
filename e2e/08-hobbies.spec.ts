@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { addDays, createTracker, todayISO, uniqueName } from "./helpers";
+import { addDays, createTracker, todayISO, uniqueName, waitForHydrated } from "./helpers";
 
 test("creates count, bool and duration trackers, logs entries and edits/deletes a log", async ({
   page,
@@ -18,22 +18,36 @@ test("creates count, bool and duration trackers, logs entries and edits/deletes 
   });
   await expect(page.getByRole("link", { name: durationName, exact: true })).toBeVisible();
 
-  // Duration tracker quick log on the hobbies card.
+  // Duration tracker quick log on the hobbies card. The UI is optimistic, so
+  // wait for the server action response before reloading.
   const durationInput = page.getByLabel(`${durationName} value for today`);
   await durationInput.fill("30");
+  const durationLog = page.waitForResponse(
+    (response) => response.request().method() === "POST" && response.url().includes("/hobbies"),
+  );
   await durationInput.locator("xpath=ancestor::form").getByRole("button", { name: "Log" }).click();
+  await durationLog;
   await expect(durationInput).toHaveValue("");
   await page.reload();
+  await waitForHydrated(page);
   const durationCard = page.locator("li", { hasText: durationName }).first();
   await expect(durationCard).toContainText("30 / 30 min");
 
-  // Bool tracker check-in on the hobbies card.
+  // Bool tracker check-in on the hobbies card (also optimistic).
   const boolCard = page.locator("li", { hasText: boolName }).first();
+  const boolLog = page.waitForResponse(
+    (response) => response.request().method() === "POST" && response.url().includes("/hobbies"),
+  );
   await boolCard.getByRole("button", { name: "Log", exact: true }).click();
+  await boolLog;
   await expect(boolCard.getByRole("button", { name: /Done today/ })).toBeVisible();
   await page.reload();
+  await waitForHydrated(page);
   await expect(
-    page.locator("li", { hasText: boolName }).first().getByRole("button", { name: /Done today/ }),
+    page
+      .locator("li", { hasText: boolName })
+      .first()
+      .getByRole("button", { name: /Done today/ }),
   ).toBeVisible();
 
   // Count tracker detail: log yesterday and today, check streak and week progress.
@@ -56,7 +70,10 @@ test("creates count, bool and duration trackers, logs entries and edits/deletes 
   // Backfill yesterday to extend the streak.
   await page.getByLabel("Date").fill(yesterday);
   await page.getByLabel("Value (reps)").fill("5");
-  await page.locator("form", { has: page.getByLabel("Value (reps)") }).getByRole("button", { name: "Save log" }).click();
+  await page
+    .locator("form", { has: page.getByLabel("Value (reps)") })
+    .getByRole("button", { name: "Save log" })
+    .click();
   await expect(page.getByText("2 entries, newest first.")).toBeVisible();
   await expect(page.getByText("2 days", { exact: true }).first()).toBeVisible();
 

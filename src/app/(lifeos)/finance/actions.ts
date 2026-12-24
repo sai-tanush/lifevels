@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { getDb } from "@/server/db/context";
+import { withActivity } from "@/server/admin/activity/record";
 import {
   finCategories,
   recurringTransactions,
@@ -118,7 +119,10 @@ export async function createTransactionAction(
   const parsed = transactionInputSchema.safeParse(values);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
   try {
-    const row = await createTransaction(toTransactionInput(parsed.data));
+    const row = await withActivity(
+      parsed.data.type === "expense" ? "expense.logged" : "income.logged",
+      () => createTransaction(toTransactionInput(parsed.data)),
+    );
     revalidateFinance();
     return { ok: true, data: { id: row.id, date: row.date } };
   } catch {
@@ -134,7 +138,7 @@ export async function updateTransactionAction(
   const parsed = transactionInputSchema.safeParse(values);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
   try {
-    const row = await updateTransaction(id, toTransactionInput(parsed.data));
+    const row = await withActivity("transaction.updated", () => updateTransaction(id, toTransactionInput(parsed.data)));
     if (!row) return { ok: false, error: "That transaction no longer exists." };
     revalidateFinance();
     return { ok: true, message: "Saved." };
@@ -162,7 +166,7 @@ export async function deleteTransactionAction(
 ): Promise<ActionResult<{ transaction: UndoTransactionPayload }>> {
   if (!id) return { ok: false, error: "Missing transaction." };
   try {
-    const row = await deleteTransaction(id);
+    const row = await withActivity("transaction.deleted", () => deleteTransaction(id));
     if (!row) return { ok: false, error: "That transaction no longer exists." };
     revalidateFinance();
     return {
@@ -392,7 +396,7 @@ export async function setBudgetAction(values: BudgetInputValues): Promise<Action
   const parsed = budgetInputSchema.safeParse(values);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
   try {
-    await upsertBudget(parsed.data.categoryId, parsed.data.month, parsed.data.limitPaise);
+    await withActivity("budget.updated", () => upsertBudget(parsed.data.categoryId, parsed.data.month, parsed.data.limitPaise));
   } catch {
     return { ok: false, error: "Could not save the budget." };
   }
@@ -493,7 +497,7 @@ export async function addSavingsEntryAction(values: SavingsEntryInputValues): Pr
       .where(eq(savingsGoals.id, parsed.data.goalId))
       .limit(1);
     if (!goal) return { ok: false, error: "That goal no longer exists." };
-    await addSavingsEntry(parsed.data.goalId, parsed.data.date, parsed.data.amountPaise, parsed.data.note);
+    await withActivity("savings.logged", () => addSavingsEntry(parsed.data.goalId, parsed.data.date, parsed.data.amountPaise, parsed.data.note));
   } catch {
     return { ok: false, error: "Could not add the contribution." };
   }
@@ -519,16 +523,18 @@ export async function importTransactionsAction(rows: ImportRowValues[]): Promise
     return { ok: false, error: issue?.message ?? "Check the rows and try again." };
   }
   try {
-    const imported = await createManyTransactions(
-      parsed.data.map((row) => ({
-        date: row.date,
-        amountPaise: row.amountPaise,
-        type: row.type,
-        categoryId: row.categoryId,
-        account: row.accountId ? null : "Bank",
-        accountId: row.accountId,
-        note: row.note || null,
-      })),
+    const imported = await withActivity("import.run", () =>
+      createManyTransactions(
+        parsed.data.map((row) => ({
+          date: row.date,
+          amountPaise: row.amountPaise,
+          type: row.type,
+          categoryId: row.categoryId,
+          account: row.accountId ? null : "Bank",
+          accountId: row.accountId,
+          note: row.note || null,
+        })),
+      ),
     );
     revalidateFinance();
     return { ok: true, data: { imported }, message: `Imported ${imported} transaction${imported === 1 ? "" : "s"}.` };
@@ -553,7 +559,7 @@ export async function createAccountAction(values: AccountInputValues): Promise<A
     if (existing.some((account) => account.name === parsed.data.name)) {
       return { ok: false, error: "An account with that name already exists." };
     }
-    await createAccount(parsed.data);
+    await withActivity("account.updated", () => createAccount(parsed.data));
   } catch (error) {
     if (isDuplicateError(error)) {
       return { ok: false, error: "An account with that name already exists." };

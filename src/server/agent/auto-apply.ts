@@ -1,5 +1,8 @@
 import { and, count, eq, gte, lt } from "drizzle-orm";
-import { getDb } from "@/server/db/context";
+import { userAgentAutoApplyOffKey } from "@/server/admin/users/keys";
+import { getCurrentUserId, getDb } from "@/server/db/context";
+import { systemDb } from "@/server/system/client";
+import { systemSettings } from "@/server/system/schema";
 import { agentActions, settings } from "@/server/db/schema";
 import {
   AGENT_AUTO_APPLY_DEFAULT_CAP,
@@ -44,6 +47,21 @@ function parseDailyCap(raw: string | undefined): number {
   return Math.min(AGENT_AUTO_APPLY_MAX_CAP, parsed);
 }
 
+async function isAdminAutoApplyOff(): Promise<boolean> {
+  try {
+    const userId = await getCurrentUserId();
+    if (!userId) return false;
+    const row = systemDb
+      .select({ value: systemSettings.value })
+      .from(systemSettings)
+      .where(eq(systemSettings.key, userAgentAutoApplyOffKey(userId)))
+      .get();
+    return row?.value === "true" || row?.value === "1";
+  } catch {
+    return false;
+  }
+}
+
 async function readSettingsMap(): Promise<Map<string, string>> {
   const db = await getDb();
   const rows = await db.select().from(settings);
@@ -52,8 +70,9 @@ async function readSettingsMap(): Promise<Map<string, string>> {
 
 export async function getAgentAutoApplySettings(): Promise<AgentAutoApplySettings> {
   const map = await readSettingsMap();
+  const adminOff = await isAdminAutoApplyOff();
   return {
-    enabled: map.get(AGENT_AUTO_APPLY_KEYS.enabled) === "true",
+    enabled: !adminOff && map.get(AGENT_AUTO_APPLY_KEYS.enabled) === "true",
     tools: parseTools(map.get(AGENT_AUTO_APPLY_KEYS.tools)),
     dailyCap: parseDailyCap(map.get(AGENT_AUTO_APPLY_KEYS.dailyCap)),
   };

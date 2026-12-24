@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { isMobilePage, uniqueName } from "./helpers";
+import { isMobilePage, uniqueName, waitForHydrated } from "./helpers";
 
 async function deleteTask(page: Page, title: string): Promise<void> {
   if (isMobilePage(page)) {
@@ -77,8 +77,17 @@ test("quick add natural date, priority, recurrence, views, complete and uncomple
 test("deleting a task supports undo", async ({ page }) => {
   const title = uniqueName("Delete Me Task");
   await page.goto("/tasks?view=today");
+  await waitForHydrated(page);
   await page.getByLabel("Quick add task").fill(title);
+  const added = page.waitForResponse(
+    (response) => response.request().method() === "POST" && response.url().includes("/tasks"),
+  );
   await page.getByLabel("Quick add task").press("Enter");
+  await added;
+  await expect(page.getByText(title, { exact: true })).toBeVisible();
+  // Wait for the real row (quick add renders optimistically first).
+  await page.reload();
+  await waitForHydrated(page);
   await expect(page.getByText(title, { exact: true })).toBeVisible();
 
   await deleteTask(page, title);

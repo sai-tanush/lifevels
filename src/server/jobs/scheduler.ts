@@ -2,9 +2,15 @@ import { randomUUID } from "node:crypto";
 import cron, { type ScheduledTask } from "node-cron";
 import { desc, eq } from "drizzle-orm";
 import { formatInTimeZone } from "@/lib/dates";
+import { captureServerError } from "@/server/admin/errors/capture";
 import { forEachUserDb, getUserDb, type UserDb } from "@/server/db/context";
 import { jobRuns } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
+import {
+  recordSystemJobFinished,
+  recordSystemJobStarted,
+  systemJobStatusForResult,
+} from "@/server/admin/system/job-runs";
 import { getJob, getJobs, type JobContext, type JobDef, type JobResult } from "./registry";
 import { localTargetDue, parseLocalTime, safeTimeZone } from "./schedule";
 import { registerReminderHooks } from "./reminders";
@@ -20,6 +26,15 @@ type SchedulerGlobal = typeof globalThis & {
 };
 
 const globalForScheduler = globalThis as SchedulerGlobal;
+const capturedJobErrors = new WeakSet<object>();
+
+function captureJobError(error: unknown, jobName: string, userId?: string | null): void {
+  if (error && typeof error === "object") {
+    if (capturedJobErrors.has(error)) return;
+    capturedJobErrors.add(error);
+  }
+  captureServerError(error, { source: "job", route: jobName, userId: userId ?? null });
+}
 
 /** Extracts the local date recorded by a local-date job run. */
 export function jobRunLocalDate(message: string | null | undefined): string | null {
@@ -82,6 +97,12 @@ async function runRecordedJob(
     userId: userDb.userId,
     userDb,
   };
+  const systemRunId = recordSystemJobStarted({
+    id: runId,
+    jobName: job.name,
+    userId: userDb.userId,
+    startedAt,
+  });
 
   await db
     .insert(jobRuns)
@@ -108,6 +129,12 @@ async function runRecordedJob(
       })
       .where(eq(jobRuns.id, runId))
       .run();
+    recordSystemJobFinished({
+      id: systemRunId,
+      status: systemJobStatusForResult(result),
+      finishedAt,
+      message: result ?? "",
+    });
   } catch (error) {
     const durationMs = Date.now() - wallStart;
     const finishedAt = new Date(now.getTime() + durationMs);
@@ -122,6 +149,13 @@ async function runRecordedJob(
       })
       .where(eq(jobRuns.id, runId))
       .run();
+    captureJobError(error, job.name, userDb.userId);
+    recordSystemJobFinished({
+      id: systemRunId,
+      status: "error",
+      finishedAt,
+      message,
+    });
     throw error;
   }
 }
@@ -138,6 +172,7 @@ async function executeGlobalJob(job: JobDef, now: Date): Promise<void> {
   try {
     await runRecordedJob(job, userDb, now, date, timezone);
   } catch (error) {
+    captureJobError(error, job.name);
     console.error(`[jobs] ${job.name} failed:`, error);
   }
 }
@@ -198,7 +233,10 @@ export function startScheduler(): void {
     const task = cron.schedule(
       job.cron,
       () => {
-        void executeJob(job.name);
+        void executeJob(job.name).catch((error) => {
+          captureJobError(error, job.name);
+          console.error(`[jobs] ${job.name} failed:`, error);
+        });
       },
       { timezone: job.timezone, name: job.name, noOverlap: true },
     );

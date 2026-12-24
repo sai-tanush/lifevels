@@ -4,10 +4,12 @@ import { authenticateAgentBearer, isAgentEnabled, type AgentAuth } from "@/serve
 import {
   agentDisabledResponse,
   agentErrorResponse,
+  agentKillSwitchResponse,
   errorBody,
   jsonNoStore,
 } from "@/server/agent/http";
 import { createPlanvellMcpServer, MCP_BODY_LIMIT_BYTES } from "@/server/agent/mcp";
+import { isAgentDisabled } from "@/server/agent/kill-switch";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -151,6 +153,7 @@ function payloadTooLargeResponse(): NextResponse {
 
 export async function GET() {
   if (!isAgentEnabled()) return agentDisabledResponse();
+  if (isAgentDisabled()) return agentKillSwitchResponse();
   return new NextResponse("Method not allowed. Use POST with JSON-RPC.", {
     status: 405,
     headers: {
@@ -163,6 +166,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   if (!isAgentEnabled()) return agentDisabledResponse();
+  if (isAgentDisabled()) return agentKillSwitchResponse();
   const blocked = validateOriginAndHost(request);
   if (blocked) return blocked;
 
