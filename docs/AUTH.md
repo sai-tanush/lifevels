@@ -141,8 +141,8 @@ address and signs out.
   | --- | --- |
   | Login per email | 10 / 15 min |
   | Login per IP | 30 / 15 min |
-  | Owner password (all IPs, wrong passwords only) | 20 / 15 min |
-  | Admin re-auth per owner (wrong passwords only) | 5 / 15 min |
+  | Owner password (all IPs; wrong passwords count) | 20 / 15 min |
+  | Admin re-auth per owner (wrong passwords count) | 5 / 15 min |
   | Sign-up per IP | 5 / hour |
   | Forgot password per email | 3 / hour |
   | Forgot password per IP | 10 / hour |
