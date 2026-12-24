@@ -1,5 +1,12 @@
 import { test, expect } from "@playwright/test";
-import { addDays, createTracker, todayISO, uniqueName, waitForHydrated } from "./helpers";
+import {
+  addDays,
+  createTracker,
+  todayISO,
+  uniqueName,
+  waitForHydrated,
+  withE2eDb,
+} from "./helpers";
 
 test("creates count, bool and duration trackers, logs entries and edits/deletes a log", async ({
   page,
@@ -99,6 +106,14 @@ test("creates count, bool and duration trackers, logs entries and edits/deletes 
 });
 
 test("badminton matches, win rate, edit and delete log", async ({ page }) => {
+  withE2eDb((sqlite) => {
+    sqlite
+      .prepare(
+        `insert or ignore into trackers (id, name, kind, unit, target_value, target_period)
+         values ('e2e-badminton', 'Badminton', 'duration', 'min', 60, 'week')`,
+      )
+      .run();
+  });
   await page.goto("/hobbies");
   await page.getByRole("link", { name: "Badminton", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Badminton", level: 1 })).toBeVisible();

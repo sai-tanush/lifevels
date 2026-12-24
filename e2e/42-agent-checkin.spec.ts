@@ -198,6 +198,13 @@ test("auto-apply logs a habit with Undo, asks for an expense, deep link prefills
   page,
 }) => {
   resetAgentState({ trackerLogs: true, transactionNoteLike: "%e2e%", alertInbox: "all" });
+  withE2eDb((sqlite) => {
+    sqlite
+      .prepare(
+        "insert or ignore into trackers (id, name, kind, unit) values ('e2e-meditation', 'Meditation', 'bool', '')",
+      )
+      .run();
+  });
   activeAccount = uniqueName("Checkin Account");
   const { id: accountId, categoryId, categoryName } = createAlertAccount(activeAccount);
   activeCategory = categoryName;

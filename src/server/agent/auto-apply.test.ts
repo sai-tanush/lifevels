@@ -68,6 +68,11 @@ beforeAll(async () => {
   trackers = await import("@/server/services/trackers");
   settingsActions = await import("@/app/(lifeos)/settings/agent/actions");
   registry = await import("./registry");
+  context.openUserDb(USER).sqlite.exec(`
+    insert into trackers (id, name, kind, unit, target_value) values
+      ('test-meditation', 'Meditation', 'bool', '', 1),
+      ('test-reading', 'Reading', 'count', 'pages', 20);
+  `);
 });
 
 function asUser<T>(fn: () => Promise<T> | T): Promise<T> {
