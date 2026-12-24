@@ -32,6 +32,7 @@ import { wrapUntrustedData } from "./system-prompt";
 import { getTool, listToolsForScopes } from "./tools";
 import { AGENT_DISABLED_MESSAGE, isAgentDisabled } from "./kill-switch";
 import { logAgentToolRun } from "./run-log";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 export const MCP_SERVER_NAME = "lifevels";
 export const MCP_SERVER_VERSION = "0.1.0";
@@ -321,7 +322,7 @@ async function executeMcpToolCallInner(options: McpToolCallOptions): Promise<Cal
   if (name === "list_pending") {
     const parsed = listPendingInputSchema.safeParse(args);
     if (!parsed.success) {
-      return mcpErrorResult(parsed.error.issues[0]?.message ?? "Check the tool input.");
+      return mcpErrorResult(friendlyValidationMessage(parsed.error, { fallback: "Check the tool input." }));
     }
     if (!auth.tokenId) return mcpDataResult("tool result list_pending", { count: 0, pending: [] });
     try {
@@ -338,7 +339,7 @@ async function executeMcpToolCallInner(options: McpToolCallOptions): Promise<Cal
   if (name === "get_action") {
     const parsed = getActionInputSchema.safeParse(args);
     if (!parsed.success) {
-      return mcpErrorResult(parsed.error.issues[0]?.message ?? "Check the tool input.");
+      return mcpErrorResult(friendlyValidationMessage(parsed.error, { fallback: "Check the tool input." }));
     }
     try {
       const action = await runAsAgentUser(auth, async () => {
