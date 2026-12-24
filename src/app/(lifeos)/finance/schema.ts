@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { areaColorSchema, idSchema, isoDateSchema, isoMonthSchema, paiseSchema } from "@/lib/schemas/common";
+import { MAX_AMOUNT_PAISE } from "@/lib/money";
 
 export const finTypeSchema = z.enum(["income", "expense"]);
 
@@ -82,7 +83,11 @@ export const accountInputSchema = z.object({
     .nullish()
     .transform((value) => (value ? value : null))
     .refine((value) => value === null || /^\d{4}$/.test(value), "Use the last 4 digits"),
-  openingBalancePaise: z.number().int(),
+  openingBalancePaise: z
+    .number()
+    .int()
+    .min(-MAX_AMOUNT_PAISE, "That amount is too large.")
+    .max(MAX_AMOUNT_PAISE, "That amount is too large."),
   openingDate: isoDateSchema,
   color: areaColorSchema.default("gray"),
   note: nullableText(200),
