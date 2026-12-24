@@ -6,8 +6,16 @@ import { expect, test, type Browser, type BrowserContext, type Page } from "@pla
 const TEST_LOGIN_SECRET =
   process.env.E2E_TEST_LOGIN_SECRET ?? "e2e-test-login-secret-please-change-0123456789";
 
-const SYSTEM_DB_PATH = path.resolve(process.cwd(), "data/e2e.system.db");
-const USERS_DIR = path.resolve(process.cwd(), "data/e2e-users");
+const DB_PATH = path.resolve(
+  process.cwd(),
+  process.env.DATABASE_PATH?.trim() || "./data/e2e.db",
+);
+const SYSTEM_DB_PATH = process.env.SYSTEM_DATABASE_PATH?.trim()
+  ? path.resolve(process.cwd(), process.env.SYSTEM_DATABASE_PATH.trim())
+  : DB_PATH.replace(/\.db$/i, ".system.db");
+const USERS_DIR = process.env.USERS_DIR?.trim()
+  ? path.resolve(process.cwd(), process.env.USERS_DIR.trim())
+  : DB_PATH.replace(/\.db$/i, "-users");
 
 type FreshUser = {
   id: string;
