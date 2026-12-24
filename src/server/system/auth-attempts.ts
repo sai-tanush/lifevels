@@ -9,6 +9,7 @@ export const AUTH_RATE_LIMITS = {
   loginIp: { limit: 30, windowMs: 15 * 60 * 1000 },
   loginOwner: { limit: 20, windowMs: 15 * 60 * 1000 },
   adminReauth: { limit: 5, windowMs: 15 * 60 * 1000 },
+  deleteAccount: { limit: 5, windowMs: 15 * 60 * 1000 },
   signupIp: { limit: 5, windowMs: 60 * 60 * 1000 },
   forgotEmail: { limit: 3, windowMs: 60 * 60 * 1000 },
   forgotIp: { limit: 10, windowMs: 60 * 60 * 1000 },
