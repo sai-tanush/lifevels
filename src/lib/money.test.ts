@@ -56,6 +56,14 @@ describe("formatINR", () => {
     expect(formatINR(30, { decimals: true })).toBe("₹0.30");
   });
 
+  it("shows fractional paise by default and keeps whole rupees concise", () => {
+    expect(formatINR(25055)).toBe("₹250.55");
+    expect(formatINR(123450)).toBe("₹1,234.50");
+    expect(formatINR(30)).toBe("₹0.30");
+    expect(formatINR(-25055)).toBe("-₹250.55");
+    expect(formatINR(15000000)).toBe("₹1,50,000");
+  });
+
   it("handles negative values and explicit plus signs", () => {
     expect(formatINR(-1234500)).toBe("-₹12,345");
     expect(formatINR(1234500, { signed: true })).toBe("+₹12,345");
@@ -83,6 +91,7 @@ describe("parseAmount", () => {
     { input: "₹ 2,000.50", paise: 200050 },
     { input: "₹1,250.50", paise: 125050 },
     { input: " 99.5 ", paise: 9950 },
+    { input: "250.55", paise: 25055 },
     { input: "0.1+0.2", options: { allowMath: true }, paise: 30 },
     { input: "120+80", options: { allowMath: true }, paise: 20000 },
     { input: "120+80", code: "invalid", message: "Enter a valid amount, numbers only." },

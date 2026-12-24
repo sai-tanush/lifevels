@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { openQuickAddForm, transactionRow, uniqueName } from "./helpers";
+import { openQuickAddForm, transactionRow, uniqueName, withE2eDb } from "./helpers";
 
 async function settleAction(page: Page, action: () => Promise<void>): Promise<void> {
   const responsePromise = page.waitForResponse(
@@ -50,4 +50,19 @@ test("quick add rejects bad amounts with friendly messages and saves grouped rup
   await expect(row).toContainText("₹1,50,000");
   await page.reload();
   await expect(transactionRow(page, note)).toContainText("₹1,50,000");
+
+  const decimalNote = uniqueName("Decimal amount");
+  await amount.fill("250.55");
+  await form.getByLabel("Note").fill(decimalNote);
+  await settleAction(page, () => submit.click());
+
+  const decimalRow = transactionRow(page, decimalNote);
+  await expect(decimalRow).toBeVisible();
+  await expect(decimalRow).toContainText("₹250.55");
+  await page.reload();
+  await expect(transactionRow(page, decimalNote)).toContainText("₹250.55");
+  const stored = withE2eDb((sqlite) =>
+    sqlite.prepare("select amount_paise from transactions where note = ?").get(decimalNote),
+  ) as { amount_paise: number } | undefined;
+  expect(stored?.amount_paise).toBe(25055);
 });

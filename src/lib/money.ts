@@ -23,7 +23,7 @@ const inrDecimalFormatter = new Intl.NumberFormat("en-IN", {
 });
 
 export type FormatINROptions = {
-  /** Show paise (two decimals). Defaults to false. */
+  /** Show two decimals even for whole rupees. Fractional paise show two decimals by default. */
   decimals?: boolean;
   /** Use compact Indian units: ₹1.2L, ₹3.4Cr. Defaults to false. */
   compact?: boolean;
@@ -46,7 +46,8 @@ export function formatINR(paise: number, options: FormatINROptions = {}): string
     return `${sign}${formatted}`;
   }
 
-  const formatter = decimals ? inrDecimalFormatter : inrFormatter;
+  const hasPaise = Math.round(paise) % PAISE_PER_RUPEE !== 0;
+  const formatter = decimals || hasPaise ? inrDecimalFormatter : inrFormatter;
   const rendered = formatter.format(abs);
   return `${sign}${rendered}`;
 }
