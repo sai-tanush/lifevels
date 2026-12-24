@@ -26,7 +26,7 @@ import { EmptyState } from "@/components/lifeos/empty-state";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { Section } from "@/components/lifeos/section";
 import { useToast } from "@/components/lifeos/toast";
-import { formatINR } from "@/lib/money";
+import { formatINR, parseAmount } from "@/lib/money";
 import {
   createPocketAction,
   deletePocketAction,
@@ -35,7 +35,7 @@ import {
 } from "@/app/(lifeos)/finance/actions";
 import type { PocketBalanceView, PocketOwnership, PocketView } from "../types";
 import { MoneyInput } from "../money-input";
-import { paiseToInput, parseAmountToPaise } from "../utils";
+import { paiseToInput } from "../utils";
 import { pocketOwnerLabel } from "./account-utils";
 
 function PocketSheet({
@@ -81,10 +81,14 @@ function PocketSheet({
       return;
     }
     const raw = opening.trim();
-    const openingPaise = raw ? parseAmountToPaise(raw) : 0;
-    if (openingPaise === null || openingPaise < 0) {
-      setError("Enter a valid amount.");
-      return;
+    let openingPaise = 0;
+    if (raw) {
+      const parsed = parseAmount(raw, { allowZero: true });
+      if (!parsed.ok) {
+        setError(parsed.message);
+        return;
+      }
+      openingPaise = parsed.paise;
     }
     setPending(true);
     setError(null);

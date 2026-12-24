@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { formatDate, formatDayMonth } from "@/lib/dates";
-import { formatINR } from "@/lib/money";
+import { formatINR, parseAmount } from "@/lib/money";
 import { formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
@@ -32,7 +32,7 @@ import type { SavingsEntryItem, SavingsGoalProgressItem } from "./types";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { useToast } from "@/components/lifeos/toast";
 import { MoneyInput } from "./money-input";
-import { paiseToInput, parseAmountToPaise } from "./utils";
+import { paiseToInput } from "./utils";
 
 function withEntries(
   item: SavingsGoalProgressItem,
@@ -68,11 +68,12 @@ function AddGoalForm({ onDone }: { onDone?: () => void }) {
       setError("Name is required.");
       return;
     }
-    const targetPaise = parseAmountToPaise(target);
-    if (targetPaise === null || targetPaise <= 0) {
-      setError("Enter a valid target amount.");
+    const parsed = parseAmount(target);
+    if (!parsed.ok) {
+      setError(parsed.message);
       return;
     }
+    const targetPaise = parsed.paise;
     setPending(true);
     setError(null);
     const result = await createSavingsGoalAction({
@@ -205,11 +206,12 @@ function EditGoalForm({
       setError("Name is required.");
       return;
     }
-    const targetPaise = parseAmountToPaise(target);
-    if (targetPaise === null || targetPaise <= 0) {
-      setError("Enter a valid target amount.");
+    const parsed = parseAmount(target);
+    if (!parsed.ok) {
+      setError(parsed.message);
       return;
     }
+    const targetPaise = parsed.paise;
     setPending(true);
     setError(null);
     const result = await updateSavingsGoalAction(item.goal.id, {
@@ -300,11 +302,12 @@ function ContributionSheetForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const amountPaise = parseAmountToPaise(amount);
-    if (amountPaise === null || amountPaise <= 0) {
-      setError("Enter a valid amount.");
+    const parsed = parseAmount(amount);
+    if (!parsed.ok) {
+      setError(parsed.message);
       return;
     }
+    const amountPaise = parsed.paise;
     setPending(true);
     setError(null);
     const ok = await onSubmit({ date, amountPaise, note: note.trim() || null });

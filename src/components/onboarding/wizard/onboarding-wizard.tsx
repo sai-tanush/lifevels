@@ -10,7 +10,7 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { parseRupeesToPaise, paiseToRupees } from "@/lib/money";
+import { parseAmount, paiseToRupees } from "@/lib/money";
 import { TIMEZONE_OPTIONS } from "@/lib/timezones";
 import {
   BUDGET_SUGGESTIONS,
@@ -113,9 +113,9 @@ function amountToPaise(raw: string, allowEmpty = true): number {
     if (allowEmpty) return 0;
     throw new Error("Enter an amount, or leave it blank.");
   }
-  const parsed = parseRupeesToPaise(trimmed);
-  if (parsed == null || parsed < 0) throw new Error("Enter amounts like 25000.");
-  return parsed;
+  const parsed = parseAmount(trimmed, { allowZero: true });
+  if (!parsed.ok) throw new Error(parsed.message);
+  return parsed.paise;
 }
 
 function areaColorVar(color: string): string {
@@ -202,7 +202,8 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
 
   const updateIncomeSuggestions = (raw: string) => {
     setMonthlyIncome(raw);
-    const parsed = raw.trim() ? parseRupeesToPaise(raw) : null;
+    const parsedResult = raw.trim() ? parseAmount(raw) : null;
+    const parsed = parsedResult?.ok ? parsedResult.paise : null;
     if (parsed == null || parsed <= 0) {
       setBudgetLimits({});
       return;
@@ -710,7 +711,8 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
     }
 
     if (step === 5) {
-      const incomePaise = monthlyIncome.trim() ? parseRupeesToPaise(monthlyIncome) : null;
+      const incomeResult = monthlyIncome.trim() ? parseAmount(monthlyIncome) : null;
+      const incomePaise = incomeResult?.ok ? incomeResult.paise : null;
       const showBudgets = incomePaise != null && incomePaise > 0;
       return (
         <div className="space-y-7">

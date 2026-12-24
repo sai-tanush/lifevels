@@ -7,7 +7,7 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { INVESTMENT_TYPES, investmentTypeLabel } from "@/lib/investments";
 import { MoneyInput } from "@/components/finance/money-input";
-import { parseAmountToPaise } from "@/components/finance/utils";
+import { parseAmount } from "@/lib/money";
 
 const CUSTOM_VALUE = "__custom__";
 
@@ -84,21 +84,21 @@ export function HoldingForm({
     }
     let alreadyInvestedPaise: number | undefined;
     if (mode === "create" && alreadyInvested.trim()) {
-      const parsed = parseAmountToPaise(alreadyInvested);
-      if (parsed === null || parsed < 0) {
-        setError("Enter a valid already invested amount.");
+      const parsed = parseAmount(alreadyInvested, { allowZero: true });
+      if (!parsed.ok) {
+        setError(parsed.message);
         return;
       }
-      alreadyInvestedPaise = parsed;
+      alreadyInvestedPaise = parsed.paise;
     }
     let currentValuePaise: number | null | undefined;
     if (mode === "create" && currentValue.trim()) {
-      const parsed = parseAmountToPaise(currentValue);
-      if (parsed === null || parsed < 0) {
-        setError("Enter a valid current value.");
+      const parsed = parseAmount(currentValue, { allowZero: true });
+      if (!parsed.ok) {
+        setError(parsed.message);
         return;
       }
-      currentValuePaise = parsed;
+      currentValuePaise = parsed.paise;
     }
 
     setPending(true);
