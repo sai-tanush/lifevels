@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { clearSessionCookie } from "@/server/auth/session-cookie";
 import { queueAuthEmail, formatAuthTimestamp } from "@/server/auth/email-notify";
 import { closeUserDb } from "@/server/db/context";
+import { verifyDeleteAccountConfirmation } from "@/server/auth/account-flows";
 import { getAppSettings } from "@/server/settings";
 import { getCurrentUser } from "@/server/system/current-user";
 import { deleteUserAccount } from "@/server/system/users";
@@ -17,13 +18,14 @@ export async function deleteAccountAction(
   const user = await getCurrentUser();
   if (!user) redirect("/api/auth/session-expired");
 
-  const typed = String(formData.get("email") ?? "")
-    .trim()
-    .toLowerCase();
-  if (!typed) return { error: `Type your email to confirm.` };
-  if (typed !== user.email.toLowerCase()) {
-    return { error: "That email doesn't match your account." };
-  }
+  const confirmation = await verifyDeleteAccountConfirmation({
+    userId: user.id,
+    email: user.email,
+    typedEmail: String(formData.get("email") ?? ""),
+    password: String(formData.get("currentPassword") ?? ""),
+    typedDelete: String(formData.get("confirmDelete") ?? ""),
+  });
+  if (!confirmation.ok) return { error: confirmation.error };
 
   const timeZone = await getAppSettings()
     .then((settings) => settings.timezone)

@@ -7,8 +7,16 @@ import { E2E_PASSWORD, resetAdminState, waitForHydrated } from "./helpers";
 
 const TEST_LOGIN_SECRET =
   process.env.E2E_TEST_LOGIN_SECRET ?? "e2e-test-login-secret-please-change-0123456789";
-const SYSTEM_DB_PATH = path.resolve(process.cwd(), "data/e2e.system.db");
-const USERS_DIR = path.resolve(process.cwd(), "data/e2e-users");
+const DATABASE_PATH = path.resolve(
+  process.cwd(),
+  process.env.DATABASE_PATH?.trim() || "data/e2e.db",
+);
+const SYSTEM_DB_PATH = process.env.SYSTEM_DATABASE_PATH?.trim()
+  ? path.resolve(process.cwd(), process.env.SYSTEM_DATABASE_PATH.trim())
+  : DATABASE_PATH.replace(/\.db$/i, ".system.db");
+const USERS_DIR = process.env.USERS_DIR?.trim()
+  ? path.resolve(process.cwd(), process.env.USERS_DIR.trim())
+  : DATABASE_PATH.replace(/\.db$/i, "-users");
 const MEMBER_PASSWORD = "member-long-password-123";
 
 const createdUserIds: string[] = [];
@@ -207,10 +215,20 @@ test.describe("admin users", () => {
         const loginPage = await loginContext.newPage();
         await loginPage.goto("/login");
         await loginPage.getByLabel("Email", { exact: true }).fill(member.email);
-        await loginPage.getByLabel("Password", { exact: true }).fill(MEMBER_PASSWORD);
+        await loginPage.getByLabel("Password", { exact: true }).fill("wrong-member-password");
         await loginPage.getByRole("button", { name: "Sign in", exact: true }).click();
         await expect(
           loginPage.getByRole("alert").filter({ hasText: "Email or password is wrong." }),
+        ).toBeVisible();
+        await expect(loginPage).toHaveURL(/\/login/);
+
+        // The right password reveals the disabled state without enumerating accounts.
+        await loginPage.getByLabel("Password", { exact: true }).fill(MEMBER_PASSWORD);
+        await loginPage.getByRole("button", { name: "Sign in", exact: true }).click();
+        await expect(
+          loginPage.getByRole("alert").filter({
+            hasText: "This account is disabled. Contact the person who runs this Lifevels.",
+          }),
         ).toBeVisible();
         await expect(loginPage).toHaveURL(/\/login/);
 

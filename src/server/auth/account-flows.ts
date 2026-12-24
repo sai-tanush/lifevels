@@ -26,6 +26,11 @@ import {
   normalizeUserEmail,
   resolveNewAccountPolicy,
 } from "@/server/system/users";
+import {
+  AUTH_RATE_LIMITS,
+  peekAuthAttempt,
+  reserveAuthAttempt,
+} from "@/server/system/auth-attempts";
 import { displayNameFor, formatAuthTimestamp, queueAuthEmail, trimAppUrl } from "./email-notify";
 
 export type FlowResult = { ok: true } | { ok: false; error: string };
@@ -291,14 +296,16 @@ export async function authenticateWithPassword({
     return { ok: false, error: AUTH_MESSAGES.invalidCredentials, reason: "wrong_password" };
   }
   const user = findUserByEmail(email);
+  if (user && user.status === "disabled" && !isAdminDemoUserId(user.id)) {
+    const matches = await verifyUserPassword(user.id, password);
+    if (matches) {
+      return { ok: false, error: AUTH_MESSAGES.accountDisabled, reason: "disabled" };
+    }
+    return { ok: false, error: AUTH_MESSAGES.invalidCredentials, reason: "disabled" };
+  }
   if (!user || user.status !== "active" || isAdminDemoUserId(user.id)) {
     await runDummyPasswordCheck(password);
-    return {
-      ok: false,
-      error: AUTH_MESSAGES.invalidCredentials,
-      reason:
-        user?.status === "disabled" && !isAdminDemoUserId(user.id) ? "disabled" : "wrong_password",
-    };
+    return { ok: false, error: AUTH_MESSAGES.invalidCredentials, reason: "wrong_password" };
   }
   const matches = await verifyUserPassword(user.id, password);
   if (!matches) {
@@ -405,4 +412,61 @@ export async function setPasswordWithoutCurrent({
     userId: user.id,
   });
   return { ok: true, sessionVersion };
+}
+
+export type DeleteConfirmationResult = { ok: true } | { ok: false; error: string };
+
+export async function verifyDeleteAccountConfirmation({
+  userId,
+  email,
+  typedEmail,
+  password,
+  typedDelete,
+  now = new Date(),
+}: {
+  userId: string;
+  email: string;
+  typedEmail: string;
+  password?: string;
+  typedDelete?: string;
+  now?: Date;
+}): Promise<DeleteConfirmationResult> {
+  const typed = (typedEmail ?? "").trim().toLowerCase();
+  if (!typed) return { ok: false, error: "Type your email to confirm." };
+  if (typed !== email.trim().toLowerCase()) {
+    return { ok: false, error: "That email doesn't match your account." };
+  }
+
+  if (hasPasswordCredential(userId)) {
+    const limitKey = `delete-account:user:${userId}`;
+    const currentLimit = peekAuthAttempt(
+      limitKey,
+      AUTH_RATE_LIMITS.deleteAccount.limit,
+      AUTH_RATE_LIMITS.deleteAccount.windowMs,
+      now,
+    );
+    if (!currentLimit.allowed) return { ok: false, error: AUTH_MESSAGES.rateLimited };
+    const reservation = reserveAuthAttempt(
+      limitKey,
+      AUTH_RATE_LIMITS.deleteAccount.limit,
+      AUTH_RATE_LIMITS.deleteAccount.windowMs,
+      now,
+    );
+    if (!reservation.allowed) return { ok: false, error: AUTH_MESSAGES.rateLimited };
+    let matches = false;
+    try {
+      matches = await verifyUserPassword(userId, password ?? "");
+    } catch (error) {
+      reservation.release();
+      throw error;
+    }
+    if (!matches) return { ok: false, error: AUTH_MESSAGES.currentPasswordWrong };
+    reservation.release();
+    return { ok: true };
+  }
+
+  if ((typedDelete ?? "").trim().toUpperCase() !== "DELETE") {
+    return { ok: false, error: "Type DELETE to confirm." };
+  }
+  return { ok: true };
 }

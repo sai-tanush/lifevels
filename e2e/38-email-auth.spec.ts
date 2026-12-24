@@ -8,6 +8,13 @@ const PASSWORD = "correct-horse-battery";
 const NEW_PASSWORD = "another-long-password";
 const TEST_LOGIN_SECRET =
   process.env.E2E_TEST_LOGIN_SECRET ?? "e2e-test-login-secret-please-change-0123456789";
+const DATABASE_PATH = path.resolve(
+  process.cwd(),
+  process.env.DATABASE_PATH?.trim() || "data/e2e.db",
+);
+const USERS_DIR = process.env.USERS_DIR?.trim()
+  ? path.resolve(process.cwd(), process.env.USERS_DIR.trim())
+  : DATABASE_PATH.replace(/\.db$/i, "-users");
 
 function uniqueEmail(prefix: string): string {
   const stamp = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -30,9 +37,7 @@ async function completeSignup(
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
-  await expect(
-    page.getByText("If that address can sign up, we've sent a link."),
-  ).toBeVisible();
+  await expect(page.getByText("If that address can sign up, we've sent a link.")).toBeVisible();
 }
 
 async function confirmEmailFromMailbox(page: Page, email: string): Promise<void> {
@@ -94,9 +99,7 @@ test.describe("email and password auth", () => {
       await clickAndWaitForAction(page, button);
       await expect(page.getByRole("button", { name: resendLabel })).toBeEnabled();
     }
-    await expect
-      .poll(async () => countDevMail(email, "verify_email"), { timeout: 15_000 })
-      .toBe(4);
+    await expect.poll(async () => countDevMail(email, "verify_email"), { timeout: 15_000 }).toBe(4);
 
     const limited = page.getByRole("button", { name: resendLabel });
     await clickAndWaitForAction(page, limited);
@@ -162,11 +165,7 @@ test.describe("email and password auth", () => {
     await expect(page).toHaveURL(/\/dashboard$/);
   });
 
-  test("a second user cannot see the first user's data", async ({
-    page,
-    browser,
-    baseURL,
-  }) => {
+  test("a second user cannot see the first user's data", async ({ page, browser, baseURL }) => {
     const email = uniqueEmail("iso-a");
     await completeSignup(page, { name: "Isolation A", email });
     await confirmEmailFromMailbox(page, email);
@@ -194,7 +193,7 @@ test.describe("email and password auth", () => {
 
       const init = await contextB.request.get("/api/export/json");
       expect(init.status()).toBe(200);
-      const userDbPath = path.resolve(process.cwd(), "data/e2e-users", `${body.user.id}.db`);
+      const userDbPath = path.join(USERS_DIR, `${body.user.id}.db`);
       const sqlite = new Database(userDbPath);
       try {
         sqlite
@@ -242,11 +241,7 @@ test.describe("email and password auth", () => {
       const first = await signIn(contextA);
       const init = await contextA.request.get("/api/export/json");
       expect(init.status()).toBe(200);
-      const userDbPath = path.resolve(
-        process.cwd(),
-        "data/e2e-users",
-        `${first.user.id}.db`,
-      );
+      const userDbPath = path.join(USERS_DIR, `${first.user.id}.db`);
       const sqlite = new Database(userDbPath);
       try {
         sqlite
@@ -326,9 +321,7 @@ test.describe("email and password auth", () => {
         page.getByRole("heading", { name: "Create your account", level: 1 }),
       ).toBeVisible();
       expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth > window.innerWidth,
-        ),
+        await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
       ).toBe(false);
 
       const signupPassword = page.getByLabel("Password", { exact: true });
@@ -344,9 +337,7 @@ test.describe("email and password auth", () => {
       await expect(page.getByRole("link", { name: "Create account" })).toBeVisible();
       await expect(page.getByRole("link", { name: "Forgot password?" })).toBeVisible();
       expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth > window.innerWidth,
-        ),
+        await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth),
       ).toBe(false);
     });
   });

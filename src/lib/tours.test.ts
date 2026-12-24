@@ -57,6 +57,44 @@ describe("guided tours", () => {
     ).toBe(false);
   });
 
+  it("stops auto tours after onboarding finishes in the session and after one per day", () => {
+    expect(
+      canAutoStartTour({
+        seen: false,
+        status: "completed",
+        shouldShowWelcome: false,
+        onboardingInSession: true,
+      }),
+    ).toBe(false);
+    expect(
+      canAutoStartTour({
+        seen: false,
+        status: "completed",
+        shouldShowWelcome: false,
+        lastAutoDay: "2026-12-24",
+        today: "2026-12-24",
+      }),
+    ).toBe(false);
+    expect(
+      canAutoStartTour({
+        seen: false,
+        status: "completed",
+        shouldShowWelcome: false,
+        lastAutoDay: "2026-12-23",
+        today: "2026-12-24",
+      }),
+    ).toBe(true);
+    expect(
+      canAutoStartTour({
+        seen: false,
+        status: "completed",
+        shouldShowWelcome: false,
+        lastAutoDay: null,
+        today: "2026-12-24",
+      }),
+    ).toBe(true);
+  });
+
   it("maps routes and tour ids", () => {
     expect(isTourId("dashboard")).toBe(true);
     expect(isTourId("nope")).toBe(false);

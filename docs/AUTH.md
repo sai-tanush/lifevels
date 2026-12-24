@@ -120,7 +120,13 @@ The migration (`drizzle-system/0003_*.sql`) adds these columns/tables and backfi
 
 `deleteAccountAction` captures the account name and email before deleting, removes the system
 row, credentials, tokens and per-user database file, then queues `account_deleted` to the old
-address and signs out.
+address and signs out. Deletion is immediate; there is no cooling-off period.
+
+- The dialog always asks the user to type their account email.
+- Accounts with a password credential must also enter their current password. Wrong passwords
+  are rate limited per user at 5 attempts per 15 minutes (`delete-account:user:<id>`).
+- Accounts without a password credential (Google-only) cannot be re-authenticated with a
+  password, so the dialog requires typing the word `DELETE` as well as the email.
 
 ## Security rules
 
@@ -128,7 +134,9 @@ address and signs out.
   the email address or its local part, not in the built-in common-password list; no composition
   rules. Plain passwords are never logged, stored or returned.
 - No account enumeration: sign-up, forgot-password and resend return the same message for
-  existing and unknown addresses; login failure is always `Email or password is wrong.`
+  existing and unknown addresses; login failure is always `Email or password is wrong.` unless a
+  disabled account also supplied the correct password, in which case the reply is `This account
+  is disabled. Contact the person who runs this Lifevels.` (logged as reason `disabled`).
 - Tokens are 32 random bytes (`crypto.randomBytes`, base64url). Only their SHA-256 hash is
   stored; comparisons use `timingSafeEqual`. Verify TTL is 24 h, reset TTL is 60 min; tokens are
   single use and at most one unused token of a type per user exists.
@@ -143,6 +151,7 @@ address and signs out.
   | Login per IP | 30 / 15 min |
   | Owner password (all IPs; wrong passwords count) | 20 / 15 min |
   | Admin re-auth per owner (wrong passwords count) | 5 / 15 min |
+  | Delete account per user (password accounts, wrong passwords count) | 5 / 15 min |
   | Sign-up per IP | 5 / hour |
   | Forgot password per email | 3 / hour |
   | Forgot password per IP | 10 / hour |

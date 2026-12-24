@@ -2,6 +2,7 @@ import { PASSWORD_HINT } from "./password-policy";
 
 export const AUTH_MESSAGES = {
   invalidCredentials: "Email or password is wrong.",
+  accountDisabled: "This account is disabled. Contact the person who runs this Lifevels.",
   unverifiedEmail: "Confirm your email first.",
   rateLimited: "Too many tries. Wait a few minutes and try again.",
   emailNotConfigured: "Email isn't set up on this server.",

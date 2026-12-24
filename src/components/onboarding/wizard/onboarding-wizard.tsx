@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { parseAmount, paiseToRupees } from "@/lib/money";
+import { ONBOARDING_SESSION_KEY } from "@/lib/tours";
 import { TIMEZONE_OPTIONS, timezoneOptionGroups } from "@/lib/timezones";
 import {
   BUDGET_SUGGESTIONS,
@@ -92,7 +93,9 @@ function toAccountForm(account: InitialAccount): AccountForm {
   return {
     name: account.name,
     type: account.type,
-    openingBalance: account.openingBalancePaise ? String(paiseToRupees(account.openingBalancePaise)) : "",
+    openingBalance: account.openingBalancePaise
+      ? String(paiseToRupees(account.openingBalancePaise))
+      : "",
     last4: account.last4,
     usePocket: account.usePocket,
     pocketName: account.pocketName,
@@ -194,10 +197,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
 
   const timezoneGroups = React.useMemo(() => {
     const extras: Array<{ value: string; label: string }> = [];
-    if (
-      detectedTimezone &&
-      !TIMEZONE_OPTIONS.some((option) => option.value === detectedTimezone)
-    ) {
+    if (detectedTimezone && !TIMEZONE_OPTIONS.some((option) => option.value === detectedTimezone)) {
       extras.push({ value: detectedTimezone, label: `${detectedTimezone} (detected)` });
     }
     if (
@@ -231,9 +231,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
       case 1:
         return { timezone };
       case 2: {
-        const selected = selectedAreas
-          .map(normalizeAreaName)
-          .filter(Boolean);
+        const selected = selectedAreas.map(normalizeAreaName).filter(Boolean);
         const selectedKeys = new Set(selected.map(areaNameKey));
         const custom = customAreas
           .map(normalizeAreaName)
@@ -250,7 +248,10 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
           const target = Number(goal.target);
           if (!goal.title.trim() || !Number.isFinite(target) || target <= 0) continue;
           goals.push(
-            customGoalDraft({ title: goal.title, targetValue: target, unit: goal.unit }, props.year),
+            customGoalDraft(
+              { title: goal.title, targetValue: target, unit: goal.unit },
+              props.year,
+            ),
           );
         }
         return { year: props.year, theme, goals: goals.slice(0, 3) };
@@ -337,10 +338,19 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
     setStep((current) => Math.max(1, current - 1));
   };
 
+  const markSessionFinished = () => {
+    try {
+      window.sessionStorage.setItem(ONBOARDING_SESSION_KEY, "1");
+    } catch {
+      // ignore unavailable storage
+    }
+  };
+
   const skip = () =>
     run(async () => {
       const result = await skipOnboardingAction();
       if (!result.ok) throw new Error(result.error);
+      markSessionFinished();
       router.push("/dashboard");
       router.refresh();
     });
@@ -349,6 +359,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
     run(async () => {
       const result = await finishOnboardingAction();
       if (!result.ok) throw new Error(result.error);
+      markSessionFinished();
       router.push(tour ? "/dashboard?tour=dashboard" : "/dashboard");
       router.refresh();
     });
@@ -357,6 +368,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
     run(async () => {
       const result = await loadSampleDataAction();
       if (!result.ok) throw new Error(result.error);
+      markSessionFinished();
       router.push("/dashboard");
       router.refresh();
     });
@@ -423,7 +435,10 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
       return;
     }
     setError(null);
-    setCustomGoals((current) => [...current, { title, target: String(target), unit: customUnit || "times" }]);
+    setCustomGoals((current) => [
+      ...current,
+      { title, target: String(target), unit: customUnit || "times" },
+    ]);
     setCustomTitle("");
     setCustomTarget("");
     setCustomUnit("times");
@@ -453,7 +468,9 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
               <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.02em] text-text">
                 Welcome, {props.firstName}
               </h1>
-              <p className="mt-0.5 truncate text-[13px] text-text-muted" title={props.email}>{props.email}</p>
+              <p className="mt-0.5 truncate text-[13px] text-text-muted" title={props.email}>
+                {props.email}
+              </p>
             </div>
           </div>
           <p className="text-[14px] leading-relaxed text-text">
@@ -514,10 +531,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
     }
 
     if (step === 2) {
-      const allChips = [
-        ...(SEEDED_AREA_NAMES as readonly string[]),
-        ...customAreas,
-      ];
+      const allChips = [...(SEEDED_AREA_NAMES as readonly string[]), ...customAreas];
       const colorByName = new Map(props.areas.map((area) => [area.name, area.color]));
       const areaMessage =
         normalizeAreaName(newArea).length > MAX_AREA_NAME_LENGTH
@@ -557,7 +571,11 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                     />
                     {name}
                     {selected ? (
-                      <Check className="h-3.5 w-3.5 text-accent-text" strokeWidth={2} aria-hidden="true" />
+                      <Check
+                        className="h-3.5 w-3.5 text-accent-text"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
                     ) : null}
                   </button>
                   {isCustom ? (
@@ -595,7 +613,12 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                   }
                 }}
               />
-              <Button type="button" variant="outline" onClick={addCustomArea} disabled={pending || !newArea.trim()}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={addCustomArea}
+                disabled={pending || !newArea.trim()}
+              >
                 <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 Add
               </Button>
@@ -615,8 +638,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
         ...selectedTemplates.map((id) => ({
           key: id,
           title: GOAL_TEMPLATES.find((template) => template.id === id)?.title ?? id,
-          onRemove: () =>
-            setSelectedTemplates((current) => current.filter((item) => item !== id)),
+          onRemove: () => setSelectedTemplates((current) => current.filter((item) => item !== id)),
         })),
         ...customGoals.map((goal, index) => ({
           key: `custom-${index}`,
@@ -669,7 +691,11 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                   >
                     <span className="min-w-0 truncate">{template.title}</span>
                     {selected ? (
-                      <Check className="h-4 w-4 shrink-0 text-accent-text" strokeWidth={2} aria-hidden="true" />
+                      <Check
+                        className="h-4 w-4 shrink-0 text-accent-text"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
                     ) : null}
                   </button>
                 );
@@ -678,7 +704,10 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
             {selectedList.length > 0 ? (
               <ul className="divide-y divide-border pt-2">
                 {selectedList.map((goal) => (
-                  <li key={goal.key} className="flex min-h-11 items-center justify-between gap-3 py-2 text-[13px]">
+                  <li
+                    key={goal.key}
+                    className="flex min-h-11 items-center justify-between gap-3 py-2 text-[13px]"
+                  >
                     <span className="min-w-0 truncate text-text">{goal.title}</span>
                     <button
                       type="button"
@@ -772,7 +801,11 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                   <span className="flex items-center gap-2 text-[13px] font-medium">
                     {preset.label}
                     {selected ? (
-                      <Check className="h-3.5 w-3.5 text-accent-text" strokeWidth={2} aria-hidden="true" />
+                      <Check
+                        className="h-3.5 w-3.5 text-accent-text"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
                     ) : null}
                   </span>
                   <span className="text-[11px] text-text-muted">{preset.hint}</span>
@@ -883,7 +916,9 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor={`wizard-account-last4-${index}`}>Last 4 digits (optional)</Label>
+                    <Label htmlFor={`wizard-account-last4-${index}`}>
+                      Last 4 digits (optional)
+                    </Label>
                     <Input
                       id={`wizard-account-last4-${index}`}
                       inputMode="numeric"
@@ -895,7 +930,10 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                         setAccounts((current) =>
                           current.map((item, i) =>
                             i === index
-                              ? { ...item, last4: event.target.value.replace(/\D/g, "").slice(0, 4) }
+                              ? {
+                                  ...item,
+                                  last4: event.target.value.replace(/\D/g, "").slice(0, 4),
+                                }
                               : item,
                           ),
                         )
@@ -991,9 +1029,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
             </div>
             {showBudgets ? (
               <div className="space-y-3">
-                <p className="text-[12px] font-medium text-text-muted">
-                  Suggested monthly budgets
-                </p>
+                <p className="text-[12px] font-medium text-text-muted">Suggested monthly budgets</p>
                 <div className="grid gap-3 @min-[520px]:grid-cols-2">
                   {BUDGET_SUGGESTIONS.map((suggestion) => (
                     <div key={suggestion.categoryName} className="space-y-1.5">

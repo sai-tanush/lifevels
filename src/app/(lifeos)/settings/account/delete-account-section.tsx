@@ -11,18 +11,27 @@ import { deleteAccountAction } from "./actions";
 export function DeleteAccountSection({
   email,
   ownerBlocked,
+  hasPassword,
 }: {
   email: string;
   ownerBlocked: boolean;
+  hasPassword: boolean;
 }) {
   const [open, setOpen] = React.useState(false);
   const [typed, setTyped] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [typedDelete, setTypedDelete] = React.useState("");
   const [state, formAction, pending] = React.useActionState(deleteAccountAction, undefined);
   const matches = typed.trim().toLowerCase() === email.toLowerCase();
+  const confirmed = hasPassword
+    ? matches && password.length > 0
+    : matches && typedDelete.trim().toUpperCase() === "DELETE";
 
   React.useEffect(() => {
     if (!open) {
       setTyped("");
+      setPassword("");
+      setTypedDelete("");
     }
   }, [open]);
 
@@ -59,7 +68,8 @@ export function DeleteAccountSection({
         <p className="text-[13px] leading-relaxed text-text-muted">
           Every task, goal, transaction, workout and setting in your account will be removed.
           Type{" "}
-          <span className="break-all font-medium text-text" title={email}>{email}</span> to confirm.
+          <span className="break-all font-medium text-text" title={email}>{email}</span>
+          {hasPassword ? " and your current password" : " and DELETE"} to confirm.
         </p>
         <div className="space-y-1.5">
           <Label htmlFor="delete-account-email">Email</Label>
@@ -74,6 +84,34 @@ export function DeleteAccountSection({
             placeholder={email}
           />
         </div>
+        {hasPassword ? (
+          <div className="space-y-1.5">
+            <Label htmlFor="delete-account-password">Current password</Label>
+            <Input
+              id="delete-account-password"
+              name="currentPassword"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              disabled={pending}
+            />
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <Label htmlFor="delete-account-delete">Type DELETE</Label>
+            <Input
+              id="delete-account-delete"
+              name="confirmDelete"
+              type="text"
+              autoComplete="off"
+              value={typedDelete}
+              onChange={(event) => setTypedDelete(event.target.value)}
+              disabled={pending}
+              placeholder="DELETE"
+            />
+          </div>
+        )}
         {state?.error ? (
           <p role="alert" className="text-[13px] leading-snug text-danger">
             {state.error}
@@ -89,7 +127,7 @@ export function DeleteAccountSection({
           >
             Cancel
           </Button>
-          <Button type="submit" variant="destructive" size="sm" disabled={!matches || pending}>
+          <Button type="submit" variant="destructive" size="sm" disabled={!confirmed || pending}>
             {pending ? "Deleting…" : "Delete forever"}
           </Button>
         </div>

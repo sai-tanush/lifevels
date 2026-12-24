@@ -254,6 +254,7 @@ export function TaskCollection({
   goals,
   areas,
   quickAdd,
+  quickAddClassName,
   emptyState,
   showGoal = true,
   className = "space-y-4",
@@ -262,6 +263,7 @@ export function TaskCollection({
   goals: GoalOption[];
   areas: AreaOption[];
   quickAdd?: QuickAddTaskConfig;
+  quickAddClassName?: string;
   emptyState?: React.ReactNode;
   showGoal?: boolean;
   className?: string;
@@ -275,7 +277,11 @@ export function TaskCollection({
   return (
     <TaskOptimisticContext.Provider value={addOptimisticTask}>
       <div className={className}>
-        {quickAdd ? <QuickAddTask {...quickAdd} areas={areas} /> : null}
+        {quickAdd ? (
+          <div className={quickAddClassName}>
+            <QuickAddTask {...quickAdd} areas={areas} />
+          </div>
+        ) : null}
         {combined.length === 0 ? (
           (emptyState ?? null)
         ) : (

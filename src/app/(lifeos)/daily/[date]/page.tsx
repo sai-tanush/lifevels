@@ -126,6 +126,7 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
               placeholder: "Add a task…",
               showHint: false,
             }}
+            quickAddClassName="hidden md:block"
             emptyState={
               <EmptyState
                 icon={ListChecks}

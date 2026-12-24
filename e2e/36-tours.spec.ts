@@ -3,6 +3,7 @@ import { isMobilePage, todayISO, uniqueName, withE2eDb } from "./helpers";
 
 const CHANGELOG_VERSION = "2026.12";
 const TOUR_IDS = ["dashboard", "daily", "goals", "finance", "gym"] as const;
+const TOUR_KEYS = [...TOUR_IDS.map((id) => `tour.${id}.seen`), "tour.auto.day"];
 
 type SavedSetting = { key: string; value: string; updatedAt: number };
 
@@ -54,6 +55,7 @@ function snapshotSettings(keys: string[]): Map<string, SavedSetting | null> {
 function prepareTours(seen: boolean): void {
   writeSetting("onboarding.status", "completed");
   writeSetting("whatsnew.seen_version", CHANGELOG_VERSION);
+  deleteSetting("tour.auto.day");
   for (const id of TOUR_IDS) {
     if (seen) writeSetting(`tour.${id}.seen`, "1");
     else deleteSetting(`tour.${id}.seen`);
@@ -65,8 +67,7 @@ async function waitForSetting(key: string, value: string): Promise<void> {
     .poll(() =>
       withE2eDb((sqlite) => {
         const row = sqlite.prepare("select value from settings where key = ?").get(key) as
-          | { value: string }
-          | undefined;
+          { value: string } | undefined;
         return row?.value ?? null;
       }),
     )
@@ -82,11 +83,7 @@ async function clearChecklistStorage(page: Page): Promise<void> {
 }
 
 test("dashboard tour shows once, closes with Esc and can be replayed", async ({ page }) => {
-  const keys = [
-    "onboarding.status",
-    "whatsnew.seen_version",
-    ...TOUR_IDS.map((id) => `tour.${id}.seen`),
-  ];
+  const keys = ["onboarding.status", "whatsnew.seen_version", ...TOUR_KEYS];
   const saved = snapshotSettings(keys);
   prepareTours(false);
 
@@ -97,12 +94,23 @@ test("dashboard tour shows once, closes with Esc and can be replayed", async ({ 
     const popover = page.locator(".driver-popover");
     await expect(popover).toBeVisible();
     await expect(popover.getByText("This is today's plan")).toBeVisible();
+    await expect(popover.getByRole("button", { name: "Back" })).toBeHidden();
 
     await popover.getByRole("button", { name: "Next" }).click();
     await expect(popover.getByText("Log a win in one tap")).toBeVisible();
+    await expect(popover.getByRole("button", { name: "Back" })).toBeVisible();
 
-    await page.keyboard.press("Escape");
+    await popover.getByRole("button", { name: "Next" }).click();
+    await expect(popover.getByText("Your year at a glance")).toBeVisible();
+    await popover.getByRole("button", { name: "Next" }).click();
+    await expect(popover.getByText("Goals stay in view")).toBeVisible();
+    await expect(popover.getByRole("button", { name: "Done" })).toBeVisible();
+    await expect(popover.getByRole("button", { name: "Next" })).toHaveCount(0);
+
+    await popover.getByRole("button", { name: "Done" }).click();
     await expect(popover).toBeHidden();
+    await expect(page.locator(".driver-overlay")).toHaveCount(0);
+    expect(await page.evaluate(() => document.body.classList.contains("driver-active"))).toBe(false);
     await waitForSetting("tour.dashboard.seen", "1");
 
     // Seen tours do not auto-start on the next visit.
@@ -115,9 +123,55 @@ test("dashboard tour shows once, closes with Esc and can be replayed", async ({ 
     await expect(page.getByRole("heading", { name: "Preferences", level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Product tours" })).toBeVisible();
     await page.getByRole("button", { name: "Replay Dashboard tour" }).click();
+    const replay = page.locator(".driver-popover");
+    await expect(replay).toBeVisible();
+    await expect(replay.getByText("This is today's plan")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(replay).toBeHidden();
+    await expect(page.locator(".driver-overlay")).toHaveCount(0);
+    expect(await page.evaluate(() => document.body.classList.contains("driver-active"))).toBe(false);
+    expect(
+      await page.evaluate(() => Boolean(document.activeElement?.closest(".driver-popover"))),
+    ).toBe(false);
+    await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
+  } finally {
+    restoreSettings(saved);
+  }
+});
+
+test("at most one tour auto-starts per day and the rest stay replayable", async ({ page }) => {
+  const keys = ["onboarding.status", "whatsnew.seen_version", ...TOUR_KEYS];
+  const saved = snapshotSettings(keys);
+  prepareTours(false);
+
+  try {
+    await page.goto("/dashboard");
+    const popover = page.locator(".driver-popover");
+    await expect(popover).toBeVisible();
+    await expect(popover.getByText("This is today's plan")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(popover).toBeHidden();
+    await expect(page.locator(".driver-overlay")).toHaveCount(0);
+    expect(await page.evaluate(() => document.body.classList.contains("driver-active"))).toBe(false);
+    await waitForSetting("tour.auto.day", todayISO());
+
+    await page.goto("/daily");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator(".driver-popover")).toHaveCount(0);
+
+    await page.goto("/goals");
+    await expect(page.getByRole("heading", { name: "Goals", level: 1 })).toBeVisible();
+    await expect(page.locator(".driver-popover")).toHaveCount(0);
+
+    // Unseen tours remain available manually from Settings -> Preferences.
+    await page.goto("/settings/preferences");
+    for (const label of ["Dashboard", "Today", "Goals", "Finance", "Gym"]) {
+      await expect(page.getByRole("button", { name: `Replay ${label} tour` })).toBeVisible();
+    }
+    await page.getByRole("button", { name: "Replay Today tour" }).click();
     await expect(page.locator(".driver-popover")).toBeVisible();
-    await expect(page.locator(".driver-popover").getByText("This is today's plan")).toBeVisible();
-    await page.locator(".driver-popover").getByRole("button", { name: "Close tour" }).click();
+    await expect(page.locator(".driver-popover").getByText("Pick three things")).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(page.locator(".driver-popover")).toBeHidden();
   } finally {
     restoreSettings(saved);
@@ -126,11 +180,7 @@ test("dashboard tour shows once, closes with Esc and can be replayed", async ({ 
 
 test("command palette starts the tour for the current page", async ({ page }) => {
   test.skip(isMobilePage(page), "Desktop-only: physical keyboard shortcuts");
-  const keys = [
-    "onboarding.status",
-    "whatsnew.seen_version",
-    ...TOUR_IDS.map((id) => `tour.${id}.seen`),
-  ];
+  const keys = ["onboarding.status", "whatsnew.seen_version", ...TOUR_KEYS];
   const saved = snapshotSettings(keys);
   prepareTours(true);
 
@@ -154,11 +204,7 @@ test("command palette starts the tour for the current page", async ({ page }) =>
 });
 
 test("what's new dialog shows once and remembers dismissal", async ({ page }) => {
-  const keys = [
-    "onboarding.status",
-    "whatsnew.seen_version",
-    ...TOUR_IDS.map((id) => `tour.${id}.seen`),
-  ];
+  const keys = ["onboarding.status", "whatsnew.seen_version", ...TOUR_KEYS];
   const saved = snapshotSettings(keys);
   prepareTours(true);
   deleteSetting("whatsnew.seen_version");
@@ -216,9 +262,7 @@ function insertCompletedChecklist(): void {
   withE2eDb((sqlite) => {
     cleanupChecklistData();
     sqlite
-      .prepare(
-        "insert into vision (id, year, area_id, theme) values (?, ?, null, ?)",
-      )
+      .prepare("insert into vision (id, year, area_id, theme) values (?, ?, null, ?)")
       .run(INSERTED_IDS.vision, year, "E2E calm year");
     sqlite
       .prepare(
@@ -232,14 +276,10 @@ function insertCompletedChecklist(): void {
       .prepare("insert into fin_categories (id, name, type) values (?, ?, 'expense')")
       .run(INSERTED_IDS.category, uniqueName("E2E cat"));
     sqlite
-      .prepare(
-        "insert into budgets (id, category_id, month, limit_paise) values (?, ?, ?, ?)",
-      )
+      .prepare("insert into budgets (id, category_id, month, limit_paise) values (?, ?, ?, ?)")
       .run(INSERTED_IDS.budget, INSERTED_IDS.category, month, 250000);
     sqlite
-      .prepare(
-        "insert into fin_accounts (id, name, opening_date) values (?, ?, ?)",
-      )
+      .prepare("insert into fin_accounts (id, name, opening_date) values (?, ?, ?)")
       .run(INSERTED_IDS.account, uniqueName("E2E account"), `${year}-01-01`);
     sqlite
       .prepare(
@@ -250,9 +290,7 @@ function insertCompletedChecklist(): void {
       .prepare("insert into workouts (id, date) values (?, ?)")
       .run(INSERTED_IDS.workout, today);
     sqlite
-      .prepare(
-        "insert into tasks (id, title, status, done_at) values (?, ?, 'done', ?)",
-      )
+      .prepare("insert into tasks (id, title, status, done_at) values (?, ?, 'done', ?)")
       .run(INSERTED_IDS.task, uniqueName("E2E task"), Date.now());
     sqlite.prepare("delete from integrations where provider = 'google_calendar'").run();
   });
@@ -272,12 +310,7 @@ function onboardingXp(): { count: number; total: number } {
 test("setup checklist completes items, awards idempotent XP and hides with a toast", async ({
   page,
 }) => {
-  const keys = [
-    "onboarding.status",
-    "whatsnew.seen_version",
-    "profile_name",
-    ...TOUR_IDS.map((id) => `tour.${id}.seen`),
-  ];
+  const keys = ["onboarding.status", "whatsnew.seen_version", "profile_name", ...TOUR_KEYS];
   const saved = snapshotSettings(keys);
   prepareTours(true);
   writeSetting("profile_name", "Aarav");
