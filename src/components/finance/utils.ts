@@ -1,5 +1,5 @@
-import { addDays, formatDayMonth } from "@/lib/dates";
-import { parseRupeesToPaise } from "@/lib/money";
+import { addDays, formatDayMonth, isValidISODate } from "@/lib/dates";
+import { formatINR, parseRupeesToPaise } from "@/lib/money";
 
 /** Format integer paise as a plain rupee string suitable for an input field. */
 export function paiseToInput(paise: number): string {
@@ -206,4 +206,34 @@ export function groupTransactionsByDate<T extends { date: string }>(
       label: dateGroupLabel(date, today),
       rows: groupRows,
     }));
+}
+
+/** True when net worth has data dated before the current month to compare against. */
+export function hasNetWorthBaseline(
+  earliestDataDate: string | null | undefined,
+  today: string,
+): boolean {
+  if (!earliestDataDate || !isValidISODate(earliestDataDate) || !isValidISODate(today)) {
+    return false;
+  }
+  return earliestDataDate.slice(0, 7) < today.slice(0, 7);
+}
+
+export type NetWorthDeltaTone = "positive" | "negative" | "muted";
+
+export function netWorthDeltaTone(
+  changePaise: number,
+  hasBaseline: boolean,
+): NetWorthDeltaTone {
+  if (!hasBaseline) return "muted";
+  if (changePaise > 0) return "positive";
+  if (changePaise < 0) return "negative";
+  return "muted";
+}
+
+/** Copy for the net worth movement; day-one accounts say they started this month. */
+export function netWorthDeltaCopy(changePaise: number, hasBaseline: boolean): string {
+  if (!hasBaseline) return "Started this month";
+  if (changePaise === 0) return "No change vs last month";
+  return `${changePaise > 0 ? "+" : "−"}${formatINR(Math.abs(changePaise))} vs last month`;
 }

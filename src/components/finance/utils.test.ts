@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   evaluateMoneyExpression,
   formatMoneyDisplay,
+  hasNetWorthBaseline,
+  netWorthDeltaCopy,
+  netWorthDeltaTone,
   parseAmountToPaise,
   sanitizeMoneyInput,
 } from "./utils";
@@ -43,5 +46,34 @@ describe("money input helpers", () => {
     expect(parseAmountToPaise("120+80", true)).toBe(20000);
     expect(parseAmountToPaise("120+80")).toBeNull();
     expect(parseAmountToPaise("120+", true)).toBeNull();
+  });
+});
+
+describe("net worth baseline and delta copy", () => {
+  it.each([
+    ["2026-11-01", "2026-12-24", true],
+    ["2026-11-30", "2026-12-24", true],
+    ["2025-12-31", "2027-01-01", true],
+    ["2026-12-01", "2026-12-24", false],
+    ["2026-12-24", "2026-12-24", false],
+    [null, "2026-12-24", false],
+    ["", "2026-12-24", false],
+    ["not-a-date", "2026-12-24", false],
+  ])("hasNetWorthBaseline(%j, %j) -> %s", (earliest, today, expected) => {
+    expect(hasNetWorthBaseline(earliest, today)).toBe(expected);
+  });
+
+  it("hides the vs last month delta on day one", () => {
+    expect(netWorthDeltaCopy(15_000_000, false)).toBe("Started this month");
+    expect(netWorthDeltaTone(15_000_000, false)).toBe("muted");
+  });
+
+  it("formats the delta once there is a prior-month baseline", () => {
+    expect(netWorthDeltaCopy(15_000_000, true)).toBe("+₹1,50,000 vs last month");
+    expect(netWorthDeltaCopy(-500_000, true)).toBe("−₹5,000 vs last month");
+    expect(netWorthDeltaCopy(0, true)).toBe("No change vs last month");
+    expect(netWorthDeltaTone(15_000_000, true)).toBe("positive");
+    expect(netWorthDeltaTone(-500_000, true)).toBe("negative");
+    expect(netWorthDeltaTone(0, true)).toBe("muted");
   });
 });
