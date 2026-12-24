@@ -11,6 +11,7 @@ import {
   type QuestRequirement,
 } from "@/server/db/schema";
 import { addDays, endOfISOWeek, startOfISOWeek } from "@/lib/dates";
+import { isPlausibleSet } from "@/lib/gym-limits";
 import { award } from "./award";
 import { checkAchievements } from "./achievements";
 import { levelProgress, RANKS, type Rank } from "./curve";
@@ -78,6 +79,7 @@ async function getSetTotals(start: string, end: string): Promise<Map<string, Exe
     .select({
       name: exercises.name,
       reps: workoutSets.reps,
+      weightKg: workoutSets.weightKg,
       distanceKm: workoutSets.distanceKm,
       durationSec: workoutSets.durationSec,
     })
@@ -88,6 +90,7 @@ async function getSetTotals(start: string, end: string): Promise<Map<string, Exe
 
   const totals = new Map<string, ExerciseTotals>();
   for (const row of rows) {
+    if (!isPlausibleSet(row)) continue;
     const key = row.name.trim().toLowerCase();
     const entry = totals.get(key) ?? { reps: 0, km: 0, sec: 0 };
     entry.reps += row.reps ?? 0;
@@ -105,15 +108,21 @@ async function getWeekStats(weekStart: string): Promise<{ volumeKg: number; sess
     .select({ id: workouts.id })
     .from(workouts)
     .where(and(gte(workouts.date, weekStart), lte(workouts.date, weekEnd)));
-  const [volumeRow] = await db
+  const setRows = await db
     .select({
-      value: sql<number>`coalesce(sum(${workoutSets.reps} * ${workoutSets.weightKg}), 0)`,
+      reps: workoutSets.reps,
+      weightKg: workoutSets.weightKg,
     })
     .from(workoutSets)
     .innerJoin(workouts, eq(workoutSets.workoutId, workouts.id))
     .where(and(gte(workouts.date, weekStart), lte(workouts.date, weekEnd)));
+  let volumeKg = 0;
+  for (const row of setRows) {
+    if (!isPlausibleSet(row)) continue;
+    volumeKg += (row.reps ?? 0) * (row.weightKg ?? 0);
+  }
   return {
-    volumeKg: Math.round(Number(volumeRow?.value ?? 0)),
+    volumeKg: Math.round(volumeKg),
     sessions: workoutRows.length,
   };
 }
@@ -297,7 +306,10 @@ export async function generateWeeklyDungeons(date: string): Promise<Quest[]> {
  * Mark any active quest on/for `date` that is now complete as cleared and
  * award its XP (idempotent through `award`). Also checks this week's dungeons.
  */
-export async function completeReadyQuests(date: string): Promise<{
+export async function completeReadyQuests(
+  date: string,
+  options: { maxXp?: () => Promise<number> } = {},
+): Promise<{
   dailyCleared: Quest | null;
   dungeonsCleared: Quest[];
   xpGained: number;
@@ -329,6 +341,7 @@ export async function completeReadyQuests(date: string): Promise<{
         sourceId: daily.id,
         reason: "quest.daily",
         xp: daily.rewardXp || DAILY_REWARD_XP,
+        maxXp: options.maxXp ? await options.maxXp() : undefined,
       });
       xpGained += result.xp;
       dailyXp += result.xp;
@@ -360,6 +373,7 @@ export async function completeReadyQuests(date: string): Promise<{
         sourceId: dungeon.id,
         reason: "dungeon.clear",
         xp: dungeon.rewardXp || DUNGEON_REWARD_XP,
+        maxXp: options.maxXp ? await options.maxXp() : undefined,
       });
       xpGained += result.xp;
       dungeonXp += result.xp;
