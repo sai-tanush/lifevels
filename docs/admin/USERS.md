@@ -29,8 +29,9 @@ dynamic (`force-dynamic`) and no-store.
   presence `last_seen_at`).
 - **Sort:** `sort=created` (default, newest), `lastSeen` (most recent first, never-seen last),
   `dbSize` (largest first, missing files last).
-- **DB size:** `stat()` of `users.db_path` only (never opens the file), cached in memory for
-  60 seconds. Missing files show “Not created yet”. `resetDbSizeCache()` exists for tests.
+- **DB size:** `stat()` of `users.db_path` plus its `-wal` journal (never opens the file;
+  `-shm` is excluded), cached in memory for 60 seconds. Missing files show “Not created yet”.
+  `resetDbSizeCache()` exists for tests.
 
 ### Sign-in methods inference (assumption)
 
@@ -56,7 +57,8 @@ Documented here rather than changing `src/server/system/schema.ts`.
   in/out, last run). Zeros show an empty state (“No agent runs recorded yet.”) so later phases
   can fill the table gracefully.
 - **Admin audit entries:** last 25 `admin_audit` rows with `target_type = 'user'` and
-  `target_id = <id>`: action, time, actor label, already-redacted detail JSON.
+  `target_id = <id>`: action, time, actor label, and the already-redacted detail JSON rendered
+  as readable key/value chips with a collapsed **Raw** toggle.
 
 ## Controls
 

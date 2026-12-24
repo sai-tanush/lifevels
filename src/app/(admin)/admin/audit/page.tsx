@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/lifeos/page-header";
 import { Section } from "@/components/lifeos/section";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AuditDetail } from "@/components/admin/audit/audit-detail";
 import { queryAdminAudit } from "@/server/admin/audit";
 import { requireSuperAdmin } from "@/server/admin/guard";
 
@@ -182,12 +183,7 @@ export default async function AdminAuditPage({
                         {row.detailJson === "{}" ? (
                           <span className="text-[12px] text-text-muted">—</span>
                         ) : (
-                          <span
-                            className="block max-w-[320px] truncate font-mono text-[11px] text-text-muted"
-                            title={row.detailJson}
-                          >
-                            {row.detailJson}
-                          </span>
+                          <AuditDetail detailJson={row.detailJson} />
                         )}
                       </td>
                     </tr>
@@ -212,9 +208,9 @@ export default async function AdminAuditPage({
                     {row.targetId ? ` · ${row.targetId}` : ""}
                   </p>
                   {row.detailJson !== "{}" ? (
-                    <p className="mt-1 break-all font-mono text-[11px] leading-snug text-text-muted">
-                      {row.detailJson}
-                    </p>
+                    <div className="mt-1.5">
+                      <AuditDetail detailJson={row.detailJson} />
+                    </div>
                   ) : null}
                 </li>
               ))}

@@ -79,7 +79,7 @@ that file. `npm run setup` fills the secrets, and the app validates the rest at 
 | `VAPID_SUBJECT`               | Push contact, e.g. `mailto:you@example.com`                                                 |
 | `DATABASE_PATH`               | SQLite file path, default `./data/planner.db`                                               |
 | `BACKUP_DIR`                  | Optional backup directory, default `<DATABASE_PATH dir>/backups`                            |
-| `COOKIE_SECURE`               | Optional `true` to force `Secure` cookies (auto-set behind HTTPS)                           |
+| `COOKIE_SECURE`               | Optional `true` to force `Secure` cookies (auto-set behind HTTPS or an https `APP_URL`)      |
 | `GOOGLE_REDIRECT_URI`         | Optional Calendar redirect override; default `<APP_URL>/api/integrations/google/callback`   |
 | `AMFI_NAV_URL`                | Optional override for AMFI's public NAV file used by the daily CAS NAV refresh job          |
 | `STRAVA_CLIENT_ID`            | Optional Strava API app client ID (see Strava integration)                                  |

@@ -20,7 +20,8 @@ notes, amounts, emails or other per-user content are stored or displayed.
     the action.
   - `recordPageView(userId, area)` is called from the presence call site in
     `src/server/db/context.ts` and records one `page.view` per area change per
-    user.
+    user. Only known app areas are recorded: unknown/404 paths are ignored, and
+    `/admin` visits count only for active owners.
   - `purgeActivityBefore(cutoff)` deletes old events and daily rollups (90 d).
 - Wrapper applications (one-line style, no action refactors):
   tasks (`tasks/actions.ts`), goals (`goals/actions.ts`), habits

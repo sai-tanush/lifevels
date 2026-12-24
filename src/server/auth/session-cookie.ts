@@ -1,4 +1,5 @@
 import { cookies, headers } from "next/headers";
+import { isHttpsAppUrl } from "@/lib/auth/secure-request";
 import {
   createSessionToken,
   SESSION_COOKIE,
@@ -8,6 +9,7 @@ import {
 
 export async function isSecureCookieRequest(): Promise<boolean> {
   if (process.env.COOKIE_SECURE === "true") return true;
+  if (isHttpsAppUrl()) return true;
   const headerList = await headers();
   const proto = headerList.get("x-forwarded-proto")?.split(",")[0]?.trim();
   return proto === "https";

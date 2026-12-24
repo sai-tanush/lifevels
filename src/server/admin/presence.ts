@@ -1,7 +1,14 @@
 import { and, desc, eq, gte, lt } from "drizzle-orm";
 import { maskEmail } from "@/server/email/mask";
 import { systemDb } from "@/server/system/client";
-import { PRESENCE_DEVICES, userPresence, users, type PresenceDevice } from "@/server/system/schema";
+import {
+  PRESENCE_DEVICES,
+  userPresence,
+  users,
+  type PresenceDevice,
+  type UserRole,
+  type UserStatus,
+} from "@/server/system/schema";
 import { redact } from "./errors/redact";
 
 export const PRESENCE_THROTTLE_MS = 60_000;
@@ -41,15 +48,23 @@ function pathMatches(path: string, prefix: string): boolean {
   return path === prefix || path.startsWith(`${prefix}/`);
 }
 
+function normalizedPath(rawPath: string): string {
+  const withoutQuery = (rawPath ?? "").split(/[?#]/, 1)[0]?.trim() ?? "";
+  if (!withoutQuery || !withoutQuery.startsWith("/")) return "";
+  return withoutQuery.length > 1 ? withoutQuery.replace(/\/+$/, "") : "/";
+}
+
+function isAdminPath(path: string): boolean {
+  return pathMatches(path, "/admin") || pathMatches(path, "/api/admin");
+}
+
 /**
  * Maps a request path to a fixed user-facing area label. Never includes ids,
  * query strings or hashes; unknown routes become "Other".
  */
 export function areaForPath(rawPath: string): string {
-  const withoutQuery = (rawPath ?? "").split(/[?#]/, 1)[0]?.trim() ?? "";
-  if (!withoutQuery) return "Other";
-  if (!withoutQuery.startsWith("/")) return "Other";
-  const path = withoutQuery.length > 1 ? withoutQuery.replace(/\/+$/, "") : "/";
+  const path = normalizedPath(rawPath);
+  if (!path) return "Other";
   for (const [prefix, area] of AREA_RULES) {
     if (pathMatches(path, prefix)) return area;
   }
@@ -94,6 +109,22 @@ export function shouldRecordPresence(rawPath: string): boolean {
       lower.startsWith("/api/mcp/")
     );
   }
+  // Unknown paths render a 404 (area "Other"), so they are never an area visit.
+  return areaForPath(path) !== "Other";
+}
+
+/**
+ * Whether a signed-in user's request should update presence and activity.
+ * Admin paths only count for an active owner; everyone else should get a 404.
+ */
+export function shouldTrackPresence(
+  rawPath: string,
+  viewer: { role: UserRole; status: UserStatus } | null | undefined,
+): boolean {
+  if (!viewer || viewer.status !== "active") return false;
+  if (!shouldRecordPresence(rawPath)) return false;
+  const path = normalizedPath(rawPath);
+  if (viewer.role !== "owner" && isAdminPath(path)) return false;
   return true;
 }
 

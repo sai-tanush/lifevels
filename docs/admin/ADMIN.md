@@ -58,7 +58,8 @@ This page is the index for the whole admin area and links the detailed docs:
    email variables.
 3. **Append-only audit.** `admin_audit` has only insert and read helpers; the module exports
    no update, delete or purge functions (asserted by a unit test). Every admin write appends
-   one row with redacted detail.
+   one row with redacted detail. On `/admin/audit` and the user detail page the already-redacted
+   detail JSON renders as readable key/value chips with a collapsed **Raw** toggle.
 4. **Fresh sign-in for destructive actions.** `requireRecentAuth(userId)` checks a signed
    httpOnly cookie valid for 10 minutes (`lifevels_admin_reauth`), paired with the
    `ReAuthDialog` component. See the controls table below.
@@ -255,7 +256,9 @@ Demo data screenshots (light/dark, 1280 and 390, all under 150 KB) are in
   filesystem to assert every page and API route is owner-only (member 404, signed-out
   redirect/401, owner 200, no-store/noindex); `e2e/53-admin-accessibility.spec.ts` runs axe on
   every admin page at 1280 and 390 in light and dark and asserts no horizontal page overflow at
-  390; `e2e/54-privacy-note.spec.ts` checks the Settings → Account privacy note and owner link.
+  390; `e2e/54-privacy-note.spec.ts` checks the Settings → Account privacy note and owner link;
+  `e2e/63-admin-polish.spec.ts` covers audit detail chips/raw toggle, human sizes and member
+  `/admin` 404 presence exclusion.
 - Flake fixes: `e2e/47` uses a unique masked domain and `resetAdminState()`;
   `e2e/50` resets agent state and waits for the hydrated model form; `e2e/12` analytics spec
   stabilises custom-range/tab switching.
