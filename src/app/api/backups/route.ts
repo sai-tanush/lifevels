@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdminUser } from "@/server/admin/guard";
 import { UnauthorizedError } from "@/server/db/context";
 import { listBackups, runBackup } from "@/server/jobs/backups";
-import { hitAuthAttempt } from "@/server/system/auth-attempts";
+import { reserveAuthAttempt } from "@/server/system/auth-attempts";
 import { getCurrentUser, type CurrentUser } from "@/server/system/current-user";
 
 export const dynamic = "force-dynamic";
@@ -51,12 +51,12 @@ export async function GET() {
 export async function POST() {
   const owner = await requireOwnerRoute();
   if ("response" in owner) return owner.response;
-  const limit = hitAuthAttempt(
+  const slot = reserveAuthAttempt(
     `backups:run:${owner.admin.id}`,
     BACKUP_THROTTLE_LIMIT,
     BACKUP_THROTTLE_WINDOW_MS,
   );
-  if (!limit.allowed) {
+  if (!slot.allowed) {
     return NextResponse.json(
       {
         ok: false,
@@ -65,7 +65,7 @@ export async function POST() {
       {
         status: 429,
         headers: {
-          "Retry-After": String(Math.max(1, Math.ceil(limit.retryAfterMs / 1000))),
+          "Retry-After": String(Math.max(1, Math.ceil(slot.retryAfterMs / 1000))),
         },
       },
     );
@@ -81,6 +81,7 @@ export async function POST() {
       backups,
     });
   } catch (error) {
+    slot.release();
     if (error instanceof UnauthorizedError) {
       return NextResponse.json({ ok: false, error: "Not signed in." }, { status: 401 });
     }

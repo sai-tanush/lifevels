@@ -293,7 +293,7 @@ export async function runBackup(now: Date = new Date()): Promise<BackupResult> {
   };
 }
 
-type RequestContext = { inRequest: boolean; userId: string | null };
+type RequestContext = { inRequest: boolean; userId: string | null; sessionVersion: string | null };
 
 /**
  * The download route calls this synchronously without passing the request.
@@ -307,12 +307,17 @@ function currentRequestContext(): RequestContext {
       get?: (name: string) => string | null;
     };
     if (typeof headerList?.get !== "function") {
-      return { inRequest: true, userId: null };
+      return { inRequest: true, userId: null, sessionVersion: null };
     }
     const value = headerList.get("x-lifevels-user");
-    return { inRequest: true, userId: value?.trim() || null };
+    const version = headerList.get("x-lifevels-sv");
+    return {
+      inRequest: true,
+      userId: value?.trim() || null,
+      sessionVersion: version?.trim() || null,
+    };
   } catch {
-    return { inRequest: false, userId: null };
+    return { inRequest: false, userId: null, sessionVersion: null };
   }
 }
 
@@ -325,6 +330,9 @@ export function resolveBackupPath(filename: string): string | null {
     if (!request.userId) return null;
     const user = findUserById(request.userId);
     if (!user || user.status !== "active" || user.role !== "owner") return null;
+    const sessionVersion = request.sessionVersion ? Number(request.sessionVersion) : 0;
+    if (!Number.isSafeInteger(sessionVersion) || sessionVersion < 0) return null;
+    if (sessionVersion !== user.sessionVersion) return null;
   }
 
   const folder = path.join(getBackupsDir(), date);

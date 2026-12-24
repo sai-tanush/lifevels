@@ -139,4 +139,17 @@ describe("/api/backups POST throttle", () => {
     expect(second.headers.get("retry-after")).toMatch(/^\d+$/);
     expect(backupMocks.runBackup).toHaveBeenCalledTimes(1);
   });
+
+  it("does not throttle retries after a failed backup", async () => {
+    state.admin = OWNER;
+    backupMocks.runBackup.mockRejectedValueOnce(new Error("disk full"));
+    const failed = await route.POST();
+    expect(failed.status).toBe(500);
+    expect(await failed.json()).toEqual({ ok: false, error: "disk full" });
+
+    const retry = await route.POST();
+    expect(retry.status).toBe(200);
+    expect(await retry.json()).toMatchObject({ ok: true });
+    expect(backupMocks.runBackup).toHaveBeenCalledTimes(2);
+  });
 });
