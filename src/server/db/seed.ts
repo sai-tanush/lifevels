@@ -126,9 +126,6 @@ export function seedDefaults(targetDb: AppDatabase = legacyDb): void {
       .run();
   }
 
-  const areaRows = targetDb.select().from(areas).all();
-  const areaByName = new Map(areaRows.map((area) => [area.name, area]));
-
   // Finance categories
   for (const [index, category] of SEED_CATEGORIES.entries()) {
     targetDb
@@ -140,44 +137,6 @@ export function seedDefaults(targetDb: AppDatabase = legacyDb): void {
 
   // Exercises
   targetDb.insert(exercises).values(SEED_EXERCISES).onConflictDoNothing().run();
-
-  // Trackers
-  const seedTrackers = [
-    {
-      name: "Badminton",
-      icon: "activity",
-      areaId: areaByName.get("Hobbies")?.id ?? null,
-      kind: "duration" as const,
-      unit: "min",
-      targetValue: 60,
-      targetPeriod: "week" as const,
-      sortOrder: 1,
-    },
-    {
-      name: "Reading",
-      icon: "book-open",
-      areaId: areaByName.get("Learning")?.id ?? null,
-      kind: "count" as const,
-      unit: "pages",
-      targetValue: 20,
-      targetPeriod: "day" as const,
-      sortOrder: 2,
-    },
-    {
-      name: "Meditation",
-      icon: "brain",
-      areaId: areaByName.get("Health")?.id ?? null,
-      kind: "bool" as const,
-      unit: "",
-      targetValue: 1,
-      targetPeriod: "day" as const,
-      sortOrder: 3,
-    },
-  ];
-
-  for (const tracker of seedTrackers) {
-    targetDb.insert(trackers).values(tracker).onConflictDoNothing().run();
-  }
 
   // Default daily quest template
   const existingTemplates = targetDb

@@ -32,7 +32,9 @@ const welcomeSchema = z.object({
 
 const areasSchema = z.object({
   selected: z.array(z.string().trim().min(1).max(60)).max(30),
-  custom: z.array(z.string().trim().min(1).max(60)).max(20),
+  custom: z
+    .array(z.string().trim().min(1).max(60))
+    .max(12, "You can add up to 12 custom areas."),
 });
 
 const goalDraftSchema = z.object({
@@ -99,6 +101,9 @@ function revalidateAll() {
 function errorMessage(error: unknown): string {
   if (error instanceof z.ZodError) {
     return error.issues[0]?.message ?? "Check the details and try again.";
+  }
+  if (error instanceof OnboardingActionError) {
+    return error.message;
   }
   console.error("[onboarding] action failed:", error);
   return "Could not save this step. Try again.";

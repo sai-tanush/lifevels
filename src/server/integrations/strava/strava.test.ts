@@ -90,6 +90,10 @@ beforeAll(async () => {
   legacyClient = await import("@/server/db/client");
   const seed = await import("@/server/db/seed");
   seed.seedDefaultsOnFirstBoot(legacyClient.db);
+  legacyClient.sqlite.exec(`
+    insert into trackers (id, name, kind, unit, target_value, target_period)
+    values ('test-badminton', 'Badminton', 'duration', 'min', 60, 'week');
+  `);
 
   const systemMigrate = await import("@/server/system/migrate");
   systemMigrate.runSystemMigrations();

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { TIMEZONE_OPTIONS } from "@/lib/timezones";
+import { TIMEZONE_VALUES, timezoneOptionGroups } from "@/lib/timezones";
 import { useRouter } from "next/navigation";
 import { updatePreferencesAction } from "./actions";
 
@@ -19,6 +19,19 @@ export function PreferencesForm({
   const router = useRouter();
   const [state, formAction, pending] = React.useActionState(updatePreferencesAction, undefined);
   const [hunter, setHunter] = React.useState(hunterEnabled);
+  const [timezoneValue, setTimezoneValue] = React.useState(timezone);
+  React.useEffect(() => {
+    setTimezoneValue(timezone);
+  }, [timezone]);
+  const timezoneGroups = React.useMemo(
+    () =>
+      timezoneOptionGroups(
+        TIMEZONE_VALUES.includes(timezoneValue)
+          ? []
+          : [{ value: timezoneValue, label: timezoneValue }],
+      ),
+    [timezoneValue],
+  );
 
   React.useEffect(() => {
     if (state?.success) router.refresh();
@@ -29,11 +42,21 @@ export function PreferencesForm({
       <div className="grid gap-4 @min-[560px]:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="timezone">Timezone</Label>
-          <NativeSelect id="timezone" name="timezone" defaultValue={timezone} disabled={pending}>
-            {TIMEZONE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
+          <NativeSelect
+            id="timezone"
+            name="timezone"
+            value={timezoneValue}
+            onChange={(event) => setTimezoneValue(event.target.value)}
+            disabled={pending}
+          >
+            {timezoneGroups.map((group) => (
+              <optgroup key={group.group} label={group.group}>
+                {group.options.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </NativeSelect>
           <p className="text-[12px] text-text-muted">
