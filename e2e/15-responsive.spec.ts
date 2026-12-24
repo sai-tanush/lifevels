@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { todayISO, uniqueName } from "./helpers";
+import { todayISO, uniqueName, waitForHydrated } from "./helpers";
 
 test("mobile bottom nav and quick-add sheet create task and expense", async ({ page }) => {
   const today = todayISO();
@@ -104,4 +104,43 @@ test("no horizontal overflow on main routes", async ({ page }) => {
   }
 
   expect(failures).toEqual([]);
+});
+
+test("mobile layout keeps the last row clear and one add-task entry on Today", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const today = todayISO();
+  const taskTitle = uniqueName("Mobile layout task");
+
+  await page.goto("/tasks?view=today");
+  await waitForHydrated(page);
+  await expect(page.getByRole("heading", { name: "Tasks", level: 1 })).toBeVisible();
+  await page.getByLabel("Quick add task").fill(taskTitle);
+  await page.getByLabel("Quick add task").press("Enter");
+  await expect(page.getByText(taskTitle, { exact: true })).toBeVisible();
+
+  // The keyboard shortcut chip is hidden on small screens.
+  await expect(page.locator("header.lifeos-topbar kbd").filter({ hasText: "⌘K" })).toBeHidden();
+
+  // Content padding clears the bottom nav plus the floating buttons.
+  const mainPaddingBottom = await page
+    .locator("main")
+    .evaluate((element) => parseFloat(getComputedStyle(element).paddingBottom));
+  expect(mainPaddingBottom).toBeGreaterThanOrEqual(128);
+
+  // The floating assistant button stays off the row action menu.
+  const launcher = page.locator("[data-agent-launcher]");
+  await expect(launcher).toBeVisible();
+  const launcherBox = await launcher.boundingBox();
+  const taskActions = page.getByRole("button", { name: `Task actions for ${taskTitle}` });
+  await expect(taskActions).toBeVisible();
+  const actionsBox = await taskActions.boundingBox();
+  expect(launcherBox).not.toBeNull();
+  expect(actionsBox).not.toBeNull();
+  expect(launcherBox!.x + launcherBox!.width).toBeLessThan(actionsBox!.x + 1);
+
+  // Today keeps only the inline quick-add box on mobile (the duplicate is hidden).
+  await page.goto("/daily");
+  await expect(page).toHaveURL(new RegExp(`/daily/${today}$`));
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator('input[aria-label="Quick add task"]:visible')).toHaveCount(1);
 });

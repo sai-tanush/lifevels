@@ -110,6 +110,7 @@ export default async function DailyDatePage({ params }: { params: Promise<DailyP
             goals={goalOptions}
             areas={areaOptions}
             quickAdd={{ today, defaultDueDate: date, placeholder: "Add a task…" }}
+            quickAddClassName="hidden md:block"
             emptyState={
               <EmptyState
                 icon={ListChecks}
