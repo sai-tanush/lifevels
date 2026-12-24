@@ -310,7 +310,12 @@ export function WorkoutLogger({
     restEndsAt !== null && now !== null ? Math.max(0, Math.ceil((restEndsAt - now) / 1000)) : null;
 
   const sessionVolume = active
-    ? Math.round(active.sets.reduce((sum, set) => sum + (set.reps ?? 0) * (set.weightKg ?? 0), 0))
+    ? Math.round(
+        active.sets.reduce(
+          (sum, set) => sum + (isPlausibleSet(set) ? (set.reps ?? 0) * (set.weightKg ?? 0) : 0),
+          0,
+        ),
+      )
     : 0;
 
   const exerciseCount = active
@@ -505,7 +510,7 @@ export function WorkoutLogger({
         setSetInputError(REPS_RANGE_MESSAGE);
         return;
       }
-      if (!Number.isFinite(weight)) {
+      if (!Number.isFinite(weight) || weight < 0) {
         setSetInputError(WEIGHT_RANGE_MESSAGE);
         return;
       }

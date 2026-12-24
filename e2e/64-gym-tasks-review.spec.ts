@@ -68,6 +68,14 @@ test("gym logger rejects oversized sets inline and keeps typed values", async ({
   await expect(page.locator("#set-reps")).toHaveValue("10");
   await expect(page.locator("#set-weight")).toHaveValue("1500");
 
+  await page.locator("#set-weight").fill("-5");
+  await page.getByRole("button", { name: "Set", exact: true }).click();
+  await expect(
+    page.locator('p[role="alert"]').filter({ hasText: "Weight must be between 0 and 1000 kg." }),
+  ).toBeVisible();
+  await expect(page.locator("#set-reps")).toHaveValue("10");
+  await expect(page.locator("#set-weight")).toHaveValue("-5");
+
   await page.getByRole("button", { name: "Discard workout" }).click();
   await page.getByRole("button", { name: "Yes, discard" }).click();
   await expect(page.getByRole("button", { name: "Start empty workout" })).toBeVisible();

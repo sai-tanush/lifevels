@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { formatInTimeZone } from "@/lib/dates";
 import { getDb } from "@/server/db/context";
 import {
@@ -69,6 +69,7 @@ async function upsertDistancePr(
   exerciseId: string,
   distanceKm: number,
   date: string,
+  sessionStart?: Date,
 ): Promise<void> {
   const db = await getDb();
   if (!Number.isFinite(distanceKm) || distanceKm <= 0) return;
@@ -97,6 +98,7 @@ async function upsertDistancePr(
     module: "gym",
     sourceId: `${exerciseId}:distance:${date}`,
     reason: "pr.new",
+    sessionStart,
   });
 }
 
@@ -208,6 +210,17 @@ export async function importStravaActivity(activity: StravaActivity): Promise<Im
       activity.distanceM != null && activity.distanceM > 0
         ? round2(activity.distanceM / 1000)
         : null;
+    const latestXp = db
+      .select({ value: sql<number>`coalesce(max(${xpEvents.ts}), 0)` })
+      .from(xpEvents)
+      .get();
+    const latestWorkout = db
+      .select({ value: sql<number>`coalesce(max(${workouts.createdAt}), 0)` })
+      .from(workouts)
+      .get();
+    const createdAt = new Date(
+      Math.max(Date.now(), Number(latestXp?.value ?? 0) + 1, Number(latestWorkout?.value ?? 0) + 1),
+    );
     const [workout] = await db
       .insert(workouts)
       .values({
@@ -215,6 +228,7 @@ export async function importStravaActivity(activity: StravaActivity): Promise<Im
         type: mapping.workoutType,
         durationMin,
         notes: title,
+        createdAt,
       })
       .returning();
     workoutId = workout.id;
@@ -228,7 +242,7 @@ export async function importStravaActivity(activity: StravaActivity): Promise<Im
     });
 
     if (mapping.kind === "cardio" && distanceKm && distanceKm > 0) {
-      await upsertDistancePr(exercise.id, distanceKm, date);
+      await upsertDistancePr(exercise.id, distanceKm, date, workout.createdAt);
     }
 
     const workoutAward = await award({
@@ -237,13 +251,14 @@ export async function importStravaActivity(activity: StravaActivity): Promise<Im
       reason: "workout.finish",
       xp: xpForWorkout(durationMin, 0),
       stat: mapping.stat,
+      sessionStart: workout.createdAt,
     });
     await db
       .update(workouts)
       .set({ xpAwarded: workoutAward.xp, updatedAt: new Date() })
       .where(eq(workouts.id, workout.id));
 
-    await completeReadyQuests(date);
+    await completeReadyQuests(date, { sessionStart: workout.createdAt });
     await checkAchievements();
   }
 

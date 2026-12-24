@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { getDb } from "@/server/db/context";
 import {
   exercises,
@@ -15,7 +15,6 @@ import {
 } from "@/server/db/schema";
 import { addDays, endOfISOWeek, formatInTimeZone, startOfISOWeek, todayISO } from "@/lib/dates";
 import {
-  GYM_SESSION_XP_CAP,
   IMPLAUSIBLE_SET_NOTE,
   estimateOneRm,
   isPlausibleSet,
@@ -244,19 +243,6 @@ async function upsertPr(
   return { metric, value, previous: existing?.value ?? null };
 }
 
-async function remainingSessionXp(workoutCreatedAt: Date): Promise<number> {
-  const db = await getDb();
-  const row = db
-    .select({
-      total: sql<number>`coalesce(sum(case when ${xpEvents.xp} > 0 then ${xpEvents.xp} else 0 end), 0)`,
-    })
-    .from(xpEvents)
-    .where(and(eq(xpEvents.module, "gym"), gte(xpEvents.ts, workoutCreatedAt)))
-    .get();
-  const spent = Number(row?.total ?? 0);
-  return Math.max(0, GYM_SESSION_XP_CAP - spent);
-}
-
 export async function addWorkoutSet(input: {
   workoutId: string;
   exerciseId: string;
@@ -348,13 +334,13 @@ export async function addWorkoutSet(input: {
         sourceId: `${exercise.id}:${candidate.metric}:${workout.date}`,
         reason: "pr.new",
         stat: exercise.stat,
-        maxXp: await remainingSessionXp(workout.createdAt),
+        sessionStart: workout.createdAt,
       });
       if (result.created) xpGained += result.xp;
     }
 
     const completion = await completeReadyQuests(workout.date, {
-      maxXp: () => remainingSessionXp(workout.createdAt),
+      sessionStart: workout.createdAt,
     });
     xpGained += completion.xpGained;
     questCleared = completion.dailyCleared != null;
@@ -449,7 +435,7 @@ export async function finishWorkout(input: {
     reason: "workout.finish",
     xp: baseXp,
     stat: plausibleSetCount > 0 ? dominantStat : undefined,
-    maxXp: await remainingSessionXp(workout.createdAt),
+    sessionStart: workout.createdAt,
   });
   await db
     .update(workouts)
@@ -457,7 +443,7 @@ export async function finishWorkout(input: {
     .where(eq(workouts.id, workout.id));
 
   await completeReadyQuests(workout.date, {
-    maxXp: () => remainingSessionXp(workout.createdAt),
+    sessionStart: workout.createdAt,
   });
   const newAchievements = await checkAchievements();
 
@@ -584,7 +570,7 @@ export async function discardWorkout(workoutId: string): Promise<void> {
 
 export async function getRecentWorkouts(limit = 5): Promise<RecentWorkout[]> {
   const db = await getDb();
-  const rows = await db
+  const workoutRows = await db
     .select({
       id: workouts.id,
       date: workouts.date,
@@ -592,23 +578,41 @@ export async function getRecentWorkouts(limit = 5): Promise<RecentWorkout[]> {
       durationMin: workouts.durationMin,
       xpAwarded: workouts.xpAwarded,
       notes: workouts.notes,
-      volumeKg: sql<number>`coalesce(sum(${workoutSets.reps} * ${workoutSets.weightKg}), 0)`,
-      setCount: sql<number>`count(${workoutSets.id})`,
     })
     .from(workouts)
-    .leftJoin(workoutSets, eq(workoutSets.workoutId, workouts.id))
     .where(sql`${workouts.durationMin} is not null`)
-    .groupBy(workouts.id)
     .orderBy(desc(workouts.date), desc(workouts.createdAt))
     .limit(limit);
-  return rows.map((row) => ({
+  if (workoutRows.length === 0) return [];
+  const setRows = await db
+    .select({
+      workoutId: workoutSets.workoutId,
+      reps: workoutSets.reps,
+      weightKg: workoutSets.weightKg,
+    })
+    .from(workoutSets)
+    .where(
+      inArray(
+        workoutSets.workoutId,
+        workoutRows.map((row) => row.id),
+      ),
+    );
+  const volumeByWorkout = new Map<string, number>();
+  const setCountByWorkout = new Map<string, number>();
+  for (const set of setRows) {
+    setCountByWorkout.set(set.workoutId, (setCountByWorkout.get(set.workoutId) ?? 0) + 1);
+    if (!isPlausibleSet(set)) continue;
+    const volume = (set.reps ?? 0) * (set.weightKg ?? 0);
+    volumeByWorkout.set(set.workoutId, (volumeByWorkout.get(set.workoutId) ?? 0) + volume);
+  }
+  return workoutRows.map((row) => ({
     id: row.id,
     date: row.date,
     type: row.type,
     durationMin: row.durationMin,
     xpAwarded: row.xpAwarded,
-    volumeKg: Math.round(Number(row.volumeKg ?? 0)),
-    setCount: Number(row.setCount ?? 0),
+    volumeKg: Math.round(volumeByWorkout.get(row.id) ?? 0),
+    setCount: setCountByWorkout.get(row.id) ?? 0,
     notes: row.notes,
   }));
 }
@@ -764,7 +768,7 @@ export async function getGymRecords(): Promise<RecordsData> {
   const today = todayISO(timezone);
   await checkAchievements();
 
-  const [player, prRows, history, achievements, xpRows, setRows, workoutCountRow, volumeRow] =
+  const [player, prRows, history, achievements, xpRows, setRows, workoutCountRow] =
     await Promise.all([
       getPlayer("gym"),
       db
@@ -800,11 +804,6 @@ export async function getGymRecords(): Promise<RecordsData> {
         .select({ value: sql<number>`count(*)` })
         .from(workouts)
         .where(sql`${workouts.durationMin} is not null`),
-      db
-        .select({
-          value: sql<number>`coalesce(sum(${workoutSets.reps} * ${workoutSets.weightKg}), 0)`,
-        })
-        .from(workoutSets),
     ]);
 
   const byDate = new Map<string, number>();
@@ -834,7 +833,10 @@ export async function getGymRecords(): Promise<RecordsData> {
   }
 
   const muscleLoad = new Map<MuscleGroup, { load: number; sets: number }>();
+  let totalVolumeKg = 0;
   for (const row of setRows) {
+    if (!isPlausibleSet(row)) continue;
+    totalVolumeKg += (row.reps ?? 0) * (row.weightKg ?? 0);
     const entry = muscleLoad.get(row.muscleGroup) ?? { load: 0, sets: 0 };
     entry.load += setLoad(row);
     entry.sets += 1;
@@ -884,7 +886,7 @@ export async function getGymRecords(): Promise<RecordsData> {
       workouts: Number(workoutCountRow[0]?.value ?? 0),
       prs: prRows.length,
       gymXp: player.xpTotal,
-      volumeKg: Math.round(Number(volumeRow[0]?.value ?? 0)),
+      volumeKg: Math.round(totalVolumeKg),
     },
   };
 }

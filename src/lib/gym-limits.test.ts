@@ -48,6 +48,10 @@ describe("plausibility rule", () => {
     [{ reps: 200, weightKg: 400 }, false],
     [{ reps: 500, weightKg: 50 }, false], // est. 1RM 883.3 kg
     [{ reps: 500, weightKg: null }, true], // bodyweight
+    [{ reps: 200, weightKg: 0 }, true], // 200 push-ups at bodyweight
+    [{ reps: 101, weightKg: 100 }, true], // weight not above 100 kg
+    [{ reps: 1, weightKg: 22.5 }, true], // decimal weight, single rep
+    [{ reps: 1, weightKg: 600 }, false], // Epley 1RM 620 kg
     [{ reps: null, distanceKm: 5 }, true],
   ])("%j -> %s", (set, expected) => {
     expect(isPlausibleSet(set)).toBe(expected);

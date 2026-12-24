@@ -93,6 +93,8 @@ describe("implausible sets", () => {
     expect(summary.xpTotal).toBe(0);
     expect(summary.volumeKg).toBe(0);
     expect(await gymXpTotal()).toBe(0);
+    const [recent] = await gymMod.getRecentWorkouts(1);
+    expect(recent?.volumeKg).toBe(0);
   });
 
   it("does not overwrite an existing personal record", async () => {
@@ -122,6 +124,27 @@ describe("implausible sets", () => {
     expect(byMetric.reps).toBe(10);
     expect(byMetric.weight).toBe(100);
     expect(byMetric.one_rm).toBeCloseTo(133.3, 1);
+  });
+});
+
+describe("implausible volume", () => {
+  it("does not count toward volume achievements", async () => {
+    const ex = await exerciseId();
+    const workout = await gymMod.startWorkout({ type: "strength" });
+    await gymMod.addWorkoutSet({
+      workoutId: workout.id,
+      exerciseId: ex,
+      reps: 1000,
+      weightKg: 400,
+    });
+    await gymMod.finishWorkout({ workoutId: workout.id, durationMin: 30 });
+    const keys = dbMod.db
+      .select({ key: schemaMod.achievements.key })
+      .from(schemaMod.achievements)
+      .all()
+      .map((row) => row.key);
+    expect(keys).toContain("first-blood");
+    expect(keys).not.toContain("iron-mountain");
   });
 });
 
@@ -202,5 +225,61 @@ describe("XP caps", () => {
     });
     expect(late.xp).toBe(0);
     expect(await gymXpTotal()).toBe(1000);
+  });
+});
+
+describe("cap atomicity and replays", () => {
+  it("does not double-award when a set is removed and re-added", async () => {
+    const ex = await exerciseId();
+    const workout = await gymMod.startWorkout({ type: "strength" });
+    const first = await gymMod.addWorkoutSet({
+      workoutId: workout.id,
+      exerciseId: ex,
+      reps: 10,
+      weightKg: 100,
+    });
+    expect(first.xpGained).toBe(300);
+    await gymMod.removeWorkoutSet(first.setId);
+    const again = await gymMod.addWorkoutSet({
+      workoutId: workout.id,
+      exerciseId: ex,
+      reps: 12,
+      weightKg: 100,
+    });
+    expect(again.countsForXp).toBe(true);
+    expect(again.xpGained).toBe(0);
+    expect(await gymXpTotal()).toBe(300);
+  });
+
+  it("caps concurrent awards at 400 XP per session", async () => {
+    const workout = await gymMod.startWorkout({ type: "strength" });
+    const results = await Promise.all(
+      Array.from({ length: 6 }, (_, index) =>
+        awardMod.award({
+          module: "gym",
+          sourceId: `session-race-${index}`,
+          reason: "pr.new",
+          xp: 150,
+          sessionStart: workout.createdAt,
+        }),
+      ),
+    );
+    expect(await gymXpTotal()).toBe(400);
+    expect(results.reduce((sum, result) => sum + result.xp, 0)).toBe(400);
+  });
+
+  it("caps concurrent awards at 1000 XP per day", async () => {
+    const results = await Promise.all(
+      Array.from({ length: 8 }, (_, index) =>
+        awardMod.award({
+          module: "gym",
+          sourceId: `daily-race-${index}`,
+          reason: "pr.new",
+          xp: 300,
+        }),
+      ),
+    );
+    expect(await gymXpTotal()).toBe(1000);
+    expect(results.reduce((sum, result) => sum + result.xp, 0)).toBe(1000);
   });
 });

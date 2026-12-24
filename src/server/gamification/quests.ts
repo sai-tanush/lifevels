@@ -308,7 +308,7 @@ export async function generateWeeklyDungeons(date: string): Promise<Quest[]> {
  */
 export async function completeReadyQuests(
   date: string,
-  options: { maxXp?: () => Promise<number> } = {},
+  options: { sessionStart?: Date } = {},
 ): Promise<{
   dailyCleared: Quest | null;
   dungeonsCleared: Quest[];
@@ -341,7 +341,7 @@ export async function completeReadyQuests(
         sourceId: daily.id,
         reason: "quest.daily",
         xp: daily.rewardXp || DAILY_REWARD_XP,
-        maxXp: options.maxXp ? await options.maxXp() : undefined,
+        sessionStart: options.sessionStart,
       });
       xpGained += result.xp;
       dailyXp += result.xp;
@@ -373,7 +373,7 @@ export async function completeReadyQuests(
         sourceId: dungeon.id,
         reason: "dungeon.clear",
         xp: dungeon.rewardXp || DUNGEON_REWARD_XP,
-        maxXp: options.maxXp ? await options.maxXp() : undefined,
+        sessionStart: options.sessionStart,
       });
       xpGained += result.xp;
       dungeonXp += result.xp;
