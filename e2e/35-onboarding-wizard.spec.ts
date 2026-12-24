@@ -42,8 +42,7 @@ function readSetting(userId: string, key: string): string | null {
   try {
     sqlite.pragma("busy_timeout = 5000");
     const row = sqlite.prepare("select value from settings where key = ?").get(key) as
-      | { value: string }
-      | undefined;
+      { value: string } | undefined;
     return row?.value ?? null;
   } finally {
     sqlite.close();
@@ -189,6 +188,7 @@ test("a fresh user completes the wizard on desktop and lands on a populated dash
     await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
     await expect(page.locator("body")).toContainText("Train 150 times");
     await expect(page.getByRole("heading", { name: "Gym" })).toBeVisible();
+    await expect(page.locator(".driver-popover")).toHaveCount(0);
     expect(readSetting(user.id, "onboarding.status")).toBe("completed");
   } finally {
     await user.context.close();
