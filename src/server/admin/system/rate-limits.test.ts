@@ -171,6 +171,24 @@ describe("key descriptions and limits", () => {
     expect(rateLimits.isAuthAttemptAtLimit("login:email:jane@example.com", 10)).toBe(true);
     expect(rateLimits.isAuthAttemptAtLimit("login:ip:203.0.113.42", 30)).toBe(true);
     expect(rateLimits.isAuthAttemptAtLimit("unknown-key", 9999)).toBe(false);
+    expect(
+      rateLimits.describeAuthAttemptKey("login:owner:global"),
+    ).toMatchObject({
+      category: "login:owner",
+      label: "Owner password · global",
+      subject: "global",
+      limit: 20,
+    });
+    expect(rateLimits.isAuthAttemptAtLimit("login:owner:global", 20)).toBe(true);
+    expect(
+      rateLimits.describeAuthAttemptKey("admin:reauth:owner-123456"),
+    ).toMatchObject({
+      category: "admin:reauth",
+      label: "Admin re-auth · user",
+      subject: "owner-…",
+      limit: 5,
+    });
+    expect(rateLimits.isAuthAttemptAtLimit("admin:reauth:owner-123456", 5)).toBe(true);
   });
 
   it("clears one named key", () => {
