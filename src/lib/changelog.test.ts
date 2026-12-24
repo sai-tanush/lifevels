@@ -26,7 +26,7 @@ describe("what's new changelog", () => {
     expect(text).toContain("screen time");
   });
 
-  it("shows once only after onboarding is completed or skipped", () => {
+  it("shows once after onboarding, including legacy accounts with no status", () => {
     expect(shouldShowWhatsNew({ seenVersion: null, onboardingStatus: "completed" })).toBe(true);
     expect(shouldShowWhatsNew({ seenVersion: "old", onboardingStatus: "completed" })).toBe(true);
     expect(shouldShowWhatsNew({ seenVersion: null, onboardingStatus: "skipped" })).toBe(true);
@@ -36,7 +36,15 @@ describe("what's new changelog", () => {
     expect(
       shouldShowWhatsNew({ seenVersion: CHANGELOG_VERSION, onboardingStatus: "skipped" }),
     ).toBe(false);
-    expect(shouldShowWhatsNew({ seenVersion: null, onboardingStatus: null })).toBe(false);
+    expect(
+      shouldShowWhatsNew({ seenVersion: "old", onboardingStatus: null, wizardActive: false }),
+    ).toBe(true);
+    expect(
+      shouldShowWhatsNew({ seenVersion: CHANGELOG_VERSION, onboardingStatus: null, wizardActive: false }),
+    ).toBe(false);
+    expect(
+      shouldShowWhatsNew({ seenVersion: null, onboardingStatus: null, wizardActive: true }),
+    ).toBe(false);
     expect(shouldShowWhatsNew({ seenVersion: null, onboardingStatus: "pending" })).toBe(false);
     expect(shouldShowWhatsNew({ seenVersion: null, onboardingStatus: "in_progress" })).toBe(false);
   });

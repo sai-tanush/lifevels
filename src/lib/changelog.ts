@@ -25,8 +25,10 @@ export const LATEST_CHANGELOG = CHANGELOG[0];
 export function shouldShowWhatsNew(input: {
   seenVersion: string | null | undefined;
   onboardingStatus: string | null | undefined;
+  wizardActive?: boolean;
 }): boolean {
-  if (input.onboardingStatus !== "completed" && input.onboardingStatus !== "skipped") {
+  if (input.wizardActive) return false;
+  if (input.onboardingStatus === "pending" || input.onboardingStatus === "in_progress") {
     return false;
   }
   return input.seenVersion !== CHANGELOG_VERSION;
