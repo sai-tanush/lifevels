@@ -226,14 +226,17 @@ test("long pages scroll their last content above the bottom nav at 390 and 412",
           scrollMetrics.scrollHeight > scrollMetrics.innerHeight,
           `${route} at ${width}px should scroll: ${JSON.stringify(scrollMetrics)}`,
         ).toBe(true);
-        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-        const contentBottom = await page
-          .locator("main [data-route-key]")
-          .first()
-          .evaluate((element) => element.getBoundingClientRect().bottom);
-        expect(contentBottom, `${route} at ${width}px`).toBeLessThanOrEqual(
-          Math.min(navBox!.y, launcherBox!.y),
-        );
+        await expect
+          .poll(
+            async () =>
+              page.evaluate(() => {
+                window.scrollTo(0, document.documentElement.scrollHeight);
+                const content = document.querySelector("main [data-route-key]");
+                return content ? content.getBoundingClientRect().bottom : Number.POSITIVE_INFINITY;
+              }),
+            { message: `${route} at ${width}px` },
+          )
+          .toBeLessThanOrEqual(Math.min(navBox!.y, launcherBox!.y));
       }
     }
   } finally {

@@ -106,6 +106,7 @@ async function seedUserData(
   await page.getByLabel("Quick add task").fill(taskTitle);
   await page.getByLabel("Quick add task").press("Enter");
   await expect(page.getByText(taskTitle, { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Quick add task")).toBeEnabled();
 
   const goalTitle = uniqueName(`${prefix} Goal`);
   await page.goto("/goals");
@@ -399,6 +400,7 @@ test("deleting an account removes its file and lets the user sign up fresh witho
     await alpha.page.getByLabel("Quick add task").fill(alphaTask);
     await alpha.page.getByLabel("Quick add task").press("Enter");
     await expect(alpha.page.getByText(alphaTask, { exact: true })).toBeVisible();
+    await expect(alpha.page.getByLabel("Quick add task")).toBeEnabled();
     const alphaGoal = uniqueName("Alpha Keep Goal");
     await alpha.page.goto("/goals");
     await alpha.page.getByRole("button", { name: "New goal" }).click();
@@ -413,6 +415,7 @@ test("deleting an account removes its file and lets the user sign up fresh witho
     await beta.page.getByLabel("Quick add task").fill(betaTask);
     await beta.page.getByLabel("Quick add task").press("Enter");
     await expect(beta.page.getByText(betaTask, { exact: true })).toBeVisible();
+    await expect(beta.page.getByLabel("Quick add task")).toBeEnabled();
     expect(fs.existsSync(userDbPath(betaOldId))).toBe(true);
     expect(systemUserExists(betaOldId)).toBe(true);
 
