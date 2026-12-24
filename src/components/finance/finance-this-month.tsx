@@ -8,20 +8,22 @@ import { addMonthsToMonth, formatMonth, todayISO } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
 import { formatPercent } from "@/lib/format";
 import { getMonthSummary } from "@/server/services/finance";
-import { getNetWorthSeries } from "@/server/services/networth";
+import { getNetWorthHistoryStart, getNetWorthSeries } from "@/server/services/networth";
 import { getAppSettings } from "@/server/settings";
-import { deltaCopy } from "./utils";
+import { deltaCopy, hasNetWorthBaseline, netWorthDeltaCopy, netWorthDeltaTone } from "./utils";
 import { ResponsiveMoney } from "./money-value";
 
 export async function FinanceThisMonthSection() {
   const { timezone } = await getAppSettings();
   const today = todayISO(timezone);
   const month = today.slice(0, 7);
-  const [currentTotals, previousTotals, netWorthSeries] = await Promise.all([
-    getMonthSummary(month),
-    getMonthSummary(addMonthsToMonth(month, -1)),
-    getNetWorthSeries(2, today),
-  ]);
+  const [currentTotals, previousTotals, netWorthSeries, netWorthHistoryStart] =
+    await Promise.all([
+      getMonthSummary(month),
+      getMonthSummary(addMonthsToMonth(month, -1)),
+      getNetWorthSeries(2, today),
+      getNetWorthHistoryStart(),
+    ]);
 
   const incomeDelta = currentTotals.income - previousTotals.income;
   const expenseDelta = currentTotals.expense - previousTotals.expense;
@@ -31,12 +33,14 @@ export async function FinanceThisMonthSection() {
     currentNetWorth && previousNetWorth
       ? currentNetWorth.netWorthPaise - previousNetWorth.netWorthPaise
       : 0;
-  const netWorthDeltaText =
-    netWorthChange === 0
-      ? "No change vs last month"
-      : `${netWorthChange > 0 ? "+" : "−"}${formatINR(Math.abs(netWorthChange))} vs last month`;
-  const netWorthDeltaTone =
-    netWorthChange > 0 ? "text-success" : netWorthChange < 0 ? "text-danger" : "text-text-muted";
+  const hasNetWorthHistory = hasNetWorthBaseline(netWorthHistoryStart, today);
+  const netWorthDeltaText = netWorthDeltaCopy(netWorthChange, hasNetWorthHistory);
+  const netWorthDeltaToneClass =
+    netWorthDeltaTone(netWorthChange, hasNetWorthHistory) === "positive"
+      ? "text-success"
+      : netWorthDeltaTone(netWorthChange, hasNetWorthHistory) === "negative"
+        ? "text-danger"
+        : "text-text-muted";
 
   return (
     <Section
@@ -63,7 +67,7 @@ export async function FinanceThisMonthSection() {
           <span className="font-semibold tabular-nums text-text">
             <ResponsiveMoney paise={currentNetWorth.netWorthPaise} />
           </span>
-          <span className={`text-[12px] tabular-nums ${netWorthDeltaTone}`}>
+          <span className={`text-[12px] tabular-nums ${netWorthDeltaToneClass}`}>
             {netWorthDeltaText}
           </span>
           <ArrowRight

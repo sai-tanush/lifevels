@@ -8,10 +8,7 @@ import {
 } from "@/server/db/schema";
 import { checkAchievements } from "./achievements";
 import { getTotalXp } from "./player";
-
-function estimateOneRm(weightKg: number, reps: number): number {
-  return Math.round(weightKg * (1 + reps / 30) * 10) / 10;
-}
+import { isPlausibleSet, estimateOneRm } from "@/lib/gym-limits";
 
 /**
  * Rebuild derived gym data from the event log: sync workout XP totals, recompute
@@ -63,6 +60,7 @@ export async function recalculateAll(): Promise<{
   }
   for (const row of setRows) {
     if (!row.exerciseId) continue;
+    if (!isPlausibleSet(row)) continue;
     const reps = row.reps ?? 0;
     const weight = row.weightKg ?? 0;
     if (reps > 0) consider(row.exerciseId, "reps", reps, row.date);
