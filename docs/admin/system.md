@@ -7,6 +7,27 @@ content tables or database rows; the admin privacy test scans every source in
 
 ## Page sections
 
+### Demo data
+
+A **Demo data** section (marked "For testing only, remove before launch") loads or removes the
+in-app sample set through `src/server/admin/demo/`. It shows the loaded status/counts and opens
+typed-free confirm dialogs; loading explains "Adds 12 sample members and their activity. Real
+accounts are never touched." Both actions require the owner guard, the 10-minute recent-auth
+cookie, Zod validation and write `admin.demo.seed` / `admin.demo.remove` audit rows.
+
+The set is deterministic and idempotent (re-seeding replaces previous demo rows), lives only in
+the system database, and never creates or opens per-user database files or writes content tables.
+Every demo row is tagged with a `demo-` user id or key/fingerprint prefix; fake users use
+`@demo.planvell.invalid` emails, have no credentials/Google identity and cannot sign in. They are
+excluded from real-user limits (`MAX_USERS` and owner-delete counts), per-user job loops
+(`listActiveUsers`/`forEachUserDb`/`openUserDb`), per-user backups and the email sender/retry
+paths. Removal deletes only tagged rows, keeps real accounts/rows and audit history, and clears
+the user lookup/DB-size caches.
+
+While demo rows exist the admin shell shows a **Demo data is loaded** banner on every admin page.
+When the system has no real users beyond the owner and no demo data, `/admin` shows a small hint
+card with the same **Load demo data** button.
+
 ### Jobs
 
 Every job registered through `src/server/jobs/registry.ts` (name, cron,
@@ -151,6 +172,8 @@ contain counts and redacted emails only.
 | `system.signup_policy.invite`               | `signup_policy:allowlist`   | yes                              |
 | `system.signup_policy.remove`               | `signup_policy:allowlist`   | yes                              |
 | `system.signup_policy.reset`                | `signup_policy:policy`      | yes                              |
+| `admin.demo.seed`                           | `demo_data:demo_data`       | yes (recent auth; owner-only)    |
+| `admin.demo.remove`                         | `demo_data:demo_data`       | yes (recent auth; owner-only)    |
 
 All rows go through `recordAdminAudit` (append-only, email/token/amount
 redaction, 2 KB detail cap).
@@ -171,14 +194,21 @@ Unit tests in `src/server/admin/system/`:
 - `security.test.ts` — aggregation, privacy of output, spike detection;
 - `actions-core.test.ts` — audit rows for every action, job runner rate limit;
 - `system-data.test.ts` — storage sizes/top 10, backup overview/disk, runtime
-  and env-check redaction.
+  and env-check redaction;
+- `src/server/admin/demo/demo.test.ts` — demo counts/shape, idempotence, exact removal and cache
+  clearing, real rows untouched, sign-in refusal, job/MAX_USERS/backup/outbox safety;
+- `src/app/(admin)/admin/system/demo-actions.test.ts` — recent-auth gate, member refusal, Zod
+  validation and `admin.demo.seed` / `admin.demo.remove` audit rows.
 
 E2E `e2e/51-admin-system.spec.ts` covers sections rendering, banner sanitising
 and showing to a member (who gets 404 on `/admin/system`), retrying a dead
-email, and inviting an email that can then sign up. Recent-auth requirements
-for banner, retry and run-job are covered by
+email, and inviting an email that can then sign up. `e2e/55-admin-demo.spec.ts`
+covers demo load/remove, populated admin views, the banner and Overview hint,
+member 404 and axe on the Demo data section at 1280/390 light/dark. Recent-auth
+requirements for banner, retry and run-job are covered by
 `src/app/(admin)/admin/system/actions.test.ts`. Final light/dark 1280/390
-screenshots live in `docs/admin/screenshots/final/` (see [ADMIN.md](ADMIN.md)).
+screenshots live in `docs/admin/screenshots/final/`; demo-data screenshots live
+in `docs/admin/screenshots/demo/` (see [ADMIN.md](ADMIN.md)).
 
 ## Screenshots
 
@@ -188,3 +218,9 @@ Light and dark, desktop (1280×900) and mobile (390×844), all under 150 KB:
 - `docs/admin/screenshots/system/system-desktop-dark.png`
 - `docs/admin/screenshots/system/system-mobile-light.png`
 - `docs/admin/screenshots/system/system-mobile-dark.png`
+
+Demo data (with the in-app demo set loaded, light/dark, 1280/390):
+
+- `docs/admin/screenshots/demo/demo-section-{light,dark}-{1280,390}.webp`
+- `docs/admin/screenshots/demo/overview-{light,dark}-{1280,390}.webp`
+- `docs/admin/screenshots/demo/users-{light,dark}-{1280,390}.webp`

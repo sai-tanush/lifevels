@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, count, eq, gte, lte, lt } from "drizzle-orm";
+import { and, asc, count, eq, gte, lte, lt, notLike } from "drizzle-orm";
+import { ADMIN_DEMO_EMAIL_DOMAIN, ADMIN_DEMO_ROW_PREFIX, isAdminDemoEmail } from "@/lib/admin-demo";
 import { captureServerError } from "@/server/admin/errors/capture";
 import { systemDb } from "@/server/system/client";
 import { emailOutbox, type EmailOutboxRow } from "@/server/system/schema";
@@ -43,6 +44,7 @@ function isTestRuntime(): boolean {
 
 export async function enqueueEmail(msg: EmailMessage): Promise<{ id: string; queued: boolean }> {
   const { to, variables } = validateEmailMessage(msg);
+  if (isAdminDemoEmail(to)) return { id: randomUUID(), queued: false };
   const now = new Date();
   const windowStart = new Date(now.getTime() - OUTBOX_RATE_WINDOW_MS);
   const recent =
@@ -97,12 +99,7 @@ function resetStuckSending(now: Date): void {
   systemDb
     .update(emailOutbox)
     .set({ status: "pending", nextAttemptAt: now })
-    .where(
-      and(
-        eq(emailOutbox.status, "sending"),
-        lte(emailOutbox.nextAttemptAt, now),
-      ),
-    )
+    .where(and(eq(emailOutbox.status, "sending"), lte(emailOutbox.nextAttemptAt, now)))
     .run();
 }
 
@@ -117,7 +114,14 @@ function claimDueRows(now: Date): EmailOutboxRow[] {
     const due = tx
       .select()
       .from(emailOutbox)
-      .where(and(eq(emailOutbox.status, "pending"), lte(emailOutbox.nextAttemptAt, now)))
+      .where(
+        and(
+          eq(emailOutbox.status, "pending"),
+          lte(emailOutbox.nextAttemptAt, now),
+          notLike(emailOutbox.id, `${ADMIN_DEMO_ROW_PREFIX}%`),
+          notLike(emailOutbox.toEmail, `%@${ADMIN_DEMO_EMAIL_DOMAIN}`),
+        ),
+      )
       .orderBy(asc(emailOutbox.createdAt))
       .limit(OUTBOX_BATCH_SIZE)
       .all();
@@ -133,7 +137,12 @@ function claimDueRows(now: Date): EmailOutboxRow[] {
         .where(and(eq(emailOutbox.id, row.id), eq(emailOutbox.status, "pending")))
         .run();
       if (update.changes === 1) {
-        claimed.push({ ...row, status: "sending", attempts: row.attempts + 1, nextAttemptAt: leaseUntil });
+        claimed.push({
+          ...row,
+          status: "sending",
+          attempts: row.attempts + 1,
+          nextAttemptAt: leaseUntil,
+        });
       }
     }
     return claimed;

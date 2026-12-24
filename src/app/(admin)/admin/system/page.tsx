@@ -13,7 +13,9 @@ import { RateLimitForm } from "@/components/admin/system/rate-limit-form";
 import { RunJobButton } from "@/components/admin/system/run-job-button";
 import { RetryEmailButton } from "@/components/admin/system/retry-email-button";
 import { SignupPolicyPanel } from "@/components/admin/system/signup-policy-panel";
+import { DemoDataPanel } from "@/components/admin/system/demo-data-panel";
 import { requireSuperAdmin } from "@/server/admin/guard";
+import { getAdminDemoStatus } from "@/server/admin/demo";
 import { getBackupOverview } from "@/server/admin/system/backups";
 import { getEmailOutboxOverview } from "@/server/admin/system/email";
 import { getJobsOverview } from "@/server/admin/system/jobs";
@@ -107,6 +109,7 @@ export default async function AdminSystemPage() {
   const runtime = getRuntimeOverview();
   const banner = getMaintenanceBanner() ?? "";
   const signup = getSignupPolicyView();
+  const demo = getAdminDemoStatus();
   const hasPassword = hasPasswordCredential(admin.id);
 
   return (
@@ -124,6 +127,14 @@ export default async function AdminSystemPage() {
           </Link>
         }
       />
+
+      <Section
+        id="demo-data"
+        title="Demo data"
+        description="Load or remove the marked sample set for testing the admin with believable data."
+      >
+        <DemoDataPanel status={demo} hasPassword={hasPassword} />
+      </Section>
 
       <Section
         title="Jobs"

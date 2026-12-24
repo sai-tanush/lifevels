@@ -7,6 +7,7 @@ import { clientIpFromHeaders } from "@/lib/auth/http";
 import { AdminNotFoundError, assertSuperAdminAction } from "@/server/admin/guard";
 import { requireRecentAuth } from "@/server/admin/recent-auth";
 import { processEmailOutbox } from "@/server/email";
+import { getAdminDemoStatus, removeAdminDemoData, seedAdminDemoData } from "@/server/admin/demo";
 import {
   clearRateLimitsCore,
   inviteEmailCore,
@@ -52,6 +53,13 @@ export type RunJobActionState = {
 };
 
 export type SignupActionState = {
+  ok?: boolean;
+  error?: string;
+  needsReauth?: boolean;
+  message?: string;
+};
+
+export type DemoDataActionState = {
   ok?: boolean;
   error?: string;
   needsReauth?: boolean;
@@ -106,6 +114,10 @@ const retryEmailInputSchema = z.object({
 
 const runJobInputSchema = z.object({
   name: z.string().trim().min(1, "Choose a job.").max(120, "That job name is too long."),
+});
+
+const demoDataInputSchema = z.object({
+  confirm: z.string().trim().max(32, "Check the request and try again.").optional(),
 });
 
 function revalidateSystem(): void {
@@ -293,4 +305,49 @@ export async function resetSignupPolicyAction(
   resetSignupPolicyCore({ actorId: actor.adminId, ip: actor.ip });
   revalidateSystem();
   return { ok: true, message: "Using environment defaults again." };
+}
+
+export async function loadDemoDataAction(
+  _prev: DemoDataActionState | undefined,
+  formData: FormData,
+): Promise<DemoDataActionState> {
+  const actor = await getRecentActor();
+  if (!actor.ok) return { error: actor.error, needsReauth: actor.needsReauth };
+  const parsed = demoDataInputSchema.safeParse({
+    confirm: formText(formData, "confirm") || undefined,
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Check the request and try again." };
+  }
+  const result = seedAdminDemoData({ actorId: actor.adminId, ip: actor.ip, now: new Date() });
+  revalidateSystem();
+  const members = result.status.counts.users;
+  return {
+    ok: true,
+    message: `Loaded ${members} sample member${members === 1 ? "" : "s"} and their demo activity.`,
+  };
+}
+
+export async function removeDemoDataAction(
+  _prev: DemoDataActionState | undefined,
+  formData: FormData,
+): Promise<DemoDataActionState> {
+  const actor = await getRecentActor();
+  if (!actor.ok) return { error: actor.error, needsReauth: actor.needsReauth };
+  const parsed = demoDataInputSchema.safeParse({
+    confirm: formText(formData, "confirm") || undefined,
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Check the request and try again." };
+  }
+  const before = getAdminDemoStatus();
+  removeAdminDemoData({ actorId: actor.adminId, ip: actor.ip, now: new Date() });
+  revalidateSystem();
+  return {
+    ok: true,
+    message:
+      before.counts.users > 0
+        ? `Removed ${before.counts.users} demo member${before.counts.users === 1 ? "" : "s"} and their demo data.`
+        : "No demo data was loaded.",
+  };
 }

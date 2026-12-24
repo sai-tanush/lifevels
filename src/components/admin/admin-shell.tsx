@@ -17,9 +17,11 @@ function isActive(pathname: string, item: AdminNavItem): boolean {
 export function AdminShell({
   children,
   user,
+  demoLoaded = false,
 }: {
   children: React.ReactNode;
   user: { id: string; email: string; name: string | null };
+  demoLoaded?: boolean;
 }) {
   const pathname = usePathname();
 
@@ -125,7 +127,27 @@ export function AdminShell({
         </header>
 
         <main className="@container flex-1 px-4 pb-16 pt-6 md:px-12 md:pt-12 lg:px-16">
-          <div className="mx-auto w-full max-w-[1120px]">{children}</div>
+          <div className="mx-auto w-full max-w-[1120px]">
+            {demoLoaded ? (
+              <div
+                role="status"
+                data-testid="admin-demo-banner"
+                className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-warning/40 bg-warning/10 px-3 py-2.5 text-[13px] leading-snug text-text md:mb-6"
+              >
+                <span className="font-medium">Demo data is loaded.</span>
+                <span className="text-text-muted">
+                  Sample accounts and activity are in the system database only.
+                </span>
+                <Link
+                  href="/admin/system#demo-data"
+                  className="text-text underline underline-offset-2 hover:text-accent-text"
+                >
+                  Manage in System
+                </Link>
+              </div>
+            ) : null}
+            {children}
+          </div>
         </main>
       </div>
     </div>
