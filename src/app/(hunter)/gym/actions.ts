@@ -27,6 +27,7 @@ import {
   type WorkoutType,
 } from "@/server/services/gym";
 import { serializeQuestView, serializeSetRows, serializeWorkout } from "./serialize";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 function revalidateGym() {
   for (const path of ["/gym", "/gym/quest", "/gym/log", "/gym/records", "/dashboard"]) {
@@ -47,7 +48,7 @@ export async function renameHunterAction(input: {
     })
     .safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the name." };
+    return { ok: false, error: friendlyValidationMessage(parsed.error, { fallback: "Check the name." }) };
   }
   try {
     await setHunterName(parsed.data.name);
@@ -113,7 +114,7 @@ export async function incrementQuestAction(input: {
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid increment.",
+      error: friendlyValidationMessage(parsed.error, { fallback: "Invalid increment." }),
       view: null,
       cleared: false,
       xpGained: 0,
@@ -158,7 +159,7 @@ export async function decrementQuestAction(input: {
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid decrement.",
+      error: friendlyValidationMessage(parsed.error, { fallback: "Invalid decrement." }),
       view: null,
     };
   }
@@ -222,7 +223,7 @@ export async function updateTemplateAction(input: {
     })
     .safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the template." };
+    return { ok: false, error: friendlyValidationMessage(parsed.error, { fallback: "Check the template." }) };
   }
   try {
     await updateDailyTemplate(parsed.data);
@@ -303,7 +304,7 @@ export async function addSetAction(input: {
     })
     .safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the set values." };
+    return { ok: false, error: friendlyValidationMessage(parsed.error, { fallback: "Check the set values." }) };
   }
   try {
     const result = await addWorkoutSet(parsed.data);

@@ -6,7 +6,7 @@ const BASE_URL = REMOTE_BASE_URL || `http://127.0.0.1:${PORT}`;
 const USE_REMOTE_SERVER = Boolean(REMOTE_BASE_URL);
 
 const E2E_ENV = {
-  DATABASE_PATH: "./data/e2e.db",
+  DATABASE_PATH: process.env.DATABASE_PATH?.trim() || "./data/e2e.db",
   BACKUP_DIR: "./data/e2e-backups",
   APP_PASSWORD: "e2e",
   SIGNUP_MODE: "open",
@@ -19,7 +19,7 @@ const E2E_ENV = {
   GMAIL_ALERTS_ENABLED: "true",
   GMAIL_API_BASE: "http://127.0.0.1:4892",
   GMAIL_OAUTH_BASE: "http://127.0.0.1:4892",
-  DEV_MAIL_DIR: "./data/e2e-dev-mail",
+  DEV_MAIL_DIR: process.env.DEV_MAIL_DIR?.trim() || "./data/e2e-dev-mail",
   AGENT_ALLOW_PRIVATE_BASE_URL: "1",
 };
 

@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 
 const E2E_ENV = {
-  DATABASE_PATH: "./data/e2e.db",
+  DATABASE_PATH: process.env.DATABASE_PATH?.trim() || "./data/e2e.db",
   APP_PASSWORD: "e2e",
   SESSION_SECRET: "e2e-session-secret-please-change-0123456789abcdef",
 };

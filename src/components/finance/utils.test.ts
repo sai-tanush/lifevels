@@ -19,12 +19,14 @@ describe("money input helpers", () => {
     expect(formatMoneyDisplay("1200+80")).toBe("1,200+80");
   });
 
-  it("sanitizes amounts and optional math input", () => {
+  it("strips formatting but keeps invalid input for validation", () => {
     expect(sanitizeMoneyInput("₹1,20,000")).toBe("120000");
-    expect(sanitizeMoneyInput("120+80")).toBe("12080");
-    expect(sanitizeMoneyInput("120+80", true)).toBe("120+80");
-    expect(sanitizeMoneyInput("120abc+80", true)).toBe("120+80");
-    expect(sanitizeMoneyInput("12.345", true)).toBe("12.34");
+    expect(sanitizeMoneyInput("120+80")).toBe("120+80");
+    expect(sanitizeMoneyInput("120+80")).toBe("120+80");
+    expect(sanitizeMoneyInput("120abc+80")).toBe("120abc+80");
+    expect(sanitizeMoneyInput("12.345")).toBe("12.345");
+    expect(sanitizeMoneyInput("1e9")).toBe("1e9");
+    expect(sanitizeMoneyInput("-500")).toBe("-500");
   });
 
   it("evaluates quick math with precedence and parentheses", () => {

@@ -22,6 +22,7 @@ import {
 } from "@/server/services/alerts/inbox";
 import { createCategorizeRule } from "@/server/services/ingest/rules";
 import { categorizeRuleInputSchema } from "@/server/services/ingest/schema";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 export type AlertActionResult =
   | { ok: true; message: string; accepted?: number; skipped?: number }
@@ -60,7 +61,7 @@ export async function acceptAlertAction(
   if (values != null) {
     const parsed = alertUpdateSchema.safeParse(values);
     if (!parsed.success) {
-      return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the values and try again." };
+      return { ok: false, error: friendlyValidationMessage(parsed.error, { fallback: "Check the values and try again." }) };
     }
     overrides = parsed.data;
   }
@@ -93,7 +94,7 @@ export async function updateAlertAction(id: string, values: unknown): Promise<Al
   if (!id || !(await allowed())) return { ok: false, error: "Gmail alerts are not available." };
   const parsed = alertUpdateSchema.safeParse(values);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the values and try again." };
+    return { ok: false, error: friendlyValidationMessage(parsed.error, { fallback: "Check the values and try again." }) };
   }
   try {
     await updateAlert(id, parsed.data);
@@ -138,7 +139,7 @@ export async function createAlertRuleAction(values: {
     categoryId: values.categoryId,
   });
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the rule and try again." };
+    return { ok: false, error: friendlyValidationMessage(parsed.error, { fallback: "Check the rule and try again." }) };
   }
   try {
     await createCategorizeRule(parsed.data);

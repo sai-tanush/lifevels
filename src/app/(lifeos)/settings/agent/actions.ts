@@ -21,6 +21,7 @@ import {
 import { revalidateForTool } from "@/server/agent/revalidate";
 import { createApiToken, revokeApiToken } from "@/server/system/api-tokens";
 import { getCurrentUser } from "@/server/system/current-user";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 export type CreateAgentTokenResult =
   | {
@@ -54,7 +55,7 @@ export async function createAgentTokenAction(input: {
   if (!user) return { ok: false, error: "Sign in again to create a token." };
   const parsed = createTokenSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the token details." };
+    return { ok: false, error: friendlyValidationMessage(parsed.error, { fallback: "Check the token details." }) };
   }
   try {
     const created = createApiToken({
@@ -197,7 +198,7 @@ export async function saveAgentModelSettingsAction(input: {
   if (!user) return { ok: false, error: "Sign in again to save the model settings." };
   const parsed = modelSettingsSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the model settings." };
+    return { ok: false, error: friendlyValidationMessage(parsed.error, { fallback: "Check the model settings." }) };
   }
   try {
     const { saveAgentModelSettings } = await import("@/server/agent/model-settings");
@@ -282,7 +283,7 @@ export async function saveAgentAutoApplySettingsAction(input: {
   if (!user) return { ok: false, error: "Sign in again to save auto-apply settings." };
   const parsed = autoApplySchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the auto-apply settings." };
+    return { ok: false, error: friendlyValidationMessage(parsed.error, { fallback: "Check the auto-apply settings." }) };
   }
   try {
     const { saveAgentAutoApplySettings } = await import("@/server/agent/auto-apply");
@@ -330,7 +331,7 @@ export async function saveVoiceSettingsAction(
   if (!user) return { ok: false, error: "Sign in again to save the voice settings." };
   const parsed = voiceSettingsSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the voice settings." };
+    return { ok: false, error: friendlyValidationMessage(parsed.error, { fallback: "Check the voice settings." }) };
   }
   if (
     !isVoiceEngine(parsed.data.engine) ||

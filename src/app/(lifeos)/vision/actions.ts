@@ -7,6 +7,7 @@ import type { FormState } from "@/lib/form-state";
 import { getDb } from "@/server/db/context";
 import { areas } from "@/server/db/schema";
 import { saveAreaVision, saveYearVision } from "@/server/services/goals";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 const visionFormSchema = z.object({
   year: z.coerce.number().int().min(2020).max(2100),
@@ -22,7 +23,7 @@ export async function saveVisionAction(_prev: FormState, formData: FormData): Pr
     statement: String(formData.get("statement") ?? ""),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the vision text." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Check the vision text." }) };
   }
 
   try {
@@ -56,7 +57,7 @@ export async function saveAreaVisionAction(input: {
 }): Promise<{ error?: string; success?: boolean }> {
   const parsed = areaVisionSchema.safeParse(input);
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the vision text." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Check the vision text." }) };
   }
 
   try {
