@@ -7,7 +7,7 @@ import { areas } from "@/server/db/schema";
 import { areaSchema } from "@/lib/schemas/common";
 import type { FormState } from "@/lib/form-state";
 import { withActivity } from "@/server/admin/activity/record";
-import { TIMEZONE_VALUES } from "@/lib/timezones";
+import { isSupportedTimeZone } from "@/lib/timezones";
 import { SETTING_KEYS, setSetting } from "@/server/settings";
 import { ONBOARDING_KEYS } from "@/lib/onboarding";
 
@@ -22,7 +22,7 @@ export async function updatePreferencesAction(
   formData: FormData,
 ): Promise<FormState> {
   const timezone = String(formData.get("timezone") ?? "");
-  if (!TIMEZONE_VALUES.includes(timezone)) {
+  if (!isSupportedTimeZone(timezone)) {
     return { error: "Choose a supported timezone." };
   }
   try {

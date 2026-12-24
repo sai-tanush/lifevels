@@ -26,15 +26,18 @@ describe("what's new changelog", () => {
     expect(text).toContain("screen time");
   });
 
-  it("shows once when the seen version differs and never during the wizard", () => {
-    expect(shouldShowWhatsNew({ seenVersion: null, wizardActive: false })).toBe(true);
-    expect(shouldShowWhatsNew({ seenVersion: "old", wizardActive: false })).toBe(true);
+  it("shows once only after onboarding is completed or skipped", () => {
+    expect(shouldShowWhatsNew({ seenVersion: null, onboardingStatus: "completed" })).toBe(true);
+    expect(shouldShowWhatsNew({ seenVersion: "old", onboardingStatus: "completed" })).toBe(true);
+    expect(shouldShowWhatsNew({ seenVersion: null, onboardingStatus: "skipped" })).toBe(true);
     expect(
-      shouldShowWhatsNew({ seenVersion: CHANGELOG_VERSION, wizardActive: false }),
+      shouldShowWhatsNew({ seenVersion: CHANGELOG_VERSION, onboardingStatus: "completed" }),
     ).toBe(false);
-    expect(shouldShowWhatsNew({ seenVersion: null, wizardActive: true })).toBe(false);
     expect(
-      shouldShowWhatsNew({ seenVersion: CHANGELOG_VERSION, wizardActive: true }),
+      shouldShowWhatsNew({ seenVersion: CHANGELOG_VERSION, onboardingStatus: "skipped" }),
     ).toBe(false);
+    expect(shouldShowWhatsNew({ seenVersion: null, onboardingStatus: null })).toBe(false);
+    expect(shouldShowWhatsNew({ seenVersion: null, onboardingStatus: "pending" })).toBe(false);
+    expect(shouldShowWhatsNew({ seenVersion: null, onboardingStatus: "in_progress" })).toBe(false);
   });
 });

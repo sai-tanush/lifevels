@@ -32,7 +32,9 @@ const welcomeSchema = z.object({
 
 const areasSchema = z.object({
   selected: z.array(z.string().trim().min(1).max(60)).max(30),
-  custom: z.array(z.string().trim().min(1).max(60)).max(20),
+  custom: z
+    .array(z.string().trim().min(1).max(60))
+    .max(12, "You can add up to 12 custom areas."),
 });
 
 const goalDraftSchema = z.object({
