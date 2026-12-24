@@ -18,6 +18,7 @@ import {
   learningSessions,
 } from "@/server/db/schema";
 import { award } from "@/server/gamification/award";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 function revalidateLearning(fieldId?: string) {
   revalidatePath("/learning");
@@ -49,7 +50,7 @@ export async function createFieldAction(_prev: FormState, formData: FormData): P
   const db = await getDb();
   const parsed = parseFieldForm(formData);
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the field details." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Check the field details." }) };
   }
   const data = parsed.data;
   try {
@@ -81,7 +82,7 @@ export async function updateFieldAction(_prev: FormState, formData: FormData): P
   if (!id) return { error: "Missing field." };
   const parsed = parseFieldForm(formData);
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the field details." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Check the field details." }) };
   }
   const data = parsed.data;
   try {
@@ -196,7 +197,7 @@ export async function createItemAction(_prev: FormState, formData: FormData): Pr
   if (!fieldId) return { error: "Missing field." };
   const parsed = parseItemForm(formData);
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the item details." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Check the item details." }) };
   }
   const data = parsed.data;
   try {
@@ -247,7 +248,7 @@ export async function updateItemAction(_prev: FormState, formData: FormData): Pr
   if (!id) return { error: "Missing item." };
   const parsed = parseItemForm(formData);
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the item details." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Check the item details." }) };
   }
   const data = parsed.data;
   const [existing] = await db.select().from(learningItems).where(eq(learningItems.id, id)).limit(1);

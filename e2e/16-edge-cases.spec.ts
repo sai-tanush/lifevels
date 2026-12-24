@@ -1,5 +1,11 @@
 import { test, expect } from "@playwright/test";
-import { addDays, openQuickAddForm, todayISO, uniqueName } from "./helpers";
+import {
+  addDays,
+  openQuickAddForm,
+  todayISO,
+  transactionRow,
+  uniqueName,
+} from "./helpers";
 
 test("finance quick-add validation and 2-decimal paise rounding", async ({ page }) => {
   const note = uniqueName("Paise rounding");
@@ -14,19 +20,19 @@ test("finance quick-add validation and 2-decimal paise rounding", async ({ page 
   await submit.click();
   await expect(form.getByRole("alert")).toContainText("Enter an amount first.");
 
-  // Negative and zero amounts are rejected.
+  // Negative and zero amounts are rejected with plain messages.
   await amount.fill("-5");
   await submit.click();
-  await expect(form.getByRole("alert")).toContainText("Enter an amount first.");
+  await expect(form.getByRole("alert")).toContainText("Amount can't be negative.");
   await amount.fill("0");
   await submit.click();
-  await expect(form.getByRole("alert")).toContainText("Enter an amount first.");
+  await expect(form.getByRole("alert")).toContainText("Amount must be more than zero.");
 
-  // Non-numeric input is stripped to an empty field and rejected.
+  // Non-numeric input stays visible so validation can explain what is wrong.
   await amount.fill("abc");
-  await expect(amount).toHaveValue("");
+  await expect(amount).toHaveValue("abc");
   await submit.click();
-  await expect(form.getByRole("alert")).toContainText("Enter an amount first.");
+  await expect(form.getByRole("alert")).toContainText("Enter a valid amount, numbers only.");
 
   // ₹0.1 + ₹0.2 rounds to exactly 30 paise and previews with two decimals.
   await amount.fill("0.1+0.2");
@@ -34,6 +40,7 @@ test("finance quick-add validation and 2-decimal paise rounding", async ({ page 
   await form.getByLabel("Note").fill(note);
   await submit.click();
   await expect(page.getByText(note, { exact: true }).first()).toBeVisible();
+  await expect(transactionRow(page, note)).toContainText("₹0.30");
 
   await page.reload();
   await expect(page.getByText(note, { exact: true }).first()).toBeVisible();

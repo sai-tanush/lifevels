@@ -141,12 +141,22 @@ address and signs out.
   | --- | --- |
   | Login per email | 10 / 15 min |
   | Login per IP | 30 / 15 min |
+  | Owner password (all IPs; wrong passwords count) | 20 / 15 min |
+  | Admin re-auth per owner (wrong passwords count) | 5 / 15 min |
   | Sign-up per IP | 5 / hour |
   | Forgot password per email | 3 / hour |
   | Forgot password per IP | 10 / hour |
   | Resend verification per email | 3 / hour |
 
-  Limited requests reply `Too many tries. Wait a few minutes and try again.` Client IP is the
+  The owner-password global window counts wrong passwords across all IPs. Once 20
+  wrong owner passwords land in 15 minutes, every owner-password attempt, including
+  the correct password, is refused with `Too many tries. Try again in N minutes.`
+  until the window passes, and the refusal is logged as a `rate_limited` login event.
+  Anyone who can reach `/login` can therefore temporarily lock this fallback by
+  guessing; Google sign-in and email-and-password sign-in are unaffected. Successful
+  owner-password sign-ins do not use up the failure budget. Admin re-auth allows 5
+  wrong passwords per owner per 15 minutes. Other limited requests reply
+  `Too many tries. Wait a few minutes and try again.` Client IP is the
   first `x-forwarded-for` entry (set by Caddy), then `x-real-ip`, then `unknown`.
 - Sessions carry `sv`. Middleware strips any client-supplied `x-lifevels-user` and
   `x-lifevels-sv` headers and forwards the verified values; `getUserDb()` rejects with
@@ -170,11 +180,13 @@ address and signs out.
 | `OWNER_EMAIL` | Owner address (defaults to the first `ALLOWED_EMAILS` entry, else `owner@localhost`). The owner signs in with Google or the owner password, then can set a password in Settings; email sign-up never creates the owner row. |
 | `MAX_USERS` | Optional cap on total accounts; refused new sign-ups get the neutral message. |
 | `APP_PASSWORD` / `APP_PASSWORD_HASH` | Legacy owner fallback; shown as the collapsed **Owner password** section. Separate from account passwords. |
-| `APP_URL` | Public base URL used in email links and redirects; falls back to the request origin. |
+| `APP_URL` | Public base URL used in email links and redirects; falls back to the request origin. When it starts with `https://`, session, recent-auth and OAuth state cookies are marked `Secure`. |
 | `SESSION_SECRET` | Signs session JWTs (at least 32 characters). |
-| `COOKIE_SECURE` | Force `Secure` cookies (auto-detected behind HTTPS). |
+| `COOKIE_SECURE` | Force `Secure` cookies (auto-detected behind HTTPS or an `https://` `APP_URL`). |
 | `EMAIL_PROVIDER`, `MSG91_*` | Mail provider; see `docs/EMAIL.md`. |
 | `DEV_MAIL_DIR` | Directory where the dev `log` provider writes JSON mail files (default `./data/dev-mail`). |
+
+Because an `https://` `APP_URL` marks cookies `Secure`, testing that server over plain `http://` (for example `http://<VM-IP>` before TLS is set up) makes browsers drop the session cookie; unset `APP_URL` for a plain-HTTP test or open the site over HTTPS.
 
 ## Running locally
 

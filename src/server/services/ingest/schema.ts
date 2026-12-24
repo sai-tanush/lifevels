@@ -1,12 +1,17 @@
 import { z } from "zod";
 import { isValidISODate } from "@/lib/dates";
+import { MAX_AMOUNT_PAISE } from "@/lib/money";
 
 const isoDate = z.string().refine(isValidISODate, "Invalid calendar date");
 const finType = z.enum(["income", "expense"]);
 
 export const ingestTxnSchema = z.object({
   date: isoDate,
-  amountPaise: z.number().int().positive().max(1_000_000_000_000),
+  amountPaise: z
+    .number()
+    .int()
+    .positive("Amount must be more than zero.")
+    .max(MAX_AMOUNT_PAISE, "That amount is too large."),
   type: finType,
   narration: z.string().trim().max(1000),
   reference: z.string().trim().max(160).nullish(),
@@ -23,7 +28,11 @@ export const previewRequestSchema = z.object({
 export const commitRowSchema = z.object({
   date: isoDate,
   narration: z.string().trim().max(1000),
-  amountPaise: z.number().int().positive().max(1_000_000_000_000),
+  amountPaise: z
+    .number()
+    .int()
+    .positive("Amount must be more than zero.")
+    .max(MAX_AMOUNT_PAISE, "That amount is too large."),
   type: finType,
   categoryId: z.string().max(80).nullable(),
   importKey: z.string().trim().min(8).max(120),

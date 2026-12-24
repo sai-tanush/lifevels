@@ -5,6 +5,7 @@ import { z } from "zod";
 import { AGENT_DAILY_CAP_MAX } from "@/lib/agent-models";
 import { clientIpFromHeaders, requestOriginFromHeaders } from "@/lib/auth/http";
 import { resolveAppUrl } from "@/lib/auth/google-signin";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 import { AdminNotFoundError, assertSuperAdminAction } from "@/server/admin/guard";
 import {
   deleteUserByAdmin,
@@ -47,7 +48,7 @@ async function adminRequestContext(): Promise<AdminRequestContext> {
 }
 
 function validationError(error: z.ZodError): AdminUserActionResult {
-  return { error: error.issues[0]?.message ?? "Check the request and try again." };
+  return { error: friendlyValidationMessage(error, { fallback: "Check the request and try again." }) };
 }
 
 function toResult(result: UserMutationResult): AdminUserActionResult {

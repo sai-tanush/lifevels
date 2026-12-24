@@ -8,6 +8,8 @@ import { truncateIp } from "@/server/admin/login-events";
 
 export const AUTH_ATTEMPT_KEY_PREFIXES = {
   loginIp: "login:ip:",
+  loginOwner: "login:owner:",
+  adminReauth: "admin:reauth:",
   loginEmail: "login:email:",
   signupIp: "signup:ip:",
   forgotEmail: "forgot:email:",
@@ -166,6 +168,20 @@ const KEY_RULES: KeyRule[] = [
     label: "Login · IP",
     limit: AUTH_RATE_LIMITS.loginIp.limit,
     kind: "ip",
+  },
+  {
+    prefix: AUTH_ATTEMPT_KEY_PREFIXES.loginOwner,
+    category: "login:owner",
+    label: "Owner password · global",
+    limit: AUTH_RATE_LIMITS.loginOwner.limit,
+    kind: "opaque",
+  },
+  {
+    prefix: AUTH_ATTEMPT_KEY_PREFIXES.adminReauth,
+    category: "admin:reauth",
+    label: "Admin re-auth · user",
+    limit: AUTH_RATE_LIMITS.adminReauth.limit,
+    kind: "opaque",
   },
   {
     prefix: AUTH_ATTEMPT_KEY_PREFIXES.signupIp,

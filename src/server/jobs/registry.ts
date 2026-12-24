@@ -2,7 +2,8 @@ import { todayISO } from "@/lib/dates";
 import type { UserDb } from "@/server/db/context";
 import { syncGoogleCalendar } from "@/server/integrations/google/sync";
 import { syncStrava } from "@/server/integrations/strava";
-import { formatBytes, runBackup } from "./backups";
+import { formatBytes } from "@/lib/format-bytes";
+import { runBackup } from "./backups";
 import { runHooks } from "./hooks";
 import { runReminders } from "./reminders";
 

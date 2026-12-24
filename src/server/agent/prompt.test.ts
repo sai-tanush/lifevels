@@ -51,6 +51,9 @@ beforeAll(async () => {
   financeService = await import("@/server/services/finance");
   tasksService = await import("@/server/services/tasks");
   schema = await import("@/server/db/schema");
+  context.openUserDb(USER).sqlite.exec(
+    "insert into trackers (id, name, kind, unit) values ('test-meditation', 'Meditation', 'bool', '');",
+  );
 });
 
 afterAll(() => {

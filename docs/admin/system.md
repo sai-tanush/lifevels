@@ -66,8 +66,10 @@ audit row. Per-user jobs cannot be triggered from this page.
 ### Storage
 
 File sizes via `stat` for the system database (`systemDatabasePath()`) and each
-user's `dbPath`, with masked emails, a total and the top 10 largest user
-databases. Missing files are shown as `0 B` rather than failing the page.
+user's `dbPath`, each including its `-wal` journal and excluding `-shm` (still
+never opening the database), with masked emails, a total and the top 10 largest
+user databases. Sizes render in human B/KB/MB/GB/TB units. Missing files are
+shown as `0 B` rather than failing the page.
 
 ### Email outbox
 

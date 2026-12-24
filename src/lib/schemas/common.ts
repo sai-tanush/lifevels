@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { AREA_COLOR_NAMES } from "@/lib/area-colors";
 import { isValidISODate, todayISO } from "@/lib/dates";
+import { MAX_AMOUNT_PAISE } from "@/lib/money";
 
 export const idSchema = z.string().min(1, "Required");
 
@@ -41,8 +42,12 @@ export const taskStatusSchema = z.enum(["todo", "in_progress", "done", "cancelle
 export const goalLevelSchema = z.enum(["year", "quarter", "month", "week"]);
 export const goalStatusSchema = z.enum(["active", "completed", "paused", "archived"]);
 
-/** Non-negative integer paise. */
-export const paiseSchema = z.number().int().min(0);
+/** Non-negative integer paise, capped at Rs 100 crore. */
+export const paiseSchema = z
+  .number()
+  .int()
+  .min(0, "Amount can't be negative.")
+  .max(MAX_AMOUNT_PAISE, "That amount is too large.");
 
 /** Month key for the current IST month. */
 export const currentMonthKey = () => todayISO().slice(0, 7);

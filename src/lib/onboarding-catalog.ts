@@ -1,5 +1,7 @@
 import type { TrackerDirection, TrackerKind, TrackerPeriod } from "@/server/db/schema";
 
+export { isValidTimeZone } from "@/lib/timezones";
+
 export const TOUR_IDS = ["dashboard", "daily", "goals", "finance", "gym"] as const;
 export type TourId = (typeof TOUR_IDS)[number];
 
@@ -293,14 +295,21 @@ export function suggestedBudgetPaise(monthlyIncomePaise: number, percent: number
 export const DEFAULT_DAILY_QUEST_PREVIEW =
   "Daily quest: 20 push-ups, 20 sit-ups, 20 squats, 1 km run.";
 
-export function isValidTimeZone(value: string): boolean {
-  if (!value || value.length > 80) return false;
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: value }).format(new Date());
-    return true;
-  } catch {
-    return false;
-  }
+export const MAX_AREA_NAME_LENGTH = 60;
+export const MAX_CUSTOM_AREAS = 12;
+
+export function normalizeAreaName(value: string): string {
+  return value.trim().replace(/\s+/g, " ");
+}
+
+export function areaNameKey(value: string): string {
+  return normalizeAreaName(value).toLowerCase();
+}
+
+export function findAreaMatch(names: readonly string[], candidate: string): string | null {
+  const key = areaNameKey(candidate);
+  if (!key) return null;
+  return names.find((name) => areaNameKey(name) === key) ?? null;
 }
 
 export type AreaSelectionInput = {

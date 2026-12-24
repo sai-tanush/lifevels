@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { and, count, desc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { getDb } from "@/server/db/context";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 import {
   agentActions,
   alertInbox,
@@ -152,7 +153,7 @@ async function parseToolInput(
   const normalized = await normalizeToolInputForTool(tool.name, rawInput);
   const parsed = tool.input.safeParse(normalized);
   if (!parsed.success) {
-    throw new ToolInputError(parsed.error.issues[0]?.message ?? "Check the tool input.");
+    throw new ToolInputError(friendlyValidationMessage(parsed.error, { fallback: "Check the tool input." }));
   }
   return parsed.data as ToolInputRecord;
 }
@@ -1164,7 +1165,7 @@ export async function applyAgentAction(
   }
   const parsed = tool.input.safeParse(row.inputJson);
   if (!parsed.success) {
-    const message = parsed.error.issues[0]?.message ?? "The stored input is not valid.";
+    const message = friendlyValidationMessage(parsed.error, { fallback: "The stored input is not valid." });
     await failClaim(id, message, now);
     throw new ToolError(`This proposal can't be applied: ${message}`);
   }

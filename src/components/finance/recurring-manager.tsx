@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { formatDate, formatWeekday } from "@/lib/dates";
-import { formatINR } from "@/lib/money";
+import { formatINR, parseAmount } from "@/lib/money";
 import {
   createRecurringAction,
   deleteRecurringAction,
@@ -17,7 +17,7 @@ import {
   updateRecurringAction,
 } from "@/app/(lifeos)/finance/actions";
 import type { AccountOption, CategoryOption, FinType, HoldingOption, RecurringRow } from "./types";
-import { paiseToInput, parseAmountToPaise } from "./utils";
+import { paiseToInput } from "./utils";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { CategoryIcon } from "./category-icon";
 import { MoneyInput } from "./money-input";
@@ -124,11 +124,12 @@ function RecurringForm({
       setError("Name is required.");
       return;
     }
-    const amountPaise = parseAmountToPaise(values.amount);
-    if (amountPaise === null || amountPaise <= 0) {
-      setError("Enter a valid amount.");
+    const parsed = parseAmount(values.amount);
+    if (!parsed.ok) {
+      setError(parsed.message);
       return;
     }
+    const amountPaise = parsed.paise;
     const dayOfMonth =
       values.frequency === "monthly"
         ? Math.min(31, Math.max(1, Number(values.dayOfMonth) || 1))

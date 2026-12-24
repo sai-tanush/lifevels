@@ -18,11 +18,6 @@ test("seeded defaults exist in production", async ({ page }) => {
     await expect(page.getByRole("textbox", { name: `${category} name` })).toHaveValue(category);
   }
 
-  await page.goto("/hobbies");
-  for (const tracker of ["Badminton", "Reading", "Meditation"]) {
-    await expect(page.getByText(tracker, { exact: true }).first()).toBeVisible();
-  }
-
   await page.goto("/gym/log");
   await expect(page.getByText("Bench Press").first()).toBeVisible();
 });

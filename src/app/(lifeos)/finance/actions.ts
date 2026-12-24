@@ -76,6 +76,7 @@ import {
   transactionInputSchema,
   transferInputSchema,
 } from "./schema";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 export type ActionResult<T = undefined> =
   | ({ ok: true; message?: string } & (T extends undefined ? { data?: undefined } : { data: T }))
@@ -97,7 +98,7 @@ function revalidateFinance() {
 }
 
 function firstIssue(error: { issues: Array<{ message: string }> }): string {
-  return error.issues[0]?.message ?? "Check the form and try again.";
+  return friendlyValidationMessage(error, { fallback: "Check the form and try again." });
 }
 
 function toTransactionInput(values: TransactionInputValues): TransactionInput {
@@ -519,8 +520,12 @@ export async function deleteSavingsEntryAction(id: string): Promise<ActionResult
 export async function importTransactionsAction(rows: ImportRowValues[]): Promise<ActionResult<{ imported: number }>> {
   const parsed = importRowsSchema.safeParse(rows);
   if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    return { ok: false, error: issue?.message ?? "Check the rows and try again." };
+    return {
+      ok: false,
+      error: friendlyValidationMessage(parsed.error, {
+        fallback: "Check the rows and try again.",
+      }),
+    };
   }
   try {
     const imported = await withActivity("import.run", () =>

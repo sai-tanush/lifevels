@@ -9,7 +9,7 @@ import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { createTransferAction } from "@/app/(lifeos)/finance/actions";
 import type { AccountView, PocketView } from "../types";
 import { MoneyInput } from "../money-input";
-import { parseAmountToPaise } from "../utils";
+import { parseAmount } from "@/lib/money";
 
 type DestinationOption = { value: string; label: string; group: string };
 
@@ -80,11 +80,12 @@ export function MoveMoneySheet({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const amountPaise = parseAmountToPaise(amount, true);
-    if (amountPaise === null || amountPaise <= 0) {
-      setError("Enter an amount above zero.");
+    const parsed = parseAmount(amount, { allowMath: true });
+    if (!parsed.ok) {
+      setError(parsed.message);
       return;
     }
+    const amountPaise = parsed.paise;
     let toAccountId: string | null = account.id;
     let toPocketId: string | null = null;
     if (toValue.startsWith("account:")) {
