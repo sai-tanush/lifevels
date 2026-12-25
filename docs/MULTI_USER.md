@@ -91,7 +91,7 @@ Settings → Account shows:
 - **Password**: set a password (Google-only accounts) or change it (current password required);
   both bump `session_version` and re-issue this device's cookie;
 - **Download my data** (the existing export, now scoped to the user);
-- **Delete my account**: type your email to confirm. It deletes the user's database file, system row, credential and tokens, queues an `account_deleted` email, then signs out. The owner can't delete themselves while other users exist.
+- **Delete my account**: type your email (and current password, or `DELETE` for Google-only accounts) to confirm. It schedules deletion 24 hours ahead, signs out every device, queues an `account_deletion_scheduled` email with the deadline, and lets the user cancel by signing in before then; sign-in after the deadline is refused until the account is purged. A global `account-purge` job (every 10 minutes) then deletes the user's database file, system row, credential and tokens, and queues an `account_deleted` email. The owner can't schedule their own deletion while other users exist.
 - **Privacy**: a plain-language section explains what the owner of this Lifevels can see (that you signed in, when you were last active, which area of the app you used and how often, errors the app reported, assistant run counts/outcomes, and email delivery status) and what they never see (tasks, goals, notes, journal, money, chat text or API keys).
 
 ### Admin panel

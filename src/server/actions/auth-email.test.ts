@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { eq } from "drizzle-orm";
+import { AUTH_MESSAGES } from "@/lib/auth/messages";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-login-email-test-"));
@@ -134,5 +135,108 @@ describe("loginEmailAction disabled accounts", () => {
       reason: "disabled",
       method: "password",
     });
+  });
+});
+
+describe("loginEmailAction and scheduled deletion", () => {
+  it("cancels a pending deletion and redirects with the notice flag", async () => {
+    const created = users.upsertUserOnSignIn({ email: "scheduled-password@example.com" });
+    if (!created.ok) throw new Error(created.reason);
+    await credentials.setPasswordCredential(created.user.id, PASSWORD);
+    client.systemDb
+      .update(schema.users)
+      .set({ deletionScheduledAt: new Date(Date.now() + 60 * 60 * 1000) })
+      .where(eq(schema.users.id, created.user.id))
+      .run();
+
+    await expect(
+      actions.loginEmailAction(undefined, loginForm("scheduled-password@example.com", PASSWORD)),
+    ).rejects.toThrow("REDIRECT:/dashboard?deletion=cancelled");
+    const row = client.systemDb
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.id, created.user.id))
+      .get();
+    expect(row?.deletionScheduledAt).toBeNull();
+  });
+
+  it("does not cancel on a wrong password", async () => {
+    const created = users.upsertUserOnSignIn({ email: "scheduled-wrong@example.com" });
+    if (!created.ok) throw new Error(created.reason);
+    await credentials.setPasswordCredential(created.user.id, PASSWORD);
+    client.systemDb
+      .update(schema.users)
+      .set({ deletionScheduledAt: new Date(Date.now() + 60 * 60 * 1000) })
+      .where(eq(schema.users.id, created.user.id))
+      .run();
+
+    const result = await actions.loginEmailAction(
+      undefined,
+      loginForm("scheduled-wrong@example.com", "wrong-long-password"),
+    );
+    expect(result).toEqual({ error: GENERIC_MESSAGE });
+    const row = client.systemDb
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.id, created.user.id))
+      .get();
+    expect(row?.deletionScheduledAt).not.toBeNull();
+  });
+
+  it("refuses a due account with the deletion message and no session", async () => {
+    const created = users.upsertUserOnSignIn({ email: "due-password@example.com" });
+    if (!created.ok) throw new Error(created.reason);
+    await credentials.setPasswordCredential(created.user.id, PASSWORD);
+    const dueAt = new Date(Date.now() - 60_000);
+    client.systemDb
+      .update(schema.users)
+      .set({ deletionScheduledAt: dueAt })
+      .where(eq(schema.users.id, created.user.id))
+      .run();
+
+    const result = await actions.loginEmailAction(
+      undefined,
+      loginForm("due-password@example.com", PASSWORD),
+    );
+    expect(result).toEqual({ error: AUTH_MESSAGES.accountDeletionDue });
+    expect(mockCookieStore.values.size).toBe(0);
+    const row = client.systemDb
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.id, created.user.id))
+      .get();
+    expect(row?.deletionScheduledAt?.toISOString()).toBe(dueAt.toISOString());
+    const events = client.systemDb.select().from(schema.loginEvents).all();
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      success: false,
+      reason: "deletion_due",
+      method: "password",
+    });
+  });
+
+  it("keeps the generic message for a wrong password on a due account", async () => {
+    const created = users.upsertUserOnSignIn({ email: "due-wrong@example.com" });
+    if (!created.ok) throw new Error(created.reason);
+    await credentials.setPasswordCredential(created.user.id, PASSWORD);
+    client.systemDb
+      .update(schema.users)
+      .set({ deletionScheduledAt: new Date(Date.now() - 60_000) })
+      .where(eq(schema.users.id, created.user.id))
+      .run();
+
+    const result = await actions.loginEmailAction(
+      undefined,
+      loginForm("due-wrong@example.com", "wrong-long-password"),
+    );
+    expect(result).toEqual({ error: GENERIC_MESSAGE });
+    const row = client.systemDb
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.id, created.user.id))
+      .get();
+    expect(row?.deletionScheduledAt).not.toBeNull();
+    const events = client.systemDb.select().from(schema.loginEvents).all();
+    expect(events[0]).toMatchObject({ success: false, reason: "wrong_password" });
   });
 });

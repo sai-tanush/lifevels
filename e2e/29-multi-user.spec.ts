@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { uniqueName } from "./helpers";
+import { E2E_PASSWORD, uniqueName, waitForHydrated } from "./helpers";
 
 const TEST_LOGIN_SECRET =
   process.env.E2E_TEST_LOGIN_SECRET ?? "e2e-test-login-secret-please-change-0123456789";
@@ -50,6 +50,34 @@ function systemUserExists(userId: string): boolean {
     const row = sqlite.prepare("select id from users where id = ?").get(userId) as
       { id: string } | undefined;
     return Boolean(row);
+  } finally {
+    sqlite.close();
+  }
+}
+
+function setDeletionScheduledAt(userId: string, timestampMs: number): void {
+  const sqlite = new Database(SYSTEM_DB_PATH);
+  try {
+    sqlite.pragma("busy_timeout = 5000");
+    sqlite
+      .prepare("update users set deletion_scheduled_at = ? where id = ?")
+      .run(timestampMs, userId);
+  } finally {
+    sqlite.close();
+  }
+}
+
+function accountDeletedMailCount(userId: string): number {
+  if (!fs.existsSync(SYSTEM_DB_PATH)) return 0;
+  const sqlite = new Database(SYSTEM_DB_PATH);
+  try {
+    sqlite.pragma("busy_timeout = 5000");
+    const row = sqlite
+      .prepare(
+        "select count(*) as count from email_outbox where template = 'account_deleted' and user_id = ?",
+      )
+      .get(userId) as { count: number };
+    return Number(row.count);
   } finally {
     sqlite.close();
   }
@@ -386,6 +414,7 @@ test("a signed-out client gets 401 or a login redirect from protected APIs, even
 test("deleting an account removes its file and lets the user sign up fresh without touching another user", async ({
   browser,
   baseURL,
+  page: ownerPage,
 }) => {
   test.setTimeout(180_000);
   const url = baseURL!;
@@ -429,7 +458,7 @@ test("deleting an account removes its file and lets the user sign up fresh witho
     await beta.page.getByRole("button", { name: "Delete my account" }).click();
     const dialog = beta.page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    const confirm = dialog.getByRole("button", { name: "Delete forever" });
+    const confirm = dialog.getByRole("button", { name: "Schedule deletion" });
     await expect(confirm).toBeDisabled();
     await dialog.getByLabel("Email").fill(beta.email);
     await expect(confirm).toBeDisabled();
@@ -437,10 +466,27 @@ test("deleting an account removes its file and lets the user sign up fresh witho
     await expect(confirm).toBeEnabled();
     await confirm.click();
 
-    await expect(beta.page).toHaveURL(/\/login\?deleted=1$/);
-    await expect(beta.page.getByText("Your account was deleted.")).toBeVisible();
+    await expect(beta.page).toHaveURL(/\/login\?deletion=scheduled$/);
+    await expect(beta.page.getByTestId("login-deletion-scheduled")).toBeVisible();
+    expect(fs.existsSync(userDbPath(betaOldId))).toBe(true);
+    expect(systemUserExists(betaOldId)).toBe(true);
+    expect(accountDeletedMailCount(betaOldId)).toBe(0);
+
+    // The owner runs account-purge once the cooling-off has elapsed.
+    setDeletionScheduledAt(betaOldId, Date.now() - 60_000);
+    await ownerPage.context().clearCookies({ name: "lifevels_admin_reauth" });
+    await ownerPage.goto("/admin/system");
+    await waitForHydrated(ownerPage);
+    await ownerPage.getByTestId("system-job-run-account-purge").click();
+    const reauthSheet = ownerPage.getByRole("dialog");
+    await expect(reauthSheet).toBeVisible();
+    await reauthSheet.getByLabel("Password", { exact: true }).fill(E2E_PASSWORD);
+    await reauthSheet.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(reauthSheet).toBeHidden();
+    await ownerPage.getByTestId("system-job-run-account-purge").click();
+    await expect.poll(() => systemUserExists(betaOldId)).toBe(false);
     expect(fs.existsSync(userDbPath(betaOldId))).toBe(false);
-    expect(systemUserExists(betaOldId)).toBe(false);
+    expect(accountDeletedMailCount(betaOldId)).toBe(1);
 
     // B's session is gone.
     await beta.page.goto("/dashboard");

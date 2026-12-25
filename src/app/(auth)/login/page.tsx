@@ -47,6 +47,7 @@ export default async function LoginPage({
     next?: string | string[];
     error?: string | string[];
     deleted?: string | string[];
+    deletion?: string | string[];
     verified?: string | string[];
     reset?: string | string[];
   }>;
@@ -55,6 +56,7 @@ export default async function LoginPage({
   const next = typeof params.next === "string" ? params.next : "";
   const error = signInErrorMessage(typeof params.error === "string" ? params.error : null);
   const deleted = typeof params.deleted === "string" && params.deleted === "1";
+  const deletionScheduled = typeof params.deletion === "string" && params.deletion === "scheduled";
   const verified = typeof params.verified === "string" && params.verified === "1";
   const reset = typeof params.reset === "string" && params.reset === "1";
   const google = isGoogleSignInConfigured();
@@ -71,6 +73,11 @@ export default async function LoginPage({
       {error ? (
         <p role="alert" className="text-center text-[13px] leading-snug text-danger">
           {error}
+        </p>
+      ) : null}
+      {deletionScheduled ? (
+        <p role="status" data-testid="login-deletion-scheduled" className="text-center text-[13px] leading-snug text-text">
+          Your account is scheduled for deletion in 24 hours. Sign in before then to cancel.
         </p>
       ) : null}
       {deleted ? (

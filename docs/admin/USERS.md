@@ -45,6 +45,9 @@ Documented here rather than changing `src/server/system/schema.ts`.
 
 - **Profile:** full email (visible on this page only), name, id, role, status, created, sign-in
   methods, email-verified date, session version, DB size, presence/last seen, last login.
+  A scheduled account deletion shows a `Deletion scheduled for <date>` status chip; the same
+  metadata chip appears beside the status in the users list. Both come from
+  `users.deletion_scheduled_at` and never open a user database.
 - **Access controls**, **Agent controls**, **API tokens**, **Delete user** — see below.
 - **API tokens:** name, prefix only (`pvl_…`), scopes, created, last used, status
   (active/revoked/expired), auto-apply flag. `token_hash` is never selected or returned.
@@ -83,6 +86,17 @@ and audited after a normal owner sign-in. Final screenshots live in
 | Agent auto-apply off/on | `setUserAgentAutoApplyOffAction` | Writes/deletes `system_settings` key `user:<id>:agent_auto_apply_off`                                                                                                                                               | self, member                                                                              |
 | Set/remove daily cap    | `setUserAgentDailyCapAction`     | Writes/deletes `user:<id>:agent_daily_cap` (integer 1–1000; `null` clears)                                                                                                                                          | out of range, non-integer, self, member                                                   |
 | Delete user             | `deleteUserAction`               | Requires recent auth + typed target email; uses `deleteUserAccount()` (existing path: system row, credential, auth tokens, API tokens, cache, DB files); queues `account_deleted` email; writes `user.delete` audit | missing/expired recent auth, empty/mismatched email, self, owner with other users, member |
+| Cancel scheduled deletion | `cancelScheduledDeletionAction` | Requires recent auth; clears `users.deletion_scheduled_at`; writes `user.deletion_cancel` audit (masked email only) | missing/expired recent auth, no scheduled deletion, self, member |
+
+Admins cannot schedule a deletion from the admin area; only the account owner can do that in
+Settings → Account. A scheduled deletion remains a full account in admin totals and lists until
+`account-purge` removes it. An admin can cancel another user's scheduled deletion from the detail
+page after a fresh confirmation, and the cancel sheet states that existing sessions stay signed
+out until the user signs in again. Admin actions refuse self-targets, so the owner's own detail
+page shows the scheduled-deletion chip but not the cancel control; the owner cancels their own
+deletion by signing in before the deadline. After the deadline, sign-in is refused for password,
+Google and owner password with `This account is scheduled for deletion and can no longer be
+recovered.` (logged as reason `deletion_due`) until `account-purge` removes the account.
 
 ### Delete flow and export
 
@@ -123,7 +137,7 @@ were changed.
 ## Files added
 
 - `src/server/admin/users/{keys,db-size,methods,queries,mutations,actions}.ts` + tests
-- `src/components/admin/users/{format,confirm-action,user-access-controls,agent-controls,token-controls,delete-user-control}.tsx`
+- `src/components/admin/users/{format,confirm-action,user-access-controls,agent-controls,token-controls,delete-user-control,cancel-deletion-control,deletion-scheduled-chip}.tsx`
 - `src/app/(admin)/admin/users/page.tsx`, `src/app/(admin)/admin/users/[id]/page.tsx`
 - `e2e/47-admin-users.spec.ts`
 - `docs/admin/USERS.md`, `docs/admin/screenshots/users/*.png`
@@ -140,7 +154,8 @@ were changed.
     self-target refused, delete re-auth/typed email.
   - `hooks.test.ts` — admin auto-apply off and daily cap ceiling (both directions) on the existing agent read paths.
   - Existing `privacy.test.ts` still passes with the new admin files.
-- E2E (`e2e/47-admin-users.spec.ts`, port 4811, workers 1):
+- E2E (`e2e/47-admin-users.spec.ts`, port 4811, workers 1; deletion cooling covered by
+  `e2e/67-delete-cooling.spec.ts`):
   - list form filters, masked row, empty state, detail metadata and no user DB opened;
   - sign out everywhere kills an existing session, disable makes password sign-in fail and
     test-login return 403, disabled filter finds the user;

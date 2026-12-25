@@ -35,6 +35,7 @@ function createUser(
     createdAt?: Date;
     lastLoginAt?: Date | null;
     emailVerifiedAt?: Date | null;
+    deletionScheduledAt?: Date | null;
     dbSize?: number;
     password?: boolean;
   } = {},
@@ -52,6 +53,7 @@ function createUser(
       createdAt: options.createdAt ?? new Date(),
       lastLoginAt: options.lastLoginAt ?? null,
       emailVerifiedAt: options.emailVerifiedAt === undefined ? new Date() : options.emailVerifiedAt,
+      deletionScheduledAt: options.deletionScheduledAt ?? null,
       sessionVersion: 3,
     })
     .run();
@@ -103,6 +105,7 @@ describe("listAdminUsers", () => {
         createdAt: new Date(now.getTime() - i * 60_000),
         password: i % 2 === 0,
         image: i % 3 === 0 ? "https://example.com/avatar.png" : null,
+        deletionScheduledAt: i === 0 ? new Date("2026-12-21T10:00:00Z") : null,
         dbSize: i === 0 ? 2048 : undefined,
       });
     }
@@ -129,6 +132,7 @@ describe("listAdminUsers", () => {
       online: true,
       area: "Money",
       device: "mobile",
+      deletionScheduledAt: new Date("2026-12-21T10:00:00Z"),
       dbSize: 2048,
     });
     expect(JSON.stringify(first.rows)).not.toContain("user0@example.com");
@@ -234,6 +238,7 @@ describe("getUserDetail", () => {
       password: true,
       image: "https://example.com/j.png",
       emailVerifiedAt: new Date("2026-12-01T10:00:00Z"),
+      deletionScheduledAt: new Date("2026-12-21T10:00:00Z"),
     });
     client.systemDb
       .insert(schema.userPresence)
@@ -348,6 +353,7 @@ describe("getUserDetail", () => {
       role: "member",
       status: "active",
       sessionVersion: 3,
+      deletionScheduledAt: new Date("2026-12-21T10:00:00Z"),
       hasPassword: true,
       methods: "both",
       dbSize: null,

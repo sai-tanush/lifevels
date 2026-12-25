@@ -63,11 +63,7 @@ export async function GET(request: NextRequest) {
     reason: LoginReason;
   }) => recordLoginEvent({ ...input, method: "google", ip, userAgent });
 
-  const fail = (
-    error: GoogleSignInError,
-    email?: string | null,
-    reasonOverride?: LoginReason,
-  ) => {
+  const fail = (error: GoogleSignInError, email?: string | null, reasonOverride?: LoginReason) => {
     const reason: LoginReason =
       reasonOverride ??
       (error === "unverified" ? "unverified" : error === "not_allowed" ? "not_allowed" : "failed");
@@ -128,11 +124,13 @@ export async function GET(request: NextRequest) {
   const result = upsertUserOnSignIn({ email, name, image });
   if (!result.ok) {
     console.warn(`[auth] Google sign-in refused for ${email} (${result.reason}).`);
-    return fail(
-      "not_allowed",
-      email,
-      result.reason === "disabled" ? "disabled" : "not_allowed",
-    );
+    const reason =
+      result.reason === "disabled"
+        ? "disabled"
+        : result.reason === "deletion_due"
+          ? "deletion_due"
+          : "not_allowed";
+    return fail(result.reason === "deletion_due" ? "deletion_due" : "not_allowed", email, reason);
   }
   if (
     reauthFlow &&
@@ -151,8 +149,12 @@ export async function GET(request: NextRequest) {
     sessionVersion: result.user.sessionVersion,
   });
   const secure = process.env.COOKIE_SECURE === "true" || isSecureRequest(request);
-  const destination = reauthFlow ? safeAdminNextPath(stored.next) : safeNextPath(stored.next);
-  const response = NextResponse.redirect(new URL(destination, appUrl));
+  const destination = new URL(
+    reauthFlow ? safeAdminNextPath(stored.next) : safeNextPath(stored.next),
+    appUrl,
+  );
+  if (result.deletionCancelled) destination.searchParams.set("deletion", "cancelled");
+  const response = NextResponse.redirect(destination);
   response.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",

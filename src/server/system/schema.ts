@@ -33,6 +33,7 @@ export const users = sqliteTable(
     lastLoginAt: integer("last_login_at", { mode: "timestamp_ms" }),
     emailVerifiedAt: integer("email_verified_at", { mode: "timestamp_ms" }),
     sessionVersion: integer("session_version").notNull().default(0),
+    deletionScheduledAt: integer("deletion_scheduled_at", { mode: "timestamp_ms" }),
   },
   (t) => [uniqueIndex("users_email_unique").on(t.email)],
 );
@@ -201,6 +202,7 @@ export const LOGIN_REASONS = [
   "wrong_password",
   "unverified",
   "disabled",
+  "deletion_due",
   "rate_limited",
   "not_allowed",
   "failed",

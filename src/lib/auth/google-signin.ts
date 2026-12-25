@@ -4,6 +4,8 @@
  * listed in ALLOWED_EMAILS may sign in; with an empty list nobody can.
  */
 
+import { AUTH_MESSAGES } from "./messages";
+
 export const GOOGLE_SIGNIN_SCOPES = ["openid", "email", "profile"];
 export const GOOGLE_SIGNIN_CALLBACK_PATH = "/api/auth/google/callback";
 export const GOOGLE_SIGNIN_STATE_COOKIE = "g_signin";
@@ -14,6 +16,7 @@ export type GoogleSignInError =
   | "denied"
   | "not_allowed"
   | "unverified"
+  | "deletion_due"
   | "session_expired"
   | "reauth_mismatch"
   | "failed";
@@ -24,6 +27,7 @@ export const GOOGLE_SIGNIN_ERROR_MESSAGES: Record<GoogleSignInError, string> = {
   denied: "Google sign-in was cancelled.",
   not_allowed: "That Google account doesn't have access to this Lifevels.",
   unverified: "That Google account's email isn't verified.",
+  deletion_due: AUTH_MESSAGES.accountDeletionDue,
   session_expired: "Your session ended. Sign in again.",
   reauth_mismatch: "That Google account doesn't match the owner account. Try again.",
   failed: "Google sign-in didn't work. Try again.",

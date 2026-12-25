@@ -114,6 +114,9 @@ describe("signInErrorMessage", () => {
   it("maps known codes and falls back for unknown ones", () => {
     expect(signInErrorMessage("not_allowed")).toMatch(/doesn't have access/);
     expect(signInErrorMessage("session_expired")).toBe("Your session ended. Sign in again.");
+    expect(signInErrorMessage("deletion_due")).toBe(
+      "This account is scheduled for deletion and can no longer be recovered.",
+    );
     expect(signInErrorMessage("whatever")).toMatch(/didn't work/);
     expect(signInErrorMessage(null)).toBeNull();
   });

@@ -8,6 +8,7 @@ import { resolveAppUrl } from "@/lib/auth/google-signin";
 import { friendlyValidationMessage } from "@/lib/validation-messages";
 import { AdminNotFoundError, assertSuperAdminAction } from "@/server/admin/guard";
 import {
+  cancelScheduledUserDeletion,
   deleteUserByAdmin,
   resendUserVerificationEmail,
   revokeAllUserApiTokens,
@@ -245,6 +246,22 @@ export async function deleteUserAction(input: {
       actorId: context.adminId,
       targetId: parsed.data.userId,
       confirmEmail: parsed.data.confirmEmail,
+      ip: context.ip,
+    }),
+  );
+}
+
+export async function cancelScheduledDeletionAction(input: {
+  userId: string;
+}): Promise<AdminUserActionResult> {
+  const context = await adminRequestContext();
+  if ("error" in context) return context;
+  const parsed = userOnlySchema.safeParse(input);
+  if (!parsed.success) return validationError(parsed.error);
+  return toResult(
+    await cancelScheduledUserDeletion({
+      actorId: context.adminId,
+      targetId: parsed.data.userId,
       ip: context.ip,
     }),
   );

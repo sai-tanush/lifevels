@@ -32,6 +32,7 @@ const fullMsg91 = {
   MSG91_TEMPLATE_PASSWORD_RESET: "t3",
   MSG91_TEMPLATE_PASSWORD_CHANGED: "t4",
   MSG91_TEMPLATE_ACCOUNT_DELETED: "t5",
+  MSG91_TEMPLATE_ACCOUNT_DELETION_SCHEDULED: "t6",
 };
 
 describe("email provider selection", () => {

@@ -4,6 +4,7 @@ export const EMAIL_TEMPLATES = [
   "password_reset",
   "password_changed",
   "account_deleted",
+  "account_deletion_scheduled",
 ] as const;
 
 export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number];

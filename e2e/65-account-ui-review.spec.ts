@@ -84,6 +84,26 @@ function accountDeletedMailCount(userId: string): number {
   });
 }
 
+function scheduledDeletionMailCount(userId: string): number {
+  return withSystemDb((sqlite) => {
+    const row = sqlite
+      .prepare(
+        "select count(*) as count from email_outbox where template = 'account_deletion_scheduled' and user_id = ?",
+      )
+      .get(userId) as { count: number };
+    return Number(row.count);
+  });
+}
+
+function deletionScheduledAt(userId: string): number | null {
+  return withSystemDb((sqlite) => {
+    const row = sqlite
+      .prepare("select deletion_scheduled_at as scheduledAt from users where id = ?")
+      .get(userId) as { scheduledAt: number | null } | undefined;
+    return row?.scheduledAt ?? null;
+  });
+}
+
 function maskEmail(email: string): string {
   const [local, domain] = email.split("@");
   return `${local.slice(0, 1)}***@${domain}`;
@@ -155,7 +175,7 @@ test.afterAll(() => {
   }
 });
 
-test("password accounts must confirm email and current password to delete", async ({
+test("password accounts schedule deletion after email and current password confirmation", async ({
   browser,
   baseURL,
 }) => {
@@ -167,13 +187,16 @@ test("password accounts must confirm email and current password to delete", asyn
   try {
     await user.page.goto("/settings/account");
     await expect(user.page.getByRole("heading", { name: "Account", level: 1 })).toBeVisible();
+    await expect(user.page.locator("body")).toContainText(
+      "Your account is deleted 24 hours after you confirm. Sign in before then to cancel.",
+    );
     await user.page.getByRole("button", { name: "Delete my account" }).click();
     const dialog = user.page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await expect(dialog.getByLabel("Current password")).toBeVisible();
     await expect(dialog.getByLabel("Type DELETE")).toHaveCount(0);
 
-    const confirm = dialog.getByRole("button", { name: "Delete forever" });
+    const confirm = dialog.getByRole("button", { name: "Schedule deletion" });
     await expect(confirm).toBeDisabled();
     await dialog.getByLabel("Email").fill(user.email);
     await expect(confirm).toBeDisabled();
@@ -185,16 +208,20 @@ test("password accounts must confirm email and current password to delete", asyn
 
     await dialog.getByLabel("Current password").fill(PASSWORD);
     await confirm.click();
-    await expect(user.page).toHaveURL(/\/login\?deleted=1$/);
-    await expect(user.page.getByText("Your account was deleted.")).toBeVisible();
-    expect(systemUserExists(user.id)).toBe(false);
-    expect(accountDeletedMailCount(user.id)).toBe(1);
+    await expect(user.page).toHaveURL(/\/login\?deletion=scheduled$/);
+    await expect(user.page.getByTestId("login-deletion-scheduled")).toContainText(
+      "Your account is scheduled for deletion in 24 hours. Sign in before then to cancel.",
+    );
+    expect(systemUserExists(user.id)).toBe(true);
+    expect(deletionScheduledAt(user.id)).toBeGreaterThan(Date.now() + 23 * 60 * 60 * 1000);
+    expect(accountDeletedMailCount(user.id)).toBe(0);
+    expect(scheduledDeletionMailCount(user.id)).toBe(1);
   } finally {
     await user.context.close();
   }
 });
 
-test("Google-only accounts must type DELETE as well as the email", async ({ browser, baseURL }) => {
+test("Google-only accounts must type DELETE as well as the email to schedule deletion", async ({ browser, baseURL }) => {
   const user = await createUser(browser, baseURL!, {
     prefix: "google-delete",
     name: "Google Delete",
@@ -208,7 +235,7 @@ test("Google-only accounts must type DELETE as well as the email", async ({ brow
     await expect(dialog.getByLabel("Current password")).toHaveCount(0);
     await expect(dialog.getByLabel("Type DELETE")).toBeVisible();
 
-    const confirm = dialog.getByRole("button", { name: "Delete forever" });
+    const confirm = dialog.getByRole("button", { name: "Schedule deletion" });
     await expect(confirm).toBeDisabled();
     await dialog.getByLabel("Email").fill(user.email);
     await expect(confirm).toBeDisabled();
@@ -217,10 +244,14 @@ test("Google-only accounts must type DELETE as well as the email", async ({ brow
     await dialog.getByLabel("Type DELETE").fill("delete");
     await expect(confirm).toBeEnabled();
     await confirm.click();
-    await expect(user.page).toHaveURL(/\/login\?deleted=1$/);
-    await expect(user.page.getByText("Your account was deleted.")).toBeVisible();
-    expect(systemUserExists(user.id)).toBe(false);
-    expect(accountDeletedMailCount(user.id)).toBe(1);
+    await expect(user.page).toHaveURL(/\/login\?deletion=scheduled$/);
+    await expect(user.page.getByTestId("login-deletion-scheduled")).toContainText(
+      "Your account is scheduled for deletion in 24 hours. Sign in before then to cancel.",
+    );
+    expect(systemUserExists(user.id)).toBe(true);
+    expect(deletionScheduledAt(user.id)).toBeGreaterThan(Date.now() + 23 * 60 * 60 * 1000);
+    expect(accountDeletedMailCount(user.id)).toBe(0);
+    expect(scheduledDeletionMailCount(user.id)).toBe(1);
   } finally {
     await user.context.close();
   }

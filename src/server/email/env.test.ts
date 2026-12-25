@@ -16,6 +16,7 @@ const fullMsg91 = {
   MSG91_TEMPLATE_WELCOME: "t2",
   MSG91_TEMPLATE_PASSWORD_CHANGED: "t4",
   MSG91_TEMPLATE_ACCOUNT_DELETED: "t5",
+  MSG91_TEMPLATE_ACCOUNT_DELETION_SCHEDULED: "t6",
 };
 
 function messages(env: Record<string, string>) {
@@ -46,7 +47,7 @@ describe("email env checks", () => {
   it("accepts a required msg91 setup and warns naming missing optional template ids", () => {
     const result = messages({ ...base, ...requiredMsg91 });
     expect(result).toEqual([
-      "warning: MSG91 optional email templates are not configured; missing MSG91_TEMPLATE_WELCOME, MSG91_TEMPLATE_PASSWORD_CHANGED, MSG91_TEMPLATE_ACCOUNT_DELETED.",
+      "warning: MSG91 optional email templates are not configured; missing MSG91_TEMPLATE_WELCOME, MSG91_TEMPLATE_PASSWORD_CHANGED, MSG91_TEMPLATE_ACCOUNT_DELETED, MSG91_TEMPLATE_ACCOUNT_DELETION_SCHEDULED.",
     ]);
     expect(result.join()).not.toContain("error:");
   });
