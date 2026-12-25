@@ -12,6 +12,7 @@ export const AUTH_ATTEMPT_KEY_PREFIXES = {
   adminReauth: "admin:reauth:",
   loginEmail: "login:email:",
   signupIp: "signup:ip:",
+  waitlistIp: "waitlist:ip:",
   forgotEmail: "forgot:email:",
   forgotIp: "forgot:ip:",
   resendEmail: "resend:email:",
@@ -29,6 +30,7 @@ const EMAIL_KEY_PREFIXES = [
 const IP_KEY_PREFIXES = [
   AUTH_ATTEMPT_KEY_PREFIXES.loginIp,
   AUTH_ATTEMPT_KEY_PREFIXES.signupIp,
+  AUTH_ATTEMPT_KEY_PREFIXES.waitlistIp,
   AUTH_ATTEMPT_KEY_PREFIXES.forgotIp,
 ];
 
@@ -188,6 +190,13 @@ const KEY_RULES: KeyRule[] = [
     category: "signup:ip",
     label: "Sign-up · IP",
     limit: AUTH_RATE_LIMITS.signupIp.limit,
+    kind: "ip",
+  },
+  {
+    prefix: AUTH_ATTEMPT_KEY_PREFIXES.waitlistIp,
+    category: "waitlist:ip",
+    label: "Waitlist · IP",
+    limit: AUTH_RATE_LIMITS.waitlistIp.limit,
     kind: "ip",
   },
   {

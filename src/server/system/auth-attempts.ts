@@ -11,6 +11,7 @@ export const AUTH_RATE_LIMITS = {
   adminReauth: { limit: 5, windowMs: 15 * 60 * 1000 },
   deleteAccount: { limit: 5, windowMs: 15 * 60 * 1000 },
   signupIp: { limit: 5, windowMs: 60 * 60 * 1000 },
+  waitlistIp: { limit: 10, windowMs: 60 * 60 * 1000 },
   forgotEmail: { limit: 3, windowMs: 60 * 60 * 1000 },
   forgotIp: { limit: 10, windowMs: 60 * 60 * 1000 },
   resendEmail: { limit: 3, windowMs: 60 * 60 * 1000 },
