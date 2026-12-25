@@ -15,6 +15,7 @@ import { Page } from "@/components/lifeos/page";
 import { PageHeader } from "@/components/lifeos/page-header";
 import { isAgentEnabled } from "@/lib/agent-enabled";
 import { cn } from "@/lib/utils";
+import { getCurrentUser } from "@/server/system/current-user";
 
 export type SettingsSectionKey =
   "preferences" | "areas" | "integrations" | "notifications" | "agent" | "data" | "account";
@@ -39,7 +40,13 @@ export const SETTINGS_NAV: Array<{
   { key: "account", label: "Account", href: "/settings/account", icon: UserRound },
 ];
 
-export function SettingsFrame({
+export function settingsNavFor(isOwner: boolean) {
+  return SETTINGS_NAV.map((item) =>
+    item.key === "data" ? { ...item, label: isOwner ? "Data & backups" : "Data" } : item,
+  );
+}
+
+export async function SettingsFrame({
   active,
   title,
   description,
@@ -53,8 +60,11 @@ export function SettingsFrame({
   /** Render a different view on mobile (settings index grouped list). */
   mobile?: React.ReactNode;
 }) {
+  const user = await getCurrentUser().catch(() => null);
   const icon = SETTINGS_NAV.find((item) => item.key === active)?.icon;
-  const navItems = SETTINGS_NAV.filter((item) => item.key !== "agent" || isAgentEnabled());
+  const navItems = settingsNavFor(user?.role === "owner").filter(
+    (item) => item.key !== "agent" || isAgentEnabled(),
+  );
 
   return (
     <Page>

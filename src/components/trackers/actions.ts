@@ -25,6 +25,7 @@ import {
   SCREEN_TIME_TEMPLATE,
 } from "@/server/services/trackers";
 import { friendlyValidationMessage } from "@/lib/validation-messages";
+import { markUserTrackerCreated } from "@/server/services/tracker-seed";
 
 const optionalNonNegative = (label: string, max = 1_000_000) =>
   z
@@ -164,7 +165,9 @@ export async function createTrackerAction(
   const db = await getDb();
   const parsed = parseTrackerForm(formData);
   if (!parsed.success) {
-    return { error: friendlyValidationMessage(parsed.error, { fallback: "Check the tracker details." }) };
+    return {
+      error: friendlyValidationMessage(parsed.error, { fallback: "Check the tracker details." }),
+    };
   }
   const data = parsed.data;
   try {
@@ -185,6 +188,7 @@ export async function createTrackerAction(
       ...normalizeTrackerTarget(data),
       sortOrder: Number(maxRow?.max ?? 0) + 1,
     });
+    await markUserTrackerCreated(db);
   } catch {
     return { error: "Could not save the tracker. Try again." };
   }
@@ -205,6 +209,7 @@ export async function createScreenTimeTemplateAction(): Promise<void> {
     .select({ max: sql<number>`coalesce(max(${trackers.sortOrder}), 0)` })
     .from(trackers);
   let order = Number(maxRow?.max ?? 0);
+  let added = false;
   for (const preset of SCREEN_TIME_TEMPLATE) {
     if (existingNames.has(preset.name)) continue;
     order += 1;
@@ -222,7 +227,9 @@ export async function createScreenTimeTemplateAction(): Promise<void> {
         sortOrder: order,
       })
       .onConflictDoNothing();
+    added = true;
   }
+  if (added) await markUserTrackerCreated(db);
   revalidateTrackerPaths();
 }
 
@@ -258,9 +265,7 @@ export async function logScreenTimeAction(
     for (const entry of entries) {
       await db
         .delete(trackerLogs)
-        .where(
-          and(eq(trackerLogs.trackerId, entry.trackerId), eq(trackerLogs.date, date)),
-        );
+        .where(and(eq(trackerLogs.trackerId, entry.trackerId), eq(trackerLogs.date, date)));
       const inserted = await db
         .insert(trackerLogs)
         .values({ trackerId: entry.trackerId, date, value: entry.value, note: null })
@@ -306,6 +311,7 @@ export async function createBadmintonPresetAction(): Promise<void> {
       sortOrder: Number(maxRow?.max ?? 0) + 1,
     })
     .onConflictDoNothing();
+  await markUserTrackerCreated(db);
   revalidateTrackerPaths();
 }
 
@@ -318,7 +324,9 @@ export async function updateTrackerAction(
   if (!id) return { error: "Missing tracker." };
   const parsed = parseTrackerForm(formData);
   if (!parsed.success) {
-    return { error: friendlyValidationMessage(parsed.error, { fallback: "Check the tracker details." }) };
+    return {
+      error: friendlyValidationMessage(parsed.error, { fallback: "Check the tracker details." }),
+    };
   }
   const data = parsed.data;
   try {

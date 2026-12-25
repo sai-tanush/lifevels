@@ -2,7 +2,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 let tmpDir: string;
 let closeDb: (() => void) | null = null;
@@ -238,14 +240,7 @@ describe("idempotent wizard step creation", () => {
   it("does not seed personal trackers for a fresh database", async () => {
     expect(await dbMod.db.select().from(schemaMod.trackers)).toHaveLength(0);
     const areas = (await dbMod.db.select().from(schemaMod.areas)).map((row) => row.name).sort();
-    expect(areas).toEqual([
-      "Career",
-      "Finance",
-      "Health",
-      "Hobbies",
-      "Learning",
-      "Relationships",
-    ]);
+    expect(areas).toEqual(["Career", "Finance", "Health", "Hobbies", "Learning", "Relationships"]);
   });
 
   it("keeps selected areas, removes unselected seeded areas and adds custom ones once", async () => {
@@ -269,23 +264,73 @@ describe("idempotent wizard step creation", () => {
     expect(names).toEqual(["Creative Work", "Health"]);
   });
 
+  it("removes a deselected custom area during onboarding when it has no content", async () => {
+    await settingsMod.setSetting(catalog.ONBOARDING_KEYS.status, "in_progress");
+    await onboardingMod.saveAreasStep({
+      selected: ["Health", "Creativity"],
+      custom: ["Creativity"],
+    });
+    const result = await onboardingMod.saveAreasStep({ selected: ["Health"], custom: [] });
+    expect(result.keptAreas).toEqual([]);
+    const names = (await dbMod.db.select().from(schemaMod.areas)).map((row) => row.name);
+    expect(names).not.toContain("Creativity");
+    expect(names).toContain("Health");
+  });
+
+  it("keeps a deselected custom area with content and returns a notice instead of failing", async () => {
+    await settingsMod.setSetting(catalog.ONBOARDING_KEYS.status, "in_progress");
+    await onboardingMod.saveAreasStep({
+      selected: ["Health", "Creativity"],
+      custom: ["Creativity"],
+    });
+    const [creative] = await dbMod.db
+      .select()
+      .from(schemaMod.areas)
+      .where(eq(schemaMod.areas.name, "Creativity"));
+    await dbMod.db.insert(schemaMod.goals).values({
+      title: "Ship a sketchbook",
+      areaId: creative.id,
+      level: "year",
+      periodStart: "2027-01-01",
+      periodEnd: "2027-12-31",
+    });
+
+    const result = await onboardingMod.saveAreasStep({ selected: ["Health"], custom: [] });
+    expect(result.keptAreas).toEqual(["Creativity"]);
+    const [kept] = await dbMod.db
+      .select()
+      .from(schemaMod.areas)
+      .where(eq(schemaMod.areas.name, "Creativity"));
+    expect(kept).toBeTruthy();
+
+    const actions = await import("@/app/(onboarding)/welcome/actions");
+    const actionResult = await actions.saveStepAction(2, { selected: ["Health"], custom: [] });
+    expect(actionResult.ok).toBe(true);
+    if (actionResult.ok) expect(actionResult.notice).toContain("Creativity");
+  });
+
+  it("does not remove a deselected custom area outside onboarding", async () => {
+    await onboardingMod.saveAreasStep({
+      selected: ["Health", "Creativity"],
+      custom: ["Creativity"],
+    });
+    await settingsMod.setSetting(catalog.ONBOARDING_KEYS.status, "skipped");
+    const result = await onboardingMod.saveAreasStep({ selected: ["Health"], custom: [] });
+    expect(result.keptAreas).toEqual([]);
+    const names = (await dbMod.db.select().from(schemaMod.areas)).map((row) => row.name);
+    expect(names).toContain("Creativity");
+  });
+
   it("caps custom areas at 12 and rejects long names without deleting seeded areas", async () => {
     const custom = Array.from({ length: 13 }, (_, index) => `Custom ${index + 1}`);
-    await expect(
-      onboardingMod.saveAreasStep({ selected: custom, custom: [] }),
-    ).rejects.toThrow("up to 12");
+    await expect(onboardingMod.saveAreasStep({ selected: custom, custom: [] })).rejects.toThrow(
+      "up to 12",
+    );
     await expect(
       onboardingMod.saveAreasStep({ selected: ["Health"], custom: ["A".repeat(61)] }),
     ).rejects.toThrow("under 60");
     const names = (await dbMod.db.select().from(schemaMod.areas)).map((row) => row.name).sort();
-    expect(names).toEqual([
-      "Career",
-      "Finance",
-      "Health",
-      "Hobbies",
-      "Learning",
-      "Relationships",
-    ]);
+    expect(names).toEqual(["Career", "Finance", "Health", "Hobbies", "Learning", "Relationships"]);
   });
 
   it("returns the custom-area cap as a friendly action error", async () => {
@@ -314,14 +359,22 @@ describe("idempotent wizard step creation", () => {
     const rows = await dbMod.db.select().from(schemaMod.goals);
     expect(rows).toHaveLength(3);
     const train = rows.find((row) => row.title === "Train 150 times");
-    expect(train).toMatchObject({ targetValue: 150, unit: "sessions", metricSource: "gym.sessions.count" });
+    expect(train).toMatchObject({
+      targetValue: 150,
+      unit: "sessions",
+      metricSource: "gym.sessions.count",
+    });
     const health = await dbMod.db
       .select()
       .from(schemaMod.areas)
       .where(eq(schemaMod.areas.name, "Health"));
     expect(train?.areaId).toBe(health[0].id);
     const save = rows.find((row) => row.title === "Save ₹5,00,000");
-    expect(save).toMatchObject({ targetValue: 500000, unit: "₹", metricSource: "finance.savings.total" });
+    expect(save).toMatchObject({
+      targetValue: 500000,
+      unit: "₹",
+      metricSource: "finance.savings.total",
+    });
     const vision = await goalsService.getYearVision(2027);
     expect(vision.theme).toBe("Build quietly, compound daily.");
   });
@@ -336,9 +389,18 @@ describe("idempotent wizard step creation", () => {
     expect(names.filter((name) => name === "YouTube")).toHaveLength(1);
     expect(names.filter((name) => name === "Badminton")).toHaveLength(1);
     const water = rows.find((row) => row.name === "Water");
-    expect(water).toMatchObject({ kind: "count", unit: "glasses", targetValue: 8, targetPeriod: "day" });
+    expect(water).toMatchObject({
+      kind: "count",
+      unit: "glasses",
+      targetValue: 8,
+      targetPeriod: "day",
+    });
     const youtube = rows.find((row) => row.name === "YouTube");
-    expect(youtube).toMatchObject({ targetDirection: "at_most", kind: "duration", targetPeriod: "day" });
+    expect(youtube).toMatchObject({
+      targetDirection: "at_most",
+      kind: "duration",
+      targetPeriod: "day",
+    });
   });
 
   it("creates accounts, pockets and budgets once", async () => {
@@ -358,10 +420,18 @@ describe("idempotent wizard step creation", () => {
     await onboardingMod.saveMoneyStep(input);
     const accounts = await dbMod.db.select().from(schemaMod.finAccounts);
     expect(accounts).toHaveLength(1);
-    expect(accounts[0]).toMatchObject({ name: "Invented savings", last4: "4321", openingBalancePaise: 2500000 });
+    expect(accounts[0]).toMatchObject({
+      name: "Invented savings",
+      last4: "4321",
+      openingBalancePaise: 2500000,
+    });
     const pockets = await dbMod.db.select().from(schemaMod.finPockets);
     expect(pockets).toHaveLength(1);
-    expect(pockets[0]).toMatchObject({ name: "Friends trip fund", ownership: "others", openingPaise: 500000 });
+    expect(pockets[0]).toMatchObject({
+      name: "Friends trip fund",
+      ownership: "others",
+      openingPaise: 500000,
+    });
     const budgets = await dbMod.db.select().from(schemaMod.budgets);
     expect(budgets).toHaveLength(1);
     expect(budgets[0].limitPaise).toBe(1200000);
@@ -417,7 +487,9 @@ describe("resetUserData", () => {
       amountPaise: 500,
       type: "expense",
     });
-    await dbMod.db.insert(schemaMod.integrations).values({ provider: "google", tokensEncrypted: "x" });
+    await dbMod.db
+      .insert(schemaMod.integrations)
+      .values({ provider: "google", tokensEncrypted: "x" });
 
     const countsBefore = {
       goals: (await dbMod.db.select().from(schemaMod.goals)).length,

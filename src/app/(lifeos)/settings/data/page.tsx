@@ -4,16 +4,19 @@ import { Download, HardDrive } from "lucide-react";
 import { Section } from "@/components/lifeos/section";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { Button } from "@/components/ui/button";
-import { getCurrentUserId, getDb } from "@/server/db/context";
+import { getDb } from "@/server/db/context";
 import { jobRuns } from "@/server/db/schema";
 import { formatDate } from "@/lib/dates";
 import { formatBytes } from "@/lib/format-bytes";
 import { listBackups } from "@/server/jobs/backups";
-import { getOwner } from "@/server/system/users";
+import { getCurrentUser } from "@/server/system/current-user";
 import { BackupNowButton } from "./backup-now-button";
 import { SettingsFrame } from "../settings-frame";
 
-export const metadata: Metadata = { title: "Data & backups" };
+export async function generateMetadata(): Promise<Metadata> {
+  const user = await getCurrentUser().catch(() => null);
+  return { title: user?.role === "owner" ? "Data & backups" : "Data" };
+}
 export const dynamic = "force-dynamic";
 
 function formatRunTime(date: Date): string {
@@ -44,14 +47,14 @@ async function loadOwnerData() {
 }
 
 export default async function DataSettingsPage() {
-  const currentUserId = await getCurrentUserId();
-  const isOwner = Boolean(currentUserId && getOwner()?.id === currentUserId);
+  const user = await getCurrentUser().catch(() => null);
+  const isOwner = user?.role === "owner";
   const ownerData = isOwner ? await loadOwnerData() : null;
 
   return (
     <SettingsFrame
       active="data"
-      title="Data & backups"
+      title={isOwner ? "Data & backups" : "Data"}
       description={isOwner ? "Export, back up, and review jobs." : "Export your data."}
     >
       <Section title="Export" description="JSON snapshot or per-table CSV.">

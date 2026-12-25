@@ -7,11 +7,12 @@ import { getDb } from "@/server/db/context";
 import { areas } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
 import { isHunterEnabled } from "@/server/services/onboarding";
+import { getCurrentUser } from "@/server/system/current-user";
 import { InstallLifevelsRow } from "@/components/platform/install-lifevels";
 import { PreferencesForm } from "./preferences-form";
 import { TourSettings } from "@/components/onboarding/tours/tour-settings";
 import { isAgentEnabled } from "@/lib/agent-enabled";
-import { SETTINGS_NAV, SettingsFrame, type SettingsSectionKey } from "./settings-frame";
+import { SettingsFrame, settingsNavFor, type SettingsSectionKey } from "./settings-frame";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -23,11 +24,13 @@ const GROUPS: Array<{ label?: string; keys: SettingsSectionKey[] }> = [
 
 export default async function SettingsPage() {
   const db = await getDb();
-  const [{ timezone }, areaRows, hunterEnabled] = await Promise.all([
+  const [{ timezone }, areaRows, hunterEnabled, user] = await Promise.all([
     getAppSettings(),
     db.select({ id: areas.id }).from(areas).orderBy(asc(areas.name)),
     isHunterEnabled(),
+    getCurrentUser().catch(() => null),
   ]);
+  const isOwner = user?.role === "owner";
 
   const values: Record<SettingsSectionKey, string> = {
     preferences: timezone,
@@ -35,10 +38,10 @@ export default async function SettingsPage() {
     integrations: "Google Calendar",
     notifications: "Push & reminders",
     agent: "API tokens",
-    data: "Export & backups",
+    data: isOwner ? "Export & backups" : "Export",
     account: "Sign-in & password",
   };
-  const navByKey = new Map(SETTINGS_NAV.map((item) => [item.key, item]));
+  const navByKey = new Map(settingsNavFor(isOwner).map((item) => [item.key, item]));
   const agentEnabled = isAgentEnabled();
 
   const mobileIndex = (
@@ -52,33 +55,33 @@ export default async function SettingsPage() {
             {group.keys
               .filter((key) => key !== "agent" || agentEnabled)
               .map((key) => {
-              const item = navByKey.get(key);
-              if (!item) return null;
-              const Icon = item.icon;
-              return (
-                <li key={key}>
-                  <Link
-                    href={item.href}
-                    className="flex min-h-[52px] items-center gap-3 px-4 py-3 text-[14px] text-text transition-colors duration-150 ease-out active:bg-bg-subtle"
-                  >
-                    <Icon
-                      className="h-4 w-4 shrink-0 text-text-muted"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                    <span className="max-w-[45%] shrink-0 truncate text-right text-[12px] text-text-muted">
-                      {values[key]}
-                    </span>
-                    <ChevronRight
-                      className="-mr-1 h-4 w-4 shrink-0 text-text-muted/70"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                  </Link>
-                </li>
-              );
-            })}
+                const item = navByKey.get(key);
+                if (!item) return null;
+                const Icon = item.icon;
+                return (
+                  <li key={key}>
+                    <Link
+                      href={item.href}
+                      className="flex min-h-[52px] items-center gap-3 px-4 py-3 text-[14px] text-text transition-colors duration-150 ease-out active:bg-bg-subtle"
+                    >
+                      <Icon
+                        className="h-4 w-4 shrink-0 text-text-muted"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                      <span className="max-w-[45%] shrink-0 truncate text-right text-[12px] text-text-muted">
+                        {values[key]}
+                      </span>
+                      <ChevronRight
+                        className="-mr-1 h-4 w-4 shrink-0 text-text-muted/70"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </li>
+                );
+              })}
           </ul>
         </section>
       ))}

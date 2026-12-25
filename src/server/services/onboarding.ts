@@ -76,6 +76,7 @@ import { getHunterName, setHunterName } from "@/server/gamification/hunterSettin
 import type { AppDatabase } from "@/server/db/client";
 import { seedDemoData } from "@/server/services/demo-seed";
 import { isDatabaseEmpty } from "@/lib/onboarding";
+import { markUserTrackerCreated } from "@/server/services/tracker-seed";
 import { CHANGELOG_VERSION } from "@/lib/changelog";
 
 export class OnboardingActionError extends Error {
@@ -142,11 +143,7 @@ export async function completeOnboarding(): Promise<void> {
 async function findAreaId(name: string | null | undefined): Promise<string | null> {
   if (!name) return null;
   const db = await getDb();
-  const [row] = await db
-    .select({ id: areas.id })
-    .from(areas)
-    .where(eq(areas.name, name))
-    .limit(1);
+  const [row] = await db.select({ id: areas.id }).from(areas).where(eq(areas.name, name)).limit(1);
   return row?.id ?? null;
 }
 
@@ -166,14 +163,24 @@ async function ensureSeededArea(name: string): Promise<string | null> {
   return findAreaId(name);
 }
 
-export async function saveAreasStep(input: AreaSelectionInput): Promise<void> {
+async function areaHasContent(areaId: string): Promise<boolean> {
   const db = await getDb();
-  const selected = input.selected
-    .map((name) => normalizeAreaName(name))
-    .filter(Boolean);
-  const seededByKey = new Map(
-    SEEDED_AREAS.map((area) => [areaNameKey(area.name), area.name]),
-  );
+  const [goal, task, tracker, win, areaVision] = await Promise.all([
+    db.select({ id: goals.id }).from(goals).where(eq(goals.areaId, areaId)).limit(1),
+    db.select({ id: tasks.id }).from(tasks).where(eq(tasks.areaId, areaId)).limit(1),
+    db.select({ id: trackers.id }).from(trackers).where(eq(trackers.areaId, areaId)).limit(1),
+    db.select({ id: wins.id }).from(wins).where(eq(wins.areaId, areaId)).limit(1),
+    db.select({ id: vision.id }).from(vision).where(eq(vision.areaId, areaId)).limit(1),
+  ]);
+  return [goal, task, tracker, win, areaVision].some((rows) => rows.length > 0);
+}
+
+export type AreasStepResult = { keptAreas: string[] };
+
+export async function saveAreasStep(input: AreaSelectionInput): Promise<AreasStepResult> {
+  const db = await getDb();
+  const selected = input.selected.map((name) => normalizeAreaName(name)).filter(Boolean);
+  const seededByKey = new Map(SEEDED_AREAS.map((area) => [areaNameKey(area.name), area.name]));
   const selectedSeeded = new Set<string>();
   for (const name of selected) {
     if (name.length > MAX_AREA_NAME_LENGTH) {
@@ -212,6 +219,23 @@ export async function saveAreasStep(input: AreaSelectionInput): Promise<void> {
     existingKeys.add(key);
     await db.insert(areas).values({ name, icon: "circle", color: "gray" }).onConflictDoNothing();
   }
+  const status = await getSetting(ONBOARDING_KEYS.status);
+  const onboardingActive = status === "pending" || status === "in_progress";
+  const keptAreas: string[] = [];
+  if (onboardingActive) {
+    const desiredKeys = new Set(customByKey.keys());
+    const areaRows = await db.select({ id: areas.id, name: areas.name }).from(areas);
+    for (const area of areaRows) {
+      const key = areaNameKey(area.name);
+      if (seededByKey.has(key) || desiredKeys.has(key)) continue;
+      if (await areaHasContent(area.id)) {
+        keptAreas.push(area.name);
+      } else {
+        await db.delete(areas).where(eq(areas.id, area.id));
+      }
+    }
+  }
+  return { keptAreas };
 }
 
 async function ensureGoal(goal: GoalDraft): Promise<boolean> {
@@ -282,6 +306,7 @@ async function ensureTracker(
     targetDirection: input.targetDirection,
     sortOrder,
   });
+  await markUserTrackerCreated(db);
   return true;
 }
 
@@ -341,11 +366,7 @@ export async function saveMoneyStep(input: MoneyStepInput): Promise<void> {
     const draft = input.accounts[index];
     const name = draft.name.trim();
     if (!name) continue;
-    let [account] = await db
-      .select()
-      .from(finAccounts)
-      .where(eq(finAccounts.name, name))
-      .limit(1);
+    let [account] = await db.select().from(finAccounts).where(eq(finAccounts.name, name)).limit(1);
     if (!account) {
       account = await createAccount({
         name,
@@ -363,9 +384,7 @@ export async function saveMoneyStep(input: MoneyStepInput): Promise<void> {
       const [existingPocket] = await db
         .select({ id: finPockets.id })
         .from(finPockets)
-        .where(
-          and(eq(finPockets.accountId, account.id), eq(finPockets.name, pocket.name.trim())),
-        )
+        .where(and(eq(finPockets.accountId, account.id), eq(finPockets.name, pocket.name.trim())))
         .limit(1);
       if (!existingPocket) {
         await createPocket({
@@ -380,7 +399,10 @@ export async function saveMoneyStep(input: MoneyStepInput): Promise<void> {
   }
 
   if (input.budgets.length > 0) {
-    const categoryRows = await db.select().from(finCategories).where(eq(finCategories.type, "expense"));
+    const categoryRows = await db
+      .select()
+      .from(finCategories)
+      .where(eq(finCategories.type, "expense"));
     const byName = new Map(categoryRows.map((row) => [row.name, row]));
     for (const budget of input.budgets) {
       const category = byName.get(budget.categoryName);
@@ -532,4 +554,3 @@ export async function resetUserData(): Promise<void> {
     seedDefaults(table);
   });
 }
-

@@ -1,5 +1,16 @@
+import fs from "node:fs";
+import path from "node:path";
+import Database from "better-sqlite3";
 import { test, expect } from "@playwright/test";
 import { isMobilePage, uniqueName } from "./helpers";
+
+const TEST_LOGIN_SECRET =
+  process.env.E2E_TEST_LOGIN_SECRET ?? "e2e-test-login-secret-please-change-0123456789";
+
+function uniqueEmail(prefix: string): string {
+  const stamp = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  return `${prefix}-${stamp}@example.com`;
+}
 
 test("command palette navigates and creates a task", async ({ page }) => {
   const title = uniqueName("Palette task");
@@ -16,7 +27,10 @@ test("command palette navigates and creates a task", async ({ page }) => {
   dialog = page.getByRole("dialog", { name: "Command menu" });
   await expect(dialog).toBeVisible();
   await dialog.getByPlaceholder("Search pages or run a command…").fill("Create task");
-  await dialog.getByRole("option", { name: /New task/ }).first().click();
+  await dialog
+    .getByRole("option", { name: /New task/ })
+    .first()
+    .click();
   await expect(dialog.getByLabel("Task")).toBeVisible();
   await dialog.getByLabel("Task").fill(title);
   await dialog.getByRole("button", { name: "Add task" }).click();
@@ -75,6 +89,88 @@ test("settings pages render and data export JSON downloads", async ({ page }) =>
   expect(json.app).toBe("Lifevels");
   expect(json.tables).toBeTruthy();
   expect(Object.keys(json.tables ?? {}).length).toBeGreaterThan(0);
+});
+
+test("members see Data instead of Data & backups in settings and the command palette", async ({
+  browser,
+  baseURL,
+}) => {
+  const email = uniqueEmail("data-role");
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 1600, height: 900 },
+    storageState: { cookies: [], origins: [] },
+  });
+  let userId: string | null = null;
+  let userDbPath: string | null = null;
+  try {
+    const login = await context.request.post("/api/auth/test-login", {
+      data: { email, secret: TEST_LOGIN_SECRET, name: "Data Member" },
+    });
+    expect(login.status()).toBe(200);
+    const body = (await login.json()) as { user: { id: string } };
+    userId = body.user.id;
+    const init = await context.request.get("/api/export/json");
+    expect(init.status()).toBe(200);
+
+    const dbPath = process.env.DATABASE_PATH?.trim() || "./data/e2e.db";
+    const resolvedDb = path.resolve(process.cwd(), dbPath);
+    const systemPath = process.env.SYSTEM_DATABASE_PATH?.trim()
+      ? path.resolve(process.cwd(), process.env.SYSTEM_DATABASE_PATH.trim())
+      : resolvedDb.replace(/\.db$/i, ".system.db");
+    const usersDir = process.env.USERS_DIR?.trim()
+      ? path.resolve(process.cwd(), process.env.USERS_DIR.trim())
+      : resolvedDb.replace(/\.db$/i, "-users");
+    userDbPath = path.join(usersDir, `${body.user.id}.db`);
+    const sqlite = new Database(userDbPath);
+    try {
+      sqlite.pragma("busy_timeout = 5000");
+      sqlite
+        .prepare(
+          "insert into settings (key, value, updated_at) values ('onboarding.status', 'skipped', ?) on conflict(key) do update set value = excluded.value, updated_at = excluded.updated_at",
+        )
+        .run(Date.now());
+    } finally {
+      sqlite.close();
+    }
+
+    const memberPage = await context.newPage();
+    await memberPage.goto("/settings/data");
+    await expect(memberPage).toHaveTitle(/^Data · Lifevels$/);
+    await expect(memberPage.getByRole("heading", { name: "Data", level: 1 })).toBeVisible();
+    await expect(memberPage.getByText("Export your data.", { exact: true })).toBeVisible();
+    await expect(
+      memberPage.getByRole("navigation", { name: "Settings sections" }).getByRole("link", {
+        name: "Data",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(memberPage.getByRole("link", { name: "Data & backups", exact: true })).toHaveCount(
+      0,
+    );
+
+    await memberPage.keyboard.press("Control+k");
+    const palette = memberPage.getByRole("dialog", { name: "Command menu" });
+    await expect(palette).toBeVisible();
+    await palette.getByPlaceholder("Search pages or run a command…").fill("Data");
+    await expect(palette.getByRole("option", { name: /^Data\b(?! & backups)/ })).toBeVisible();
+    await expect(palette.getByRole("option", { name: /Data & backups/ })).toHaveCount(0);
+
+    if (userId) {
+      const system = new Database(systemPath);
+      try {
+        system.pragma("busy_timeout = 5000");
+        system.prepare("delete from users where id = ?").run(userId);
+      } finally {
+        system.close();
+      }
+    }
+    for (const suffix of ["", "-wal", "-shm"]) {
+      if (userDbPath) fs.rmSync(`${userDbPath}${suffix}`, { force: true });
+    }
+  } finally {
+    await context.close();
+  }
 });
 
 test("PWA manifest and service worker are served", async ({ page }) => {

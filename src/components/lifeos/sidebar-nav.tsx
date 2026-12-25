@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, PanelLeftClose, PanelLeftOpen, Search, ShieldCheck } from "lucide-react";
 import { openCommandPalette } from "@/components/platform/command-palette";
-import { logoutAction } from "@/server/actions/auth";
+import { SignOutForm } from "@/components/auth/sign-out-form";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "./brand";
 import { navGroupsFor } from "./nav-items";
@@ -190,7 +190,10 @@ export function SidebarNav({
             {collapsed ? (
               <span className="sr-only">{user.email}</span>
             ) : (
-              <span className="min-w-0 flex-1 truncate text-[12px] text-text-muted" title={user.email}>
+              <span
+                className="min-w-0 flex-1 truncate text-[12px] text-text-muted"
+                title={user.email}
+              >
                 {user.email}
               </span>
             )}
@@ -218,7 +221,7 @@ export function SidebarNav({
           )}
         >
           <ThemeMenu />
-          <form action={logoutAction} className="flex">
+          <SignOutForm className="flex">
             <button
               type="submit"
               title="Sign out"
@@ -227,7 +230,7 @@ export function SidebarNav({
             >
               <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             </button>
-          </form>
+          </SignOutForm>
           {onToggleCollapse ? (
             <button
               type="button"

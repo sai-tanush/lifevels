@@ -83,11 +83,20 @@ test("members are blocked from backups and only the owner sees backup and job se
     expect(await memberPost.text()).toBe("Not found.");
 
     const memberPage = await member.context.newPage();
+    await memberPage.setViewportSize({ width: 1600, height: 900 });
     const response = await memberPage.goto("/settings/data");
     expect(response?.status()).toBe(200);
+    await expect(memberPage).toHaveTitle(/^Data · Lifevels$/);
+    await expect(memberPage.getByRole("heading", { name: "Data", level: 1 })).toBeVisible();
+    await expect(memberPage.getByText("Export your data.", { exact: true })).toBeVisible();
+    const memberSettingsNav = memberPage.getByRole("navigation", { name: "Settings sections" });
+    await expect(memberSettingsNav.getByRole("link", { name: "Data", exact: true })).toBeVisible();
     await expect(
-      memberPage.getByRole("heading", { name: "Data & backups", level: 1 }),
-    ).toBeVisible();
+      memberSettingsNav.getByRole("link", { name: "Data & backups", exact: true }),
+    ).toHaveCount(0);
+    await expect(memberPage.getByRole("heading", { name: "Data & backups", level: 1 })).toHaveCount(
+      0,
+    );
     await expect(memberPage.getByRole("link", { name: "Download JSON" })).toBeVisible();
     await expect(memberPage.getByRole("link", { name: "Download CSV (zip)" })).toBeVisible();
     await expect(memberPage.getByRole("heading", { name: "Database backups" })).toHaveCount(0);
@@ -99,7 +108,15 @@ test("members are blocked from backups and only the owner sees backup and job se
     // The owner keeps both sections and can still list and run backups.
     clearBackupThrottle();
     try {
+      await page.setViewportSize({ width: 1600, height: 900 });
       await page.goto("/settings/data");
+      await expect(page).toHaveTitle(/^Data & backups · Lifevels$/);
+      await expect(page.getByRole("heading", { name: "Data & backups", level: 1 })).toBeVisible();
+      await expect(
+        page
+          .getByRole("navigation", { name: "Settings sections" })
+          .getByRole("link", { name: "Data & backups", exact: true }),
+      ).toBeVisible();
       await expect(page.getByRole("heading", { name: "Database backups" })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Scheduled jobs" })).toBeVisible();
       const ownerList = await page.request.get("/api/backups");
