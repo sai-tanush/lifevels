@@ -24,7 +24,7 @@ import { getRuntimeOverview } from "@/server/admin/system/runtime";
 import { getSecurityOverview } from "@/server/admin/system/security";
 import { getSignupPolicyView } from "@/server/admin/system/signup-policy";
 import { getStorageOverview } from "@/server/admin/system/storage";
-import { hasPasswordCredential } from "@/server/system/credentials";
+import { getAdminReauthFlags } from "@/server/admin/reauth-flags";
 import { cn } from "@/lib/utils";
 import { formatBytes } from "@/lib/format-bytes";
 
@@ -110,7 +110,7 @@ export default async function AdminSystemPage() {
   const banner = getMaintenanceBanner() ?? "";
   const signup = getSignupPolicyView();
   const demo = getAdminDemoStatus();
-  const hasPassword = hasPasswordCredential(admin.id);
+  const reauth = getAdminReauthFlags(admin.id);
 
   return (
     <Page width="dashboard">
@@ -133,7 +133,7 @@ export default async function AdminSystemPage() {
         title="Demo data"
         description="Load or remove the marked sample set for testing the admin with believable data."
       >
-        <DemoDataPanel status={demo} hasPassword={hasPassword} />
+        <DemoDataPanel status={demo} reauth={reauth} />
       </Section>
 
       <Section
@@ -221,7 +221,7 @@ export default async function AdminSystemPage() {
                 row.perUser ? (
                   <span className="text-[12px] text-text-muted">Per-user</span>
                 ) : (
-                  <RunJobButton name={row.name} hasPassword={hasPassword} />
+                  <RunJobButton name={row.name} reauth={reauth} />
                 ),
             },
           ]}
@@ -432,7 +432,7 @@ export default async function AdminSystemPage() {
                   <RetryEmailButton
                     id={row.id}
                     maskedEmail={row.maskedEmail}
-                    hasPassword={hasPassword}
+                    reauth={reauth}
                   />
                 </li>
               ))}
@@ -724,14 +724,14 @@ export default async function AdminSystemPage() {
         title="Maintenance banner"
         description="Plain-text notice shown at the top of every Life OS page for all signed-in users."
       >
-        <BannerForm initial={banner} hasPassword={hasPassword} />
+        <BannerForm initial={banner} reauth={reauth} />
       </Section>
 
       <Section
         title="Rate limits"
         description="Clear fixed-window rate-limit counters for an IP prefix, an email or every key. Destructive actions ask you to confirm it's you."
       >
-        <RateLimitForm hasPassword={hasPassword} />
+        <RateLimitForm reauth={reauth} />
       </Section>
 
       <Section
@@ -746,7 +746,7 @@ export default async function AdminSystemPage() {
           overridden={signup.overridden}
           overridePresent={signup.overridePresent}
           envDefaults={signup.envDefaults}
-          hasPassword={hasPassword}
+          reauth={reauth}
         />
       </Section>
     </Page>

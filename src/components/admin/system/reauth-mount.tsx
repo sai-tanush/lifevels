@@ -2,21 +2,22 @@
 
 import * as React from "react";
 import { ReAuthDialog } from "@/components/admin/re-auth-dialog";
+import type { ReauthFlags } from "@/components/admin/re-auth-options";
 
 /** Opens the shared recent-auth prompt when a destructive admin action needs it. */
 export function ReauthMount({
   open,
   onOpenChange,
-  hasPassword,
+  reauth,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  hasPassword: boolean;
+  reauth: ReauthFlags;
 }) {
   if (!open) return null;
   return (
     <ReAuthDialog
-      hasPassword={hasPassword}
+      {...reauth}
       open={open}
       onOpenChange={onOpenChange}
       trigger={<span className="hidden" />}

@@ -5,9 +5,10 @@ import { clearRateLimitAction } from "@/app/(admin)/admin/system/actions";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { ReauthFlags } from "@/components/admin/re-auth-options";
 import { ReauthMount } from "./reauth-mount";
 
-export function RateLimitForm({ hasPassword }: { hasPassword: boolean }) {
+export function RateLimitForm({ reauth }: { reauth: ReauthFlags }) {
   const [state, formAction, pending] = React.useActionState(clearRateLimitAction, undefined);
   const [scope, setScope] = React.useState("ip");
   const [value, setValue] = React.useState("");
@@ -74,7 +75,7 @@ export function RateLimitForm({ hasPassword }: { hasPassword: boolean }) {
           ) : null}
         </div>
       </form>
-      <ReauthMount open={reauthOpen} onOpenChange={setReauthOpen} hasPassword={hasPassword} />
+      <ReauthMount open={reauthOpen} onOpenChange={setReauthOpen} reauth={reauth} />
     </>
   );
 }

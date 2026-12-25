@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { ReAuthDialog } from "@/components/admin/re-auth-dialog";
+import type { ReauthFlags } from "@/components/admin/re-auth-options";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,13 +14,13 @@ export function DeleteUserControl({
   userId,
   email,
   displayName,
-  hasPassword,
+  reauth,
   hasRecentAuth,
 }: {
   userId: string;
   email: string;
   displayName: string;
-  hasPassword: boolean;
+  reauth: ReauthFlags;
   hasRecentAuth: boolean;
 }) {
   const router = useRouter();
@@ -66,7 +67,7 @@ export function DeleteUserControl({
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <ReAuthDialog
-            hasPassword={hasPassword}
+            {...reauth}
             title="Confirm it's you"
             description="Deleting a user needs a fresh sign-in from the last 10 minutes."
             trigger={

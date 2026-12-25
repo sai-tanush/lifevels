@@ -128,6 +128,31 @@ address and signs out. Deletion is immediate; there is no cooling-off period.
 - Accounts without a password credential (Google-only) cannot be re-authenticated with a
   password, so the dialog requires typing the word `DELETE` as well as the email.
 
+### 9. Admin re-authentication (recent auth)
+
+Destructive admin actions call `requireRecentAuth(userId)`, which checks the signed 10-minute
+httpOnly cookie `lifevels_admin_reauth` (`src/server/admin/recent-auth.ts`). Successful owner
+sign-in (password, owner password or Google) sets it, and the shared `ReAuthDialog` confirms it
+again when it is missing or expired.
+
+- **Password:** `reauthAction` verifies the owner's stored credential, or `APP_PASSWORD` /
+  `APP_PASSWORD_HASH` when no credential is stored, and records `admin.reauth` with
+  `method: "password"`. Five wrong passwords per owner per 15 minutes are allowed.
+- **Confirm with Google:** the dialog shows this button when Google sign-in is configured and
+  links to `/api/auth/google?next=<current admin path>&reauth=1`. The password field stays when
+  a stored credential or configured owner password exists; an owner with neither sees Google
+  only.
+- The Google start route treats `reauth=1` specially **only for a signed-in owner** (other
+  callers get the ordinary sign-in flow; `reauth=1` has no effect for them). It reuses the
+  existing state + PKCE cookie, restricts `next` through `safeAdminNextPath` (`safeNextPath`
+  plus `/admin/**` only, after decoding) and uses `prompt=login` so Google asks the user to
+  confirm again.
+- The callback reuses the same state/CSRF and token checks, requires the Google email to be
+  verified, and requires the returned account to be the **same owner**: matching current owner
+  user id and email. A different Google account or a non-owner session is refused with a
+  `reauth_mismatch` error on the admin page and no recent-auth cookie. Success records
+  `admin.reauth` with `method: "google"` and redirects to the validated admin `next` path.
+
 ## Security rules
 
 - Passwords are hashed with `bcryptjs` cost 12. Policy is NIST-style: 10 to 128 characters, not

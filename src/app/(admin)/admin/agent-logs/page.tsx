@@ -11,7 +11,7 @@ import { NativeSelect } from "@/components/ui/input";
 import { AgentKillSwitch } from "@/components/admin/agent/agent-kill-switch";
 import { AgentRunsTable } from "@/components/admin/agent/agent-runs-table";
 import { requireSuperAdmin } from "@/server/admin/guard";
-import { hasPasswordCredential } from "@/server/system/credentials";
+import { getAdminReauthFlags } from "@/server/admin/reauth-flags";
 import { requireRecentAuth } from "@/server/admin/recent-auth";
 import { getAgentKillSwitch } from "@/server/admin/agent/kill-switch";
 import {
@@ -104,7 +104,7 @@ export default async function AdminAgentLogsPage({
 }) {
   const admin = await requireSuperAdmin();
   const [raw, recentAuth] = await Promise.all([searchParams, requireRecentAuth(admin.id)]);
-  const hasPassword = hasPasswordCredential(admin.id);
+  const reauth = getAdminReauthFlags(admin.id);
   const params = raw ?? {};
 
   const range = normalizeAgentLogsRange(first(params.range));
@@ -149,7 +149,7 @@ export default async function AdminAgentLogsPage({
       >
         <AgentKillSwitch
           enabled={killSwitchEnabled}
-          hasPassword={hasPassword}
+          reauth={reauth}
           recentAuth={recentAuth}
         />
       </Section>

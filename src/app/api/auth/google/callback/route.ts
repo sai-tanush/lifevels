@@ -5,12 +5,15 @@ import {
   GOOGLE_SIGNIN_STATE_COOKIE,
   isGoogleSignInConfigured,
   resolveAppUrl,
+  safeAdminNextPath,
   safeNextPath,
   signInRedirectUri,
   type GoogleSignInError,
 } from "@/lib/auth/google-signin";
 import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from "@/lib/auth/session";
 import { clientIpFromHeaders } from "@/lib/auth/http";
+import { getAdminUser } from "@/server/admin/guard";
+import { recordAdminAudit } from "@/server/admin/audit";
 import { recordLoginEvent } from "@/server/admin/login-events";
 import { recentAuthCookieBase, signRecentAuthToken } from "@/server/admin/recent-auth";
 import { getRequestOrigin, isSecureRequest } from "@/server/integrations/google/request";
@@ -20,7 +23,7 @@ import { upsertUserOnSignIn } from "@/server/system/users";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type StoredState = { state: string; codeVerifier: string; next: string };
+type StoredState = { state: string; codeVerifier: string; next: string; reauth: boolean };
 
 function readStoredState(request: NextRequest): StoredState | null {
   const raw = request.cookies.get(GOOGLE_SIGNIN_STATE_COOKIE)?.value;
@@ -28,7 +31,12 @@ function readStoredState(request: NextRequest): StoredState | null {
   try {
     const parsed = JSON.parse(raw) as Partial<StoredState>;
     if (typeof parsed.state !== "string" || typeof parsed.codeVerifier !== "string") return null;
-    return { state: parsed.state, codeVerifier: parsed.codeVerifier, next: parsed.next ?? "" };
+    return {
+      state: parsed.state,
+      codeVerifier: parsed.codeVerifier,
+      next: typeof parsed.next === "string" ? parsed.next : "",
+      reauth: parsed.reauth === true,
+    };
   } catch {
     return null;
   }
@@ -45,6 +53,7 @@ export async function GET(request: NextRequest) {
   const appUrl = resolveAppUrl(origin);
   const params = new URL(request.url).searchParams;
   const stored = readStoredState(request);
+  const reauthFlow = stored?.reauth === true;
   const ip = clientIpFromHeaders(request.headers);
   const userAgent = request.headers.get("user-agent");
   const log = (input: {
@@ -63,9 +72,11 @@ export async function GET(request: NextRequest) {
       reasonOverride ??
       (error === "unverified" ? "unverified" : error === "not_allowed" ? "not_allowed" : "failed");
     log({ email: email ?? null, success: false, reason });
-    const login = new URL("/login", appUrl);
-    login.searchParams.set("error", error);
-    const response = NextResponse.redirect(login);
+    const destination = reauthFlow
+      ? new URL(safeAdminNextPath(stored?.next), appUrl)
+      : new URL("/login", appUrl);
+    destination.searchParams.set(reauthFlow ? "reauth_error" : "error", error);
+    const response = NextResponse.redirect(destination);
     response.cookies.delete({ name: GOOGLE_SIGNIN_STATE_COOKIE, path: "/api/auth/google" });
     return response;
   };
@@ -104,6 +115,16 @@ export async function GET(request: NextRequest) {
   if (!email) return fail("failed");
   if (!emailVerified) return fail("unverified", email);
 
+  const reauthAdmin = reauthFlow ? await getAdminUser() : null;
+  if (
+    reauthFlow &&
+    (!reauthAdmin ||
+      reauthAdmin.role !== "owner" ||
+      email !== reauthAdmin.email.toLowerCase())
+  ) {
+    return fail("reauth_mismatch", email, "failed");
+  }
+
   const result = upsertUserOnSignIn({ email, name, image });
   if (!result.ok) {
     console.warn(`[auth] Google sign-in refused for ${email} (${result.reason}).`);
@@ -113,6 +134,15 @@ export async function GET(request: NextRequest) {
       result.reason === "disabled" ? "disabled" : "not_allowed",
     );
   }
+  if (
+    reauthFlow &&
+    (!reauthAdmin ||
+      result.user.id !== reauthAdmin.id ||
+      result.user.role !== "owner" ||
+      result.user.email.toLowerCase() !== reauthAdmin.email.toLowerCase())
+  ) {
+    return fail("reauth_mismatch", email, "failed");
+  }
   log({ userId: result.user.id, email: result.user.email, success: true, reason: "ok" });
 
   const token = await createSessionToken({
@@ -121,7 +151,8 @@ export async function GET(request: NextRequest) {
     sessionVersion: result.user.sessionVersion,
   });
   const secure = process.env.COOKIE_SECURE === "true" || isSecureRequest(request);
-  const response = NextResponse.redirect(new URL(safeNextPath(stored.next), appUrl));
+  const destination = reauthFlow ? safeAdminNextPath(stored.next) : safeNextPath(stored.next);
+  const response = NextResponse.redirect(new URL(destination, appUrl));
   response.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -133,6 +164,16 @@ export async function GET(request: NextRequest) {
     const reauth = await signRecentAuthToken(result.user.id);
     if (reauth) {
       response.cookies.set({ ...recentAuthCookieBase(secure), value: reauth });
+      if (reauthFlow) {
+        recordAdminAudit({
+          actorId: result.user.id,
+          action: "admin.reauth",
+          targetType: "user",
+          targetId: result.user.id,
+          detail: { method: "google" },
+          ip,
+        });
+      }
     }
   }
   response.cookies.delete({ name: GOOGLE_SIGNIN_STATE_COOKIE, path: "/api/auth/google" });

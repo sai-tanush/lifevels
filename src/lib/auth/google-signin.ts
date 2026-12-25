@@ -15,6 +15,7 @@ export type GoogleSignInError =
   | "not_allowed"
   | "unverified"
   | "session_expired"
+  | "reauth_mismatch"
   | "failed";
 
 export const GOOGLE_SIGNIN_ERROR_MESSAGES: Record<GoogleSignInError, string> = {
@@ -24,6 +25,7 @@ export const GOOGLE_SIGNIN_ERROR_MESSAGES: Record<GoogleSignInError, string> = {
   not_allowed: "That Google account doesn't have access to this Lifevels.",
   unverified: "That Google account's email isn't verified.",
   session_expired: "Your session ended. Sign in again.",
+  reauth_mismatch: "That Google account doesn't match the owner account. Try again.",
   failed: "Google sign-in didn't work. Try again.",
 };
 
@@ -72,6 +74,23 @@ export function safeNextPath(value: string | null | undefined): string {
   if (!next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/dashboard";
   if (next.startsWith("/login") || next.startsWith("/api/auth")) return "/dashboard";
   return next;
+}
+
+/** Admin-only destination for a recent-auth OAuth round trip; anything else falls back to /admin. */
+export function safeAdminNextPath(value: string | null | undefined): string {
+  const next = safeNextPath(value);
+  try {
+    const parsed = new URL(next, "http://lifevels.local");
+    if (parsed.origin !== "http://lifevels.local") return "/admin";
+    const decoded = new URL(decodeURIComponent(parsed.pathname), "http://lifevels.local");
+    if (decoded.origin !== "http://lifevels.local") return "/admin";
+    if (decoded.pathname !== "/admin" && !decoded.pathname.startsWith("/admin/")) {
+      return "/admin";
+    }
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return "/admin";
+  }
 }
 
 export function signInErrorMessage(code: string | null | undefined): string | null {

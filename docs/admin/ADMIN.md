@@ -122,11 +122,21 @@ and writes one `admin_audit` row on success.
 | Error triage (`resolveErrorAction` / `ignoreErrorAction` / `reopenErrorAction`)                                                                                        | Reversible status change on a grouped error                                                        | `error.resolve` / `.ignore` / `.reopen`                                                                                                                                                                                   | No (still owner-only + audited)                              |
 | User detail access/agent controls (disable/enable, sign out everywhere, resend verification, send password reset, revoke token(s), auto-apply and daily-cap overrides) | Metadata/account changes; each has its own confirmation sheet                                      | `user.disable`, `user.enable`, `user.sign_out_everywhere`, `user.resend_verification`, `user.send_password_reset`, `user.revoke_api_token`, `user.revoke_all_api_tokens`, `user.agent_auto_apply`, `user.agent_daily_cap` | No (owner-only + audited; delete is the irreversible action) |
 
-Re-authentication (`reauthAction`) verifies the owner's account password when a credential
-exists, or the configured `APP_PASSWORD` / `APP_PASSWORD_HASH` when none is stored, and stores
-the 10-minute cookie; five wrong passwords per owner are allowed per 15 minutes. A successful
-owner sign-in also sets the cookie. See [USERS.md](USERS.md) and [system.md](system.md) for
-each control's effect and refusal cases.
+Re-authentication verifies the owner before storing the 10-minute `lifevels_admin_reauth`
+cookie. `ReAuthDialog` offers a password field when the owner has a stored credential or the
+server has `APP_PASSWORD` / `APP_PASSWORD_HASH`, and **Confirm with Google** whenever Google
+sign-in is configured; when both are possible it shows both. With neither password option, an
+owner who signs in with Google sees only **Confirm with Google**. The password path
+(`reauthAction`) checks the stored credential or configured owner password, allows five wrong
+passwords per owner per 15 minutes, and records `admin.reauth` with `method: "password"`. The
+Google path links to `/api/auth/google?next=<admin page>&reauth=1`, requires a signed-in owner
+at start, reuses the existing OAuth state/PKCE cookie with `prompt=login`, restricts `next` to a
+safe `/admin/**` path, and in the callback verifies the returned verified Google account matches
+the same owner user id and email before setting the cookie and recording `admin.reauth` with
+`method: "google"`. A different Google account, a non-owner session or an unsafe `next` is
+refused (with an error back on the admin page where applicable) and never sets the cookie. A
+successful owner sign-in also sets the cookie. See [USERS.md](USERS.md) and [system.md](system.md)
+for each control's effect and refusal cases.
 
 ## Demo data (testing only)
 

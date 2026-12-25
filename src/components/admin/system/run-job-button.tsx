@@ -3,9 +3,10 @@
 import * as React from "react";
 import { runJobAction } from "@/app/(admin)/admin/system/actions";
 import { Button } from "@/components/ui/button";
+import type { ReauthFlags } from "@/components/admin/re-auth-options";
 import { ReauthMount } from "./reauth-mount";
 
-export function RunJobButton({ name, hasPassword }: { name: string; hasPassword: boolean }) {
+export function RunJobButton({ name, reauth }: { name: string; reauth: ReauthFlags }) {
   const [state, formAction, pending] = React.useActionState(runJobAction, undefined);
   const [reauthOpen, setReauthOpen] = React.useState(false);
 
@@ -38,7 +39,7 @@ export function RunJobButton({ name, hasPassword }: { name: string; hasPassword:
           </span>
         ) : null}
       </form>
-      <ReauthMount open={reauthOpen} onOpenChange={setReauthOpen} hasPassword={hasPassword} />
+      <ReauthMount open={reauthOpen} onOpenChange={setReauthOpen} reauth={reauth} />
     </>
   );
 }
