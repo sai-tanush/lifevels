@@ -133,7 +133,10 @@ exact deletion time and "Sign in before then to cancel", and redirects to
 - Signing in with a password, Google or the owner password while a deletion is scheduled and not
   yet due cancels it: the column is cleared, sign-in continues, and a one-time notice on the
   next page says `Deletion cancelled. Your account is untouched.` Disabled accounts stay
-  disabled and a failed sign-in never cancels the schedule.
+  disabled and a failed sign-in never cancels the schedule. Once the deadline has passed,
+  signing in does not cancel it: the account stays due and the next `account-purge` run removes it.
+- Scheduling again while a deletion is already scheduled keeps the original deadline and session
+  version, so a double submit cannot extend or shorten the cooling-off.
 - A global job **account-purge** runs every 10 minutes and permanently removes accounts whose
   `deletion_scheduled_at` is in the past with the existing `deleteUserAccount` path (after
   closing the user's DB) and queues `account_deleted`. It is idempotent. The owner can schedule

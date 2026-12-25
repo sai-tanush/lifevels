@@ -90,9 +90,10 @@ and audited after a normal owner sign-in. Final screenshots live in
 
 Admins cannot schedule a deletion from the admin area; only the account owner can do that in
 Settings → Account. A scheduled deletion remains a full account in admin totals and lists until
-`account-purge` removes it. The owner's scheduled deletion can be cancelled from the detail page
-after a fresh confirmation, and the cancel sheet states that existing sessions stay signed out
-until the user signs in again.
+`account-purge` removes it. An admin can cancel another user's scheduled deletion from the detail
+page after a fresh confirmation, and the cancel sheet states that existing sessions stay signed
+out until the user signs in again. Admin actions refuse self-targets, so the owner's own
+scheduled deletion is cancelled by signing in before the deadline instead.
 
 ### Delete flow and export
 

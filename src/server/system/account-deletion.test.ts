@@ -49,6 +49,49 @@ function setStatus(userId: string, status: "active" | "disabled") {
   client.systemDb.update(schema.users).set({ status }).where(eq(schema.users.id, userId)).run();
 }
 
+function setScheduledAt(userId: string, scheduledAt: Date | null) {
+  client.systemDb
+    .update(schema.users)
+    .set({ deletionScheduledAt: scheduledAt })
+    .where(eq(schema.users.id, userId))
+    .run();
+}
+
+function rawScheduledAt(userId: string): number | null {
+  const row = client.systemSqlite
+    .prepare("select deletion_scheduled_at as value from users where id = ?")
+    .get(userId) as { value: number | null } | undefined;
+  return row?.value ?? null;
+}
+
+function insertUserRow(input: {
+  id?: string;
+  email: string;
+  role?: "owner" | "member";
+  status?: "active" | "disabled";
+  deletionScheduledAt?: Date | null;
+}) {
+  const id = input.id ?? crypto.randomUUID();
+  client.systemDb
+    .insert(schema.users)
+    .values({
+      id,
+      email: input.email,
+      name: null,
+      image: null,
+      dbPath: path.join(tmpDir, "planner-users", `${id}.db`),
+      role: input.role ?? "member",
+      status: input.status ?? "active",
+      createdAt: new Date(),
+      lastLoginAt: null,
+      emailVerifiedAt: new Date(),
+      sessionVersion: 0,
+      deletionScheduledAt: input.deletionScheduledAt ?? null,
+    })
+    .run();
+  return id;
+}
+
 beforeAll(async () => {
   (await import("./migrate")).runSystemMigrations();
   users = await import("./users");
@@ -110,6 +153,24 @@ describe("scheduleUserDeletion", () => {
       "2026-12-21T10:00:00.000Z",
     );
   });
+
+  it("keeps the original deadline and session version when scheduled twice", () => {
+    const now = new Date("2026-12-20T10:00:00Z");
+    const user = createVerifiedUser("twice@example.com");
+    const first = users.scheduleUserDeletion(user.id, now);
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    expect(rawScheduledAt(user.id)).toBe(now.getTime() + users.DELETION_COOLING_OFF_MS);
+
+    const second = users.scheduleUserDeletion(user.id, new Date(now.getTime() + 60 * 60 * 1000));
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+    expect(second.alreadyScheduled).toBe(true);
+    expect(second.scheduledFor.toISOString()).toBe(first.scheduledFor.toISOString());
+    expect(second.sessionVersion).toBe(first.sessionVersion);
+    expect(second.user.sessionVersion).toBe(1);
+    expect(rawScheduledAt(user.id)).toBe(first.scheduledFor.getTime());
+  });
 });
 
 describe("cancelling a scheduled deletion on sign-in", () => {
@@ -168,6 +229,22 @@ describe("cancelling a scheduled deletion on sign-in", () => {
     expect(disabledLogin).toMatchObject({ ok: false, reason: "disabled" });
     expect(users.findUserById(disabledUser.id)?.deletionScheduledAt).not.toBeNull();
     expect(users.findUserById(disabledUser.id)?.status).toBe("disabled");
+  });
+
+  it("does not cancel at the exact deadline", async () => {
+    const now = new Date("2026-12-20T10:00:00.000Z");
+    const user = createVerifiedUser("exact-cancel@example.com");
+    await credentials.setPasswordCredential(user.id, PASSWORD);
+    setScheduledAt(user.id, now);
+    const login = await flows.authenticateWithPassword({
+      email: user.email,
+      password: PASSWORD,
+      now,
+    });
+    expect(login.ok).toBe(true);
+    if (!login.ok) return;
+    expect(login.deletionCancelled).toBeUndefined();
+    expect(rawScheduledAt(user.id)).toBe(now.getTime());
   });
 
   it("Google sign-in cancels before due and disabled accounts stay disabled and scheduled", () => {
@@ -265,5 +342,134 @@ describe("account-purge job", () => {
     expect(users.findUserById(owner.id)).not.toBeNull();
     expect(users.findUserById(other.id)).not.toBeNull();
     expect(outboxRows("account_deleted")).toHaveLength(0);
+  });
+});
+
+describe("account-purge due selection", () => {
+  it("purges only non-null scheduled accounts at or before now and excludes demo, future and unscheduled disabled accounts", async () => {
+    const now = new Date("2026-12-20T10:00:00.000Z");
+    const nullUser = insertUserRow({ email: "null@example.com", deletionScheduledAt: null });
+    const future = insertUserRow({
+      email: "future@example.com",
+      deletionScheduledAt: new Date(now.getTime() + 1),
+    });
+    const exact = insertUserRow({ email: "exact@example.com", deletionScheduledAt: now });
+    const past = insertUserRow({
+      email: "past@example.com",
+      deletionScheduledAt: new Date(now.getTime() - 1),
+    });
+    const zero = insertUserRow({ email: "zero@example.com", deletionScheduledAt: new Date(0) });
+    const negative = insertUserRow({
+      email: "negative@example.com",
+      deletionScheduledAt: new Date(-1),
+    });
+    const disabled = insertUserRow({
+      email: "disabled@example.com",
+      status: "disabled",
+      deletionScheduledAt: null,
+    });
+    const demo = insertUserRow({
+      id: "demo-due-user",
+      email: "demo-due@demo.lifevels.invalid",
+      deletionScheduledAt: new Date(now.getTime() - 60_000),
+    });
+    const owner = insertUserRow({
+      id: "owner-due-user",
+      email: "owner-due@example.com",
+      role: "owner",
+      deletionScheduledAt: new Date(now.getTime() - 60_000),
+    });
+
+    const due = users.listUsersDueForDeletion(now).map((row) => row.id);
+    expect(new Set(due)).toEqual(new Set([exact, past, zero, negative, owner]));
+    expect(due).not.toContain(nullUser);
+    expect(due).not.toContain(future);
+    expect(due).not.toContain(disabled);
+    expect(due).not.toContain(demo);
+
+    const result = await deletion.purgeDueAccountDeletions(now);
+    expect(result).toEqual({ purged: 4, skippedOwner: 1, skippedMissing: 0, failed: 0 });
+    for (const id of [exact, past, zero, negative]) {
+      expect(users.findUserById(id)).toBeNull();
+    }
+    for (const id of [nullUser, future, disabled, demo, owner]) {
+      expect(users.findUserById(id)).not.toBeNull();
+    }
+    const mails = outboxRows("account_deleted");
+    expect(mails).toHaveLength(4);
+    expect(mails.map((row) => row.userId)).not.toContain(owner);
+  });
+
+  it("compares the stored millisecond timestamp, not seconds, and purges at the exact deadline", async () => {
+    const now = new Date("2026-12-20T10:00:00.000Z");
+    const user = createVerifiedUser("units@example.com");
+    expect(users.scheduleUserDeletion(user.id, now).ok).toBe(true);
+    const deadline = now.getTime() + users.DELETION_COOLING_OFF_MS;
+    const stored = rawScheduledAt(user.id);
+    expect(stored).toBe(deadline);
+    expect(stored).toBeGreaterThan(1_000_000_000_000);
+
+    const early = await deletion.purgeDueAccountDeletions(new Date(deadline - 1));
+    expect(early.purged).toBe(0);
+    expect(users.findUserById(user.id)).not.toBeNull();
+
+    const onTime = await deletion.purgeDueAccountDeletions(new Date(deadline));
+    expect(onTime.purged).toBe(1);
+    expect(users.findUserById(user.id)).toBeNull();
+  });
+
+  it("is idempotent when two purge runs overlap", async () => {
+    const now = new Date("2026-12-20T10:00:00.000Z");
+    const first = insertUserRow({
+      email: "overlap-one@example.com",
+      deletionScheduledAt: new Date(now.getTime() - 60_000),
+    });
+    const second = insertUserRow({
+      email: "overlap-two@example.com",
+      deletionScheduledAt: new Date(now.getTime() - 30_000),
+    });
+
+    const results = await Promise.all([
+      deletion.purgeDueAccountDeletions(now),
+      deletion.purgeDueAccountDeletions(now),
+    ]);
+    expect(results[0].purged + results[1].purged).toBe(2);
+    expect(results.reduce((sum, r) => sum + r.failed, 0)).toBe(0);
+    expect(users.findUserById(first)).toBeNull();
+    expect(users.findUserById(second)).toBeNull();
+    const mails = outboxRows("account_deleted");
+    expect(mails).toHaveLength(2);
+    expect(new Set(mails.map((row) => row.userId))).toEqual(new Set([first, second]));
+  });
+
+  it("keeps going when deleting one due account fails and retries it on the next run", async () => {
+    const now = new Date("2026-12-20T10:00:00.000Z");
+    const bad = insertUserRow({
+      email: "bad@example.com",
+      deletionScheduledAt: new Date(now.getTime() - 60_000),
+    });
+    const good = insertUserRow({
+      email: "good@example.com",
+      deletionScheduledAt: new Date(now.getTime() - 30_000),
+    });
+    client.systemSqlite.exec(
+      `create trigger fail_due_delete before delete on users when old.id = '${bad}' begin select raise(abort, 'boom'); end;`,
+    );
+    try {
+      const result = await deletion.purgeDueAccountDeletions(now);
+      expect(result).toEqual({ purged: 1, skippedOwner: 0, skippedMissing: 0, failed: 1 });
+      expect(users.findUserById(bad)).not.toBeNull();
+      expect(users.findUserById(good)).toBeNull();
+      const mails = outboxRows("account_deleted");
+      expect(mails).toHaveLength(1);
+      expect(mails[0].userId).toBe(good);
+    } finally {
+      client.systemSqlite.exec("drop trigger if exists fail_due_delete");
+    }
+
+    const retry = await deletion.purgeDueAccountDeletions(now);
+    expect(retry).toEqual({ purged: 1, skippedOwner: 0, skippedMissing: 0, failed: 0 });
+    expect(users.findUserById(bad)).toBeNull();
+    expect(outboxRows("account_deleted")).toHaveLength(2);
   });
 });

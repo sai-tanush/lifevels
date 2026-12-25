@@ -95,7 +95,13 @@ function ownerHasOtherUsers(userId: string): boolean {
 export const DELETION_COOLING_OFF_MS = 24 * 60 * 60 * 1000;
 
 export type ScheduleUserDeletionResult =
-  | { ok: true; user: User; scheduledFor: Date; sessionVersion: number }
+  | {
+      ok: true;
+      user: User;
+      scheduledFor: Date;
+      sessionVersion: number;
+      alreadyScheduled?: true;
+    }
   | { ok: false; reason: "not_found" | "owner_has_other_users" };
 
 export type DeleteUserAccountResult =
@@ -115,6 +121,15 @@ export function scheduleUserDeletion(
   if (user.role === "owner" && ownerHasOtherUsers(user.id)) {
     return { ok: false, reason: "owner_has_other_users" };
   }
+  if (user.deletionScheduledAt) {
+    return {
+      ok: true,
+      user,
+      scheduledFor: user.deletionScheduledAt,
+      sessionVersion: user.sessionVersion,
+      alreadyScheduled: true,
+    };
+  }
   const scheduledFor = new Date(now.getTime() + DELETION_COOLING_OFF_MS);
   const sessionVersion = user.sessionVersion + 1;
   systemDb
@@ -123,7 +138,11 @@ export function scheduleUserDeletion(
     .where(eq(users.id, userId))
     .run();
   clearUserCache(userId);
-  const updated = findUserById(userId) ?? { ...user, deletionScheduledAt: scheduledFor, sessionVersion };
+  const updated = findUserById(userId) ?? {
+    ...user,
+    deletionScheduledAt: scheduledFor,
+    sessionVersion,
+  };
   return { ok: true, user: updated, scheduledFor, sessionVersion };
 }
 
