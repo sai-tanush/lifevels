@@ -23,10 +23,22 @@ const AUTH_PAGES = new Set([
   "/reset-password",
 ]);
 
-function forwardedHeaders(
-  request: NextRequest,
-  session: SessionPayload | null,
-): Headers {
+// Public marketing and SEO routes reachable without a session.
+const PUBLIC_PATHS = new Set([
+  "/",
+  "/privacy",
+  "/terms",
+  "/robots.txt",
+  "/sitemap.xml",
+  "/opengraph-image",
+  "/twitter-image",
+]);
+
+function isPublicPath(pathname: string): boolean {
+  return PUBLIC_PATHS.has(pathname);
+}
+
+function forwardedHeaders(request: NextRequest, session: SessionPayload | null): Headers {
   const headers = new Headers(request.headers);
   headers.delete(USER_HEADER);
   headers.delete(SESSION_VERSION_HEADER);
@@ -67,6 +79,7 @@ export async function middleware(request: NextRequest) {
   if (
     !authed &&
     !isAuthPage &&
+    !isPublicPath(pathname) &&
     !isSignInFlow &&
     !isSessionExpired &&
     !isTestLogin &&
@@ -85,6 +98,13 @@ export async function middleware(request: NextRequest) {
   }
 
   if (authed && isAuthPage) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/dashboard";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
+  if (authed && pathname === "/") {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     url.search = "";
