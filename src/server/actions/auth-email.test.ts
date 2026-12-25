@@ -136,3 +136,49 @@ describe("loginEmailAction disabled accounts", () => {
     });
   });
 });
+
+describe("loginEmailAction and scheduled deletion", () => {
+  it("cancels a pending deletion and redirects with the notice flag", async () => {
+    const created = users.upsertUserOnSignIn({ email: "scheduled-password@example.com" });
+    if (!created.ok) throw new Error(created.reason);
+    await credentials.setPasswordCredential(created.user.id, PASSWORD);
+    client.systemDb
+      .update(schema.users)
+      .set({ deletionScheduledAt: new Date(Date.now() + 60 * 60 * 1000) })
+      .where(eq(schema.users.id, created.user.id))
+      .run();
+
+    await expect(
+      actions.loginEmailAction(undefined, loginForm("scheduled-password@example.com", PASSWORD)),
+    ).rejects.toThrow("REDIRECT:/dashboard?deletion=cancelled");
+    const row = client.systemDb
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.id, created.user.id))
+      .get();
+    expect(row?.deletionScheduledAt).toBeNull();
+  });
+
+  it("does not cancel on a wrong password", async () => {
+    const created = users.upsertUserOnSignIn({ email: "scheduled-wrong@example.com" });
+    if (!created.ok) throw new Error(created.reason);
+    await credentials.setPasswordCredential(created.user.id, PASSWORD);
+    client.systemDb
+      .update(schema.users)
+      .set({ deletionScheduledAt: new Date(Date.now() + 60 * 60 * 1000) })
+      .where(eq(schema.users.id, created.user.id))
+      .run();
+
+    const result = await actions.loginEmailAction(
+      undefined,
+      loginForm("scheduled-wrong@example.com", "wrong-long-password"),
+    );
+    expect(result).toEqual({ error: GENERIC_MESSAGE });
+    const row = client.systemDb
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.id, created.user.id))
+      .get();
+    expect(row?.deletionScheduledAt).not.toBeNull();
+  });
+});

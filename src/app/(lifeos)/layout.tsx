@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/components/lifeos/app-shell";
 import { ErrorBeacon } from "@/components/admin/error-beacon";
 import { MaintenanceBanner } from "@/components/admin/system/maintenance-banner";
+import { DeletionCancelledNotice } from "@/components/auth/deletion-cancelled-notice";
 import { WhatsNewGate } from "@/components/onboarding/whats-new-gate";
 import { getMaintenanceBanner } from "@/server/admin/system/maintenance";
 import { UnauthorizedError, getDb } from "@/server/db/context";
@@ -29,6 +30,7 @@ export default async function LifeOSLayout({ children }: { children: React.React
     <>
       <AppShell hunterEnabled={hunterEnabled} pendingAgentCount={pendingAgentCount}>
         {maintenanceBanner ? <MaintenanceBanner message={maintenanceBanner} /> : null}
+        <DeletionCancelledNotice />
         {children}
       </AppShell>
       <WhatsNewGate />

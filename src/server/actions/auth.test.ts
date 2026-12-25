@@ -171,3 +171,67 @@ describe("owner password login rate limits", () => {
     });
   }, 30000);
 });
+
+describe("owner password sign-in and scheduled deletion", () => {
+  function createOwner(deletionScheduledAt: Date | null, status: "active" | "disabled" = "active") {
+    const id = "owner-scheduled";
+    client.systemDb
+      .insert(schema.users)
+      .values({
+        id,
+        email: "owner@example.com",
+        name: "Owner",
+        image: null,
+        dbPath: path.join(tmpDir, "planner.db"),
+        role: "owner",
+        status,
+        createdAt: new Date(),
+        lastLoginAt: null,
+        emailVerifiedAt: new Date(),
+        sessionVersion: 2,
+        deletionScheduledAt,
+      })
+      .run();
+    return id;
+  }
+
+  it("cancels a pending deletion on a successful owner sign-in", async () => {
+    const id = createOwner(new Date(Date.now() + 60 * 60 * 1000));
+    const result = await attempt(OWNER_PASSWORD, "198.51.100.1");
+    expect(result.redirected).toBe("/dashboard?deletion=cancelled");
+    const row = client.systemDb
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.id, id))
+      .get();
+    expect(row?.deletionScheduledAt).toBeNull();
+    expect(row?.status).toBe("active");
+  });
+
+  it("does not cancel on a wrong password or a disabled owner sign-in", async () => {
+    const id = createOwner(new Date(Date.now() + 60 * 60 * 1000));
+    expect(await attempt(WRONG_PASSWORD, "198.51.100.2")).toEqual({
+      error: "That password is not right. Try again.",
+    });
+    expect(
+      client.systemDb.select().from(schema.users).where(eq(schema.users.id, id)).get()
+        ?.deletionScheduledAt,
+    ).not.toBeNull();
+
+    client.systemDb
+      .update(schema.users)
+      .set({ status: "disabled" })
+      .where(eq(schema.users.id, id))
+      .run();
+    expect(await attempt(OWNER_PASSWORD, "198.51.100.3")).toEqual({
+      error: "This account is disabled.",
+    });
+    const row = client.systemDb
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.id, id))
+      .get();
+    expect(row?.status).toBe("disabled");
+    expect(row?.deletionScheduledAt).not.toBeNull();
+  });
+});

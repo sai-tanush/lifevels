@@ -154,7 +154,7 @@ export default async function AccountSettingsPage({
         </div>
       </Section>
 
-      <Section title="Delete account" description="Permanent and immediate.">
+      <Section title="Delete account" description="Deleted 24 hours after you confirm.">
         <DeleteAccountSection email={user.email} ownerBlocked={ownerBlocked} hasPassword={hasPassword} />
       </Section>
     </SettingsFrame>

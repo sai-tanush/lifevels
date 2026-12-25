@@ -20,6 +20,7 @@ stores:
 users
   email_verified_at    ms timestamp, null until confirmed (Google/owner count as verified)
   session_version      int, default 0; bumped to kill all of a user's sessions
+  deletion_scheduled_at ms timestamp, null unless account deletion is scheduled
   ...existing id, email, name, image, db_path, role, status, created_at, last_login_at
 
 user_credentials
@@ -116,17 +117,28 @@ The migration (`drizzle-system/0003_*.sql`) adds these columns/tables and backfi
   verified accounts are kept. The owner password sign-in (`ensureOwner`) applies the same cleanup
   whenever it verifies or adopts an unverified row, bumping the session version too.
 
-### 8. Account deletion
+### 8. Account deletion (24-hour cooling-off)
 
-`deleteAccountAction` captures the account name and email before deleting, removes the system
-row, credentials, tokens and per-user database file, then queues `account_deleted` to the old
-address and signs out. Deletion is immediate; there is no cooling-off period.
+`deleteAccountAction` captures the account name and email, verifies the confirmation below, then
+schedules deletion 24 hours ahead (`users.deletion_scheduled_at`), bumps `session_version` to
+sign out every device, clears the session cookie, queues `account_deletion_scheduled` with the
+exact deletion time and "Sign in before then to cancel", and redirects to
+`/login?deletion=scheduled` with a clear notice.
 
 - The dialog always asks the user to type their account email.
 - Accounts with a password credential must also enter their current password. Wrong passwords
   are rate limited per user at 5 attempts per 15 minutes (`delete-account:user:<id>`).
 - Accounts without a password credential (Google-only) cannot be re-authenticated with a
   password, so the dialog requires typing the word `DELETE` as well as the email.
+- Signing in with a password, Google or the owner password while a deletion is scheduled and not
+  yet due cancels it: the column is cleared, sign-in continues, and a one-time notice on the
+  next page says `Deletion cancelled. Your account is untouched.` Disabled accounts stay
+  disabled and a failed sign-in never cancels the schedule.
+- A global job **account-purge** runs every 10 minutes and permanently removes accounts whose
+  `deletion_scheduled_at` is in the past with the existing `deleteUserAccount` path (after
+  closing the user's DB) and queues `account_deleted`. It is idempotent. The owner can schedule
+  deletion only when no other accounts exist; the purge follows the same rule, so an owner is
+  never purged while other accounts exist.
 
 ## Security rules
 
@@ -179,6 +191,8 @@ address and signs out. Deletion is immediate; there is no cooling-off period.
   Google plus the owner password keep working. Nothing crashes.
 - A daily system job **auth-purge** (03:15) deletes used/expired tokens and auth attempts older
   than 24 hours.
+- A global system job **account-purge** runs every 10 minutes and permanently deletes accounts
+  whose 24-hour deletion cooling-off has elapsed.
 
 ## Environment
 

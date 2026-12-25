@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { resolveAppUrl, safeNextPath } from "@/lib/auth/google-signin";
+import { withDeletionCancelledNotice } from "@/lib/auth/deletion-notice";
 import { clientIpFromHeaders, requestOriginFromHeaders } from "@/lib/auth/http";
 import { AUTH_MESSAGES } from "@/lib/auth/messages";
 import { isEmailConfigured } from "@/server/email";
@@ -239,5 +240,6 @@ export async function loginEmailAction(
   if (result.user.role === "owner") {
     await setRecentAuthCookie(result.user.id);
   }
-  redirect(safeNextPath(parsed.data.next));
+  const destination = safeNextPath(parsed.data.next);
+  redirect(result.deletionCancelled ? withDeletionCancelledNotice(destination) : destination);
 }

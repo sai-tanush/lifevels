@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isAuthConfigured, verifyPassword } from "@/lib/auth/password";
+import { withDeletionCancelledNotice } from "@/lib/auth/deletion-notice";
 import { clientIpFromHeaders } from "@/lib/auth/http";
 import { AUTH_MESSAGES } from "@/lib/auth/messages";
 import { safeNextPath } from "@/lib/auth/google-signin";
@@ -16,7 +17,12 @@ import {
   reserveAuthAttempt,
 } from "@/server/system/auth-attempts";
 import type { LoginReason } from "@/server/system/schema";
-import { configuredOwnerEmail, ensureOwner, touchLastLogin } from "@/server/system/users";
+import {
+  cancelScheduledDeletionOnSignIn,
+  configuredOwnerEmail,
+  ensureOwner,
+  touchLastLogin,
+} from "@/server/system/users";
 
 type LoginState = { error?: string };
 
@@ -92,17 +98,20 @@ export async function loginAction(_prev: LoginState | undefined, formData: FormD
     log({ userId: owner.id, email: owner.email, success: false, reason: "disabled" });
     return { error: "This account is disabled." };
   }
-  log({ userId: owner.id, email: owner.email, success: true, reason: "ok" });
-  touchLastLogin(owner.id);
+  const cancellation = cancelScheduledDeletionOnSignIn(owner);
+  const signedInOwner = cancellation.user;
+  log({ userId: signedInOwner.id, email: signedInOwner.email, success: true, reason: "ok" });
+  touchLastLogin(signedInOwner.id);
   await setSessionCookie({
-    userId: owner.id,
-    email: owner.email,
-    sessionVersion: owner.sessionVersion,
+    userId: signedInOwner.id,
+    email: signedInOwner.email,
+    sessionVersion: signedInOwner.sessionVersion,
   });
-  await setRecentAuthCookie(owner.id);
+  await setRecentAuthCookie(signedInOwner.id);
 
   const next = formData.get("next");
-  redirect(safeNextPath(typeof next === "string" ? next : null));
+  const destination = safeNextPath(typeof next === "string" ? next : null);
+  redirect(cancellation.cancelled ? withDeletionCancelledNotice(destination) : destination);
 }
 
 export async function logoutAction() {

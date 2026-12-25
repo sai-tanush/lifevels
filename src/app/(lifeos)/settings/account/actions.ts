@@ -3,11 +3,10 @@
 import { redirect } from "next/navigation";
 import { clearSessionCookie } from "@/server/auth/session-cookie";
 import { queueAuthEmail, formatAuthTimestamp } from "@/server/auth/email-notify";
-import { closeUserDb } from "@/server/db/context";
 import { verifyDeleteAccountConfirmation } from "@/server/auth/account-flows";
 import { getAppSettings } from "@/server/settings";
 import { getCurrentUser } from "@/server/system/current-user";
-import { deleteUserAccount } from "@/server/system/users";
+import { scheduleUserDeletion } from "@/server/system/users";
 
 export type DeleteAccountState = { error?: string };
 
@@ -31,10 +30,7 @@ export async function deleteAccountAction(
     .then((settings) => settings.timezone)
     .catch(() => "Asia/Kolkata");
   const displayName = user.name?.trim() || user.email;
-  const deletedAt = formatAuthTimestamp(new Date(), timeZone);
-
-  closeUserDb(user.id);
-  const result = deleteUserAccount(user.id);
+  const result = scheduleUserDeletion(user.id);
   if (!result.ok) {
     if (result.reason === "owner_has_other_users") {
       return {
@@ -46,10 +42,13 @@ export async function deleteAccountAction(
 
   await queueAuthEmail({
     to: user.email,
-    template: "account_deleted",
-    variables: { name: displayName, deletedAt },
+    template: "account_deletion_scheduled",
+    variables: {
+      name: displayName,
+      deletionAt: formatAuthTimestamp(result.scheduledFor, timeZone),
+    },
     userId: user.id,
   });
   await clearSessionCookie();
-  redirect("/login?deleted=1");
+  redirect("/login?deletion=scheduled");
 }

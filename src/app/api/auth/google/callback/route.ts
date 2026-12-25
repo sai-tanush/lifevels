@@ -121,7 +121,9 @@ export async function GET(request: NextRequest) {
     sessionVersion: result.user.sessionVersion,
   });
   const secure = process.env.COOKIE_SECURE === "true" || isSecureRequest(request);
-  const response = NextResponse.redirect(new URL(safeNextPath(stored.next), appUrl));
+  const destination = new URL(safeNextPath(stored.next), appUrl);
+  if (result.deletionCancelled) destination.searchParams.set("deletion", "cancelled");
+  const response = NextResponse.redirect(destination);
   response.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
