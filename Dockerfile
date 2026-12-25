@@ -30,11 +30,12 @@ ENV NODE_ENV=production \
 
 RUN addgroup -S -g 1001 nodejs && adduser -S -u 1001 -G nodejs nextjs
 
-# Next standalone server + static assets + SQL migrations (applied on boot).
+# Next standalone server + static assets + user and system SQL migrations (applied on boot).
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/drizzle ./drizzle
+COPY --from=builder --chown=nextjs:nodejs /app/drizzle-system ./drizzle-system
 
 # SQLite lives on a mounted volume.
 RUN mkdir -p /app/data && chown -R nextjs:nodejs /app/data
