@@ -132,10 +132,11 @@ export default function TermsPage() {
       <LegalSection title="Integrations and the AI assistant">
         <p>
           Connected services are optional and run through each provider’s own terms and
-          permissions. Google Calendar sync can read and manage events on the calendars you
-          select. Gmail alerts are read-only, off by default and available to the instance owner.
-          Strava sync reads your activities. Disconnect any integration in Settings → Integrations
-          to delete the stored tokens, and revoke access with the provider as well if you wish.
+          permissions. Google Calendar sync reads the events on the calendars you select and shows
+          them in Lifevels. Gmail alerts are read-only, off by default and available to the
+          instance owner. Strava sync reads your activities. Disconnect any integration in Settings
+          → Integrations to delete the stored tokens, and revoke access with the provider as well
+          if you wish.
         </p>
         <p>
           The AI assistant uses a provider and API key you configure. AI output can be wrong or

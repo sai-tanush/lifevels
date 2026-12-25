@@ -136,8 +136,10 @@ export default function PrivacyPage() {
         </LegalList>
         <p>
           Disconnecting an integration in Settings → Integrations deletes its stored tokens.
-          Copies already saved into your planner (for example synced Strava activities or cached
-          calendar events) stay until you delete them or delete your account.
+          Disconnecting Google Calendar also clears the cached calendar events. Disconnecting
+          Strava or Gmail leaves items already saved into your planner, such as imported workouts
+          or parsed alert rows, until you remove them (Strava lets you remove imported workouts
+          when you disconnect) or delete your account.
         </p>
 
         <LegalSubheading>AI assistant</LegalSubheading>
@@ -188,8 +190,8 @@ export default function PrivacyPage() {
         </p>
         <LegalList>
           <li>
-            Google Calendar data is used only to show your events and let you manage events you
-            choose to create, update or delete from inside Lifevels.
+            Google Calendar data is used only to sync and show the events on the calendars you
+            select inside Lifevels.
           </li>
           <li>
             Gmail data is read only to detect bank or card transaction alerts from senders you
