@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { deleteAccountAction } from "./actions";
+import { clearOnboardingSession } from "@/lib/tours";
 
 export function DeleteAccountSection({
   email,
@@ -40,8 +41,7 @@ export function DeleteAccountSection({
       <div className="max-w-[640px] space-y-2">
         <p className="text-[13px] leading-relaxed text-text-muted">
           You&rsquo;re the owner of this Lifevels. You can&rsquo;t delete your own account while
-          other accounts exist, because you own the main database. Remove the other accounts
-          first.
+          other accounts exist, because you own the main database. Remove the other accounts first.
         </p>
         <Button type="button" variant="destructive" size="sm" disabled>
           <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -64,11 +64,12 @@ export function DeleteAccountSection({
       title="Delete your account"
       description="This permanently deletes your data. It can't be undone."
     >
-      <form action={formAction} className="space-y-4">
+      <form action={formAction} className="space-y-4" onSubmit={() => clearOnboardingSession()}>
         <p className="text-[13px] leading-relaxed text-text-muted">
-          Every task, goal, transaction, workout and setting in your account will be removed.
-          Type{" "}
-          <span className="break-all font-medium text-text" title={email}>{email}</span>
+          Every task, goal, transaction, workout and setting in your account will be removed. Type{" "}
+          <span className="break-all font-medium text-text" title={email}>
+            {email}
+          </span>
           {hasPassword ? " and your current password" : " and DELETE"} to confirm.
         </p>
         <div className="space-y-1.5">

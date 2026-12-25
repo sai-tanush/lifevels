@@ -5,7 +5,7 @@ import { count, ne } from "drizzle-orm";
 import { Download, LogOut, ShieldCheck } from "lucide-react";
 import { Section } from "@/components/lifeos/section";
 import { Button } from "@/components/ui/button";
-import { logoutAction } from "@/server/actions/auth";
+import { SignOutForm } from "@/components/auth/sign-out-form";
 import { getCurrentUser } from "@/server/system/current-user";
 import { systemDb } from "@/server/system/client";
 import { hasPasswordCredential } from "@/server/system/credentials";
@@ -84,12 +84,12 @@ export default async function AccountSettingsPage({
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-2">
-          <form action={logoutAction}>
+          <SignOutForm>
             <Button type="submit" variant="outline" size="sm">
               <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               Sign out
             </Button>
-          </form>
+          </SignOutForm>
           {user.role === "owner" ? (
             <Button asChild variant="outline" size="sm">
               <Link href="/admin">
@@ -155,7 +155,11 @@ export default async function AccountSettingsPage({
       </Section>
 
       <Section title="Delete account" description="Permanent and immediate.">
-        <DeleteAccountSection email={user.email} ownerBlocked={ownerBlocked} hasPassword={hasPassword} />
+        <DeleteAccountSection
+          email={user.email}
+          ownerBlocked={ownerBlocked}
+          hasPassword={hasPassword}
+        />
       </Section>
     </SettingsFrame>
   );
