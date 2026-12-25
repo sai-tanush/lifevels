@@ -49,16 +49,44 @@ test.describe("landing (signed out)", () => {
     await expect(details).toHaveAttribute("open", "");
   });
 
-  test("robots.txt and sitemap.xml are reachable without a session", async ({ request }) => {
+  test("fits a 360px phone without horizontal scroll", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+
+  test("robots.txt, sitemap.xml and the landing page agree on indexing", async ({
+    page,
+    request,
+  }) => {
     const robots = await request.get("/robots.txt");
     expect(robots.status()).toBe(200);
-    expect(await robots.text()).toContain("User-Agent");
+    const robotsText = await robots.text();
+    expect(robotsText).toContain("User-Agent");
 
     const sitemap = await request.get("/sitemap.xml");
     expect(sitemap.status()).toBe(200);
     const xml = await sitemap.text();
-    expect(xml).toContain("/privacy");
-    expect(xml).toContain("/terms");
+    expect(xml).toContain("urlset");
+
+    await page.goto("/");
+    const robotsMeta = page.locator('meta[name="robots"]');
+    if ((await robotsMeta.count()) > 0) {
+      await expect(robotsMeta).toHaveAttribute("content", /noindex/);
+      expect(robotsText).toMatch(/Disallow:\s*\/\s*(?:\r?\n|$)/);
+      expect(robotsText).not.toContain("Sitemap:");
+      expect(xml).not.toContain("/privacy");
+      expect(xml).not.toContain("/terms");
+    } else {
+      expect(robotsText).toContain("Allow: /");
+      expect(robotsText).toContain("Sitemap:");
+      expect(xml).toContain("/privacy");
+      expect(xml).toContain("/terms");
+    }
   });
 
   test("is axe clean in light and dark at 1280 and 390", async ({ page }) => {
