@@ -6,8 +6,16 @@ import { expect, test, type Browser, type BrowserContext, type Page } from "@pla
 const TEST_LOGIN_SECRET =
   process.env.E2E_TEST_LOGIN_SECRET ?? "e2e-test-login-secret-please-change-0123456789";
 
-const SYSTEM_DB_PATH = path.resolve(process.cwd(), "data/e2e.system.db");
-const USERS_DIR = path.resolve(process.cwd(), "data/e2e-users");
+const DATABASE_PATH = path.resolve(
+  process.cwd(),
+  process.env.DATABASE_PATH?.trim() || "data/e2e.db",
+);
+const SYSTEM_DB_PATH = process.env.SYSTEM_DATABASE_PATH?.trim()
+  ? path.resolve(process.cwd(), process.env.SYSTEM_DATABASE_PATH.trim())
+  : DATABASE_PATH.replace(/\.db$/i, ".system.db");
+const USERS_DIR = process.env.USERS_DIR?.trim()
+  ? path.resolve(process.cwd(), process.env.USERS_DIR.trim())
+  : DATABASE_PATH.replace(/\.db$/i, "-users");
 
 type FreshUser = {
   id: string;
@@ -34,8 +42,7 @@ function readSetting(userId: string, key: string): string | null {
   try {
     sqlite.pragma("busy_timeout = 5000");
     const row = sqlite.prepare("select value from settings where key = ?").get(key) as
-      | { value: string }
-      | undefined;
+      { value: string } | undefined;
     return row?.value ?? null;
   } finally {
     sqlite.close();
@@ -125,7 +132,7 @@ test("a fresh user completes the wizard on desktop and lands on a populated dash
     // Life areas: add a custom area and keep the defaults.
     await page.getByLabel("Add your own").fill("Creativity");
     await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.getByRole("button", { name: /Creativity/ })).toHaveAttribute(
+    await expect(page.getByRole("button", { name: "Creativity", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -181,6 +188,7 @@ test("a fresh user completes the wizard on desktop and lands on a populated dash
     await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
     await expect(page.locator("body")).toContainText("Train 150 times");
     await expect(page.getByRole("heading", { name: "Gym" })).toBeVisible();
+    await expect(page.locator(".driver-popover")).toHaveCount(0);
     expect(readSetting(user.id, "onboarding.status")).toBe("completed");
   } finally {
     await user.context.close();

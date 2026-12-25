@@ -5,15 +5,11 @@ import { ArrowLeft, Delete, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatINR } from "@/lib/money";
+import { formatINR, parseAmount } from "@/lib/money";
 import { createTransactionAction } from "@/app/(lifeos)/finance/actions";
 import { useToast } from "@/components/lifeos/toast";
 import type { AccountOption, CategoryOption, FinType } from "./types";
-import {
-  hasMathExpression,
-  parseAmountToPaise,
-  sanitizeMoneyInput,
-} from "./utils";
+import { hasMathExpression, sanitizeMoneyInput } from "./utils";
 import { AccountPicker } from "./accounts/account-picker";
 import {
   pickInitialAccountId,
@@ -147,24 +143,23 @@ export function QuickAddTransaction({
 
   const preview = React.useMemo(() => {
     if (!amount) return { paise: 0, isExpression: false, valid: true };
-    const paise = parseAmountToPaise(amount, true);
+    const parsed = parseAmount(amount, { allowMath: true });
     return {
-      paise: paise ?? 0,
+      paise: parsed.ok ? parsed.paise : 0,
       isExpression: hasMathExpression(amount),
-      valid: paise !== null && paise > 0,
+      valid: parsed.ok && parsed.paise > 0,
     };
   }, [amount]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const amountPaise = parseAmountToPaise(amount, true);
-    if (!amount || amountPaise === null || amountPaise <= 0) {
-      setError(
-        hasMathExpression(amount) ? "Check the amount expression." : "Enter an amount first.",
-      );
+    const parsed = parseAmount(amount, { allowMath: true });
+    if (!parsed.ok) {
+      setError(parsed.message);
       amountRef.current?.focus();
       return;
     }
+    const amountPaise = parsed.paise;
     const selectedAccount = accounts.find((account) => account.id === accountId);
     const draft: QuickAddDraft = {
       date,
@@ -205,7 +200,7 @@ export function QuickAddTransaction({
     } else if (key === "clear") {
       setAmount("");
     } else {
-      setAmount((prev) => sanitizeMoneyInput(prev + key, true));
+      setAmount((prev) => sanitizeMoneyInput(prev + key));
     }
   }
 

@@ -3,6 +3,7 @@ import { extractPdfText, PdfExtractError } from "@/server/services/pdf/extract";
 import { parseStatement } from "@/server/services/bank-statements/parse";
 import { ImportError, previewImport } from "@/server/services/ingest/import";
 import { previewRequestSchema } from "@/server/services/ingest/schema";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 import type { IngestedTxn } from "@/server/services/ingest/types";
 
 export const runtime = "nodejs";
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
     }
     const parsed = previewRequestSchema.safeParse(body);
     if (!parsed.success) {
-      return errorResponse(parsed.error.issues[0]?.message ?? "Check the rows and try again.");
+      return errorResponse(friendlyValidationMessage(parsed.error, { fallback: "Check the rows and try again." }));
     }
     try {
       const rows: IngestedTxn[] = parsed.data.rows.map((row) => ({

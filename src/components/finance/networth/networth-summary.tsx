@@ -11,9 +11,11 @@ import type { NetWorthPoint } from "@/server/services/networth";
 export function NetWorthSummary({
   netWorth,
   series,
+  hasHistory = true,
 }: {
   netWorth: NetWorth;
   series: NetWorthPoint[];
+  hasHistory?: boolean;
 }) {
   const values = series.map((point) => point.netWorthPaise);
   const first = series[0];
@@ -70,7 +72,9 @@ export function NetWorthSummary({
             <div className="h-8 w-full max-w-[220px]" aria-hidden="true">
               <Sparkline values={values} color={entityColors.netWorth} area />
             </div>
-            <span className="shrink-0 text-[12px] text-text-muted">Last 12 months</span>
+            <span className="shrink-0 text-[12px] text-text-muted">
+              {hasHistory ? "Last 12 months" : "Started this month"}
+            </span>
           </div>
           <p className="sr-only">{seriesSummary}</p>
         </div>

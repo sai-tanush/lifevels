@@ -10,6 +10,7 @@ import { Section } from "@/components/lifeos/section";
 import { Button } from "@/components/ui/button";
 import { addDays, formatDateWithWeekday, formatWeekday, todayISO } from "@/lib/dates";
 import { getDb } from "@/server/db/context";
+import { getAppSettings } from "@/server/settings";
 import { areas, goals, tasks, type Task } from "@/server/db/schema";
 import { sortTasks } from "@/server/services/tasks";
 import { QuickAddTask, TaskCollection, TaskList } from "@/components/planning/task-controls";
@@ -41,7 +42,8 @@ export default async function TasksPage({
   const db = await getDb();
   const params = await searchParams;
   const view = parseView(params.view);
-  const today = todayISO();
+  const { timezone } = await getAppSettings();
+  const today = todayISO(timezone);
 
   const [taskRows, goalRows, areaRows] = await Promise.all([
     db.select().from(tasks).orderBy(asc(tasks.sortOrder), asc(tasks.createdAt)),
@@ -163,7 +165,12 @@ export default async function TasksPage({
           }
         >
           <div className="space-y-4">
-            <QuickAddTask today={today} defaultDueDate={null} placeholder="Add a task…" />
+            <QuickAddTask
+              today={today}
+              defaultDueDate={null}
+              areas={areaOptions}
+              placeholder="Add a task…"
+            />
             {upcomingGroups.length === 0 ? (
               <EmptyState
                 icon={ListChecks}

@@ -48,10 +48,14 @@ import {
 import { seedDefaults } from "@/server/db/seed";
 import { todayISO, yearPeriod } from "@/lib/dates";
 import {
+  MAX_AREA_NAME_LENGTH,
+  MAX_CUSTOM_AREAS,
   ONBOARDING_KEYS,
   SEEDED_AREAS,
   TRACKER_PRESETS,
+  areaNameKey,
   isValidTimeZone,
+  normalizeAreaName,
   plannerYearFor,
   resumeStep,
   type AreaSelectionInput,
@@ -164,21 +168,48 @@ async function ensureSeededArea(name: string): Promise<string | null> {
 
 export async function saveAreasStep(input: AreaSelectionInput): Promise<void> {
   const db = await getDb();
-  const selected = new Set(input.selected.map((name) => name.trim()));
-  const seededNames = new Set<string>(SEEDED_AREAS.map((area) => area.name));
+  const selected = input.selected
+    .map((name) => normalizeAreaName(name))
+    .filter(Boolean);
+  const seededByKey = new Map(
+    SEEDED_AREAS.map((area) => [areaNameKey(area.name), area.name]),
+  );
+  const selectedSeeded = new Set<string>();
+  for (const name of selected) {
+    if (name.length > MAX_AREA_NAME_LENGTH) {
+      throw new OnboardingActionError("Keep it under 60 characters.");
+    }
+    const seeded = seededByKey.get(areaNameKey(name));
+    if (seeded) selectedSeeded.add(seeded);
+  }
+  const customByKey = new Map<string, string>();
+  for (const raw of [...selected, ...input.custom]) {
+    const name = normalizeAreaName(raw);
+    if (!name) continue;
+    if (name.length > MAX_AREA_NAME_LENGTH) {
+      throw new OnboardingActionError("Keep it under 60 characters.");
+    }
+    const key = areaNameKey(name);
+    if (seededByKey.has(key)) continue;
+    if (!customByKey.has(key)) customByKey.set(key, name);
+  }
+  if (customByKey.size > MAX_CUSTOM_AREAS) {
+    throw new OnboardingActionError("You can add up to 12 custom areas.");
+  }
   for (const seed of SEEDED_AREAS) {
-    if (selected.has(seed.name)) {
+    if (selectedSeeded.has(seed.name)) {
       await ensureSeededArea(seed.name);
     } else {
       await db.delete(areas).where(eq(areas.name, seed.name));
     }
   }
-  const customNames = new Set([
-    ...input.custom.map((name) => name.trim()).filter(Boolean),
-    ...[...selected].filter((name) => name && !seededNames.has(name)),
-  ]);
-  for (const name of customNames) {
-    if (await findAreaId(name)) continue;
+  const existingKeys = new Set(
+    (await db.select({ name: areas.name }).from(areas)).map((row) => areaNameKey(row.name)),
+  );
+  for (const name of customByKey.values()) {
+    const key = areaNameKey(name);
+    if (existingKeys.has(key)) continue;
+    existingKeys.add(key);
     await db.insert(areas).values({ name, icon: "circle", color: "gray" }).onConflictDoNothing();
   }
 }

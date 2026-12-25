@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { withActivity } from "@/server/admin/activity/record";
 import { addWin, deleteWin, saveDailyEntry, setTrackerLogValue } from "@/server/services/daily";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 function revalidateDaily(date: string) {
   revalidatePath("/today");
@@ -100,7 +101,7 @@ export async function addWinAction(input: {
 }): Promise<AddWinResult> {
   const parsed = winSchema.safeParse(input);
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Could not add the win." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Could not add the win." }) };
   }
   try {
     const win = await withActivity("win.added", () => addWin(parsed.data.date, parsed.data.text, parsed.data.areaId));

@@ -42,7 +42,11 @@ export function BackupNowButton() {
       {message ? (
         <span
           role={message.tone === "error" ? "alert" : "status"}
-          className={message.tone === "error" ? "text-[12px] text-danger" : "text-[12px] text-success"}
+          className={
+            message.tone === "error"
+              ? "max-w-[360px] text-[12px] leading-snug text-danger"
+              : "text-[12px] text-success"
+          }
         >
           {message.text}
         </span>

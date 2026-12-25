@@ -1,28 +1,12 @@
-import { addDays, formatDayMonth } from "@/lib/dates";
-import { parseRupeesToPaise } from "@/lib/money";
+import { addDays, formatDayMonth, isValidISODate } from "@/lib/dates";
+import { formatINR, evaluateMoneyExpression, isMathAmount, parseAmount } from "@/lib/money";
+
+export { evaluateMoneyExpression };
 
 /** Format integer paise as a plain rupee string suitable for an input field. */
 export function paiseToInput(paise: number): string {
   const rupees = paise / 100;
   return Number.isInteger(rupees) ? String(rupees) : rupees.toFixed(2);
-}
-
-/** Strip non-numeric characters while typing a rupee amount (digits + one dot, max 2 decimals). */
-export function sanitizeAmountInput(raw: string): string {
-  let cleaned = raw.replace(/[^\d.]/g, "");
-  const dotIndex = cleaned.indexOf(".");
-  if (dotIndex !== -1) {
-    cleaned =
-      cleaned.slice(0, dotIndex + 1) +
-      cleaned
-        .slice(dotIndex + 1)
-        .replace(/\./g, "")
-        .slice(0, 2);
-  }
-  cleaned = cleaned.replace(/^0+(?=\d)/, "");
-  if (cleaned.length > 12) cleaned = cleaned.slice(0, 12);
-  if (cleaned.startsWith(".")) cleaned = `0${cleaned}`;
-  return cleaned;
 }
 
 /** Indian digit grouping: 120000 → "1,20,000". Expects digits only. */
@@ -49,99 +33,21 @@ export function formatMoneyDisplay(raw: string): string {
   return raw.replace(/\d+(\.\d*)?|\.\d+/g, (token) => groupNumberToken(token));
 }
 
-/** Allowed characters in a money input, optionally permitting + - * / ( ) for quick math. */
-export function sanitizeMoneyInput(raw: string, allowMath = false): string {
-  const stripped = raw.replace(/[₹,\s]/g, "");
-  if (!allowMath) return sanitizeAmountInput(stripped);
-  let cleaned = stripped.replace(/[^\d.+\-*/()]/g, "");
-  cleaned = cleaned.replace(/\d+(\.\d*)?/g, (token) => {
-    const [integerPart, ...decimalParts] = token.split(".");
-    const trimmed = integerPart.replace(/^0+(?=\d)/, "") || "0";
-    if (decimalParts.length === 0) return trimmed;
-    return `${trimmed}.${decimalParts.join("").slice(0, 2)}`;
-  });
+/**
+ * Keep the raw amount close to what the person typed so validation can explain
+ * bad input (letters, extra decimals, over-long values) instead of silently
+ * changing it. Only grouping separators, ₹ signs and spaces are stripped; the
+ * display layer adds Indian grouping back.
+ */
+export function sanitizeMoneyInput(raw: string): string {
+  let cleaned = raw.replace(/[₹,\s]/g, "");
   if (cleaned.length > 48) cleaned = cleaned.slice(0, 48);
   return cleaned;
 }
 
 /** True when the input looks like a quick-math expression rather than a plain amount. */
 export function hasMathExpression(raw: string): boolean {
-  return /[+\-*/()]/.test(raw.replace(/^[+-]/, ""));
-}
-
-/**
- * Safely evaluate simple rupee arithmetic ("120+80" → 200). Supports + - * /,
- * decimals and parentheses. Returns null for invalid or incomplete input.
- */
-export function evaluateMoneyExpression(raw: string): number | null {
-  const cleaned = raw.replace(/[₹,\s]/g, "");
-  if (!cleaned || !/^[\d.+\-*/()]+$/.test(cleaned)) return null;
-  if (cleaned.length > 48) return null;
-  let index = 0;
-
-  const peek = () => cleaned[index];
-
-  function parseExpression(): number {
-    let value = parseTerm();
-    while (peek() === "+" || peek() === "-") {
-      const operator = cleaned[index++];
-      const right = parseTerm();
-      value = operator === "+" ? value + right : value - right;
-    }
-    return value;
-  }
-
-  function parseTerm(): number {
-    let value = parseFactor();
-    while (peek() === "*" || peek() === "/") {
-      const operator = cleaned[index++];
-      const right = parseFactor();
-      if (operator === "*") {
-        value *= right;
-      } else {
-        if (right === 0) throw new Error("division by zero");
-        value /= right;
-      }
-    }
-    return value;
-  }
-
-  function parseFactor(): number {
-    if (peek() === "+") {
-      index += 1;
-      return parseFactor();
-    }
-    if (peek() === "-") {
-      index += 1;
-      return -parseFactor();
-    }
-    if (peek() === "(") {
-      index += 1;
-      const value = parseExpression();
-      if (peek() !== ")") throw new Error("unbalanced");
-      index += 1;
-      return value;
-    }
-    return parseNumber();
-  }
-
-  function parseNumber(): number {
-    const start = index;
-    while (index < cleaned.length && /[\d.]/.test(cleaned[index])) index += 1;
-    const token = cleaned.slice(start, index);
-    if (!/^(\d+(\.\d*)?|\.\d+)$/.test(token)) throw new Error("number expected");
-    const value = Number(token);
-    if (!Number.isFinite(value)) throw new Error("not finite");
-    return value;
-  }
-
-  try {
-    const value = parseExpression();
-    if (index !== cleaned.length || !Number.isFinite(value)) return null;
-    return Math.round(value * 1_000_000) / 1_000_000;
-  } catch {
-    return null;
-  }
+  return isMathAmount(raw);
 }
 
 /**
@@ -149,11 +55,8 @@ export function evaluateMoneyExpression(raw: string): number | null {
  * integer paise. Returns null when invalid.
  */
 export function parseAmountToPaise(raw: string, allowMath = false): number | null {
-  if (!raw.trim()) return null;
-  if (!allowMath) return parseRupeesToPaise(raw);
-  const value = evaluateMoneyExpression(raw);
-  if (value === null) return null;
-  return Math.round(value * 100);
+  const result = parseAmount(raw, { allowMath });
+  return result.ok ? result.paise : null;
 }
 
 /** Indian short month label, e.g. "2026-12" → "Dec". */
@@ -206,4 +109,34 @@ export function groupTransactionsByDate<T extends { date: string }>(
       label: dateGroupLabel(date, today),
       rows: groupRows,
     }));
+}
+
+/** True when net worth has data dated before the current month to compare against. */
+export function hasNetWorthBaseline(
+  earliestDataDate: string | null | undefined,
+  today: string,
+): boolean {
+  if (!earliestDataDate || !isValidISODate(earliestDataDate) || !isValidISODate(today)) {
+    return false;
+  }
+  return earliestDataDate.slice(0, 7) < today.slice(0, 7);
+}
+
+export type NetWorthDeltaTone = "positive" | "negative" | "muted";
+
+export function netWorthDeltaTone(
+  changePaise: number,
+  hasBaseline: boolean,
+): NetWorthDeltaTone {
+  if (!hasBaseline) return "muted";
+  if (changePaise > 0) return "positive";
+  if (changePaise < 0) return "negative";
+  return "muted";
+}
+
+/** Copy for the net worth movement; day-one accounts say they started this month. */
+export function netWorthDeltaCopy(changePaise: number, hasBaseline: boolean): string {
+  if (!hasBaseline) return "Started this month";
+  if (changePaise === 0) return "No change vs last month";
+  return `${changePaise > 0 ? "+" : "−"}${formatINR(Math.abs(changePaise))} vs last month`;
 }

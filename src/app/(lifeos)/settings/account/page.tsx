@@ -155,7 +155,7 @@ export default async function AccountSettingsPage({
       </Section>
 
       <Section title="Delete account" description="Permanent and immediate.">
-        <DeleteAccountSection email={user.email} ownerBlocked={ownerBlocked} />
+        <DeleteAccountSection email={user.email} ownerBlocked={ownerBlocked} hasPassword={hasPassword} />
       </Section>
     </SettingsFrame>
   );

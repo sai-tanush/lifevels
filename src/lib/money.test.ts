@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  MAX_AMOUNT_PAISE,
+  MAX_AMOUNT_RUPEES,
   PAISE_PER_RUPEE,
   formatINR,
   paiseToRupees,
+  parseAmount,
   parseRupeesToPaise,
   rupeesToPaise,
   sumPaise,
@@ -53,6 +56,14 @@ describe("formatINR", () => {
     expect(formatINR(30, { decimals: true })).toBe("₹0.30");
   });
 
+  it("shows fractional paise by default and keeps whole rupees concise", () => {
+    expect(formatINR(25055)).toBe("₹250.55");
+    expect(formatINR(123450)).toBe("₹1,234.50");
+    expect(formatINR(30)).toBe("₹0.30");
+    expect(formatINR(-25055)).toBe("-₹250.55");
+    expect(formatINR(15000000)).toBe("₹1,50,000");
+  });
+
   it("handles negative values and explicit plus signs", () => {
     expect(formatINR(-1234500)).toBe("-₹12,345");
     expect(formatINR(1234500, { signed: true })).toBe("+₹12,345");
@@ -67,6 +78,63 @@ describe("formatINR", () => {
   });
 });
 
+describe("parseAmount", () => {
+  const cases: Array<{
+    input: string;
+    options?: Parameters<typeof parseAmount>[1];
+    paise?: number;
+    code?: string;
+    message?: string;
+  }> = [
+    { input: "1,50,000", paise: 15000000 },
+    { input: "150,000", paise: 15000000 },
+    { input: "₹ 2,000.50", paise: 200050 },
+    { input: "₹1,250.50", paise: 125050 },
+    { input: " 99.5 ", paise: 9950 },
+    { input: "250.55", paise: 25055 },
+    { input: "0.1+0.2", options: { allowMath: true }, paise: 30 },
+    { input: "120+80", options: { allowMath: true }, paise: 20000 },
+    { input: "120+80", code: "invalid", message: "Enter a valid amount, numbers only." },
+    { input: "1e9", code: "invalid", message: "Enter a valid amount, numbers only." },
+    { input: "abc", code: "invalid", message: "Enter a valid amount, numbers only." },
+    { input: "+500", code: "invalid", message: "Enter a valid amount, numbers only." },
+    { input: "12.", code: "invalid", message: "Enter a valid amount, numbers only." },
+    { input: "-500", code: "negative", message: "Amount can't be negative." },
+    { input: "-500", options: { allowNegative: true }, paise: -50000 },
+    { input: "250.555", code: "decimals", message: "Use at most 2 decimal places." },
+    { input: "0", code: "zero", message: "Amount must be more than zero." },
+    { input: "0", options: { allowZero: true }, paise: 0 },
+    {
+      input: "99999999999999",
+      code: "tooLarge",
+      message: "That amount is too large.",
+    },
+    {
+      input: "1,00,00,00,000",
+      options: { allowZero: true },
+      paise: MAX_AMOUNT_PAISE,
+    },
+    {
+      input: "1,00,00,00,001",
+      code: "tooLarge",
+      message: "That amount is too large.",
+    },
+    { input: "1000000000", paise: MAX_AMOUNT_RUPEES * PAISE_PER_RUPEE },
+    { input: "", code: "empty", message: "Enter an amount first." },
+    { input: "₹", code: "empty", message: "Enter an amount first." },
+  ];
+
+  it.each(cases)("parses $input as $paise $code", ({ input, options, paise, code, message }) => {
+    const result = parseAmount(input, options);
+    if (code) {
+      expect(result).toEqual({ ok: false, code, message });
+    } else {
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.paise).toBe(paise);
+    }
+  });
+});
+
 describe("parseRupeesToPaise", () => {
   it("parses plain, grouped and prefixed rupee strings", () => {
     expect(parseRupeesToPaise("1250")).toBe(125000);
@@ -75,9 +143,10 @@ describe("parseRupeesToPaise", () => {
     expect(parseRupeesToPaise(" 99.5 ")).toBe(9950);
   });
 
-  it("rejects non-numeric and over-precise input", () => {
+  it("rejects non-numeric, negative and over-precise input", () => {
     expect(parseRupeesToPaise("")).toBeNull();
     expect(parseRupeesToPaise("abc")).toBeNull();
+    expect(parseRupeesToPaise("-500")).toBeNull();
     expect(parseRupeesToPaise("12.345")).toBeNull();
     expect(parseRupeesToPaise("12.")).toBeNull();
     expect(parseRupeesToPaise("1e3")).toBeNull();

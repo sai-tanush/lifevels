@@ -90,6 +90,10 @@ beforeAll(async () => {
   legacyClient = await import("@/server/db/client");
   const seed = await import("@/server/db/seed");
   seed.seedDefaultsOnFirstBoot(legacyClient.db);
+  legacyClient.sqlite.exec(`
+    insert into trackers (id, name, kind, unit, target_value, target_period)
+    values ('test-badminton', 'Badminton', 'duration', 'min', 60, 'week');
+  `);
 
   const systemMigrate = await import("@/server/system/migrate");
   systemMigrate.runSystemMigrations();
@@ -241,6 +245,24 @@ describe("activity import and idempotency", () => {
       .all()
       .filter((row) => row.sourceId === "strava:90001" && row.reason === "workout.finish");
     expect(xpAfter).toHaveLength(1);
+  });
+
+  it("caps a long imported activity at 400 session XP", async () => {
+    const activity = strava.normalizeStravaActivity(
+      rawActivity({ id: 90003, name: "Ultra Run", elapsed_time: 36000, moving_time: 36000 }),
+    );
+    expect(activity).not.toBeNull();
+    const imported = await strava.importStravaActivity(activity!);
+    expect(imported.workoutId).toBeTruthy();
+
+    const rows = legacyClient.db
+      .select()
+      .from(schema.xpEvents)
+      .all()
+      .filter((row) => row.module === "gym");
+    expect(rows.reduce((sum, row) => sum + row.xp, 0)).toBe(400);
+    const workoutXp = rows.find((row) => row.reason === "workout.finish");
+    expect(workoutXp?.xp).toBe(300);
   });
 
   it("logs badminton to the matching tracker and tennis as a generic sport workout", async () => {

@@ -14,6 +14,10 @@ const systemDbPath = process.env.SYSTEM_DATABASE_PATH?.trim()
 const usersDir = process.env.USERS_DIR?.trim()
   ? path.resolve(process.cwd(), process.env.USERS_DIR.trim())
   : dbPath.replace(/\.db$/i, "-users");
+const backupDir = path.resolve(
+  process.cwd(),
+  process.env.BACKUP_DIR?.trim() || "./data/e2e-backups",
+);
 
 function seed(env: NodeJS.ProcessEnv): void {
   const result = spawnSync("npx", ["tsx", "scripts/seed.ts"], {
@@ -31,10 +35,12 @@ if (command === "reset") {
   }
   fs.rmSync(usersDir, { recursive: true, force: true });
   fs.rmSync(devMailDir, { recursive: true, force: true });
+  fs.rmSync(backupDir, { recursive: true, force: true });
   console.log(`E2E database reset: ${dbPath}`);
   console.log(`E2E system database reset: ${systemDbPath}`);
   console.log(`E2E users directory cleared: ${usersDir}`);
   console.log(`E2E dev mail cleared: ${devMailDir}`);
+  console.log(`E2E backups cleared: ${backupDir}`);
 } else if (command === "seed") {
   seed(process.env);
   console.log(`E2E database seeded: ${dbPath}`);

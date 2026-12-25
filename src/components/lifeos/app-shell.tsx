@@ -167,7 +167,7 @@ export function AppShell({
           )}
         >
           <TopBar pathname={pathname} />
-          <main className="lifeos-main @container flex-1 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 md:px-12 md:pb-16 md:pt-0 lg:px-24">
+          <main className="lifeos-main @container flex-1 px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-6 md:px-12 md:pb-16 md:pt-0 lg:px-24">
             <div
               key={pathname}
               data-route-key={pathname}
@@ -261,7 +261,7 @@ function TopBar({ pathname }: { pathname: string }) {
               <Search className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span className="sr-only">Search and commands</span>
               <span className="hidden lg:inline">Search</span>
-              <kbd className="rounded-[4px] border border-border px-1.5 py-0.5 font-mono text-[11px] text-text-muted">
+              <kbd className="hidden rounded-[4px] border border-border px-1.5 py-0.5 font-mono text-[11px] text-text-muted md:inline">
                 ⌘K
               </kbd>
             </button>

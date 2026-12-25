@@ -57,6 +57,22 @@ export function resetAgentState(
   }
 }
 
+/** Clears POST /api/backups throttles so specs that run backups do not block each other. */
+export function clearBackupThrottle(): void {
+  const dbPath = path.resolve(process.cwd(), process.env.DATABASE_PATH?.trim() || "./data/e2e.db");
+  const systemPath = process.env.SYSTEM_DATABASE_PATH?.trim()
+    ? path.resolve(process.cwd(), process.env.SYSTEM_DATABASE_PATH.trim())
+    : dbPath.replace(/\.db$/i, ".system.db");
+  if (!fs.existsSync(systemPath)) return;
+  const system = new Database(systemPath);
+  try {
+    system.pragma("busy_timeout = 5000");
+    system.prepare("delete from auth_attempts where key like 'backups:run:%'").run();
+  } finally {
+    system.close();
+  }
+}
+
 /**
  * Clears admin metadata tables in the system database so admin specs do not
  * inherit login events, outbox rows, audit rows, activity, errors or agent

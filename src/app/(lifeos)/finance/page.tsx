@@ -20,7 +20,7 @@ import { currentMonth, formatMonth, todayISO } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
 import { formatPercent } from "@/lib/format";
 import { getFinanceOverview, materializeRecurring } from "@/server/services/finance";
-import { getNetWorthSeries } from "@/server/services/networth";
+import { getNetWorthHistoryStart, getNetWorthSeries } from "@/server/services/networth";
 import { getAppSettings } from "@/server/settings";
 import { PageTour } from "@/components/onboarding/tours/page-tour";
 import { NetWorthSummary } from "@/components/finance/networth/networth-summary";
@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import {
   deltaCopy as deltaText,
   groupTransactionsByDate,
+  hasNetWorthBaseline,
   isISOMonth,
 } from "@/components/finance/utils";
 
@@ -59,11 +60,13 @@ export default async function FinancePage({
   const month = isISOMonth(params.month) ? params.month : current;
 
   await materializeRecurring(today);
-  const [overview, netWorthSeries] = await Promise.all([
+  const [overview, netWorthSeries, netWorthHistoryStart] = await Promise.all([
     getFinanceOverview(month),
     getOverviewNetWorthSeries(today),
+    getNetWorthHistoryStart(),
   ]);
   const netWorth = netWorthSeries[netWorthSeries.length - 1];
+  const hasNetWorthHistory = hasNetWorthBaseline(netWorthHistoryStart, today);
   const { summary, previous, monthlyTotals, categoryBreakdown, budgetHealth, recentTransactions } =
     overview;
 
@@ -138,7 +141,11 @@ export default async function FinancePage({
       </div>
 
       <div data-tour="finance-networth">
-        <NetWorthSummary netWorth={netWorth} series={netWorthSeries} />
+        <NetWorthSummary
+          netWorth={netWorth}
+          series={netWorthSeries}
+          hasHistory={hasNetWorthHistory}
+        />
       </div>
 
       {isEmpty ? (

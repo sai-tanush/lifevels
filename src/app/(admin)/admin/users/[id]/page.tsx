@@ -17,6 +17,7 @@ import {
 } from "@/components/admin/users/format";
 import { TokenControls, type TokenControlRow } from "@/components/admin/users/token-controls";
 import { UserAccessControls } from "@/components/admin/users/user-access-controls";
+import { AuditDetail } from "@/components/admin/audit/audit-detail";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { Page } from "@/components/lifeos/page";
 import { PageHeader, PropertyRow } from "@/components/lifeos/page-header";
@@ -291,8 +292,12 @@ export default async function AdminUserDetailPage({
                 </div>
                 <p className="mt-0.5 text-[12px] text-text-muted">
                   By {entry.actorId === admin.id ? "Owner" : `${entry.actorId.slice(0, 8)}…`}
-                  {entry.detailJson !== "{}" ? ` · ${entry.detailJson}` : ""}
                 </p>
+                {entry.detailJson !== "{}" ? (
+                  <div className="mt-1.5">
+                    <AuditDetail detailJson={entry.detailJson} />
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>

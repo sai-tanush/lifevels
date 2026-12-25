@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   addMonthsToMonth,
   monthKeyPeriod,
@@ -6,6 +7,8 @@ import {
   type ISODate,
   type ISOMonth,
 } from "@/lib/dates";
+import { getDb } from "@/server/db/context";
+import { finAccounts, finTransfers, invValuations, transactions } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
 import { computeNetWorth, type NetWorth } from "@/lib/ledger";
 import { getAccountBalances } from "./accounts";
@@ -44,4 +47,33 @@ export async function getNetWorthSeries(months = 12, today?: ISODate): Promise<N
     points.push({ month, ...(await getNetWorth(end)) });
   }
   return points;
+}
+
+/**
+ * Earliest dated finance data that can give net worth a prior-month baseline:
+ * account opening dates, transaction or transfer dates and investment
+ * valuation snapshots.
+ */
+export async function getNetWorthHistoryStart(): Promise<ISODate | null> {
+  const db = await getDb();
+  const [accountRow] = await db
+    .select({ value: sql<string | null>`min(${finAccounts.openingDate})` })
+    .from(finAccounts);
+  const [transactionRow] = await db
+    .select({ value: sql<string | null>`min(${transactions.date})` })
+    .from(transactions);
+  const [transferRow] = await db
+    .select({ value: sql<string | null>`min(${finTransfers.date})` })
+    .from(finTransfers);
+  const [valuationRow] = await db
+    .select({ value: sql<string | null>`min(${invValuations.date})` })
+    .from(invValuations);
+  const dates = [
+    accountRow?.value,
+    transactionRow?.value,
+    transferRow?.value,
+    valuationRow?.value,
+  ].filter((value): value is string => Boolean(value));
+  if (dates.length === 0) return null;
+  return dates.sort()[0] ?? null;
 }

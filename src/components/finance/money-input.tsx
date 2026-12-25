@@ -63,8 +63,8 @@ export const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(fu
     const el = event.target;
     const rawValue = el.value;
     const caret = el.selectionStart ?? rawValue.length;
-    const beforeClean = sanitizeMoneyInput(rawValue.slice(0, caret), allowMath);
-    const nextRaw = sanitizeMoneyInput(rawValue, allowMath);
+    const beforeClean = sanitizeMoneyInput(rawValue.slice(0, caret));
+    const nextRaw = sanitizeMoneyInput(rawValue);
     const nextDisplay = formatMoneyDisplay(nextRaw);
     let pos = 0;
     let seen = 0;
@@ -80,7 +80,10 @@ export const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(fu
     if (allowMath && value && hasMathExpression(value)) {
       const result = evaluateMoneyExpression(value);
       if (result !== null && result > 0) {
-        onChange(String(Math.round(result * 100) / 100));
+        const paise = result * 100;
+        if (Math.abs(paise - Math.round(paise)) <= 1e-6) {
+          onChange(String(Math.round(paise) / 100));
+        }
       }
     }
     onBlur?.(event);

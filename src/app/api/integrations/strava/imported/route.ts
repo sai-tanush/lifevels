@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { UnauthorizedError } from "@/server/db/context";
 import {
   findStravaDuplicates,
   getStravaImportedWorkoutIds,
@@ -30,7 +31,10 @@ export async function GET(request: Request) {
       .map((duplicate) => duplicate.importedWorkoutId)
       .filter((id) => importedSet.has(id));
     return NextResponse.json({ imported, duplicateIds });
-  } catch {
+  } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      return NextResponse.json({ error: "Not signed in." }, { status: 401 });
+    }
     return NextResponse.json({ imported: [], duplicateIds: [] });
   }
 }

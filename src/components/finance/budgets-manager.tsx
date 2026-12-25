@@ -10,7 +10,7 @@ import { StatTile } from "@/components/lifeos/stat-tile";
 import { EmptyState } from "@/components/lifeos/empty-state";
 import { ProgressBar } from "@/components/lifeos/progress-bar";
 import { cn } from "@/lib/utils";
-import { formatINR } from "@/lib/money";
+import { formatINR, parseAmount } from "@/lib/money";
 import { formatPercent } from "@/lib/format";
 import {
   copyLastMonthBudgetsAction,
@@ -23,7 +23,7 @@ import { ResponsiveMoney } from "./money-value";
 import { useToast } from "@/components/lifeos/toast";
 import { CategoryIcon } from "./category-icon";
 import { MoneyInput } from "./money-input";
-import { paiseToInput, parseAmountToPaise } from "./utils";
+import { paiseToInput } from "./utils";
 
 function statusFor(pct: number): BudgetRow["status"] {
   return pct > 100 ? "over" : pct >= 80 ? "warning" : "ok";
@@ -50,7 +50,8 @@ function BudgetItemRow({
     setLimit(paiseToInput(row.limitPaise));
   }, [row.limitPaise]);
 
-  const dirty = parseAmountToPaise(limit) !== row.limitPaise;
+  const parsedLimit = parseAmount(limit);
+  const dirty = parsedLimit.ok ? parsedLimit.paise !== row.limitPaise : true;
 
   function startEditing() {
     setLimit(paiseToInput(row.limitPaise));
@@ -70,12 +71,13 @@ function BudgetItemRow({
 
   async function saveLimit() {
     if (pending) return;
-    const limitPaise = parseAmountToPaise(limit);
-    if (limitPaise === null || limitPaise <= 0) {
-      setError(`Enter a monthly limit above ${formatINR(0)}.`);
+    const parsed = parseAmount(limit);
+    if (!parsed.ok) {
+      setError(parsed.message);
       inputRef.current?.focus();
       return;
     }
+    const limitPaise = parsed.paise;
     if (limitPaise === row.limitPaise) {
       setEditing(false);
       setError(null);
@@ -394,11 +396,12 @@ export function BudgetsManager({
       setAddError("Choose a category.");
       return;
     }
-    const limitPaise = parseAmountToPaise(limit);
-    if (limitPaise === null || limitPaise <= 0) {
-      setAddError("Enter a valid limit.");
+    const parsed = parseAmount(limit);
+    if (!parsed.ok) {
+      setAddError(parsed.message);
       return;
     }
+    const limitPaise = parsed.paise;
     setAdding(true);
     setAddError(null);
     const result = await setBudgetAction({ categoryId, month, limitPaise });

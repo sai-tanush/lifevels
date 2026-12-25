@@ -102,6 +102,34 @@ describe("device and presence filters", () => {
     expect(presence.shouldRecordPresence("/favicon.ico")).toBe(false);
     expect(presence.shouldRecordPresence("/icons/icon-192.png")).toBe(false);
     expect(presence.shouldRecordPresence("/api/backups")).toBe(false);
+    expect(presence.shouldRecordPresence("/not-a-real-page")).toBe(false);
+  });
+});
+
+describe("shouldTrackPresence", () => {
+  it("ignores admin paths for non-owners and inactive owners", () => {
+    const activeOwner = { role: "owner" as const, status: "active" as const };
+    const activeMember = { role: "member" as const, status: "active" as const };
+    const disabledOwner = { role: "owner" as const, status: "disabled" as const };
+
+    expect(presence.shouldTrackPresence("/admin", activeOwner)).toBe(true);
+    expect(presence.shouldTrackPresence("/admin/audit", activeOwner)).toBe(true);
+    expect(presence.shouldTrackPresence("/admin", activeMember)).toBe(false);
+    expect(presence.shouldTrackPresence("/admin/audit", activeMember)).toBe(false);
+    expect(presence.shouldTrackPresence("/api/admin/users", activeMember)).toBe(false);
+    expect(presence.shouldTrackPresence("/admin?from=sidebar", activeMember)).toBe(false);
+    expect(presence.shouldTrackPresence("/admin", disabledOwner)).toBe(false);
+    expect(presence.shouldTrackPresence("/admin", null)).toBe(false);
+  });
+
+  it("keeps normal app pages for active members and drops 404 paths", () => {
+    const activeOwner = { role: "owner" as const, status: "active" as const };
+    const activeMember = { role: "member" as const, status: "active" as const };
+    expect(presence.shouldTrackPresence("/dashboard", activeMember)).toBe(true);
+    expect(presence.shouldTrackPresence("/tasks?view=today", activeMember)).toBe(true);
+    expect(presence.shouldTrackPresence("/api/v1/tasks", activeMember)).toBe(true);
+    expect(presence.shouldTrackPresence("/totally-unknown/page", activeMember)).toBe(false);
+    expect(presence.shouldTrackPresence("/totally-unknown/page", activeOwner)).toBe(false);
   });
 });
 

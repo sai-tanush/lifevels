@@ -39,6 +39,11 @@ beforeAll(async () => {
   schema = await import("@/server/db/schema");
   const { seedDefaultsOnFirstBoot } = await import("@/server/db/seed");
   seedDefaultsOnFirstBoot(dbClient.db);
+  dbClient.sqlite.exec(`
+    insert into trackers (id, name, kind, unit, target_value) values
+      ('test-reading', 'Reading', 'count', 'pages', 20),
+      ('test-meditation', 'Meditation', 'bool', '', 1);
+  `);
   reminders = await import("./reminders");
   checkin = await import("@/server/agent/checkin");
   dailyService = await import("@/server/services/daily");

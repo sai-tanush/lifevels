@@ -26,7 +26,7 @@ import { getSignupPolicyView } from "@/server/admin/system/signup-policy";
 import { getStorageOverview } from "@/server/admin/system/storage";
 import { hasPasswordCredential } from "@/server/system/credentials";
 import { cn } from "@/lib/utils";
-import { formatBytes } from "@/server/jobs/backups";
+import { formatBytes } from "@/lib/format-bytes";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "System" };
@@ -249,7 +249,7 @@ export default async function AdminSystemPage() {
               }
             />
           </div>
-          <div className="bg-bg p-4">
+          <div className="bg-bg p-4" data-testid="system-backup-size">
             <StatTile
               label="Backup size"
               value={backups.lastBackup ? formatBytes(backups.lastBackup.totalSize) : "—"}
@@ -273,7 +273,7 @@ export default async function AdminSystemPage() {
               }
             />
           </div>
-          <div className="bg-bg p-4">
+          <div className="bg-bg p-4" data-testid="system-disk-free">
             <StatTile
               label="Disk free"
               value={backups.disk ? formatBytes(backups.disk.freeBytes) : "Unknown"}

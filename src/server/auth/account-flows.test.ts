@@ -40,6 +40,7 @@ function clearAuthData() {
   client.systemDb.delete(schema.emailOutbox).run();
   client.systemDb.delete(schema.authTokens).run();
   client.systemDb.delete(schema.userCredentials).run();
+  client.systemDb.delete(schema.authAttempts).run();
   client.systemDb.delete(schema.users).run();
 }
 
@@ -570,3 +571,186 @@ describe("password changes in Settings", () => {
     50000,
   );
 });
+
+describe("disabled account sign-in", () => {
+  it(
+    "shows the disabled message only with the right password and keeps wrong passwords generic",
+    async () => {
+      await signUp("disabled@example.com");
+      await verifyUserFromOutbox("disabled@example.com");
+      const user = users.findUserByEmail("disabled@example.com")!;
+      client.systemDb
+        .update(schema.users)
+        .set({ status: "disabled" })
+        .where(eq(schema.users.id, user.id))
+        .run();
+
+      expect(
+        await flows.authenticateWithPassword({
+          email: "disabled@example.com",
+          password: GOOD_PASSWORD,
+        }),
+      ).toEqual({
+        ok: false,
+        error: "This account is disabled. Contact the person who runs this Lifevels.",
+        reason: "disabled",
+      });
+
+      expect(
+        await flows.authenticateWithPassword({
+          email: "disabled@example.com",
+          password: "wrong-long-password",
+        }),
+      ).toEqual({
+        ok: false,
+        error: "Email or password is wrong.",
+        reason: "disabled",
+      });
+    },
+    40000,
+  );
+});
+
+describe("delete account confirmation", () => {
+  it(
+    "requires the current password for password accounts and rate limits wrong passwords",
+    async () => {
+      await signUp("delete-password@example.com");
+      const user = users.findUserByEmail("delete-password@example.com")!;
+      const input = {
+        userId: user.id,
+        email: user.email,
+        typedEmail: user.email,
+      };
+
+      expect(
+        await flows.verifyDeleteAccountConfirmation({
+          ...input,
+          password: GOOD_PASSWORD,
+        }),
+      ).toEqual({ ok: true });
+      expect(
+        await flows.verifyDeleteAccountConfirmation({
+          ...input,
+          typedEmail: "other@example.com",
+          password: GOOD_PASSWORD,
+        }),
+      ).toEqual({ ok: false, error: "That email doesn't match your account." });
+      expect(
+        await flows.verifyDeleteAccountConfirmation({
+          ...input,
+          password: "wrong-long-password",
+        }),
+      ).toEqual({ ok: false, error: "Current password is wrong." });
+      expect(
+        await flows.verifyDeleteAccountConfirmation({
+          ...input,
+          password: "",
+        }),
+      ).toEqual({ ok: false, error: "Current password is wrong." });
+
+      client.systemDb.delete(schema.authAttempts).run();
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        expect(
+          await flows.verifyDeleteAccountConfirmation({
+            ...input,
+            password: "wrong-long-password",
+          }),
+        ).toEqual({ ok: false, error: "Current password is wrong." });
+      }
+      expect(
+        await flows.verifyDeleteAccountConfirmation({
+          ...input,
+          password: GOOD_PASSWORD,
+        }),
+      ).toEqual({
+        ok: false,
+        error: "Too many tries. Wait a few minutes and try again.",
+      });
+    },
+    40000,
+  );
+
+  it(
+    "does not spend the rate limit budget on a correct password",
+    async () => {
+      await signUp("delete-release@example.com");
+      const user = users.findUserByEmail("delete-release@example.com")!;
+      const input = {
+        userId: user.id,
+        email: user.email,
+        typedEmail: user.email,
+      };
+
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        expect(
+          await flows.verifyDeleteAccountConfirmation({
+            ...input,
+            password: "wrong-long-password",
+          }),
+        ).toEqual({ ok: false, error: "Current password is wrong." });
+      }
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        expect(
+          await flows.verifyDeleteAccountConfirmation({
+            ...input,
+            password: GOOD_PASSWORD,
+          }),
+        ).toEqual({ ok: true });
+      }
+    },
+    40000,
+  );
+
+  it("treats a Google account with a password credential as password protected", async () => {
+    const google = users.upsertUserOnSignIn({ email: "delete-both@example.com" });
+    expect(google.ok).toBe(true);
+    if (!google.ok) return;
+    await credentials.setPasswordCredential(google.user.id, GOOD_PASSWORD);
+    const input = {
+      userId: google.user.id,
+      email: google.user.email,
+      typedEmail: google.user.email,
+      typedDelete: "DELETE",
+    };
+
+    expect(await flows.verifyDeleteAccountConfirmation(input)).toEqual({
+      ok: false,
+      error: "Current password is wrong.",
+    });
+    expect(
+      await flows.verifyDeleteAccountConfirmation({ ...input, password: GOOD_PASSWORD }),
+    ).toEqual({ ok: true });
+  });
+
+  it("requires the typed word DELETE and email for accounts without a password", async () => {
+    const google = users.upsertUserOnSignIn({ email: "delete-google@example.com" });
+    expect(google.ok).toBe(true);
+    if (!google.ok) return;
+    expect(credentialHasPassword(google.user.id)).toBe(false);
+    const input = {
+      userId: google.user.id,
+      email: google.user.email,
+      typedEmail: google.user.email,
+    };
+
+    expect(await flows.verifyDeleteAccountConfirmation(input)).toEqual({
+      ok: false,
+      error: "Type DELETE to confirm.",
+    });
+    expect(
+      await flows.verifyDeleteAccountConfirmation({ ...input, typedDelete: "delete" }),
+    ).toEqual({ ok: true });
+    expect(
+      await flows.verifyDeleteAccountConfirmation({
+        ...input,
+        typedDelete: "DELETE",
+        typedEmail: "other@example.com",
+      }),
+    ).toEqual({ ok: false, error: "That email doesn't match your account." });
+  });
+});
+
+function credentialHasPassword(userId: string): boolean {
+  return credentials.hasPasswordCredential(userId);
+}
