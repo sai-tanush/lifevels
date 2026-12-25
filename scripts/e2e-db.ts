@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import Database from "better-sqlite3";
+import { CHANGELOG_VERSION } from "../src/lib/changelog";
 
 const command = process.argv[2] ?? "reset";
 const dbPath = path.resolve(process.cwd(), process.env.DATABASE_PATH?.trim() || "./data/e2e.db");
@@ -25,6 +27,19 @@ function seed(env: NodeJS.ProcessEnv): void {
     env,
   });
   if (result.status !== 0) process.exit(result.status ?? 1);
+  // The seeded owner database stands in for an existing planner, not a fresh
+  // sign-up, so it skips the welcome wizard and the What's new card.
+  const sqlite = new Database(dbPath);
+  try {
+    sqlite.pragma("busy_timeout = 5000");
+    const upsert = sqlite.prepare(
+      "insert into settings (key, value, updated_at) values (?, ?, ?) on conflict(key) do update set value = excluded.value, updated_at = excluded.updated_at",
+    );
+    upsert.run("onboarding.status", "completed", Date.now());
+    upsert.run("whatsnew.seen_version", CHANGELOG_VERSION, Date.now());
+  } finally {
+    sqlite.close();
+  }
 }
 
 if (command === "reset") {

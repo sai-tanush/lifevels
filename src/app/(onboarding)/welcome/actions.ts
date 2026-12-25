@@ -23,8 +23,7 @@ import { MAX_AMOUNT_PAISE } from "@/lib/money";
 import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 export type SaveStepResult =
-  | { ok: true; summary: OnboardingSummary }
-  | { ok: false; error: string };
+  { ok: true; summary: OnboardingSummary; notice?: string } | { ok: false; error: string };
 
 export type SimpleResult = { ok: true } | { ok: false; error: string };
 
@@ -34,9 +33,7 @@ const welcomeSchema = z.object({
 
 const areasSchema = z.object({
   selected: z.array(z.string().trim().min(1).max(60)).max(30),
-  custom: z
-    .array(z.string().trim().min(1).max(60))
-    .max(12, "You can add up to 12 custom areas."),
+  custom: z.array(z.string().trim().min(1).max(60)).max(12, "You can add up to 12 custom areas."),
 });
 
 const goalDraftSchema = z.object({
@@ -116,7 +113,12 @@ function errorMessage(error: unknown): string {
   if (error instanceof z.ZodError) {
     return friendlyValidationMessage(error, {
       fallback: "Check the details and try again.",
-      labels: { custom: "Custom areas", selected: "Areas", accounts: "Accounts", budgets: "Budgets" },
+      labels: {
+        custom: "Custom areas",
+        selected: "Areas",
+        accounts: "Accounts",
+        budgets: "Budgets",
+      },
     });
   }
   if (error instanceof OnboardingActionError) {
@@ -126,8 +128,14 @@ function errorMessage(error: unknown): string {
   return "Could not save this step. Try again.";
 }
 
+function keptAreasNotice(names: string[]): string {
+  const list = names.join(", ");
+  return `Kept ${list} because ${names.length === 1 ? "it still has" : "they still have"} content attached.`;
+}
+
 export async function saveStepAction(step: number, payload: unknown): Promise<SaveStepResult> {
   try {
+    let notice: string | undefined;
     switch (step) {
       case 1: {
         const data = welcomeSchema.parse(payload);
@@ -136,7 +144,8 @@ export async function saveStepAction(step: number, payload: unknown): Promise<Sa
       }
       case 2: {
         const data = areasSchema.parse(payload);
-        await saveAreasStep(data);
+        const result = await saveAreasStep(data);
+        if (result.keptAreas.length > 0) notice = keptAreasNotice(result.keptAreas);
         break;
       }
       case 3: {
@@ -164,7 +173,7 @@ export async function saveStepAction(step: number, payload: unknown): Promise<Sa
     }
     if (step >= 1 && step <= 6) await completeStep(step);
     revalidateAll();
-    return { ok: true, summary: await getOnboardingSummary() };
+    return { ok: true, summary: await getOnboardingSummary(), ...(notice ? { notice } : {}) };
   } catch (error) {
     return { ok: false, error: errorMessage(error) };
   }
