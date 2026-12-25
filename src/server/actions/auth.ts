@@ -21,6 +21,7 @@ import {
   cancelScheduledDeletionOnSignIn,
   configuredOwnerEmail,
   ensureOwner,
+  isDeletionDue,
   touchLastLogin,
 } from "@/server/system/users";
 
@@ -97,6 +98,10 @@ export async function loginAction(_prev: LoginState | undefined, formData: FormD
   if (owner.status === "disabled") {
     log({ userId: owner.id, email: owner.email, success: false, reason: "disabled" });
     return { error: "This account is disabled." };
+  }
+  if (isDeletionDue(owner)) {
+    log({ userId: owner.id, email: owner.email, success: false, reason: "deletion_due" });
+    return { error: AUTH_MESSAGES.accountDeletionDue };
   }
   const cancellation = cancelScheduledDeletionOnSignIn(owner);
   const signedInOwner = cancellation.user;

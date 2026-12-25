@@ -51,6 +51,7 @@ const REASON_LABELS: Record<string, string> = {
   wrong_password: "Wrong password",
   unverified: "Email unverified",
   disabled: "Account disabled",
+  deletion_due: "Deletion due",
   rate_limited: "Rate limited",
   not_allowed: "Not allowed",
   failed: "Failed",

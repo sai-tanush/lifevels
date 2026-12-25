@@ -20,6 +20,7 @@ import {
   bumpSessionVersion,
   cancelScheduledDeletionOnSignIn,
   createUserAccount,
+  isDeletionDue,
   findUserByEmail,
   findUserById,
   isValidUserEmail,
@@ -38,7 +39,7 @@ export type FlowResult = { ok: true } | { ok: false; error: string };
 
 export type ResetPasswordResult = { ok: true; userId: string } | { ok: false; error: string };
 
-export type LoginFailureReason = "wrong_password" | "unverified" | "disabled";
+export type LoginFailureReason = "wrong_password" | "unverified" | "disabled" | "deletion_due";
 
 export type LoginFlowResult =
   | { ok: true; user: User; deletionCancelled?: true }
@@ -321,6 +322,9 @@ export async function authenticateWithPassword({
       unverified: true,
       reason: "unverified",
     };
+  }
+  if (isDeletionDue(user, now)) {
+    return { ok: false, error: AUTH_MESSAGES.accountDeletionDue, reason: "deletion_due" };
   }
   const cancellation = cancelScheduledDeletionOnSignIn(user, now);
   return cancellation.cancelled

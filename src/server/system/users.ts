@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { and, count, eq, isNotNull, lte, ne, notLike } from "drizzle-orm";
 import { parseAllowedEmails } from "@/lib/auth/google-signin";
+import { AUTH_MESSAGES } from "@/lib/auth/messages";
 import { ADMIN_DEMO_USER_PREFIX, isAdminDemoEmail, isAdminDemoUserId } from "@/lib/admin-demo";
 import { getEffectiveSignupPolicy } from "@/server/admin/system/signup-policy";
 import { invalidateUserTokens } from "./auth-tokens";
@@ -11,7 +12,7 @@ import { appDatabasePath, memberDatabasePath } from "./paths";
 import { clearUserCache } from "./user-cache";
 import { apiTokens, authTokens, userCredentials, users, type User } from "./schema";
 
-export type SignInRefusal = "not_allowed" | "disabled" | "max_users";
+export type SignInRefusal = "not_allowed" | "disabled" | "deletion_due" | "max_users";
 
 export type UpsertUserResult =
   | { ok: true; user: User; created: boolean; reason: null; deletionCancelled?: true }
@@ -21,6 +22,7 @@ export type UpsertUserInput = {
   email: string;
   name?: string | null;
   image?: string | null;
+  now?: Date;
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -93,6 +95,16 @@ function ownerHasOtherUsers(userId: string): boolean {
 }
 
 export const DELETION_COOLING_OFF_MS = 24 * 60 * 60 * 1000;
+export const DELETION_DUE_MESSAGE = AUTH_MESSAGES.accountDeletionDue;
+
+/** True once the cooling-off has elapsed and the account is pending purge. */
+export function isDeletionDue(
+  user: Pick<User, "deletionScheduledAt">,
+  now: Date = new Date(),
+): boolean {
+  const scheduledFor = user.deletionScheduledAt;
+  return Boolean(scheduledFor && scheduledFor.getTime() <= now.getTime());
+}
 
 export type ScheduleUserDeletionResult =
   | {
@@ -152,8 +164,7 @@ export function cancelScheduledDeletionOnSignIn(
   now: Date = new Date(),
 ): { user: User; cancelled: boolean } {
   if (user.status !== "active") return { user, cancelled: false };
-  const scheduledFor = user.deletionScheduledAt;
-  if (!scheduledFor || scheduledFor.getTime() <= now.getTime()) {
+  if (!user.deletionScheduledAt || isDeletionDue(user, now)) {
     return { user, cancelled: false };
   }
   systemDb.update(users).set({ deletionScheduledAt: null }).where(eq(users.id, user.id)).run();
@@ -349,9 +360,10 @@ export function upsertUserOnSignIn(input: UpsertUserInput): UpsertUserResult {
   if (existing) {
     if (isAdminDemoUserId(existing.id)) return refuse("not_allowed");
     if (existing.status === "disabled") return refuse("disabled");
+    const now = input.now ?? new Date();
+    if (isDeletionDue(existing, now)) return refuse("deletion_due");
 
     const adopted = adoptOwnerIfEligible(existing);
-    const now = new Date();
     const wasUnverified = !adopted.emailVerifiedAt;
     const updates: Partial<typeof users.$inferInsert> = {
       lastLoginAt: now,
@@ -372,7 +384,7 @@ export function upsertUserOnSignIn(input: UpsertUserInput): UpsertUserResult {
       : { ok: true, user: cancellation.user, created: false, reason: null };
   }
 
-  const now = new Date();
+  const now = input.now ?? new Date();
   return createUserAccount({
     email,
     name: input.name,

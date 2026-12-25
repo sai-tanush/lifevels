@@ -93,7 +93,7 @@ function systemUserRow(userId: string): SystemUserRow | null {
   });
 }
 
-function setDeletionScheduledAt(userId: string, timestampMs: number): void {
+function setDeletionScheduledAt(userId: string, timestampMs: number | null): void {
   withSystemDb((sqlite) => {
     sqlite
       .prepare("update users set deletion_scheduled_at = ? where id = ?")
@@ -398,5 +398,75 @@ test("the owner can cancel a scheduled deletion from the user detail page with r
     expect(auditCount("user.deletion_cancel", user.id)).toBe(1);
   } finally {
     await user.context.close();
+  }
+});
+
+test("signing in after the deadline is refused without revealing the due state to a wrong password", async ({
+  browser,
+  baseURL,
+}) => {
+  const user = await createUser(browser, baseURL!, {
+    prefix: "due-login",
+    name: "Due Login Person",
+    password: PASSWORD,
+  });
+  try {
+    await scheduleDeletionViaUi(user.page, user.email, PASSWORD);
+    setDeletionScheduledAt(user.id, Date.now() - 60_000);
+
+    await submitLogin(user.page, user.email, "wrong-long-password");
+    await expect(user.page.locator("#login-error")).toHaveText("Email or password is wrong.");
+    expect(systemUserRow(user.id)?.deletion_scheduled_at).not.toBeNull();
+
+    await submitLogin(user.page, user.email, PASSWORD);
+    await expect(user.page.locator("#login-error")).toHaveText(
+      "This account is scheduled for deletion and can no longer be recovered.",
+    );
+    expect(systemUserRow(user.id)?.deletion_scheduled_at).not.toBeNull();
+    await user.page.goto("/dashboard");
+    await expect(user.page).toHaveURL(/\/login\?next=/);
+  } finally {
+    await user.context.close();
+  }
+});
+
+test("admin does not show the cancel control on the owner's own scheduled deletion row", async ({
+  browser,
+  baseURL,
+  page: ownerPage,
+}) => {
+  const owner = withSystemDb((sqlite) => {
+    const row = sqlite.prepare("select id from users where role = 'owner' limit 1").get() as
+      { id: string } | undefined;
+    return row ?? null;
+  });
+  expect(owner, "owner account exists after auth setup").not.toBeNull();
+  if (!owner) return;
+
+  const member = await createUser(browser, baseURL!, {
+    prefix: "own-row",
+    name: "Other Scheduled Person",
+    password: PASSWORD,
+  });
+  const scheduledAt = Date.now() + 60 * 60 * 1000;
+  try {
+    await ownerPage.context().clearCookies({ name: "lifevels_admin_reauth" });
+    setDeletionScheduledAt(owner.id, scheduledAt);
+    setDeletionScheduledAt(member.id, scheduledAt);
+
+    await ownerPage.goto(`/admin/users/${owner.id}`);
+    await waitForHydrated(ownerPage);
+    await expect(ownerPage.getByTestId("admin-user-deletion-scheduled")).toContainText(
+      "Deletion scheduled for",
+    );
+    await expect(ownerPage.getByTestId("admin-cancel-deletion-reauth")).toHaveCount(0);
+    await expect(ownerPage.getByTestId("admin-cancel-deletion")).toHaveCount(0);
+
+    await ownerPage.goto(`/admin/users/${member.id}`);
+    await waitForHydrated(ownerPage);
+    await expect(ownerPage.getByTestId("admin-cancel-deletion-reauth")).toBeVisible();
+  } finally {
+    setDeletionScheduledAt(owner.id, null);
+    await member.context.close();
   }
 });

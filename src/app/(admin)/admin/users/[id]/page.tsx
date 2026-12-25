@@ -36,11 +36,7 @@ import { hasPasswordCredential } from "@/server/system/credentials";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "User" };
 
-export default async function AdminUserDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function AdminUserDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const admin = await requireSuperAdmin();
   const { id } = await params;
   const detail = getUserDetail(id);
@@ -98,7 +94,11 @@ export default async function AdminUserDetailPage({
             <span className="inline-flex flex-wrap items-center gap-1.5">
               <span
                 data-testid="admin-user-status"
-                className={detail.status === "active" ? "font-medium text-success" : "font-medium text-danger"}
+                className={
+                  detail.status === "active"
+                    ? "font-medium text-success"
+                    : "font-medium text-danger"
+                }
               >
                 {detail.status === "active" ? "Active" : "Disabled"}
               </span>
@@ -183,13 +183,22 @@ export default async function AdminUserDetailPage({
         <TokenControls userId={detail.id} email={detail.email} tokens={tokenRows} />
       </Section>
 
-      <Section title="Email history" description="Queued and sent transactional emails. Variables are never shown.">
+      <Section
+        title="Email history"
+        description="Queued and sent transactional emails. Variables are never shown."
+      >
         {detail.emailHistory.length === 0 ? (
           <EmptyState title="No emails have been queued for this user." />
         ) : (
-          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border" data-testid="admin-email-history">
+          <ul
+            className="divide-y divide-border overflow-hidden rounded-lg border border-border"
+            data-testid="admin-email-history"
+          >
             {detail.emailHistory.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-3 py-2.5">
+              <li
+                key={item.id}
+                className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-3 py-2.5"
+              >
                 <span className="text-[13px] font-medium text-text">
                   {emailTemplateLabel(item.template)}
                 </span>
@@ -210,12 +219,17 @@ export default async function AdminUserDetailPage({
         {detail.loginEvents.length === 0 ? (
           <EmptyState title="No sign-in attempts recorded yet." />
         ) : (
-          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border" data-testid="admin-login-events">
+          <ul
+            className="divide-y divide-border overflow-hidden rounded-lg border border-border"
+            data-testid="admin-login-events"
+          >
             {detail.loginEvents.map((event) => (
               <li key={event.id} className="px-3 py-2.5" data-testid="admin-login-event">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
-                    <span className="font-medium text-text">{LOGIN_METHOD_LABELS[event.method]}</span>
+                    <span className="font-medium text-text">
+                      {LOGIN_METHOD_LABELS[event.method]}
+                    </span>
                     <span className={event.success ? "text-success" : "text-danger"}>
                       {event.success ? "Signed in" : LOGIN_REASON_LABELS[event.reason]}
                     </span>
@@ -276,8 +290,16 @@ export default async function AdminUserDetailPage({
             <div className="bg-bg p-4">
               <StatTile
                 label="Last run"
-                value={detail.agentCounters.lastRunAt ? formatRelative(detail.agentCounters.lastRunAt, now) : "—"}
-                hint={detail.agentCounters.lastRunAt ? formatIstDateTime(detail.agentCounters.lastRunAt) : undefined}
+                value={
+                  detail.agentCounters.lastRunAt
+                    ? formatRelative(detail.agentCounters.lastRunAt, now)
+                    : "—"
+                }
+                hint={
+                  detail.agentCounters.lastRunAt
+                    ? formatIstDateTime(detail.agentCounters.lastRunAt)
+                    : undefined
+                }
               />
             </div>
           </div>
@@ -291,7 +313,10 @@ export default async function AdminUserDetailPage({
         {detail.auditEntries.length === 0 ? (
           <EmptyState title="No admin actions recorded for this user yet." />
         ) : (
-          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border" data-testid="admin-user-audit">
+          <ul
+            className="divide-y divide-border overflow-hidden rounded-lg border border-border"
+            data-testid="admin-user-audit"
+          >
             {detail.auditEntries.map((entry) => (
               <li key={entry.id} className="px-3 py-2.5" data-testid="admin-user-audit-entry">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -321,15 +346,17 @@ export default async function AdminUserDetailPage({
         >
           <div className="space-y-3">
             <p className="max-w-[640px] text-[13px] leading-relaxed text-text-muted">
-              Deletion is scheduled for {formatIstDateTime(detail.deletionScheduledAt)}. Signing
-              in before then cancels it automatically.
+              Deletion is scheduled for {formatIstDateTime(detail.deletionScheduledAt)}. Signing in
+              before then cancels it automatically.
             </p>
-            <CancelScheduledDeletionControl
-              userId={detail.id}
-              email={detail.email}
-              hasPassword={adminHasPassword}
-              hasRecentAuth={hasRecentAuth}
-            />
+            {detail.id !== admin.id ? (
+              <CancelScheduledDeletionControl
+                userId={detail.id}
+                email={detail.email}
+                hasPassword={adminHasPassword}
+                hasRecentAuth={hasRecentAuth}
+              />
+            ) : null}
           </div>
         </Section>
       ) : null}

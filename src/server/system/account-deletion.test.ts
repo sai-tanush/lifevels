@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { eq } from "drizzle-orm";
+import { AUTH_MESSAGES } from "@/lib/auth/messages";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-account-deletion-test-"));
@@ -212,10 +213,13 @@ describe("cancelling a scheduled deletion on sign-in", () => {
       password: PASSWORD,
       now,
     });
-    expect(dueLogin.ok).toBe(true);
-    if (!dueLogin.ok) return;
-    expect(dueLogin.deletionCancelled).toBeUndefined();
+    expect(dueLogin).toEqual({
+      ok: false,
+      error: AUTH_MESSAGES.accountDeletionDue,
+      reason: "deletion_due",
+    });
     expect(users.findUserById(dueUser.id)?.deletionScheduledAt).not.toBeNull();
+    expect(users.findUserById(dueUser.id)?.status).toBe("active");
 
     const disabledUser = createVerifiedUser("disabled@example.com");
     await credentials.setPasswordCredential(disabledUser.id, PASSWORD);
@@ -241,9 +245,11 @@ describe("cancelling a scheduled deletion on sign-in", () => {
       password: PASSWORD,
       now,
     });
-    expect(login.ok).toBe(true);
-    if (!login.ok) return;
-    expect(login.deletionCancelled).toBeUndefined();
+    expect(login).toEqual({
+      ok: false,
+      error: AUTH_MESSAGES.accountDeletionDue,
+      reason: "deletion_due",
+    });
     expect(rawScheduledAt(user.id)).toBe(now.getTime());
   });
 
@@ -276,6 +282,28 @@ describe("cancelling a scheduled deletion on sign-in", () => {
     const row = users.findUserById(disabled.user.id);
     expect(row?.status).toBe("disabled");
     expect(row?.deletionScheduledAt).not.toBeNull();
+
+    const dueGoogle = users.upsertUserOnSignIn({
+      email: "due-google@example.com",
+      name: "Test Person",
+    });
+    expect(dueGoogle.ok).toBe(true);
+    if (!dueGoogle.ok) return;
+    expect(users.scheduleUserDeletion(dueGoogle.user.id, now).ok).toBe(true);
+    const dueRefused = users.upsertUserOnSignIn({
+      email: dueGoogle.user.email,
+      name: "Should Not Apply",
+      now: new Date(now.getTime() + 25 * 60 * 60 * 1000),
+    });
+    expect(dueRefused).toEqual({
+      ok: false,
+      user: null,
+      created: false,
+      reason: "deletion_due",
+    });
+    const dueRow = users.findUserById(dueGoogle.user.id);
+    expect(dueRow?.deletionScheduledAt).not.toBeNull();
+    expect(dueRow?.name).toBe("Test Person");
   });
 });
 

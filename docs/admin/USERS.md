@@ -92,8 +92,11 @@ Admins cannot schedule a deletion from the admin area; only the account owner ca
 Settings → Account. A scheduled deletion remains a full account in admin totals and lists until
 `account-purge` removes it. An admin can cancel another user's scheduled deletion from the detail
 page after a fresh confirmation, and the cancel sheet states that existing sessions stay signed
-out until the user signs in again. Admin actions refuse self-targets, so the owner's own
-scheduled deletion is cancelled by signing in before the deadline instead.
+out until the user signs in again. Admin actions refuse self-targets, so the owner's own detail
+page shows the scheduled-deletion chip but not the cancel control; the owner cancels their own
+deletion by signing in before the deadline. After the deadline, sign-in is refused for password,
+Google and owner password with `This account is scheduled for deletion and can no longer be
+recovered.` (logged as reason `deletion_due`) until `account-purge` removes the account.
 
 ### Delete flow and export
 

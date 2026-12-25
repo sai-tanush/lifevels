@@ -202,6 +202,7 @@ export const LOGIN_REASONS = [
   "wrong_password",
   "unverified",
   "disabled",
+  "deletion_due",
   "rate_limited",
   "not_allowed",
   "failed",

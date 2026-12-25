@@ -134,7 +134,11 @@ exact deletion time and "Sign in before then to cancel", and redirects to
   yet due cancels it: the column is cleared, sign-in continues, and a one-time notice on the
   next page says `Deletion cancelled. Your account is untouched.` Disabled accounts stay
   disabled and a failed sign-in never cancels the schedule. Once the deadline has passed,
-  signing in does not cancel it: the account stays due and the next `account-purge` run removes it.
+  signing in with a password, Google or the owner password is refused with
+  `This account is scheduled for deletion and can no longer be recovered.` (logged as reason
+  `deletion_due`) until the next `account-purge` run removes the account: no session is created
+  and the deadline is not extended. A wrong password still gets the generic wrong-password
+  reply before this check.
 - Scheduling again while a deletion is already scheduled keeps the original deadline and session
   version, so a double submit cannot extend or shorten the cooling-off.
 - A global job **account-purge** runs every 10 minutes and permanently removes accounts whose
@@ -150,8 +154,11 @@ exact deletion time and "Sign in before then to cancel", and redirects to
   rules. Plain passwords are never logged, stored or returned.
 - No account enumeration: sign-up, forgot-password and resend return the same message for
   existing and unknown addresses; login failure is always `Email or password is wrong.` unless a
-  disabled account also supplied the correct password, in which case the reply is `This account
-  is disabled. Contact the person who runs this Lifevels.` (logged as reason `disabled`).
+  disabled account supplied the correct password, in which case the reply is `This account is
+  disabled. Contact the person who runs this Lifevels.` (logged as reason `disabled`), or a
+  scheduled-deletion account past its deadline supplied the correct password, in which case the
+  reply is `This account is scheduled for deletion and can no longer be recovered.` (logged as
+  reason `deletion_due`). A wrong password never reveals either state.
 - Tokens are 32 random bytes (`crypto.randomBytes`, base64url). Only their SHA-256 hash is
   stored; comparisons use `timingSafeEqual`. Verify TTL is 24 h, reset TTL is 60 min; tokens are
   single use and at most one unused token of a type per user exists.
