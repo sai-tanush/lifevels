@@ -26,10 +26,12 @@ export function AppShell({
   children,
   hunterEnabled = true,
   pendingAgentCount = 0,
+  isOwner = false,
 }: {
   children: React.ReactNode;
   hunterEnabled?: boolean;
   pendingAgentCount?: number;
+  isOwner?: boolean;
 }) {
   const pathname = usePathname();
   const navigate = useViewTransitionNavigate();
@@ -216,7 +218,7 @@ export function AppShell({
           hunterEnabled={hunterEnabled}
           onClose={() => setQuickAddOpen(false)}
         />
-        <CommandPalette hunterEnabled={hunterEnabled} />
+        <CommandPalette hunterEnabled={hunterEnabled} isOwner={isOwner} />
         <AgentLauncher pendingCount={pendingAgentCount} />
         <KeyboardShortcuts />
       </div>

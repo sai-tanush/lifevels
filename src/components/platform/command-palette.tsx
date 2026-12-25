@@ -140,8 +140,23 @@ function RowEnterHint() {
   );
 }
 
-export function CommandPalette({ hunterEnabled = true }: { hunterEnabled?: boolean }) {
+export function CommandPalette({
+  hunterEnabled = true,
+  isOwner = false,
+}: {
+  hunterEnabled?: boolean;
+  isOwner?: boolean;
+}) {
   const navGroups = React.useMemo(() => navGroupsFor(hunterEnabled), [hunterEnabled]);
+  const extraPages = React.useMemo(
+    () =>
+      EXTRA_PAGES.map((page) =>
+        page.href === "/settings/data"
+          ? { ...page, label: isOwner ? "Data & backups" : "Data" }
+          : page,
+      ),
+    [isOwner],
+  );
   const createItems = React.useMemo(
     () => CREATE_ITEMS.filter((item) => hunterEnabled || !item.hunterOnly),
     [hunterEnabled],
@@ -284,7 +299,7 @@ export function CommandPalette({ hunterEnabled = true }: { hunterEnabled?: boole
             ))}
 
             <Command.Group heading="Settings" className={groupClass}>
-              {EXTRA_PAGES.map((page) => {
+              {extraPages.map((page) => {
                 const Icon = page.icon;
                 return (
                   <Command.Item
@@ -368,11 +383,7 @@ export function CommandPalette({ hunterEnabled = true }: { hunterEnabled?: boole
                   }}
                   className={itemClass}
                 >
-                  <Map
-                    className="h-4 w-4 text-text-muted"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
+                  <Map className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate">Take a tour of this page</span>
                   <RowEnterHint />
                 </Command.Item>
