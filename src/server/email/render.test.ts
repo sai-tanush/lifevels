@@ -78,6 +78,14 @@ describe("email templates", () => {
     const deleted = renderEmail("account_deleted", sampleVariables("account_deleted")).html;
     expect(deleted).toContain("database file was deleted");
     expect(deleted).toContain("last email");
+    const scheduled = renderEmail(
+      "account_deletion_scheduled",
+      sampleVariables("account_deletion_scheduled"),
+    );
+    expect(scheduled.subject).toBe("Your Lifevels account is scheduled for deletion");
+    expect(scheduled.html).toContain("23 Dec 2026, 10:30 IST");
+    expect(scheduled.html).toContain("Sign in before then to cancel");
+    expect(scheduled.text).toContain("Sign in before then to cancel");
   });
 
   it("uses natural per-template footer wording in html and text", () => {
@@ -92,6 +100,8 @@ describe("email templates", () => {
         "Your Lifevels password was just changed. If that wasn't you, reset your password now.",
       account_deleted:
         "You got this email because someone used this address to delete a Lifevels account. If that wasn't you, you can ignore it.",
+      account_deletion_scheduled:
+        "You got this email because someone asked to delete a Lifevels account. If that wasn't you, sign in before the deletion time to cancel.",
     };
     for (const template of EMAIL_TEMPLATES) {
       const rendered = renderEmail(template, sampleVariables(template));

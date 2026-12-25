@@ -37,6 +37,7 @@ const config = {
     password_reset: "tpl_reset",
     password_changed: "tpl_changed",
     account_deleted: "tpl_deleted",
+    account_deletion_scheduled: "tpl_scheduled",
   },
 };
 
@@ -124,6 +125,7 @@ function envFor(base: string) {
     MSG91_TEMPLATE_PASSWORD_RESET: "tpl_reset",
     MSG91_TEMPLATE_PASSWORD_CHANGED: "tpl_changed",
     MSG91_TEMPLATE_ACCOUNT_DELETED: "tpl_deleted",
+    MSG91_TEMPLATE_ACCOUNT_DELETION_SCHEDULED: "tpl_scheduled",
   };
 }
 

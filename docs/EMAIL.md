@@ -1,7 +1,7 @@
 # Transactional email
 
 Lifevels sends a small set of transactional emails: confirming an address, welcome, password
-reset, password changed and account deleted. Everything goes through a database outbox first, so
+reset, password changed, account deleted and account deletion scheduled. Everything goes through a database outbox first, so
 a slow or broken mail provider never blocks sign-up or password reset requests.
 
 The provider is MSG91's transactional Email API in real deployments. Locally and in tests a
@@ -81,6 +81,7 @@ one-line change there. The request times out after 10 seconds via `AbortSignal.t
    - `password_reset.html` + `password_reset.subject.txt`
    - `password_changed.html` + `password_changed.subject.txt`
    - `account_deleted.html` + `account_deleted.subject.txt`
+   - `account_deletion_scheduled.html` + `account_deletion_scheduled.subject.txt`
 
    Paste the HTML file into the template editor and the subject file into the subject field.
    Keep the `{{variable}}` names exactly as written (for example `{{name}}`, `{{verifyUrl}}`,
@@ -92,6 +93,7 @@ one-line change there. The request times out after 10 seconds via `AbortSignal.t
    - `MSG91_TEMPLATE_WELCOME` — optional (welcome email; a send fails as `dead` if unset)
    - `MSG91_TEMPLATE_PASSWORD_CHANGED` — optional (password-changed notice; a send fails as `dead` if unset)
    - `MSG91_TEMPLATE_ACCOUNT_DELETED` — optional (account-deleted confirmation; a send fails as `dead` if unset)
+   - `MSG91_TEMPLATE_ACCOUNT_DELETION_SCHEDULED` — optional (account deletion scheduled notice; a send fails as `dead` if unset)
 6. Set the sender and API settings in `.env`:
    - `MSG91_AUTH_KEY` — from MSG91 → Settings → API keys (use an email-scoped key if available).
    - `MSG91_EMAIL_DOMAIN` — the verified sending domain.
@@ -103,8 +105,9 @@ one-line change there. The request times out after 10 seconds via `AbortSignal.t
    ```bash
    npm run email:test -- you@example.com verify_email
    ```
-   Then try `welcome`, `password_reset`, `password_changed` and `account_deleted` if you want
-   to check every template's rendering in your mail client.
+   Then try `welcome`, `password_reset`, `password_changed`, `account_deleted` and
+   `account_deletion_scheduled` if you want to check every template's rendering in your mail
+   client.
 
 ## Template variables
 
@@ -138,6 +141,11 @@ Every variable is HTML-escaped in the HTML version, and any URL variable must st
 - Subject: `Your Lifevels account was deleted`
 - Variables: `name`, `deletedAt`
 
+### `account_deletion_scheduled`
+
+- Subject: `Your Lifevels account is scheduled for deletion`
+- Variables: `name`, `deletionAt`
+
 Each template also receives `subject` in the variables sent to MSG91 (MSG91 templates own the
 subject in the dashboard). Every template has an HTML and a plain-text version with the same
 links, and a shared footer explaining why the message was sent.
@@ -158,12 +166,14 @@ links, and a shared footer explaining why the message was sent.
 | `MSG91_TEMPLATE_WELCOME` | Optional. MSG91 template id for `welcome`; if unset, a `welcome` send fails non-retryably (`dead`). |
 | `MSG91_TEMPLATE_PASSWORD_CHANGED` | Optional. MSG91 template id for `password_changed`; if unset, a `password_changed` send fails non-retryably (`dead`). |
 | `MSG91_TEMPLATE_ACCOUNT_DELETED` | Optional. MSG91 template id for `account_deleted`; if unset, an `account_deleted` send fails non-retryably (`dead`). |
+| `MSG91_TEMPLATE_ACCOUNT_DELETION_SCHEDULED` | Optional. MSG91 template id for `account_deletion_scheduled`; if unset, that send fails non-retryably (`dead`). |
 | `DEV_MAIL_DIR` | Output directory for the dev `log` provider; default `./data/dev-mail`. |
 
 `checkEnv()` warns when MSG91 is partially configured, naming the missing required keys (never
 values): `MSG91_AUTH_KEY`, `MSG91_EMAIL_DOMAIN`, `MSG91_FROM_EMAIL`,
 `MSG91_TEMPLATE_VERIFY_EMAIL` and `MSG91_TEMPLATE_PASSWORD_RESET` are required for email to be
-on. The three optional template ids (`WELCOME`, `PASSWORD_CHANGED`, `ACCOUNT_DELETED`) are not
+on. The four optional template ids (`WELCOME`, `PASSWORD_CHANGED`, `ACCOUNT_DELETED`,
+`ACCOUNT_DELETION_SCHEDULED`) are not
 required to turn email on; when they are missing, `checkEnv()` prints a warning naming them, and
 a send for that template throws a non-retryable error so the outbox row becomes `dead`.
 In production with no working provider it prints an info line:
@@ -234,6 +244,7 @@ Retryable failures (HTTP 429, HTTP 5xx, network errors, the 10-second timeout) g
 - **Email is off in production**: `checkEnv()` prints the info line when no provider is
   configured. Set `MSG91_AUTH_KEY`, `MSG91_EMAIL_DOMAIN`, `MSG91_FROM_EMAIL` and the two
   mandatory ids (`MSG91_TEMPLATE_VERIFY_EMAIL`, `MSG91_TEMPLATE_PASSWORD_RESET`); add the
-  optional `MSG91_TEMPLATE_WELCOME`, `MSG91_TEMPLATE_PASSWORD_CHANGED` and
-  `MSG91_TEMPLATE_ACCOUNT_DELETED` ids for those emails. (Or temporarily set
+  optional `MSG91_TEMPLATE_WELCOME`, `MSG91_TEMPLATE_PASSWORD_CHANGED`,
+  `MSG91_TEMPLATE_ACCOUNT_DELETED` and `MSG91_TEMPLATE_ACCOUNT_DELETION_SCHEDULED` ids for those
+  emails. (Or temporarily set
   `EMAIL_PROVIDER=log` only in local development.)

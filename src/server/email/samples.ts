@@ -29,5 +29,7 @@ export function sampleVariables(
       return { name: "Ari", changedAt: "22 Dec 2026, 10:30 IST", appUrl: base };
     case "account_deleted":
       return { name: "Ari", deletedAt: "22 Dec 2026, 10:30 IST" };
+    case "account_deletion_scheduled":
+      return { name: "Ari", deletionAt: "23 Dec 2026, 10:30 IST" };
   }
 }
