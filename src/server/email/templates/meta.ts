@@ -61,8 +61,8 @@ export const EMAIL_TEMPLATE_META: Record<EmailTemplate, EmailTemplateMeta> = {
   account_deletion_scheduled: {
     subject: "Your Lifevels account is scheduled for deletion",
     preheader: "Your account will be deleted in 24 hours unless you sign in to cancel.",
-    requiredVariables: ["name", "deletionAt"],
-    urlVariables: [],
+    requiredVariables: ["name", "deletionAt", "loginUrl"],
+    urlVariables: ["loginUrl"],
     reason: "schedule the deletion of a Lifevels account",
     footer:
       "You got this email because someone asked to delete a Lifevels account. If that wasn't you, sign in before the deletion time to cancel.",

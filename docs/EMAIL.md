@@ -144,7 +144,7 @@ Every variable is HTML-escaped in the HTML version, and any URL variable must st
 ### `account_deletion_scheduled`
 
 - Subject: `Your Lifevels account is scheduled for deletion`
-- Variables: `name`, `deletionAt`
+- Variables: `name`, `deletionAt`, `loginUrl` (link to `/login` to cancel)
 
 Each template also receives `subject` in the variables sent to MSG91 (MSG91 templates own the
 subject in the dashboard). Every template has an HTML and a plain-text version with the same

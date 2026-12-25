@@ -18,7 +18,15 @@
                 <div style="margin:0 0 24px 0;font-size:18px;line-height:24px;font-weight:600;letter-spacing:-0.01em;color:#37352F;">Lifevels</div>
                 <h1 style="margin:0 0 16px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-0.01em;color:#37352F;">Your account is scheduled for deletion</h1>
 <p style="margin:0 0 16px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:24px;color:#37352F;">Hi {{name}}, your Lifevels account will be deleted on {{deletionAt}}.</p>
-<p style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:24px;color:#37352F;">Sign in before then to cancel. If you don't, your account and its database file will be deleted.</p>
+<p style="margin:0 0 16px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:24px;color:#37352F;">Sign in before then to cancel. If you don't, your account and its database file will be deleted.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;margin:24px 0 16px 0;">
+  <tr>
+    <td align="center" bgcolor="#1B6FC4" style="border-radius:6px;background-color:#1B6FC4;">
+      <a href="{{loginUrl}}" style="display:inline-block;padding:12px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:20px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:6px;">Sign in to cancel</a>
+    </td>
+  </tr>
+</table>
+<p style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#6B6A66;word-break:break-all;">Or paste this link in your browser:<br /><a href="{{loginUrl}}" style="color:#1B6FC4;text-decoration:underline;">{{loginUrl}}</a></p>
 
               </td>
             </tr>

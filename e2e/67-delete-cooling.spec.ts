@@ -191,11 +191,7 @@ async function submitLogin(page: Page, email: string, password: string): Promise
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
-async function scheduleDeletionViaUi(
-  page: Page,
-  email: string,
-  password: string,
-): Promise<void> {
+async function scheduleDeletionViaUi(page: Page, email: string, password: string): Promise<void> {
   await page.goto("/settings/account");
   await expect(page.getByRole("heading", { name: "Account", level: 1 })).toBeVisible();
   await expect(page.locator("body")).toContainText(SCHEDULE_COPY);
@@ -283,7 +279,9 @@ test("scheduling deletion signs out every device, keeps the account and emails t
     const mail = devMail(user.email, "account_deletion_scheduled")!;
     expect(mail.subject).toBe("Your Lifevels account is scheduled for deletion");
     expect(mail.html).toContain("Sign in before then to cancel");
+    expect(mail.html).toContain("/login");
     expect(mail.text).toContain("Sign in before then to cancel");
+    expect(mail.text).toContain("/login");
     const expectedTime = new Intl.DateTimeFormat("en-IN", {
       day: "numeric",
       month: "short",
