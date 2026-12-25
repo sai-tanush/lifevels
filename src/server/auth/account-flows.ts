@@ -18,7 +18,9 @@ import {
 import type { User } from "@/server/system/schema";
 import {
   bumpSessionVersion,
+  cancelScheduledDeletionOnSignIn,
   createUserAccount,
+  isDeletionDue,
   findUserByEmail,
   findUserById,
   isValidUserEmail,
@@ -37,10 +39,10 @@ export type FlowResult = { ok: true } | { ok: false; error: string };
 
 export type ResetPasswordResult = { ok: true; userId: string } | { ok: false; error: string };
 
-export type LoginFailureReason = "wrong_password" | "unverified" | "disabled";
+export type LoginFailureReason = "wrong_password" | "unverified" | "disabled" | "deletion_due";
 
 export type LoginFlowResult =
-  | { ok: true; user: User }
+  | { ok: true; user: User; deletionCancelled?: true }
   | { ok: false; error: string; unverified?: boolean; reason: LoginFailureReason };
 
 export type PasswordUpdateResult =
@@ -286,9 +288,11 @@ export async function resetPasswordWithToken({
 export async function authenticateWithPassword({
   email: rawEmail,
   password,
+  now = new Date(),
 }: {
   email: string;
   password: string;
+  now?: Date;
 }): Promise<LoginFlowResult> {
   const email = normalizeUserEmail(rawEmail ?? "");
   if (!email || !isValidUserEmail(email) || typeof password !== "string" || !password) {
@@ -319,7 +323,13 @@ export async function authenticateWithPassword({
       reason: "unverified",
     };
   }
-  return { ok: true, user };
+  if (isDeletionDue(user, now)) {
+    return { ok: false, error: AUTH_MESSAGES.accountDeletionDue, reason: "deletion_due" };
+  }
+  const cancellation = cancelScheduledDeletionOnSignIn(user, now);
+  return cancellation.cancelled
+    ? { ok: true, user: cancellation.user, deletionCancelled: true }
+    : { ok: true, user: cancellation.user };
 }
 
 export async function changePasswordWithCurrent({

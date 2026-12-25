@@ -14,7 +14,12 @@ import {
   users,
   type User,
 } from "@/server/system/schema";
-import { bumpSessionVersion, deleteUserAccount, findUserById } from "@/server/system/users";
+import {
+  bumpSessionVersion,
+  cancelUserDeletionSchedule,
+  deleteUserAccount,
+  findUserById,
+} from "@/server/system/users";
 import { clearUserCache } from "@/server/system/user-cache";
 import { userAgentAutoApplyOffKey, userAgentDailyCapKey } from "./keys";
 
@@ -435,6 +440,44 @@ export async function deleteUserByAdmin(
   writeAudit({
     actorId: input.actorId,
     action: "user.delete",
+    targetId: target.id,
+    detail: { maskedEmail: maskEmail(target.email) },
+    ip: input.ip,
+  });
+  return { ok: true };
+}
+
+export type CancelScheduledDeletionInput = {
+  actorId: string;
+  targetId: string;
+  ip?: string | null;
+};
+
+/**
+ * Cancels a user's scheduled account deletion after recent-auth, then writes
+ * a user.deletion_cancel audit row. Admin cannot schedule deletion; only the
+ * account owner can do that from Settings.
+ */
+export async function cancelScheduledUserDeletion(
+  input: CancelScheduledDeletionInput,
+): Promise<UserMutationResult> {
+  const actorCheck = checkActor(input.actorId);
+  if (!actorCheck.ok) return actorCheck;
+  const targetCheck = resolveTarget(input.actorId, input.targetId);
+  if (!targetCheck.ok) return targetCheck;
+  const target = targetCheck.target;
+  if (!(await requireRecentAuth(input.actorId))) {
+    return { ok: false, error: "Confirm it's you again to cancel this deletion." };
+  }
+  if (!target.deletionScheduledAt) {
+    return { ok: false, error: "This account doesn't have a scheduled deletion." };
+  }
+  if (!cancelUserDeletionSchedule(target.id)) {
+    return { ok: false, error: "This account doesn't have a scheduled deletion." };
+  }
+  writeAudit({
+    actorId: input.actorId,
+    action: "user.deletion_cancel",
     targetId: target.id,
     detail: { maskedEmail: maskEmail(target.email) },
     ip: input.ip,

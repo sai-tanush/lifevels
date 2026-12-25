@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { eq } from "drizzle-orm";
+import { AUTH_MESSAGES } from "@/lib/auth/messages";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-login-action-test-"));
@@ -170,4 +171,85 @@ describe("owner password login rate limits", () => {
       error: expect.stringMatching(/^Too many tries\. Try again in \d+ minutes?\.$/),
     });
   }, 30000);
+});
+
+describe("owner password sign-in and scheduled deletion", () => {
+  function createOwner(deletionScheduledAt: Date | null, status: "active" | "disabled" = "active") {
+    const id = "owner-scheduled";
+    client.systemDb
+      .insert(schema.users)
+      .values({
+        id,
+        email: "owner@example.com",
+        name: "Owner",
+        image: null,
+        dbPath: path.join(tmpDir, "planner.db"),
+        role: "owner",
+        status,
+        createdAt: new Date(),
+        lastLoginAt: null,
+        emailVerifiedAt: new Date(),
+        sessionVersion: 2,
+        deletionScheduledAt,
+      })
+      .run();
+    return id;
+  }
+
+  it("cancels a pending deletion on a successful owner sign-in", async () => {
+    const id = createOwner(new Date(Date.now() + 60 * 60 * 1000));
+    const result = await attempt(OWNER_PASSWORD, "198.51.100.1");
+    expect(result.redirected).toBe("/dashboard?deletion=cancelled");
+    const row = client.systemDb.select().from(schema.users).where(eq(schema.users.id, id)).get();
+    expect(row?.deletionScheduledAt).toBeNull();
+    expect(row?.status).toBe("active");
+  });
+
+  it("does not cancel on a wrong password or a disabled owner sign-in", async () => {
+    const id = createOwner(new Date(Date.now() + 60 * 60 * 1000));
+    expect(await attempt(WRONG_PASSWORD, "198.51.100.2")).toEqual({
+      error: "That password is not right. Try again.",
+    });
+    expect(
+      client.systemDb.select().from(schema.users).where(eq(schema.users.id, id)).get()
+        ?.deletionScheduledAt,
+    ).not.toBeNull();
+
+    client.systemDb
+      .update(schema.users)
+      .set({ status: "disabled" })
+      .where(eq(schema.users.id, id))
+      .run();
+    expect(await attempt(OWNER_PASSWORD, "198.51.100.3")).toEqual({
+      error: "This account is disabled.",
+    });
+    const row = client.systemDb.select().from(schema.users).where(eq(schema.users.id, id)).get();
+    expect(row?.status).toBe("disabled");
+    expect(row?.deletionScheduledAt).not.toBeNull();
+  });
+
+  it("refuses a due owner sign-in without a session and logs deletion_due", async () => {
+    const id = createOwner(new Date(Date.now() - 60_000));
+    const result = await attempt(OWNER_PASSWORD, "198.51.100.4");
+    expect(result).toEqual({ error: AUTH_MESSAGES.accountDeletionDue });
+    expect(mockCookieStore.values.size).toBe(0);
+    const row = client.systemDb.select().from(schema.users).where(eq(schema.users.id, id)).get();
+    expect(row?.deletionScheduledAt).not.toBeNull();
+    expect(row?.status).toBe("active");
+    const events = client.systemDb.select().from(schema.loginEvents).all();
+    expect(events.at(-1)).toMatchObject({
+      success: false,
+      reason: "deletion_due",
+      method: "owner_password",
+    });
+  });
+
+  it("keeps the wrong-password reply for a due owner account", async () => {
+    const id = createOwner(new Date(Date.now() - 60_000));
+    expect(await attempt(WRONG_PASSWORD, "198.51.100.5")).toEqual({
+      error: "That password is not right. Try again.",
+    });
+    const row = client.systemDb.select().from(schema.users).where(eq(schema.users.id, id)).get();
+    expect(row?.deletionScheduledAt).not.toBeNull();
+  });
 });

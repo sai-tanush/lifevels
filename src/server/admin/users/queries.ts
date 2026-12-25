@@ -49,6 +49,7 @@ export type AdminUserListRow = {
   emailVerifiedAt: Date | null;
   methods: SignInMethods;
   createdAt: Date;
+  deletionScheduledAt: Date | null;
   lastSeenAt: Date | null;
   area: string | null;
   device: PresenceDevice | null;
@@ -129,6 +130,7 @@ export type AdminUserDetail = {
   createdAt: Date;
   lastLoginAt: Date | null;
   emailVerifiedAt: Date | null;
+  deletionScheduledAt: Date | null;
   sessionVersion: number;
   hasPassword: boolean;
   methods: SignInMethods;
@@ -242,6 +244,7 @@ export function listAdminUsers(query: UserListQuery = {}): AdminUserListPage {
       createdAt: users.createdAt,
       lastLoginAt: users.lastLoginAt,
       emailVerifiedAt: users.emailVerifiedAt,
+      deletionScheduledAt: users.deletionScheduledAt,
       dbPath: users.dbPath,
       credentialUserId: userCredentials.userId,
       presenceArea: userPresence.area,
@@ -273,6 +276,7 @@ export function listAdminUsers(query: UserListQuery = {}): AdminUserListPage {
       emailVerifiedAt: row.emailVerifiedAt,
       methods: inferSignInMethods(hasPassword, row.image),
       createdAt: row.createdAt,
+      deletionScheduledAt: row.deletionScheduledAt,
       lastSeenAt,
       area: row.presenceArea ?? null,
       device: row.presenceDevice ?? null,
@@ -506,6 +510,7 @@ export function getUserDetail(userId: string, now: Date = new Date()): AdminUser
     createdAt: user.createdAt,
     lastLoginAt: user.lastLoginAt,
     emailVerifiedAt: user.emailVerifiedAt,
+    deletionScheduledAt: user.deletionScheduledAt,
     sessionVersion: user.sessionVersion,
     hasPassword,
     methods: inferSignInMethods(hasPassword, user.image),

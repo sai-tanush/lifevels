@@ -4,6 +4,7 @@ import {
   isGoogleSignInConfigured,
   parseAllowedEmails,
   resolveAppUrl,
+  safeAdminNextPath,
   safeNextPath,
   signInErrorMessage,
   signInRedirectUri,
@@ -82,10 +83,40 @@ describe("safeNextPath", () => {
   });
 });
 
+describe("safeAdminNextPath", () => {
+  it("keeps same-site admin paths only", () => {
+    expect(safeAdminNextPath("/admin")).toBe("/admin");
+    expect(safeAdminNextPath("/admin/users/u-1?tab=audit")).toBe(
+      "/admin/users/u-1?tab=audit",
+    );
+    expect(safeAdminNextPath("/admin/system#demo-data")).toBe("/admin/system#demo-data");
+    expect(safeAdminNextPath("/dashboard")).toBe("/admin");
+    expect(safeAdminNextPath("/login")).toBe("/admin");
+    expect(safeAdminNextPath("/admin/../login")).toBe("/admin");
+    expect(safeAdminNextPath("/admin/%2e%2e/login")).toBe("/admin");
+    expect(safeAdminNextPath("/admin/%252e%252e/login")).toBe("/admin");
+    expect(safeAdminNextPath("/admin/..%2flogin")).toBe("/admin");
+    expect(safeAdminNextPath("/admin/..%5clogin")).toBe("/admin");
+    expect(safeAdminNextPath("/admin/%2e%2e%5c/login")).toBe("/admin");
+    expect(safeAdminNextPath("https://evil.com/admin")).toBe("/admin");
+    expect(safeAdminNextPath("//evil.com/admin")).toBe("/admin");
+    expect(safeAdminNextPath("/\\evil.com/admin")).toBe("/admin");
+    expect(safeAdminNextPath("/administrator")).toBe("/admin");
+    expect(safeAdminNextPath(null)).toBe("/admin");
+  });
+});
+
 describe("signInErrorMessage", () => {
+  it("explains a mismatched Google re-auth attempt", () => {
+    expect(signInErrorMessage("reauth_mismatch")).toMatch(/doesn't match the owner/);
+  });
+
   it("maps known codes and falls back for unknown ones", () => {
     expect(signInErrorMessage("not_allowed")).toMatch(/doesn't have access/);
     expect(signInErrorMessage("session_expired")).toBe("Your session ended. Sign in again.");
+    expect(signInErrorMessage("deletion_due")).toBe(
+      "This account is scheduled for deletion and can no longer be recovered.",
+    );
     expect(signInErrorMessage("whatever")).toMatch(/didn't work/);
     expect(signInErrorMessage(null)).toBeNull();
   });

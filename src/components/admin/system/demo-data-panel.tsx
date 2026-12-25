@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { loadDemoDataAction, removeDemoDataAction } from "@/app/(admin)/admin/system/actions";
 import { ADMIN_DEMO_MEMBER_COUNT } from "@/lib/admin-demo";
 import { ReAuthDialog } from "@/components/admin/re-auth-dialog";
+import type { ReauthFlags } from "@/components/admin/re-auth-options";
 import { ResponsiveSheet } from "@/components/lifeos/responsive-sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,7 @@ export type DemoPanelStatus = {
 
 function DemoConfirmButton({
   kind,
-  hasPassword,
+  reauth,
   triggerLabel,
   triggerTestId,
   title,
@@ -36,7 +37,7 @@ function DemoConfirmButton({
   destructive = false,
 }: {
   kind: "load" | "remove";
-  hasPassword: boolean;
+  reauth: ReauthFlags;
   triggerLabel: string;
   triggerTestId: string;
   title: string;
@@ -156,7 +157,7 @@ function DemoConfirmButton({
         </div>
       </ResponsiveSheet>
       <ReAuthDialog
-        hasPassword={hasPassword}
+        {...reauth}
         open={reauthOpen}
         onOpenChange={setReauthOpen}
         title="Confirm it's you"
@@ -169,10 +170,10 @@ function DemoConfirmButton({
 
 export function DemoDataPanel({
   status,
-  hasPassword,
+  reauth,
 }: {
   status: DemoPanelStatus;
-  hasPassword: boolean;
+  reauth: ReauthFlags;
 }) {
   const { loaded, counts } = status;
   return (
@@ -217,7 +218,7 @@ export function DemoDataPanel({
         <div className="flex shrink-0 flex-wrap items-start gap-2">
           <DemoConfirmButton
             kind="load"
-            hasPassword={hasPassword}
+            reauth={reauth}
             triggerLabel="Load demo data"
             triggerTestId="system-demo-load"
             title="Load demo data?"
@@ -228,7 +229,7 @@ export function DemoDataPanel({
           />
           <DemoConfirmButton
             kind="remove"
-            hasPassword={hasPassword}
+            reauth={reauth}
             triggerLabel="Remove demo data"
             triggerTestId="system-demo-remove"
             title="Remove demo data?"
@@ -245,7 +246,7 @@ export function DemoDataPanel({
   );
 }
 
-export function DemoHintCard({ hasPassword }: { hasPassword: boolean }) {
+export function DemoHintCard({ reauth }: { reauth: ReauthFlags }) {
   return (
     <div
       className="mb-5 flex flex-col gap-3 rounded-lg border border-border bg-bg-subtle p-4 @min-[620px]:flex-row @min-[620px]:items-center @min-[620px]:justify-between"
@@ -261,7 +262,7 @@ export function DemoHintCard({ hasPassword }: { hasPassword: boolean }) {
       <div className="shrink-0">
         <DemoConfirmButton
           kind="load"
-          hasPassword={hasPassword}
+          reauth={reauth}
           triggerLabel="Load demo data"
           triggerTestId="admin-demo-hint-load"
           title="Load demo data?"

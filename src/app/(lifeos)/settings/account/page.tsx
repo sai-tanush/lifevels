@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { count, ne } from "drizzle-orm";
+import { and, count, ne, notLike } from "drizzle-orm";
 import { Download, LogOut, ShieldCheck } from "lucide-react";
 import { Section } from "@/components/lifeos/section";
 import { Button } from "@/components/ui/button";
-import { logoutAction } from "@/server/actions/auth";
+import { SignOutForm } from "@/components/auth/sign-out-form";
+import { ADMIN_DEMO_USER_PREFIX } from "@/lib/admin-demo";
 import { getCurrentUser } from "@/server/system/current-user";
 import { systemDb } from "@/server/system/client";
 import { hasPasswordCredential } from "@/server/system/credentials";
@@ -38,8 +39,11 @@ export default async function AccountSettingsPage({
   let ownerBlocked = false;
   if (user.role === "owner") {
     const others =
-      systemDb.select({ value: count() }).from(users).where(ne(users.id, user.id)).get()?.value ??
-      0;
+      systemDb
+        .select({ value: count() })
+        .from(users)
+        .where(and(ne(users.id, user.id), notLike(users.id, `${ADMIN_DEMO_USER_PREFIX}%`)))
+        .get()?.value ?? 0;
     ownerBlocked = others > 0;
   }
 
@@ -84,12 +88,12 @@ export default async function AccountSettingsPage({
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-2">
-          <form action={logoutAction}>
+          <SignOutForm>
             <Button type="submit" variant="outline" size="sm">
               <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
               Sign out
             </Button>
-          </form>
+          </SignOutForm>
           {user.role === "owner" ? (
             <Button asChild variant="outline" size="sm">
               <Link href="/admin">
@@ -154,8 +158,12 @@ export default async function AccountSettingsPage({
         </div>
       </Section>
 
-      <Section title="Delete account" description="Permanent and immediate.">
-        <DeleteAccountSection email={user.email} ownerBlocked={ownerBlocked} hasPassword={hasPassword} />
+      <Section title="Delete account" description="Deleted 24 hours after you confirm.">
+        <DeleteAccountSection
+          email={user.email}
+          ownerBlocked={ownerBlocked}
+          hasPassword={hasPassword}
+        />
       </Section>
     </SettingsFrame>
   );

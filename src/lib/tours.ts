@@ -235,6 +235,16 @@ export const START_TOUR_EVENT = "planner:start-tour";
 export const TOUR_AUTO_DAY_KEY = "tour.auto.day";
 export const ONBOARDING_SESSION_KEY = "planner:onboarding-finished";
 
+/** Clears the per-tab onboarding marker so a different person sees tours again. */
+export function clearOnboardingSession(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(ONBOARDING_SESSION_KEY);
+  } catch {
+    // ignore unavailable storage
+  }
+}
+
 export function parseTourQueue(raw: string | null | undefined): TourId[] {
   if (!raw) return [];
   try {

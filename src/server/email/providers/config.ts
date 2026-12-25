@@ -15,6 +15,7 @@ export const MSG91_TEMPLATE_ENV_VARS: Record<EmailTemplate, string> = {
   password_reset: "MSG91_TEMPLATE_PASSWORD_RESET",
   password_changed: "MSG91_TEMPLATE_PASSWORD_CHANGED",
   account_deleted: "MSG91_TEMPLATE_ACCOUNT_DELETED",
+  account_deletion_scheduled: "MSG91_TEMPLATE_ACCOUNT_DELETION_SCHEDULED",
 };
 
 /** Only the sign-up and password-reset emails are mandatory. */
@@ -28,6 +29,7 @@ export const MSG91_OPTIONAL_TEMPLATES = [
   "welcome",
   "password_changed",
   "account_deleted",
+  "account_deletion_scheduled",
 ] as const satisfies readonly EmailTemplate[];
 
 export type Msg91Config = {

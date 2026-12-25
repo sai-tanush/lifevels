@@ -136,6 +136,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
   const [step, setStep] = React.useState(Math.min(7, Math.max(1, props.initialStep)));
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [notice, setNotice] = React.useState<string | null>(null);
   const [summary, setSummary] = React.useState(props.summary);
 
   const [timezone, setTimezone] = React.useState(props.timezone);
@@ -299,6 +300,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
     if (pending) return;
     setPending(true);
     setError(null);
+    setNotice(null);
     try {
       await work();
     } catch (caught) {
@@ -329,6 +331,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
         const result = await saveStepAction(step, payload);
         if (!result.ok) throw new Error(result.error);
         setSummary(result.summary);
+        setNotice(result.notice ?? null);
         setStep(step + 1);
       }
     });
@@ -1187,6 +1190,11 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
           <div key={step} className="page-enter">
             {content}
           </div>
+          {notice ? (
+            <p role="status" className="mt-5 text-[13px] leading-snug text-text-muted">
+              {notice}
+            </p>
+          ) : null}
           {error ? (
             <p role="alert" className="mt-5 text-[13px] text-danger">
               {error}

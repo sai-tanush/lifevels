@@ -11,7 +11,7 @@ import { getAdminDemoStatus, hasRealUsersBeyondOwner } from "@/server/admin/demo
 import { getActivityAnalytics } from "@/server/admin/activity/analytics";
 import { requireSuperAdmin } from "@/server/admin/guard";
 import { DemoHintCard } from "@/components/admin/system/demo-data-panel";
-import { hasPasswordCredential } from "@/server/system/credentials";
+import { getAdminReauthFlags } from "@/server/admin/reauth-flags";
 import type { LoginReason } from "@/server/system/schema";
 import {
   DeviceSplitChart,
@@ -31,6 +31,7 @@ const REASON_LABELS: Record<LoginReason, string> = {
   wrong_password: "Wrong password",
   unverified: "Email unverified",
   disabled: "Account disabled",
+  deletion_due: "Deletion due",
   rate_limited: "Rate limited",
   not_allowed: "Not allowed",
   failed: "Failed",
@@ -56,7 +57,7 @@ export default async function AdminOverviewPage() {
   const now = data.generatedAt;
   const demo = getAdminDemoStatus();
   const showDemoHint = !demo.loaded && !hasRealUsersBeyondOwner();
-  const hasPassword = hasPasswordCredential(admin.id);
+  const reauth = getAdminReauthFlags(admin.id);
 
   return (
     <Page width="dashboard">
@@ -66,7 +67,7 @@ export default async function AdminOverviewPage() {
         description="Who is using Lifevels right now. Metadata only — never user content."
       />
 
-      {showDemoHint ? <DemoHintCard hasPassword={hasPassword} /> : null}
+      {showDemoHint ? <DemoHintCard reauth={reauth} /> : null}
 
       <Section title="At a glance" description="Live counts from the system database.">
         <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border @min-[620px]:grid-cols-2 @min-[980px]:grid-cols-4">

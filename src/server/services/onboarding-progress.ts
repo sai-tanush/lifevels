@@ -1,4 +1,4 @@
-import { and, eq, gte, isNotNull, lte, ne, notInArray } from "drizzle-orm";
+import { and, eq, gte, isNotNull, lte, ne } from "drizzle-orm";
 import { todayISO, yearPeriod } from "@/lib/dates";
 import {
   CHECKLIST_BONUS_XP,
@@ -7,7 +7,6 @@ import {
   checklistProgress,
   checklistXpSourceId,
   computeOnboardingChecklist,
-  SEEDED_TRACKER_NAMES,
   type OnboardingChecklistFacts,
   type OnboardingChecklistItem,
 } from "@/lib/onboarding-checklist";
@@ -20,13 +19,13 @@ import {
   integrations,
   tasks,
   trackerLogs,
-  trackers,
   transactions,
   workouts,
 } from "@/server/db/schema";
 import { award } from "@/server/gamification/award";
 import { getSettingValue, HUNTER_NAME_KEY } from "@/server/gamification/hunterSettings";
 import { getAppSettings, getSetting } from "@/server/settings";
+import { hasUserTrackers } from "@/server/services/tracker-seed";
 import { ONBOARDING_KEYS } from "@/lib/onboarding";
 import { getYearVision } from "@/server/services/goals";
 import { GOOGLE_PROVIDER } from "@/server/integrations/google/config";
@@ -74,13 +73,7 @@ export async function loadOnboardingChecklistFacts(): Promise<OnboardingChecklis
         )
         .limit(1),
     ),
-    exists(
-      db
-        .select({ id: trackers.id })
-        .from(trackers)
-        .where(notInArray(trackers.name, [...SEEDED_TRACKER_NAMES]))
-        .limit(1),
-    ),
+    hasUserTrackers(db),
     exists(db.select({ id: budgets.id }).from(budgets).limit(1)),
     exists(db.select({ id: finAccounts.id }).from(finAccounts).limit(1)),
     exists(
@@ -92,13 +85,7 @@ export async function loadOnboardingChecklistFacts(): Promise<OnboardingChecklis
     ),
     exists(db.select({ id: workouts.id }).from(workouts).limit(1)),
     exists(db.select({ id: trackerLogs.id }).from(trackerLogs).limit(1)),
-    exists(
-      db
-        .select({ id: tasks.id })
-        .from(tasks)
-        .where(eq(tasks.status, "done"))
-        .limit(1),
-    ),
+    exists(db.select({ id: tasks.id }).from(tasks).where(eq(tasks.status, "done")).limit(1)),
     exists(
       db
         .select({ id: integrations.provider })

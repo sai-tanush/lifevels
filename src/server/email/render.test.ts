@@ -16,9 +16,7 @@ function templateVariables(file: string): string[] {
 
 describe("email templates", () => {
   it("has no triple-stash in any template file", () => {
-    const files = fs
-      .readdirSync(templatesDir)
-      .filter((file) => file.endsWith(".hbs"));
+    const files = fs.readdirSync(templatesDir).filter((file) => file.endsWith(".hbs"));
     for (const file of files) {
       const source = fs.readFileSync(path.join(templatesDir, file), "utf8");
       expect(source.includes("{{{"), `${file} contains triple-stash`).toBe(false);
@@ -78,6 +76,17 @@ describe("email templates", () => {
     const deleted = renderEmail("account_deleted", sampleVariables("account_deleted")).html;
     expect(deleted).toContain("database file was deleted");
     expect(deleted).toContain("last email");
+    const scheduled = renderEmail(
+      "account_deletion_scheduled",
+      sampleVariables("account_deletion_scheduled"),
+    );
+    expect(scheduled.subject).toBe("Your Lifevels account is scheduled for deletion");
+    expect(scheduled.html).toContain("23 Dec 2026, 10:30 IST");
+    expect(scheduled.html).toContain("Sign in before then to cancel");
+    expect(scheduled.html).toContain(">Sign in to cancel</a>");
+    expect(scheduled.html).toContain("https://lifevels.example.com/login");
+    expect(scheduled.text).toContain("Sign in before then to cancel");
+    expect(scheduled.text).toContain("https://lifevels.example.com/login");
   });
 
   it("uses natural per-template footer wording in html and text", () => {
@@ -92,6 +101,8 @@ describe("email templates", () => {
         "Your Lifevels password was just changed. If that wasn't you, reset your password now.",
       account_deleted:
         "You got this email because someone used this address to delete a Lifevels account. If that wasn't you, you can ignore it.",
+      account_deletion_scheduled:
+        "You got this email because someone asked to delete a Lifevels account. If that wasn't you, sign in before the deletion time to cancel.",
     };
     for (const template of EMAIL_TEMPLATES) {
       const rendered = renderEmail(template, sampleVariables(template));
@@ -112,14 +123,16 @@ describe("email templates", () => {
   });
 
   it("escapes HTML in variables", () => {
-    const vars = {
-      ...sampleVariables("verify_email"),
-      name: '<script>alert("x")</script>',
-    };
-    const rendered = renderEmail("verify_email", vars);
-    expect(rendered.html).not.toContain("<script>");
-    expect(rendered.html).toContain("&lt;script&gt;");
-    expect(rendered.html).toContain("&quot;x&quot;");
+    for (const template of ["verify_email", "account_deletion_scheduled"] as const) {
+      const vars = {
+        ...sampleVariables(template),
+        name: '<script>alert("x")</script>',
+      };
+      const rendered = renderEmail(template, vars);
+      expect(rendered.html).not.toContain("<script>");
+      expect(rendered.html).toContain("&lt;script&gt;");
+      expect(rendered.html).toContain("&quot;x&quot;");
+    }
   });
 
   it("rejects non-http URLs", () => {
@@ -129,6 +142,7 @@ describe("email templates", () => {
       ["password_reset", "resetUrl"],
       ["welcome", "appUrl"],
       ["password_changed", "appUrl"],
+      ["account_deletion_scheduled", "loginUrl"],
     ] as const) {
       const vars = { ...sampleVariables(template), [key]: "javascript:alert(1)" };
       expect(() => renderEmail(template as EmailTemplate, vars)).toThrow(TypeError);
@@ -165,10 +179,7 @@ describe("email export", () => {
     for (const template of EMAIL_TEMPLATES) {
       const { html, subject } = renderEmailForExport(template);
       const committedHtml = fs.readFileSync(path.join(dir, `${template}.html`), "utf8");
-      const committedSubject = fs.readFileSync(
-        path.join(dir, `${template}.subject.txt`),
-        "utf8",
-      );
+      const committedSubject = fs.readFileSync(path.join(dir, `${template}.subject.txt`), "utf8");
       expect(committedHtml, `${template}.html is out of date; run npm run email:export`).toBe(html);
       expect(committedSubject, `${template}.subject.txt is out of date`).toBe(`${subject}\n`);
     }

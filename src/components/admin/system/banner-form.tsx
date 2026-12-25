@@ -5,9 +5,10 @@ import { updateBannerAction } from "@/app/(admin)/admin/system/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { ReauthFlags } from "@/components/admin/re-auth-options";
 import { ReauthMount } from "./reauth-mount";
 
-export function BannerForm({ initial, hasPassword }: { initial: string; hasPassword: boolean }) {
+export function BannerForm({ initial, reauth }: { initial: string; reauth: ReauthFlags }) {
   const [state, formAction, pending] = React.useActionState(updateBannerAction, undefined);
   const [text, setText] = React.useState(initial);
   const [reauthOpen, setReauthOpen] = React.useState(false);
@@ -62,7 +63,7 @@ export function BannerForm({ initial, hasPassword }: { initial: string; hasPassw
           {pending ? "Saving…" : "Save banner"}
         </Button>
       </form>
-      <ReauthMount open={reauthOpen} onOpenChange={setReauthOpen} hasPassword={hasPassword} />
+      <ReauthMount open={reauthOpen} onOpenChange={setReauthOpen} reauth={reauth} />
     </>
   );
 }

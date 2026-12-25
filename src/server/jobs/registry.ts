@@ -226,6 +226,19 @@ registerJob(
 );
 
 registerJob(
+  "account-purge",
+  "*/10 * * * *",
+  async () => {
+    const { purgeDueAccountDeletions } = await import("@/server/system/account-deletion");
+    const result = await purgeDueAccountDeletions();
+    const failed = result.failed > 0 ? `, ${result.failed} failed` : "";
+    return `purged ${result.purged} account(s)${failed}`;
+  },
+  SCHEDULER_TIMEZONE,
+  { perUser: false },
+);
+
+registerJob(
   "admin-retention",
   "45 3 * * *",
   async () => {

@@ -38,6 +38,9 @@ export const SEEDED_AREA_NAMES = [
 
 export const SEEDED_TRACKER_NAMES = ["Badminton", "Reading", "Meditation"] as const;
 
+/** Set once a user creates a tracker (wizard or Hobbies) outside the legacy seed. */
+export const USER_TRACKER_CREATED_KEY = "trackers.user_created";
+
 export type SeedArea = {
   name: (typeof SEEDED_AREA_NAMES)[number];
   icon: string;
@@ -60,7 +63,12 @@ export const SEEDED_AREAS: SeedArea[] = [
     color: "purple",
     description: "Courses, books and practice.",
   },
-  { name: "Hobbies", icon: "palette", color: "yellow", description: "Badminton, reading and play." },
+  {
+    name: "Hobbies",
+    icon: "palette",
+    color: "yellow",
+    description: "Badminton, reading and play.",
+  },
   { name: "Relationships", icon: "users", color: "pink", description: "Family and friends." },
 ];
 
@@ -162,12 +170,15 @@ export function templateToGoal(template: GoalTemplate, year: number): GoalDraft 
   };
 }
 
-export function customGoalDraft(input: {
-  title: string;
-  targetValue: number;
-  unit?: string | null;
-  areaName?: string | null;
-}, year: number): GoalDraft {
+export function customGoalDraft(
+  input: {
+    title: string;
+    targetValue: number;
+    unit?: string | null;
+    areaName?: string | null;
+  },
+  year: number,
+): GoalDraft {
   return {
     title: input.title.trim(),
     targetValue: input.targetValue,
