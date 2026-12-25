@@ -9,7 +9,7 @@ let dbMod: typeof import("@/server/db/client");
 let remindersMod: typeof import("./reminders");
 
 beforeAll(async () => {
-  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-reminders-test-"));
+  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-reminders-test-"));
   process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
   const migrateMod = await import("@/server/db/migrate");
   migrateMod.runMigrations();

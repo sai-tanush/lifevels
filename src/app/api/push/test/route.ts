@@ -13,7 +13,7 @@ export async function POST() {
   }
   try {
     const result = await sendPush(
-      "Planvell",
+      "Lifevels",
       "Notifications are working on this device.",
       "/settings/notifications",
     );

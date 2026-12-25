@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-admin-demo-actions-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-admin-demo-actions-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
 process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "planner.system.db");
 process.env.USERS_DIR = path.join(tmpDir, "planner-users");
@@ -192,7 +192,7 @@ describe("admin demo data actions", () => {
     for (const row of audits) {
       expect(row.actorId).toBe(OWNER);
       expect(row.ipTrunc).toBe("203.0.113.0/24");
-      expect(row.detailJson).not.toContain("demo.planvell.invalid");
+      expect(row.detailJson).not.toContain("demo.lifevels.invalid");
     }
   });
 });

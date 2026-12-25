@@ -31,6 +31,7 @@ import {
   type UpsertValuationValues,
   type WithdrawFromHoldingValues,
 } from "./schema";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 const FINANCE_ROUTES = [
   "/finance",
@@ -49,7 +50,7 @@ function revalidateInvestments(holdingId?: string) {
 }
 
 function firstIssue(error: { issues: Array<{ message: string }> }): string {
-  return error.issues[0]?.message ?? "Check the form and try again.";
+  return friendlyValidationMessage(error, { fallback: "Check the form and try again." });
 }
 
 function failure<T = undefined>(error: unknown, fallback: string): InvestmentActionResult<T> {

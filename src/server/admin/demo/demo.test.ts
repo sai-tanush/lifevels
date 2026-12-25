@@ -5,7 +5,7 @@ import Database from "better-sqlite3";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-admin-demo-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-admin-demo-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
 process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "planner.system.db");
 process.env.USERS_DIR = path.join(tmpDir, "planner-users");
@@ -354,7 +354,7 @@ describe("admin demo data service", () => {
     expect(demoUsers).toHaveLength(12);
     for (const user of demoUsers) {
       expect(user.id.startsWith("demo-")).toBe(true);
-      expect(user.email.endsWith("@demo.planvell.invalid")).toBe(true);
+      expect(user.email.endsWith("@demo.lifevels.invalid")).toBe(true);
       expect(user.role).toBe("member");
       expect(user.dbPath.startsWith(process.env.USERS_DIR!)).toBe(true);
       expect(fs.existsSync(user.dbPath)).toBe(false);
@@ -401,7 +401,7 @@ describe("admin demo data service", () => {
     expect(mails.some((row) => row.status === "dead")).toBe(true);
     expect(mails.some((row) => row.status === "failed")).toBe(true);
     expect(mails.some((row) => row.status === "sent")).toBe(true);
-    expect(mails.every((row) => row.toEmail.endsWith("@demo.planvell.invalid"))).toBe(true);
+    expect(mails.every((row) => row.toEmail.endsWith("@demo.lifevels.invalid"))).toBe(true);
 
     const live = overview.getAdminOverview(NOW);
     expect(live.onlineUsers).toHaveLength(3);
@@ -481,7 +481,7 @@ describe("admin demo data service", () => {
       targetId: "demo_data",
       ipTrunc: "203.0.113.0/24",
     });
-    expect(seedAudit?.detailJson).not.toContain("demo.planvell.invalid");
+    expect(seedAudit?.detailJson).not.toContain("demo.lifevels.invalid");
   });
 
   it("is idempotent and replaces prior demo rows without touching real rows", () => {
@@ -592,7 +592,7 @@ describe("admin demo safety", () => {
     expect(passwordResult.ok).toBe(false);
     await expect(
       authFlows.authenticateWithPassword({
-        email: "demo-meera@demo.planvell.invalid",
+        email: "demo-meera@demo.lifevels.invalid",
         password: "x",
       }),
     ).resolves.toMatchObject({ ok: false });
@@ -683,7 +683,7 @@ describe("admin demo safety", () => {
 
     const beforeOutbox = client.systemDb.select().from(schema.emailOutbox).all().length;
     const enqueued = await outbox.enqueueEmail({
-      to: "demo-meera@demo.planvell.invalid",
+      to: "demo-meera@demo.lifevels.invalid",
       template: "welcome",
       variables: { name: "Demo", appUrl: "https://example.com" },
       userId: "demo-meera",

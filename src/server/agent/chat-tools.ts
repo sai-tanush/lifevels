@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/server/db/context";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 import { agentActions, type AgentMessageMeta } from "@/server/db/schema";
 import { AGENT_CONVERSATION_HISTORY, loadAgentMessages, type AgentAsk } from "./messages";
 import {
@@ -244,7 +245,7 @@ export async function updateProposalForConversation(options: {
   if (!parsed.success) {
     return {
       ok: false,
-      error: `Check the change: ${parsed.error.issues[0]?.message ?? "invalid input"}`,
+      error: `Check the change: ${friendlyValidationMessage(parsed.error, { fallback: "invalid input" })}`,
     };
   }
   const context = await getToolContext(options.now, ALL_AGENT_SCOPES);

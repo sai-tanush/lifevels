@@ -24,6 +24,7 @@ import {
   isScreenTimeTracker,
   SCREEN_TIME_TEMPLATE,
 } from "@/server/services/trackers";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 const optionalNonNegative = (label: string, max = 1_000_000) =>
   z
@@ -163,7 +164,7 @@ export async function createTrackerAction(
   const db = await getDb();
   const parsed = parseTrackerForm(formData);
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the tracker details." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Check the tracker details." }) };
   }
   const data = parsed.data;
   try {
@@ -317,7 +318,7 @@ export async function updateTrackerAction(
   if (!id) return { error: "Missing tracker." };
   const parsed = parseTrackerForm(formData);
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the tracker details." };
+    return { error: friendlyValidationMessage(parsed.error, { fallback: "Check the tracker details." }) };
   }
   const data = parsed.data;
   try {

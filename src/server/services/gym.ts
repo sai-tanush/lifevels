@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { getDb } from "@/server/db/context";
 import {
   exercises,
@@ -14,6 +14,12 @@ import {
   type Workout,
 } from "@/server/db/schema";
 import { addDays, endOfISOWeek, formatInTimeZone, startOfISOWeek, todayISO } from "@/lib/dates";
+import {
+  IMPLAUSIBLE_SET_NOTE,
+  estimateOneRm,
+  isPlausibleSet,
+  validateGymSetValues,
+} from "@/lib/gym-limits";
 import { getAppSettings } from "@/server/settings";
 import {
   award,
@@ -126,10 +132,6 @@ export type RecentWorkout = {
   notes: string | null;
 };
 
-function estimateOneRm(weightKg: number, reps: number): number {
-  return Math.round(weightKg * (1 + reps / 30) * 10) / 10;
-}
-
 function sanitizeDuration(value: number | null | undefined, fallback: number): number {
   const raw = Number(value);
   if (!Number.isFinite(raw) || raw <= 0) return fallback;
@@ -189,12 +191,28 @@ export async function startWorkout(input: {
     ? (input.type as WorkoutType)
     : "strength";
   const today = todayISO((await getAppSettings()).timezone);
+  const latestXp = db
+    .select({ value: sql<number>`coalesce(max(${xpEvents.ts}), 0)` })
+    .from(xpEvents)
+    .get();
+  const latestWorkout = db
+    .select({ value: sql<number>`coalesce(max(${workouts.createdAt}), 0)` })
+    .from(workouts)
+    .get();
+  const createdAt = new Date(
+    Math.max(
+      Date.now(),
+      Number(latestXp?.value ?? 0) + 1,
+      Number(latestWorkout?.value ?? 0) + 1,
+    ),
+  );
   const [row] = await db
     .insert(workouts)
     .values({
       date: today,
       type,
       notes: input.notes?.trim().slice(0, 240) || null,
+      createdAt,
     })
     .returning();
   return row;
@@ -239,6 +257,8 @@ export async function addWorkoutSet(input: {
   xpGained: number;
   questCleared: boolean;
   dungeonsCleared: string[];
+  countsForXp: boolean;
+  note: string | null;
 }> {
   const db = await getDb();
   const workout = db.select().from(workouts).where(eq(workouts.id, input.workoutId)).get();
@@ -246,6 +266,9 @@ export async function addWorkoutSet(input: {
   if (workout.durationMin != null) throw new Error("Workout is already finished.");
   const exercise = db.select().from(exercises).where(eq(exercises.id, input.exerciseId)).get();
   if (!exercise) throw new Error("Exercise not found.");
+
+  const limitError = validateGymSetValues(input);
+  if (limitError) throw new Error(limitError);
 
   const reps =
     input.reps != null && Number.isFinite(input.reps) ? Math.max(0, Math.round(input.reps)) : null;
@@ -285,41 +308,55 @@ export async function addWorkoutSet(input: {
     })
     .returning();
 
+  const countsForXp = isPlausibleSet({ reps, weightKg });
   const prs: PrHit[] = [];
-  const candidates: Array<{ metric: string; value: number }> = [];
-  if (reps && reps > 0) candidates.push({ metric: "reps", value: reps });
-  if (weightKg && weightKg > 0) {
-    candidates.push({ metric: "weight", value: weightKg });
-    if (reps && reps > 0)
-      candidates.push({ metric: "one_rm", value: estimateOneRm(weightKg, reps) });
-  }
-  if (distanceKm && distanceKm > 0) candidates.push({ metric: "distance", value: distanceKm });
-
   let xpGained = 0;
-  for (const candidate of candidates) {
-    const hit = await upsertPr(exercise.id, candidate.metric, candidate.value, workout.date);
-    if (!hit) continue;
-    prs.push(hit);
-    const result = await award({
-      module: "gym",
-      sourceId: `${exercise.id}:${candidate.metric}:${workout.date}`,
-      reason: "pr.new",
-      stat: exercise.stat,
-    });
-    xpGained += result.xp;
-  }
+  let questCleared = false;
+  const dungeonsCleared: string[] = [];
 
-  const completion = await completeReadyQuests(workout.date);
-  xpGained += completion.xpGained;
-  await checkAchievements();
+  if (countsForXp) {
+    const candidates: Array<{ metric: string; value: number }> = [];
+    if (reps && reps > 0) candidates.push({ metric: "reps", value: reps });
+    if (weightKg && weightKg > 0) {
+      candidates.push({ metric: "weight", value: weightKg });
+      if (reps && reps > 0) {
+        candidates.push({ metric: "one_rm", value: estimateOneRm(weightKg, reps) });
+      }
+    }
+    if (distanceKm && distanceKm > 0) candidates.push({ metric: "distance", value: distanceKm });
+
+    for (const candidate of candidates) {
+      const hit = await upsertPr(exercise.id, candidate.metric, candidate.value, workout.date);
+      if (!hit) continue;
+      prs.push(hit);
+      const result = await award({
+        module: "gym",
+        sourceId: `${exercise.id}:${candidate.metric}:${workout.date}`,
+        reason: "pr.new",
+        stat: exercise.stat,
+        sessionStart: workout.createdAt,
+      });
+      if (result.created) xpGained += result.xp;
+    }
+
+    const completion = await completeReadyQuests(workout.date, {
+      sessionStart: workout.createdAt,
+    });
+    xpGained += completion.xpGained;
+    questCleared = completion.dailyCleared != null;
+    dungeonsCleared.push(...completion.dungeonsCleared.map((dungeon) => dungeon.title));
+    await checkAchievements();
+  }
 
   return {
     setId: set.id,
     setNo,
     prs,
     xpGained,
-    questCleared: completion.dailyCleared != null,
-    dungeonsCleared: completion.dungeonsCleared.map((dungeon) => dungeon.title),
+    questCleared,
+    dungeonsCleared,
+    countsForXp,
+    note: countsForXp ? null : IMPLAUSIBLE_SET_NOTE,
   };
 }
 
@@ -369,7 +406,10 @@ export async function finishWorkout(input: {
 
   let volumeKg = 0;
   const loadByStat: Record<GymStat, number> = { STR: 0, AGI: 0, VIT: 0, END: 0 };
+  let plausibleSetCount = 0;
   for (const row of rows) {
+    if (!isPlausibleSet(row)) continue;
+    plausibleSetCount += 1;
     const weighted = (row.reps ?? 0) * (row.weightKg ?? 0);
     volumeKg += weighted;
     const stat = row.stat ?? "END";
@@ -379,28 +419,32 @@ export async function finishWorkout(input: {
 
   const dominantStat = (Object.keys(loadByStat) as GymStat[]).reduce<GymStat>(
     (best, stat) => (loadByStat[stat] > loadByStat[best] ? stat : best),
-    rows.length > 0 ? "STR" : "END",
+    plausibleSetCount > 0 ? "STR" : "END",
   );
+  const onlyImplausibleSets = rows.length > 0 && plausibleSetCount === 0;
 
   await db
     .update(workouts)
     .set({ durationMin, updatedAt: new Date() })
     .where(eq(workouts.id, workout.id));
 
-  const baseXp = xpForWorkout(durationMin, volumeKg);
+  const baseXp = onlyImplausibleSets ? 0 : xpForWorkout(durationMin, volumeKg);
   const workoutAward = await award({
     module: "gym",
     sourceId: workout.id,
     reason: "workout.finish",
     xp: baseXp,
-    stat: rows.length > 0 ? dominantStat : undefined,
+    stat: plausibleSetCount > 0 ? dominantStat : undefined,
+    sessionStart: workout.createdAt,
   });
   await db
     .update(workouts)
     .set({ xpAwarded: workoutAward.xp, updatedAt: new Date() })
     .where(eq(workouts.id, workout.id));
 
-  await completeReadyQuests(workout.date);
+  await completeReadyQuests(workout.date, {
+    sessionStart: workout.createdAt,
+  });
   const newAchievements = await checkAchievements();
 
   const afterPlayer = await getPlayer("gym");
@@ -526,7 +570,7 @@ export async function discardWorkout(workoutId: string): Promise<void> {
 
 export async function getRecentWorkouts(limit = 5): Promise<RecentWorkout[]> {
   const db = await getDb();
-  const rows = await db
+  const workoutRows = await db
     .select({
       id: workouts.id,
       date: workouts.date,
@@ -534,23 +578,41 @@ export async function getRecentWorkouts(limit = 5): Promise<RecentWorkout[]> {
       durationMin: workouts.durationMin,
       xpAwarded: workouts.xpAwarded,
       notes: workouts.notes,
-      volumeKg: sql<number>`coalesce(sum(${workoutSets.reps} * ${workoutSets.weightKg}), 0)`,
-      setCount: sql<number>`count(${workoutSets.id})`,
     })
     .from(workouts)
-    .leftJoin(workoutSets, eq(workoutSets.workoutId, workouts.id))
     .where(sql`${workouts.durationMin} is not null`)
-    .groupBy(workouts.id)
     .orderBy(desc(workouts.date), desc(workouts.createdAt))
     .limit(limit);
-  return rows.map((row) => ({
+  if (workoutRows.length === 0) return [];
+  const setRows = await db
+    .select({
+      workoutId: workoutSets.workoutId,
+      reps: workoutSets.reps,
+      weightKg: workoutSets.weightKg,
+    })
+    .from(workoutSets)
+    .where(
+      inArray(
+        workoutSets.workoutId,
+        workoutRows.map((row) => row.id),
+      ),
+    );
+  const volumeByWorkout = new Map<string, number>();
+  const setCountByWorkout = new Map<string, number>();
+  for (const set of setRows) {
+    setCountByWorkout.set(set.workoutId, (setCountByWorkout.get(set.workoutId) ?? 0) + 1);
+    if (!isPlausibleSet(set)) continue;
+    const volume = (set.reps ?? 0) * (set.weightKg ?? 0);
+    volumeByWorkout.set(set.workoutId, (volumeByWorkout.get(set.workoutId) ?? 0) + volume);
+  }
+  return workoutRows.map((row) => ({
     id: row.id,
     date: row.date,
     type: row.type,
     durationMin: row.durationMin,
     xpAwarded: row.xpAwarded,
-    volumeKg: Math.round(Number(row.volumeKg ?? 0)),
-    setCount: Number(row.setCount ?? 0),
+    volumeKg: Math.round(volumeByWorkout.get(row.id) ?? 0),
+    setCount: setCountByWorkout.get(row.id) ?? 0,
     notes: row.notes,
   }));
 }
@@ -706,7 +768,7 @@ export async function getGymRecords(): Promise<RecordsData> {
   const today = todayISO(timezone);
   await checkAchievements();
 
-  const [player, prRows, history, achievements, xpRows, setRows, workoutCountRow, volumeRow] =
+  const [player, prRows, history, achievements, xpRows, setRows, workoutCountRow] =
     await Promise.all([
       getPlayer("gym"),
       db
@@ -742,11 +804,6 @@ export async function getGymRecords(): Promise<RecordsData> {
         .select({ value: sql<number>`count(*)` })
         .from(workouts)
         .where(sql`${workouts.durationMin} is not null`),
-      db
-        .select({
-          value: sql<number>`coalesce(sum(${workoutSets.reps} * ${workoutSets.weightKg}), 0)`,
-        })
-        .from(workoutSets),
     ]);
 
   const byDate = new Map<string, number>();
@@ -776,7 +833,10 @@ export async function getGymRecords(): Promise<RecordsData> {
   }
 
   const muscleLoad = new Map<MuscleGroup, { load: number; sets: number }>();
+  let totalVolumeKg = 0;
   for (const row of setRows) {
+    if (!isPlausibleSet(row)) continue;
+    totalVolumeKg += (row.reps ?? 0) * (row.weightKg ?? 0);
     const entry = muscleLoad.get(row.muscleGroup) ?? { load: 0, sets: 0 };
     entry.load += setLoad(row);
     entry.sets += 1;
@@ -826,7 +886,7 @@ export async function getGymRecords(): Promise<RecordsData> {
       workouts: Number(workoutCountRow[0]?.value ?? 0),
       prs: prRows.length,
       gymXp: player.xpTotal,
-      volumeKg: Math.round(Number(volumeRow[0]?.value ?? 0)),
+      volumeKg: Math.round(totalVolumeKg),
     },
   };
 }

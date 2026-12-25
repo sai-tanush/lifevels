@@ -2,9 +2,18 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import Database from "better-sqlite3";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-backups-test-"));
+const headerState = vi.hoisted(() => ({ headers: null as Headers | null }));
+vi.mock("next/headers", () => ({
+  headers: vi.fn(() => {
+    if (!headerState.headers) throw new Error("headers() called outside a request");
+    return headerState.headers;
+  }),
+}));
+
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-backups-test-"));
 const dbPath = path.join(tmpDir, "planner.db");
 const systemPath = path.join(tmpDir, "planner.system.db");
 const usersDir = path.join(tmpDir, "planner-users");
@@ -92,6 +101,10 @@ afterAll(() => {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
 
+beforeEach(() => {
+  headerState.headers = null;
+});
+
 describe("multi-user backups", () => {
   it("writes system and every user database, prunes to 30 dated folders and reports sizes", async () => {
     fs.mkdirSync(backupDir, { recursive: true });
@@ -156,5 +169,34 @@ describe("multi-user backups", () => {
     });
     expect(backups.resolveBackupPath(result.filename)).toBe(ownerBackup);
     expect(backups.resolveBackupPath("planner-2026-01-01.db")).toBeNull();
+  });
+
+  it("serves downloads only to an active owner with the current session version", () => {
+    const ownerBackup = path.join(backupDir, "2026-12-21", "users", "owner-1.db");
+    fs.mkdirSync(path.dirname(ownerBackup), { recursive: true });
+    if (!fs.existsSync(ownerBackup)) fs.writeFileSync(ownerBackup, "owner-backup");
+
+    headerState.headers = new Headers({ "x-lifevels-user": "owner-1", "x-lifevels-sv": "0" });
+    expect(backups.resolveBackupPath("planner-2026-12-21.db")).toBe(ownerBackup);
+
+    headerState.headers = new Headers({ "x-lifevels-user": "member-1", "x-lifevels-sv": "0" });
+    expect(backups.resolveBackupPath("planner-2026-12-21.db")).toBeNull();
+
+    headerState.headers = new Headers({ "x-lifevels-user": "owner-1", "x-lifevels-sv": "1" });
+    expect(backups.resolveBackupPath("planner-2026-12-21.db")).toBeNull();
+
+    headerState.headers = new Headers({ "x-lifevels-user": "owner-1", "x-lifevels-sv": "nope" });
+    expect(backups.resolveBackupPath("planner-2026-12-21.db")).toBeNull();
+
+    headerState.headers = new Headers({ "x-lifevels-sv": "0" });
+    expect(backups.resolveBackupPath("planner-2026-12-21.db")).toBeNull();
+
+    systemClient.systemDb
+      .update(systemSchema.users)
+      .set({ status: "disabled" })
+      .where(eq(systemSchema.users.id, "owner-1"))
+      .run();
+    headerState.headers = new Headers({ "x-lifevels-user": "owner-1", "x-lifevels-sv": "0" });
+    expect(backups.resolveBackupPath("planner-2026-12-21.db")).toBeNull();
   });
 });

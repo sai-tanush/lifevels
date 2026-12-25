@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-admin-system-ratelimits-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-admin-system-ratelimits-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
 process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "planner.system.db");
 process.env.USERS_DIR = path.join(tmpDir, "planner-users");
@@ -171,6 +171,24 @@ describe("key descriptions and limits", () => {
     expect(rateLimits.isAuthAttemptAtLimit("login:email:jane@example.com", 10)).toBe(true);
     expect(rateLimits.isAuthAttemptAtLimit("login:ip:203.0.113.42", 30)).toBe(true);
     expect(rateLimits.isAuthAttemptAtLimit("unknown-key", 9999)).toBe(false);
+    expect(
+      rateLimits.describeAuthAttemptKey("login:owner:global"),
+    ).toMatchObject({
+      category: "login:owner",
+      label: "Owner password · global",
+      subject: "global",
+      limit: 20,
+    });
+    expect(rateLimits.isAuthAttemptAtLimit("login:owner:global", 20)).toBe(true);
+    expect(
+      rateLimits.describeAuthAttemptKey("admin:reauth:owner-123456"),
+    ).toMatchObject({
+      category: "admin:reauth",
+      label: "Admin re-auth · user",
+      subject: "owner-…",
+      limit: 5,
+    });
+    expect(rateLimits.isAuthAttemptAtLimit("admin:reauth:owner-123456", 5)).toBe(true);
   });
 
   it("clears one named key", () => {

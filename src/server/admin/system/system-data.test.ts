@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-admin-system-data-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-admin-system-data-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
 process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "planner.system.db");
 process.env.USERS_DIR = path.join(tmpDir, "planner-users");
@@ -47,9 +47,14 @@ describe("getStorageOverview", () => {
     let expectedUsersTotal = 0;
     for (let index = 0; index < 12; index += 1) {
       const size = (index + 1) * 100;
-      expectedUsersTotal += size;
+      const walSize = index === 11 ? 250 : 0;
+      expectedUsersTotal += size + walSize;
       const dbPath = path.join(usersDir, `user-${index}.db`);
       fs.writeFileSync(dbPath, Buffer.alloc(size));
+      if (walSize > 0) {
+        fs.writeFileSync(`${dbPath}-wal`, Buffer.alloc(walSize));
+        fs.writeFileSync(`${dbPath}-shm`, Buffer.alloc(4096));
+      }
       client.systemDb
         .insert(schema.users)
         .values({
@@ -63,14 +68,18 @@ describe("getStorageOverview", () => {
     }
 
     const overview = storage.getStorageOverview();
-    const systemStat = fs.statSync(path.join(tmpDir, "planner.system.db"));
-    expect(overview.system).toEqual({ size: systemStat.size, exists: true });
+    const systemPath = path.join(tmpDir, "planner.system.db");
+    const systemWal = `${systemPath}-wal`;
+    const expectedSystemSize =
+      fs.statSync(systemPath).size +
+      (fs.existsSync(systemWal) ? fs.statSync(systemWal).size : 0);
+    expect(overview.system).toEqual({ size: expectedSystemSize, exists: true });
     expect(overview.usersTotal).toBe(expectedUsersTotal);
-    expect(overview.totalBytes).toBe(systemStat.size + expectedUsersTotal);
+    expect(overview.totalBytes).toBe(expectedSystemSize + expectedUsersTotal);
     expect(overview.userCount).toBe(12);
     expect(overview.topUsers).toHaveLength(storage.STORAGE_TOP_LIMIT);
     expect(overview.topUsers.map((row) => row.size)).toEqual([
-      1200, 1100, 1000, 900, 800, 700, 600, 500, 400, 300,
+      1450, 1100, 1000, 900, 800, 700, 600, 500, 400, 300,
     ]);
     expect(overview.topUsers[0]).toMatchObject({
       id: "storage-user-11",

@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export async function GET() {
   try {
     const zip = await exportCsvZip();
-    const filename = `planvell-csv-${exportStamp()}.zip`;
+    const filename = `lifevels-csv-${exportStamp()}.zip`;
     return new Response(Buffer.from(zip), {
       headers: {
         "Content-Type": "application/zip",

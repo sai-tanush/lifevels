@@ -18,7 +18,7 @@ cookie, Zod validation and write `admin.demo.seed` / `admin.demo.remove` audit r
 The set is deterministic and idempotent (re-seeding replaces previous demo rows), lives only in
 the system database, and never creates or opens per-user database files or writes content tables.
 Every demo row is tagged with a `demo-` user id or key/fingerprint prefix; fake users use
-`@demo.planvell.invalid` emails, have no credentials/Google identity and cannot sign in. They are
+`@demo.lifevels.invalid` emails, have no credentials/Google identity and cannot sign in. They are
 excluded from real-user limits (`MAX_USERS` and owner-delete counts), per-user job loops
 (`listActiveUsers`/`forEachUserDb`/`openUserDb`), per-user backups and the email sender/retry
 paths. Removal deletes only tagged rows, keeps real accounts/rows and audit history, and clears
@@ -66,8 +66,10 @@ audit row. Per-user jobs cannot be triggered from this page.
 ### Storage
 
 File sizes via `stat` for the system database (`systemDatabasePath()`) and each
-user's `dbPath`, with masked emails, a total and the top 10 largest user
-databases. Missing files are shown as `0 B` rather than failing the page.
+user's `dbPath`, each including its `-wal` journal and excluding `-shm` (still
+never opening the database), with masked emails, a total and the top 10 largest
+user databases. Sizes render in human B/KB/MB/GB/TB units. Missing files are
+shown as `0 B` rather than failing the page.
 
 ### Email outbox
 

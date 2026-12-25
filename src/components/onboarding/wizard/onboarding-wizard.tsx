@@ -10,17 +10,23 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
-import { parseRupeesToPaise, paiseToRupees } from "@/lib/money";
-import { TIMEZONE_OPTIONS } from "@/lib/timezones";
+import { parseAmount, paiseToRupees } from "@/lib/money";
+import { ONBOARDING_SESSION_KEY } from "@/lib/tours";
+import { TIMEZONE_OPTIONS, timezoneOptionGroups } from "@/lib/timezones";
 import {
   BUDGET_SUGGESTIONS,
   DEFAULT_DAILY_QUEST_PREVIEW,
   GOAL_TEMPLATES,
+  MAX_AREA_NAME_LENGTH,
+  MAX_CUSTOM_AREAS,
   SEEDED_AREA_NAMES,
   TOTAL_WIZARD_STEPS,
   TRACKER_PRESETS,
+  areaNameKey,
   customGoalDraft,
+  findAreaMatch,
   isValidTimeZone,
+  normalizeAreaName,
   suggestedBudgetPaise,
   templateToGoal,
   type AccountDraft,
@@ -87,7 +93,9 @@ function toAccountForm(account: InitialAccount): AccountForm {
   return {
     name: account.name,
     type: account.type,
-    openingBalance: account.openingBalancePaise ? String(paiseToRupees(account.openingBalancePaise)) : "",
+    openingBalance: account.openingBalancePaise
+      ? String(paiseToRupees(account.openingBalancePaise))
+      : "",
     last4: account.last4,
     usePocket: account.usePocket,
     pocketName: account.pocketName,
@@ -113,9 +121,9 @@ function amountToPaise(raw: string, allowEmpty = true): number {
     if (allowEmpty) return 0;
     throw new Error("Enter an amount, or leave it blank.");
   }
-  const parsed = parseRupeesToPaise(trimmed);
-  if (parsed == null || parsed < 0) throw new Error("Enter amounts like 25000.");
-  return parsed;
+  const parsed = parseAmount(trimmed, { allowZero: true });
+  if (!parsed.ok) throw new Error(parsed.message);
+  return parsed.paise;
 }
 
 function areaColorVar(color: string): string {
@@ -162,6 +170,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
   );
   const [customAreas, setCustomAreas] = React.useState<string[]>(initialCustomAreas);
   const [newArea, setNewArea] = React.useState("");
+  const [areaError, setAreaError] = React.useState<string | null>(null);
 
   const [theme, setTheme] = React.useState(summary.theme);
   const [selectedTemplates, setSelectedTemplates] = React.useState<string[]>(() =>
@@ -186,23 +195,24 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
   const [hunterEnabled, setHunterEnabled] = React.useState(props.initialHunterEnabled);
   const [playerName, setPlayerName] = React.useState(props.hunterName);
 
-  const timezoneOptions = React.useMemo(() => {
-    const options: Array<{ value: string; label: string }> = TIMEZONE_OPTIONS.map((option) => ({
-      value: option.value,
-      label: option.label,
-    }));
-    if (detectedTimezone && !options.some((option) => option.value === detectedTimezone)) {
-      options.unshift({ value: detectedTimezone, label: `${detectedTimezone} (detected)` });
+  const timezoneGroups = React.useMemo(() => {
+    const extras: Array<{ value: string; label: string }> = [];
+    if (detectedTimezone && !TIMEZONE_OPTIONS.some((option) => option.value === detectedTimezone)) {
+      extras.push({ value: detectedTimezone, label: `${detectedTimezone} (detected)` });
     }
-    if (!options.some((option) => option.value === props.timezone)) {
-      options.push({ value: props.timezone, label: props.timezone });
+    if (
+      !TIMEZONE_OPTIONS.some((option) => option.value === props.timezone) &&
+      !extras.some((option) => option.value === props.timezone)
+    ) {
+      extras.push({ value: props.timezone, label: props.timezone });
     }
-    return options;
+    return timezoneOptionGroups(extras);
   }, [detectedTimezone, props.timezone]);
 
   const updateIncomeSuggestions = (raw: string) => {
     setMonthlyIncome(raw);
-    const parsed = raw.trim() ? parseRupeesToPaise(raw) : null;
+    const parsedResult = raw.trim() ? parseAmount(raw) : null;
+    const parsed = parsedResult?.ok ? parsedResult.paise : null;
     if (parsed == null || parsed <= 0) {
       setBudgetLimits({});
       return;
@@ -220,8 +230,14 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
     switch (stepNumber) {
       case 1:
         return { timezone };
-      case 2:
-        return { selected: selectedAreas, custom: customAreas };
+      case 2: {
+        const selected = selectedAreas.map(normalizeAreaName).filter(Boolean);
+        const selectedKeys = new Set(selected.map(areaNameKey));
+        const custom = customAreas
+          .map(normalizeAreaName)
+          .filter((name) => Boolean(name) && selectedKeys.has(areaNameKey(name)));
+        return { selected, custom };
+      }
       case 3: {
         const goals: GoalDraft[] = [];
         for (const id of selectedTemplates) {
@@ -232,7 +248,10 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
           const target = Number(goal.target);
           if (!goal.title.trim() || !Number.isFinite(target) || target <= 0) continue;
           goals.push(
-            customGoalDraft({ title: goal.title, targetValue: target, unit: goal.unit }, props.year),
+            customGoalDraft(
+              { title: goal.title, targetValue: target, unit: goal.unit },
+              props.year,
+            ),
           );
         }
         return { year: props.year, theme, goals: goals.slice(0, 3) };
@@ -291,6 +310,12 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
 
   const goNext = () =>
     run(async () => {
+      if (step === 2) {
+        const tooLong = selectedAreas.some(
+          (name) => normalizeAreaName(name).length > MAX_AREA_NAME_LENGTH,
+        );
+        if (tooLong) throw new Error("Keep it under 60 characters.");
+      }
       if (step === 6) {
         const payload = buildPayload(6);
         const result = await saveStepAction(6, payload);
@@ -313,10 +338,19 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
     setStep((current) => Math.max(1, current - 1));
   };
 
+  const markSessionFinished = () => {
+    try {
+      window.sessionStorage.setItem(ONBOARDING_SESSION_KEY, "1");
+    } catch {
+      // ignore unavailable storage
+    }
+  };
+
   const skip = () =>
     run(async () => {
       const result = await skipOnboardingAction();
       if (!result.ok) throw new Error(result.error);
+      markSessionFinished();
       router.push("/dashboard");
       router.refresh();
     });
@@ -325,6 +359,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
     run(async () => {
       const result = await finishOnboardingAction();
       if (!result.ok) throw new Error(result.error);
+      markSessionFinished();
       router.push(tour ? "/dashboard?tour=dashboard" : "/dashboard");
       router.refresh();
     });
@@ -333,6 +368,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
     run(async () => {
       const result = await loadSampleDataAction();
       if (!result.ok) throw new Error(result.error);
+      markSessionFinished();
       router.push("/dashboard");
       router.refresh();
     });
@@ -341,12 +377,46 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
     set(list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
   };
 
+  const toggleArea = (name: string) => {
+    setError(null);
+    setAreaError(null);
+    setSelectedAreas((current) =>
+      current.includes(name) ? current.filter((item) => item !== name) : [...current, name],
+    );
+  };
+
+  const removeCustomArea = (name: string) => {
+    setError(null);
+    setAreaError(null);
+    setCustomAreas((current) => current.filter((item) => item !== name));
+    setSelectedAreas((current) => current.filter((item) => item !== name));
+  };
+
   const addCustomArea = () => {
-    const name = newArea.trim();
+    const name = normalizeAreaName(newArea);
     if (!name) return;
-    if (!customAreas.includes(name)) setCustomAreas((current) => [...current, name]);
-    if (!selectedAreas.includes(name)) setSelectedAreas((current) => [...current, name]);
+    if (name.length > MAX_AREA_NAME_LENGTH) {
+      setAreaError("Keep it under 60 characters.");
+      return;
+    }
+    const allChips = [...(SEEDED_AREA_NAMES as readonly string[]), ...customAreas];
+    const existing = findAreaMatch(allChips, name);
+    if (existing) {
+      if (!selectedAreas.includes(existing)) {
+        setSelectedAreas((current) => [...current, existing]);
+      }
+      setAreaError("That area is already in the list.");
+      setNewArea("");
+      return;
+    }
+    if (customAreas.length >= MAX_CUSTOM_AREAS) {
+      setAreaError("You can add up to 12 custom areas.");
+      return;
+    }
+    setCustomAreas((current) => [...current, name]);
+    setSelectedAreas((current) => [...current, name]);
     setNewArea("");
+    setAreaError(null);
   };
 
   const addCustomGoal = () => {
@@ -365,7 +435,10 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
       return;
     }
     setError(null);
-    setCustomGoals((current) => [...current, { title, target: String(target), unit: customUnit || "times" }]);
+    setCustomGoals((current) => [
+      ...current,
+      { title, target: String(target), unit: customUnit || "times" },
+    ]);
     setCustomTitle("");
     setCustomTarget("");
     setCustomUnit("times");
@@ -395,11 +468,13 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
               <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.02em] text-text">
                 Welcome, {props.firstName}
               </h1>
-              <p className="mt-0.5 truncate text-[13px] text-text-muted" title={props.email}>{props.email}</p>
+              <p className="mt-0.5 truncate text-[13px] text-text-muted" title={props.email}>
+                {props.email}
+              </p>
             </div>
           </div>
           <p className="text-[14px] leading-relaxed text-text">
-            Planvell keeps your goals, days, money and training in one calm place.
+            Lifevels keeps your goals, days, money and training in one calm place.
           </p>
 
           <div className="space-y-1.5">
@@ -413,10 +488,14 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                 setTimezone(event.target.value);
               }}
             >
-              {timezoneOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
+              {timezoneGroups.map((group) => (
+                <optgroup key={group.group} label={group.group}>
+                  {group.options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </NativeSelect>
             <p className="text-[12px] text-text-muted">
@@ -452,11 +531,12 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
     }
 
     if (step === 2) {
-      const allChips = [
-        ...(SEEDED_AREA_NAMES as readonly string[]),
-        ...customAreas,
-      ];
+      const allChips = [...(SEEDED_AREA_NAMES as readonly string[]), ...customAreas];
       const colorByName = new Map(props.areas.map((area) => [area.name, area.color]));
+      const areaMessage =
+        normalizeAreaName(newArea).length > MAX_AREA_NAME_LENGTH
+          ? "Keep it under 60 characters."
+          : areaError;
       return (
         <div className="space-y-6">
           <StepHeading
@@ -466,30 +546,50 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
           <div className="flex flex-wrap gap-2" role="group" aria-label="Life areas">
             {allChips.map((name) => {
               const selected = selectedAreas.includes(name);
+              const isCustom = customAreas.includes(name);
               return (
-                <button
+                <div
                   key={name}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => toggleValue(selectedAreas, name, setSelectedAreas)}
-                  disabled={pending}
                   className={cn(
-                    "inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-[13px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:min-h-9",
+                    "inline-flex min-h-11 items-stretch rounded-md border transition-colors duration-150 ease-out lg:min-h-9",
                     selected
                       ? "border-accent bg-bg-muted text-text"
                       : "border-border bg-bg text-text-muted hover:bg-bg-subtle hover:text-text",
                   )}
                 >
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: areaColorVar(colorByName.get(name) ?? "gray") }}
-                    aria-hidden="true"
-                  />
-                  {name}
-                  {selected ? (
-                    <Check className="h-3.5 w-3.5 text-accent-text" strokeWidth={2} aria-hidden="true" />
+                  <button
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => toggleArea(name)}
+                    disabled={pending}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 lg:min-h-9"
+                  >
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: areaColorVar(colorByName.get(name) ?? "gray") }}
+                      aria-hidden="true"
+                    />
+                    {name}
+                    {selected ? (
+                      <Check
+                        className="h-3.5 w-3.5 text-accent-text"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                  </button>
+                  {isCustom ? (
+                    <button
+                      type="button"
+                      aria-label={`Remove ${name}`}
+                      onClick={() => removeCustomArea(name)}
+                      disabled={pending}
+                      className="flex w-9 items-center justify-center rounded-r-md border-l border-border text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+                    >
+                      <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    </button>
                   ) : null}
-                </button>
+                </div>
               );
             })}
           </div>
@@ -499,10 +599,13 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
               <Input
                 id="wizard-new-area"
                 value={newArea}
-                maxLength={60}
+                maxLength={MAX_AREA_NAME_LENGTH}
                 placeholder="e.g. Creativity"
                 disabled={pending}
-                onChange={(event) => setNewArea(event.target.value)}
+                onChange={(event) => {
+                  setNewArea(event.target.value);
+                  if (areaError) setAreaError(null);
+                }}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") {
                     event.preventDefault();
@@ -510,11 +613,21 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                   }
                 }}
               />
-              <Button type="button" variant="outline" onClick={addCustomArea} disabled={pending || !newArea.trim()}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={addCustomArea}
+                disabled={pending || !newArea.trim()}
+              >
                 <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 Add
               </Button>
             </div>
+            {areaMessage ? (
+              <p role="alert" className="text-[12px] text-danger">
+                {areaMessage}
+              </p>
+            ) : null}
           </div>
         </div>
       );
@@ -525,8 +638,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
         ...selectedTemplates.map((id) => ({
           key: id,
           title: GOAL_TEMPLATES.find((template) => template.id === id)?.title ?? id,
-          onRemove: () =>
-            setSelectedTemplates((current) => current.filter((item) => item !== id)),
+          onRemove: () => setSelectedTemplates((current) => current.filter((item) => item !== id)),
         })),
         ...customGoals.map((goal, index) => ({
           key: `custom-${index}`,
@@ -579,7 +691,11 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                   >
                     <span className="min-w-0 truncate">{template.title}</span>
                     {selected ? (
-                      <Check className="h-4 w-4 shrink-0 text-accent-text" strokeWidth={2} aria-hidden="true" />
+                      <Check
+                        className="h-4 w-4 shrink-0 text-accent-text"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
                     ) : null}
                   </button>
                 );
@@ -588,7 +704,10 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
             {selectedList.length > 0 ? (
               <ul className="divide-y divide-border pt-2">
                 {selectedList.map((goal) => (
-                  <li key={goal.key} className="flex min-h-11 items-center justify-between gap-3 py-2 text-[13px]">
+                  <li
+                    key={goal.key}
+                    className="flex min-h-11 items-center justify-between gap-3 py-2 text-[13px]"
+                  >
                     <span className="min-w-0 truncate text-text">{goal.title}</span>
                     <button
                       type="button"
@@ -682,7 +801,11 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                   <span className="flex items-center gap-2 text-[13px] font-medium">
                     {preset.label}
                     {selected ? (
-                      <Check className="h-3.5 w-3.5 text-accent-text" strokeWidth={2} aria-hidden="true" />
+                      <Check
+                        className="h-3.5 w-3.5 text-accent-text"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
                     ) : null}
                   </span>
                   <span className="text-[11px] text-text-muted">{preset.hint}</span>
@@ -710,7 +833,8 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
     }
 
     if (step === 5) {
-      const incomePaise = monthlyIncome.trim() ? parseRupeesToPaise(monthlyIncome) : null;
+      const incomeResult = monthlyIncome.trim() ? parseAmount(monthlyIncome) : null;
+      const incomePaise = incomeResult?.ok ? incomeResult.paise : null;
       const showBudgets = incomePaise != null && incomePaise > 0;
       return (
         <div className="space-y-7">
@@ -792,7 +916,9 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor={`wizard-account-last4-${index}`}>Last 4 digits (optional)</Label>
+                    <Label htmlFor={`wizard-account-last4-${index}`}>
+                      Last 4 digits (optional)
+                    </Label>
                     <Input
                       id={`wizard-account-last4-${index}`}
                       inputMode="numeric"
@@ -804,7 +930,10 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
                         setAccounts((current) =>
                           current.map((item, i) =>
                             i === index
-                              ? { ...item, last4: event.target.value.replace(/\D/g, "").slice(0, 4) }
+                              ? {
+                                  ...item,
+                                  last4: event.target.value.replace(/\D/g, "").slice(0, 4),
+                                }
                               : item,
                           ),
                         )
@@ -900,9 +1029,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
             </div>
             {showBudgets ? (
               <div className="space-y-3">
-                <p className="text-[12px] font-medium text-text-muted">
-                  Suggested monthly budgets
-                </p>
+                <p className="text-[12px] font-medium text-text-muted">Suggested monthly budgets</p>
                 <div className="grid gap-3 @min-[520px]:grid-cols-2">
                   {BUDGET_SUGGESTIONS.map((suggestion) => (
                     <div key={suggestion.categoryName} className="space-y-1.5">
@@ -1027,7 +1154,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
         <header className="flex w-full items-center justify-between gap-4 pb-2 pr-12 pt-[calc(1.25rem+env(safe-area-inset-top))] md:pr-0 md:pt-10">
           <span className="flex items-center gap-2">
             <BrandMark />
-            <span className="text-[13px] font-semibold tracking-[-0.01em] text-text">Planvell</span>
+            <span className="text-[13px] font-semibold tracking-[-0.01em] text-text">Lifevels</span>
           </span>
           <button
             type="button"

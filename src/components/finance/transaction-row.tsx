@@ -4,9 +4,9 @@ import * as React from "react";
 import { Check, Pencil, Repeat, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
-import { formatINR } from "@/lib/money";
+import { formatINR, parseAmount } from "@/lib/money";
 import type { AccountOption, CategoryOption, FinType, TransactionRow } from "./types";
-import { paiseToInput, parseAmountToPaise } from "./utils";
+import { paiseToInput } from "./utils";
 import { CategoryIcon } from "./category-icon";
 import { MoneyInput } from "./money-input";
 import { AccountPicker } from "./accounts/account-picker";
@@ -227,11 +227,12 @@ function EditTransactionForm({
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const amountPaise = parseAmountToPaise(amount, true);
-    if (amountPaise === null || amountPaise <= 0) {
-      setError("Enter a valid amount.");
+    const parsed = parseAmount(amount, { allowMath: true });
+    if (!parsed.ok) {
+      setError(parsed.message);
       return;
     }
+    const amountPaise = parsed.paise;
     setError(null);
     const selectedAccount = accounts.find((account) => account.id === accountId);
     onSubmit({

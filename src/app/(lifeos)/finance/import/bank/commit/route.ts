@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { commitImport, ImportError } from "@/server/services/ingest/import";
 import { commitRequestSchema } from "@/server/services/ingest/schema";
 import { LedgerError } from "@/lib/ledger";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
 export const runtime = "nodejs";
 
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         ok: false,
-        error: parsed.error.issues[0]?.message ?? "That preview is no longer valid. Read the file again.",
+        error: friendlyValidationMessage(parsed.error, { fallback: "That preview is no longer valid. Read the file again." }),
       },
       { status: 400 },
     );

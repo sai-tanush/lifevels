@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-agent-suggestions-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-agent-suggestions-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 type DbClient = typeof import("@/server/db/client");

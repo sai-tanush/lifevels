@@ -12,7 +12,7 @@ import {
   isInQuietHours,
 } from "@/lib/agent-checkin";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-checkin-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-checkin-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 type DbClient = typeof import("@/server/db/client");
@@ -39,6 +39,11 @@ beforeAll(async () => {
   schema = await import("@/server/db/schema");
   const { seedDefaultsOnFirstBoot } = await import("@/server/db/seed");
   seedDefaultsOnFirstBoot(dbClient.db);
+  dbClient.sqlite.exec(`
+    insert into trackers (id, name, kind, unit, target_value) values
+      ('test-reading', 'Reading', 'count', 'pages', 20),
+      ('test-meditation', 'Meditation', 'bool', '', 1);
+  `);
   reminders = await import("./reminders");
   checkin = await import("@/server/agent/checkin");
   dailyService = await import("@/server/services/daily");

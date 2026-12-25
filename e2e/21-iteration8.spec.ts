@@ -6,7 +6,7 @@ import Database from "better-sqlite3";
 import JSZip from "jszip";
 import { SignJWT } from "jose";
 import { test, expect } from "@playwright/test";
-import { withE2eDb } from "./helpers";
+import { clearBackupThrottle, withE2eDb } from "./helpers";
 
 const E2E_SESSION_SECRET = "e2e-session-secret-please-change-0123456789abcdef";
 
@@ -162,7 +162,7 @@ test("export endpoints match database counts, keep paise and omit secrets", asyn
       app: string;
       tables: Record<string, Array<Record<string, unknown>>>;
     };
-    expect(payload.app).toBe("Planvell");
+    expect(payload.app).toBe("Lifevels");
     expect(Object.keys(payload.tables).sort()).toEqual(tables);
     for (const table of tables) {
       expect(payload.tables[table].length, `${table} JSON rows`).toBe(counts[table]);
@@ -258,6 +258,7 @@ async function waitForServer(url: string, child: ChildProcess, logs: () => strin
 test("backup round trip preserves counts/totals and serves the restored DB on a fresh path", async ({
   page,
 }) => {
+  clearBackupThrottle();
   const stamp = Date.now();
   const catId = `iter8-cat-${stamp}`;
   const txExpenseId = `iter8-tx-e-${stamp}`;
@@ -327,7 +328,7 @@ test("backup round trip preserves counts/totals and serves the restored DB on a 
     const bytes = await download.body();
     expect(bytes.byteLength).toBe(backupBody.size);
 
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-roundtrip-"));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-roundtrip-"));
     const freshPath = path.join(tmpDir, "restored.db");
     fs.writeFileSync(freshPath, bytes);
 
@@ -477,5 +478,6 @@ test("backup round trip preserves counts/totals and serves the restored DB on a 
       sqlite.prepare("DELETE FROM transactions WHERE id IN (?, ?)").run(txExpenseId, txIncomeId);
       sqlite.prepare("DELETE FROM fin_categories WHERE id = ?").run(catId);
     });
+    clearBackupThrottle();
   }
 });

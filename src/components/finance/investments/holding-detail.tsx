@@ -31,11 +31,11 @@ import { ShowMore } from "@/components/lifeos/show-more";
 import { StatTile } from "@/components/lifeos/stat-tile";
 import { useToast } from "@/components/lifeos/toast";
 import { formatDate } from "@/lib/dates";
-import { formatINR } from "@/lib/money";
+import { formatINR, parseAmount } from "@/lib/money";
 import { formatPercent } from "@/lib/format";
 import { MoneyInput } from "@/components/finance/money-input";
 import { ResponsiveMoney } from "@/components/finance/money-value";
-import { paiseToInput, parseAmountToPaise } from "@/components/finance/utils";
+import { paiseToInput } from "@/components/finance/utils";
 import {
   addMoneyToHoldingAction,
   deleteHoldingAction,
@@ -100,11 +100,12 @@ function TransferForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const amountPaise = parseAmountToPaise(amount);
-    if (amountPaise === null || amountPaise <= 0) {
-      setError("Enter an amount above zero.");
+    const parsed = parseAmount(amount);
+    if (!parsed.ok) {
+      setError(parsed.message);
       return;
     }
+    const amountPaise = parsed.paise;
     if (mode === "withdraw" && !accountId) {
       setError("Choose an account.");
       return;
@@ -260,11 +261,12 @@ function UpdateValueForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const valuePaise = parseAmountToPaise(value);
-    if (valuePaise === null || valuePaise < 0) {
-      setError("Enter a valid value.");
+    const parsed = parseAmount(value, { allowZero: true });
+    if (!parsed.ok) {
+      setError(parsed.message);
       return;
     }
+    const valuePaise = parsed.paise;
     setPending(true);
     setError(null);
     const result = await upsertValuationAction({

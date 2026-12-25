@@ -190,7 +190,7 @@ test.describe("signed-out visitors", () => {
   test("admin pages redirect to login and admin APIs require a session", async ({ page }) => {
     await page.goto("/admin?tab=1");
     await expect(page).toHaveURL(/\/login\?.*next=/);
-    await expect(page.getByRole("heading", { name: "Welcome to Planvell" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Welcome to Lifevels" })).toBeVisible();
 
     const response = await page.request.get("/api/admin/anything", { maxRedirects: 0 });
     expect([301, 302, 303, 307, 308]).toContain(response.status());

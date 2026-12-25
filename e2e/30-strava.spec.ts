@@ -210,7 +210,7 @@ test("connects Strava against a fake API and shows the imported workout with a b
   };
 
   const fake = await startFakeStrava(activity);
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-strava-e2e-"));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-strava-e2e-"));
   const port = await freePort();
   const baseUrl = `http://127.0.0.1:${port}`;
   let child: ChildProcess | null = null;

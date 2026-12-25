@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { todayISO } from "@/lib/dates";
 import { plannerYear } from "@/components/planning/goal-periods";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-checklist-xp-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-checklist-xp-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 type ProgressModule = typeof import("./onboarding-progress");

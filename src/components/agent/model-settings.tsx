@@ -119,7 +119,7 @@ export function ModelSettings({ settings }: { settings: AgentChatSettingsView })
       <form onSubmit={handleSave} className="max-w-[640px] space-y-5">
         <div className="flex items-start justify-between gap-4 rounded-md bg-bg-subtle p-3">
           <div className="min-w-0">
-            <p className="text-[13px] font-medium text-text">Enable Ask Planvell</p>
+            <p className="text-[13px] font-medium text-text">Enable Ask Lifevels</p>
             <p className="mt-0.5 text-[12px] leading-snug text-text-muted">
               Turns the in-app assistant, its top-bar button and Cmd/Ctrl+J shortcut on or off.
             </p>
@@ -127,7 +127,7 @@ export function ModelSettings({ settings }: { settings: AgentChatSettingsView })
           <Switch
             checked={enabled}
             onCheckedChange={setEnabled}
-            ariaLabel="Enable Ask Planvell"
+            ariaLabel="Enable Ask Lifevels"
             disabled={pending}
           />
         </div>

@@ -6,6 +6,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { addDays, formatDayMonthWithWeekday, relativeDayLabel, todayISO } from "@/lib/dates";
+import { parseQuickTaskInput } from "@/lib/task-quick-add";
 import { cn } from "@/lib/utils";
 import { quickAddTaskAction } from "@/app/(lifeos)/tasks/actions";
 import { addWinAction } from "@/app/(lifeos)/daily/actions";
@@ -15,9 +16,16 @@ import { useViewTransitionNavigate } from "@/components/lifeos/view-transition";
 const navButtonClass =
   "inline-flex h-11 w-11 items-center justify-center rounded-md border border-border bg-bg text-text-muted transition-colors duration-150 ease-out hover:bg-bg-subtle hover:text-text lg:h-8 lg:w-8";
 
-export function DateNav({ date, className }: { date: string; className?: string }) {
+export function DateNav({
+  date,
+  today = todayISO(),
+  className,
+}: {
+  date: string;
+  today?: string;
+  className?: string;
+}) {
   const navigate = useViewTransitionNavigate();
-  const today = todayISO();
   const prev = addDays(date, -1);
   const next = addDays(date, 1);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -73,7 +81,15 @@ export function DateNav({ date, className }: { date: string; className?: string 
   );
 }
 
-export function DailyQuickAdd({ date }: { date: string }) {
+export function DailyQuickAdd({
+  date,
+  today = todayISO(),
+  areas = [],
+}: {
+  date: string;
+  today?: string;
+  areas?: Array<{ id: string; name: string }>;
+}) {
   const [mode, setMode] = React.useState<"task" | "win">("task");
   const [value, setValue] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
@@ -90,23 +106,44 @@ export function DailyQuickAdd({ date }: { date: string }) {
     return () => window.removeEventListener(FOCUS_QUICK_ADD_EVENT, focus);
   }, []);
 
+  const parsedTask = parseQuickTaskInput(value, { today, areas });
+  const shownDueDate = parsedTask.dueDate ?? date;
+
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    const text = value.trim();
-    if (!text || pending) return;
+    const rawText = value.trim();
+    if (!rawText || pending) return;
     setError(null);
     setStatus(null);
+    if (mode === "task") {
+      const parsed = parseQuickTaskInput(value, { today, areas });
+      const title = parsed.title.trim();
+      if (!title) return;
+      const dueDate = parsed.dueDate ?? date;
+      startTransition(async () => {
+        const result = await quickAddTaskAction({
+          title,
+          dueDate,
+          priority: parsed.priority ?? "medium",
+          areaId: parsed.areaId,
+        });
+        if ("error" in result) {
+          setError(result.error);
+          return;
+        }
+        setValue("");
+        setStatus("Task added.");
+      });
+      return;
+    }
     startTransition(async () => {
-      const result =
-        mode === "task"
-          ? await quickAddTaskAction({ title: text, dueDate: date })
-          : await addWinAction({ date, text });
+      const result = await addWinAction({ date, text: rawText });
       if ("error" in result) {
         setError(result.error);
         return;
       }
       setValue("");
-      setStatus(mode === "task" ? "Task added." : "Win added.");
+      setStatus("Win added.");
     });
   };
 
@@ -169,7 +206,7 @@ export function DailyQuickAdd({ date }: { date: string }) {
           />
           {mode === "task" ? (
             <span className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 text-[11px] tabular-nums text-text-muted sm:inline">
-              {relativeDayLabel(date)}
+              {relativeDayLabel(shownDueDate, today)}
             </span>
           ) : null}
         </div>
@@ -193,6 +230,9 @@ export function DailyQuickAdd({ date }: { date: string }) {
           {pending ? "Adding…" : "Add"}
         </Button>
       </div>
+      {mode === "task" ? (
+        <p className="mt-1 text-[12px] text-text-muted">Try: Call Mum tomorrow p1</p>
+      ) : null}
       {error ? (
         <p role="alert" className="mt-1 text-[12px] text-danger">
           {error}

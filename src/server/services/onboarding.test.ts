@@ -62,7 +62,7 @@ const TABLES = [
 ];
 
 beforeAll(async () => {
-  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-onboarding-test-"));
+  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-onboarding-test-"));
   process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
   const migrateMod = await import("@/server/db/migrate");
   migrateMod.runMigrations();
@@ -159,6 +159,14 @@ describe("template mapping and resume logic", () => {
     expect(catalog.resumeStep("in_progress", "not-a-number")).toBe(1);
   });
 
+  it("normalizes custom area names and compares them case-insensitively", () => {
+    expect(catalog.normalizeAreaName("  Creative   work \t ")).toBe("Creative work");
+    expect(catalog.findAreaMatch(catalog.SEEDED_AREA_NAMES, "  hEaLtH ")).toBe("Health");
+    expect(catalog.findAreaMatch(["Creativity"], "creativity")).toBe("Creativity");
+    expect(catalog.findAreaMatch(["Creativity"], "   ")).toBeNull();
+    expect(catalog.MAX_CUSTOM_AREAS).toBe(12);
+  });
+
   it("computes readable budget suggestions from monthly income", () => {
     const totalPercent = catalog.BUDGET_SUGGESTIONS.reduce(
       (sum, suggestion) => sum + suggestion.percent,
@@ -227,12 +235,64 @@ describe("shouldShowWelcome", () => {
 });
 
 describe("idempotent wizard step creation", () => {
+  it("does not seed personal trackers for a fresh database", async () => {
+    expect(await dbMod.db.select().from(schemaMod.trackers)).toHaveLength(0);
+    const areas = (await dbMod.db.select().from(schemaMod.areas)).map((row) => row.name).sort();
+    expect(areas).toEqual([
+      "Career",
+      "Finance",
+      "Health",
+      "Hobbies",
+      "Learning",
+      "Relationships",
+    ]);
+  });
+
   it("keeps selected areas, removes unselected seeded areas and adds custom ones once", async () => {
     const input = { selected: ["Health", "Finance"], custom: ["Creativity"] };
     await onboardingMod.saveAreasStep(input);
     await onboardingMod.saveAreasStep(input);
     const names = (await dbMod.db.select().from(schemaMod.areas)).map((row) => row.name).sort();
     expect(names).toEqual(["Creativity", "Finance", "Health"]);
+  });
+
+  it("collapses whitespace and deduplicates areas case-insensitively", async () => {
+    await onboardingMod.saveAreasStep({
+      selected: ["health", "Creative   Work"],
+      custom: ["creative work", "Health"],
+    });
+    await onboardingMod.saveAreasStep({
+      selected: ["Health"],
+      custom: ["CREATIVE WORK", "  "],
+    });
+    const names = (await dbMod.db.select().from(schemaMod.areas)).map((row) => row.name).sort();
+    expect(names).toEqual(["Creative Work", "Health"]);
+  });
+
+  it("caps custom areas at 12 and rejects long names without deleting seeded areas", async () => {
+    const custom = Array.from({ length: 13 }, (_, index) => `Custom ${index + 1}`);
+    await expect(
+      onboardingMod.saveAreasStep({ selected: custom, custom: [] }),
+    ).rejects.toThrow("up to 12");
+    await expect(
+      onboardingMod.saveAreasStep({ selected: ["Health"], custom: ["A".repeat(61)] }),
+    ).rejects.toThrow("under 60");
+    const names = (await dbMod.db.select().from(schemaMod.areas)).map((row) => row.name).sort();
+    expect(names).toEqual([
+      "Career",
+      "Finance",
+      "Health",
+      "Hobbies",
+      "Learning",
+      "Relationships",
+    ]);
+  });
+
+  it("returns the custom-area cap as a friendly action error", async () => {
+    const actions = await import("@/app/(onboarding)/welcome/actions");
+    const custom = Array.from({ length: 13 }, (_, index) => `Extra ${index + 1}`);
+    const result = await actions.saveStepAction(2, { selected: custom, custom });
+    expect(result).toEqual({ ok: false, error: "You can add up to 12 custom areas." });
   });
 
   it("creates goals and theme once, linking the right area, unit and metric", async () => {
@@ -447,11 +507,7 @@ describe("resetUserData", () => {
     expect(txRows).toHaveLength(0);
     expect(accountRows).toHaveLength(0);
     expect(budgetRows).toHaveLength(0);
-    expect(trackerRows.map((row) => row.name).sort()).toEqual([
-      "Badminton",
-      "Meditation",
-      "Reading",
-    ]);
+    expect(trackerRows).toHaveLength(0);
     expect(areaRows.map((row) => row.name).sort()).toEqual([
       "Career",
       "Finance",

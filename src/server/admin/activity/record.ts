@@ -30,16 +30,16 @@ type ActivityState = {
 };
 
 type GlobalWithActivity = typeof globalThis & {
-  __planvellActivityState?: ActivityState;
+  __lifevelsActivityState?: ActivityState;
 };
 
 const globalForActivity = globalThis as GlobalWithActivity;
-const state: ActivityState = globalForActivity.__planvellActivityState ?? {
+const state: ActivityState = globalForActivity.__lifevelsActivityState ?? {
   pending: [],
   timer: null,
   lastViewArea: new Map(),
 };
-globalForActivity.__planvellActivityState = state;
+globalForActivity.__lifevelsActivityState = state;
 
 /** IST calendar day ("YYYY-MM-DD") used for every daily rollup. */
 export function istDayOf(date: Date): string {
@@ -188,7 +188,7 @@ export function recordPageView(userId: string, area: string, now: number = Date.
 async function currentRequestUserId(): Promise<string | null> {
   try {
     const list = await headers();
-    return list.get("x-planvell-user")?.trim() || null;
+    return list.get("x-lifevels-user")?.trim() || null;
   } catch {
     return null;
   }

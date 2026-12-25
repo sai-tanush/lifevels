@@ -32,16 +32,17 @@ import { wrapUntrustedData } from "./system-prompt";
 import { getTool, listToolsForScopes } from "./tools";
 import { AGENT_DISABLED_MESSAGE, isAgentDisabled } from "./kill-switch";
 import { logAgentToolRun } from "./run-log";
+import { friendlyValidationMessage } from "@/lib/validation-messages";
 
-export const MCP_SERVER_NAME = "planvell";
+export const MCP_SERVER_NAME = "lifevels";
 export const MCP_SERVER_VERSION = "0.1.0";
 export const MCP_BODY_LIMIT_BYTES = 256 * 1024;
 
 const MCP_INSTRUCTIONS = [
-  "Planvell tools read your planner data or propose changes.",
-  "Write and money tools create proposals that wait for the user's confirmation in the Planvell app; money tools always need approval and are never applied automatically.",
+  "Lifevels tools read your planner data or propose changes.",
+  "Write and money tools create proposals that wait for the user's confirmation in the Lifevels app; money tools always need approval and are never applied automatically.",
   "Use list_pending to see proposals from this token that are waiting, and get_action to check the status or result of one.",
-  "Confirm, reject or undo in the Planvell app.",
+  "Confirm, reject or undo in the Lifevels app.",
 ].join(" ");
 
 /** Tools whose repeated calls do not add another change. */
@@ -156,7 +157,7 @@ function mcpErrorFrom(error: unknown): CallToolResult {
 function proposalResult(action: AgentActionView, appUrl: string): CallToolResult {
   const title = previewTitle(action);
   const text = [
-    `Proposed: ${title}. It is not saved yet. Confirm it in Planvell (${appUrl}/settings/agent or the Ask Planvell panel).`,
+    `Proposed: ${title}. It is not saved yet. Confirm it in Lifevels (${appUrl}/settings/agent or the Ask Lifevels panel).`,
     `Action id: ${action.id}`,
   ].join("\n");
   return {
@@ -174,8 +175,8 @@ function proposalResult(action: AgentActionView, appUrl: string): CallToolResult
 function appliedResult(action: AgentActionView, appUrl: string): CallToolResult {
   const title = previewTitle(action);
   const hint = action.canUndo
-    ? `Undo it in Planvell within 24 hours (${appUrl}/settings/agent).`
-    : `Review it in Planvell (${appUrl}/settings/agent).`;
+    ? `Undo it in Lifevels within 24 hours (${appUrl}/settings/agent).`
+    : `Review it in Lifevels (${appUrl}/settings/agent).`;
   const text = [`Applied: ${title}. It is saved now. ${hint}`, `Action id: ${action.id}`].join(
     "\n",
   );
@@ -321,7 +322,7 @@ async function executeMcpToolCallInner(options: McpToolCallOptions): Promise<Cal
   if (name === "list_pending") {
     const parsed = listPendingInputSchema.safeParse(args);
     if (!parsed.success) {
-      return mcpErrorResult(parsed.error.issues[0]?.message ?? "Check the tool input.");
+      return mcpErrorResult(friendlyValidationMessage(parsed.error, { fallback: "Check the tool input." }));
     }
     if (!auth.tokenId) return mcpDataResult("tool result list_pending", { count: 0, pending: [] });
     try {
@@ -338,7 +339,7 @@ async function executeMcpToolCallInner(options: McpToolCallOptions): Promise<Cal
   if (name === "get_action") {
     const parsed = getActionInputSchema.safeParse(args);
     if (!parsed.success) {
-      return mcpErrorResult(parsed.error.issues[0]?.message ?? "Check the tool input.");
+      return mcpErrorResult(friendlyValidationMessage(parsed.error, { fallback: "Check the tool input." }));
     }
     try {
       const action = await runAsAgentUser(auth, async () => {
@@ -380,7 +381,7 @@ async function executeMcpToolCallInner(options: McpToolCallOptions): Promise<Cal
 }
 
 /** Fresh MCP server per stateless HTTP request, bound to one authenticated token. */
-export function createPlanvellMcpServer(options: {
+export function createLifevelsMcpServer(options: {
   auth: AgentAuth;
   appUrl: string;
   now?: Date;

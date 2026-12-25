@@ -104,6 +104,9 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
+  withE2eDb((sqlite) => {
+    sqlite.prepare("delete from trackers where id = ?").run("e2e-meditation");
+  });
   providerServer.closeAllConnections?.();
   await new Promise<void>((resolve) => providerServer.close(() => resolve()));
 });
@@ -198,6 +201,13 @@ test("auto-apply logs a habit with Undo, asks for an expense, deep link prefills
   page,
 }) => {
   resetAgentState({ trackerLogs: true, transactionNoteLike: "%e2e%", alertInbox: "all" });
+  withE2eDb((sqlite) => {
+    sqlite
+      .prepare(
+        "insert or ignore into trackers (id, name, kind, unit) values ('e2e-meditation', 'Meditation', 'bool', '')",
+      )
+      .run();
+  });
   activeAccount = uniqueName("Checkin Account");
   const { id: accountId, categoryId, categoryName } = createAlertAccount(activeAccount);
   activeCategory = categoryName;
@@ -231,7 +241,7 @@ test("auto-apply logs a habit with Undo, asks for an expense, deep link prefills
 
   // Ask the agent to log a habit: auto-applied with an inline Done + Undo line.
   await page.goto("/dashboard");
-  await page.getByRole("button", { name: "Ask Planvell" }).click();
+  await page.getByRole("button", { name: "Ask Lifevels" }).click();
   const panel = page.getByTestId("agent-panel");
   await expect(panel).toBeVisible();
   const pauseMenu = await openAgentOptionsMenu(page);
@@ -271,7 +281,7 @@ test("auto-apply logs a habit with Undo, asks for an expense, deep link prefills
 
   // Pause switch in the header turns auto-apply off instantly.
   await page.goto("/dashboard");
-  await page.getByRole("button", { name: "Ask Planvell" }).click();
+  await page.getByRole("button", { name: "Ask Lifevels" }).click();
   const reopenedMenu = await openAgentOptionsMenu(page);
   const reopenedPause = reopenedMenu.getByRole("switch", { name: "Pause agent" });
   await expect(reopenedPause).toHaveAttribute("aria-checked", "false");

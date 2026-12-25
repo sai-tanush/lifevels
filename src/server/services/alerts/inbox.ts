@@ -12,6 +12,7 @@ import {
   type FinType,
 } from "@/server/db/schema";
 import { formatInTimeZone } from "@/lib/dates";
+import { MAX_AMOUNT_PAISE } from "@/lib/money";
 import { getAppSettings } from "@/server/settings";
 import { createTransfer, listAccounts } from "@/server/services/accounts";
 import {
@@ -482,7 +483,12 @@ export const alertUpdateSchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD")
     .optional(),
-  amountPaise: z.number().int().positive().max(1_000_000_000_000).optional(),
+  amountPaise: z
+    .number()
+    .int()
+    .positive("Amount must be more than zero.")
+    .max(MAX_AMOUNT_PAISE, "That amount is too large.")
+    .optional(),
   type: z.enum(["income", "expense"]).optional(),
   narration: z.string().trim().min(1).max(500).optional(),
   mode: z.enum(["transaction", "transfer"]).optional(),

@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-agent-api-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-agent-api-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
 process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "planner.system.db");
 process.env.USERS_DIR = path.join(tmpDir, "planner-users");
@@ -341,12 +341,12 @@ describe("/api/v1 csrf defence", () => {
     );
     expect(actionsSameOrigin.status).toBe(200);
 
-    process.env.APP_URL = "https://planvell.example.com";
+    process.env.APP_URL = "https://lifevels.example.com";
     try {
       const second = await postAction(token, "add_task", { title: "CSRF target 2" });
       const viaAppUrl = await applyWithCookieHeaders(second.body.id, {
         cookie,
-        Origin: "https://planvell.example.com",
+        Origin: "https://lifevels.example.com",
       });
       expect(viaAppUrl.response.status).toBe(200);
     } finally {

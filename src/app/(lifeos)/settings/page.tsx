@@ -7,7 +7,7 @@ import { getDb } from "@/server/db/context";
 import { areas } from "@/server/db/schema";
 import { getAppSettings } from "@/server/settings";
 import { isHunterEnabled } from "@/server/services/onboarding";
-import { InstallPlanvellRow } from "@/components/platform/install-planvell";
+import { InstallLifevelsRow } from "@/components/platform/install-lifevels";
 import { PreferencesForm } from "./preferences-form";
 import { TourSettings } from "@/components/onboarding/tours/tour-settings";
 import { isAgentEnabled } from "@/lib/agent-enabled";
@@ -82,7 +82,7 @@ export default async function SettingsPage() {
           </ul>
         </section>
       ))}
-      <InstallPlanvellRow variant="mobile" />
+      <InstallLifevelsRow variant="mobile" />
     </div>
   );
 
@@ -103,7 +103,7 @@ export default async function SettingsPage() {
           </Section>
         </div>
       </Section>
-      <InstallPlanvellRow variant="desktop" />
+      <InstallLifevelsRow variant="desktop" />
     </SettingsFrame>
   );
 }

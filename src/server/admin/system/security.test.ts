@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-admin-system-security-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-admin-system-security-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
 process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "planner.system.db");
 process.env.USERS_DIR = path.join(tmpDir, "planner-users");
@@ -246,6 +246,34 @@ describe("getSecurityOverview", () => {
     expect(serialized).not.toContain("hash-token");
     expect(serialized).not.toContain("tok_secret_id");
     expect(serialized).not.toContain("Test token");
+  });
+
+  it("surfaces owner-password and admin re-auth lockouts at their limits", () => {
+    client.systemDb
+      .insert(schema.authAttempts)
+      .values([
+        { key: "login:owner:global", count: 20, windowStart: minutesAgo(5) },
+        { key: "admin:reauth:owner-123456", count: 5, windowStart: minutesAgo(2) },
+      ])
+      .run();
+    const overview = security.getSecurityOverview(NOW);
+    expect(overview.rateLimits.top).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          category: "login:owner",
+          label: "Owner password · global",
+          count: 20,
+          limit: 20,
+        }),
+        expect.objectContaining({
+          category: "admin:reauth",
+          label: "Admin re-auth · user",
+          subject: "owner-…",
+          count: 5,
+          limit: 5,
+        }),
+      ]),
+    );
   });
 
   it("flags a burst of failed sign-ins in the last hour", () => {

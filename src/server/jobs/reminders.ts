@@ -45,9 +45,9 @@ export const COMEBACK_MAX_AGE_DAYS = 14;
 export type ComebackDay = (typeof COMEBACK_DAYS)[number];
 
 export const COMEBACK_MESSAGES: Record<ComebackDay, { title: string; body: string }> = {
-  2: { title: "Planvell check-in", body: "Day 2: log one thing today" },
-  3: { title: "Planvell check-in", body: "Day 3: a task, a win or an expense" },
-  7: { title: "Planvell check-in", body: "Day 7: one small step keeps the week going" },
+  2: { title: "Lifevels check-in", body: "Day 2: log one thing today" },
+  3: { title: "Lifevels check-in", body: "Day 3: a task, a win or an expense" },
+  7: { title: "Lifevels check-in", body: "Day 7: one small step keeps the week going" },
 };
 
 export const REMINDER_DEFS = [

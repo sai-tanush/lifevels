@@ -78,7 +78,7 @@ export function SidebarNav({
           <BrandMark />
           {!collapsed ? (
             <span className="truncate text-[13px] font-semibold tracking-[-0.01em] text-text">
-              Planvell
+              Lifevels
             </span>
           ) : null}
         </Link>

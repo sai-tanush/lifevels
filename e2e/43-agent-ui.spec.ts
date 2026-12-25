@@ -44,9 +44,9 @@ test("floating launcher carries badge counts without crowding the top bar at 102
     await page.goto("/dashboard");
     const launcher = page.locator("[data-agent-launcher]");
     await expect(launcher).toBeVisible();
-    await expect(launcher).toHaveAttribute("aria-label", "Ask Planvell");
+    await expect(launcher).toHaveAttribute("aria-label", "Ask Lifevels");
     await expect(launcher).toHaveAttribute("title", /Cmd\/Ctrl J/);
-    await expect(launcher.getByText("Ask Planvell", { exact: true })).toHaveCount(0);
+    await expect(launcher.getByText("Ask Lifevels", { exact: true })).toHaveCount(0);
     const topBar = page.locator("header.lifeos-topbar");
     const search = topBar.getByRole("button", {
       name: /Search and commands/,

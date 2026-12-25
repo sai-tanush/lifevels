@@ -14,7 +14,7 @@ export default function NotFound() {
         href="/dashboard"
         className="mt-5 inline-flex h-11 items-center justify-center rounded-md border border-border bg-bg px-3.5 text-[13px] font-medium text-text transition-colors duration-150 ease-out hover:bg-bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:h-9"
       >
-        Back to Planvell
+        Back to Lifevels
       </Link>
     </main>
   );

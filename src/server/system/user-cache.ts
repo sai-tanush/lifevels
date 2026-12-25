@@ -5,12 +5,12 @@ type CachedUser = { user: User | null; expiresAt: number };
 const USER_LOOKUP_TTL_MS = 30_000;
 
 type GlobalWithUserCache = typeof globalThis & {
-  __planvellUserLookupCache?: Map<string, CachedUser>;
+  __lifevelsUserLookupCache?: Map<string, CachedUser>;
 };
 
 const globalForCache = globalThis as GlobalWithUserCache;
-const cache = globalForCache.__planvellUserLookupCache ?? new Map<string, CachedUser>();
-globalForCache.__planvellUserLookupCache = cache;
+const cache = globalForCache.__lifevelsUserLookupCache ?? new Map<string, CachedUser>();
+globalForCache.__lifevelsUserLookupCache = cache;
 
 export function getCachedUser(userId: string): { hit: boolean; user: User | null } {
   const entry = cache.get(userId);

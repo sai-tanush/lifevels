@@ -46,7 +46,7 @@ export function WhatsNewDialog({
             />
             <div className="min-w-0 flex-1">
               <Dialog.Title className="text-[16px] font-semibold leading-snug tracking-[-0.02em] text-text">
-                What&apos;s new in Planvell
+                What&apos;s new in Lifevels
               </Dialog.Title>
               <Dialog.Description className="mt-0.5 text-[12px] text-text-muted">
                 Version {version}

@@ -209,20 +209,31 @@ export type AutoStartTourInput = {
   status: string | null;
   /** True while the welcome wizard is active (or would be shown). */
   shouldShowWelcome: boolean;
+  /** True when onboarding finished earlier in this browser session. */
+  onboardingInSession?: boolean;
+  /** ISO date (YYYY-MM-DD) of the last tour that auto-started, if any. */
+  lastAutoDay?: string | null;
+  /** Today's date (YYYY-MM-DD) in the app timezone. */
+  today?: string;
 };
 
 /**
- * First-visit auto tours only run after the wizard and once per page.
- * Existing planners (status unset, no welcome) never get auto tours.
+ * First-visit auto tours only run after the wizard, once per page and at most
+ * one tour per day. Existing planners (status unset, no welcome) never get
+ * auto tours, and nothing auto-starts in the session onboarding finished.
  */
 export function canAutoStartTour(input: AutoStartTourInput): boolean {
   if (input.seen) return false;
   if (input.shouldShowWelcome) return false;
+  if (input.onboardingInSession) return false;
+  if (input.lastAutoDay && input.today && input.lastAutoDay === input.today) return false;
   return input.status === "completed";
 }
 
 export const TOUR_QUEUE_KEY = "planner:tour-queue";
 export const START_TOUR_EVENT = "planner:start-tour";
+export const TOUR_AUTO_DAY_KEY = "tour.auto.day";
+export const ONBOARDING_SESSION_KEY = "planner:onboarding-finished";
 
 export function parseTourQueue(raw: string | null | undefined): TourId[] {
   if (!raw) return [];

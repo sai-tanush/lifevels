@@ -17,7 +17,7 @@ let platformActions: typeof import("@/components/platform/actions");
 let gymActions: typeof import("@/app/(hunter)/gym/actions");
 
 beforeAll(async () => {
-  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-actions-test-"));
+  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-actions-test-"));
   process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
   const migrateMod = await import("@/server/db/migrate");
   migrateMod.runMigrations();
@@ -207,6 +207,9 @@ describe("task and daily server actions reject invalid payloads", () => {
     });
     expect(await taskActions.quickAddTaskAction({ title: "" })).toMatchObject({
       error: expect.any(String),
+    });
+    expect(await taskActions.quickAddTaskAction({ title: "a".repeat(3000) })).toMatchObject({
+      error: "Keep it under 200 characters.",
     });
     expect(
       await taskActions.quickAddTaskAction({ title: "Valid", dueDate: "not-a-date" }),

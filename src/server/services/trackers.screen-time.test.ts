@@ -11,7 +11,7 @@ let trackersMod: typeof import("./trackers");
 let awardMod: typeof import("@/server/gamification/award");
 
 beforeAll(async () => {
-  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-trackers-screen-time-"));
+  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-trackers-screen-time-"));
   process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
   const migrateMod = await import("@/server/db/migrate");
   migrateMod.runMigrations();

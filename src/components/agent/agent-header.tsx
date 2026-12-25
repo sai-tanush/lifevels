@@ -145,7 +145,7 @@ export function AgentHeader({
     <header className="sticky top-0 z-10 flex h-[calc(56px+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b border-border bg-bg px-4 pt-[env(safe-area-inset-top)] md:h-14 md:pt-0">
       <AgentMark size="sm" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[14px] font-semibold leading-tight text-text">Ask Planvell</p>
+        <p className="truncate text-[14px] font-semibold leading-tight text-text">Ask Lifevels</p>
         {paused ? null : <p className="text-[11px] leading-tight text-text-muted">Auto-apply on</p>}
       </div>
       <div className="relative flex shrink-0 items-center gap-0.5">

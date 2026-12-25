@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Planvell",
-    short_name: "Planvell",
+    name: "Lifevels",
+    short_name: "Lifevels",
     description: "Personal life planner for goals, days, money, learning and the gym.",
     id: "/",
     start_url: "/dashboard",

@@ -5,7 +5,7 @@
 model and a real local Ollama model:
 
 1. Chromium (Playwright, persistent profile `data/stt-live-cache/profile`) opens the
-   Ask Planvell panel with `--use-file-for-fake-audio-capture=<fixture>.wav%noloop`.
+   Ask Lifevels panel with `--use-file-for-fake-audio-capture=<fixture>.wav%noloop`.
 2. The panel mic records the fixture, Whisper Base transcribes on-device, and the
    transcript lands in the composer (no auto-send).
 3. The transcript is sent to the real `qwen2.5:7b-instruct` through Ollama at

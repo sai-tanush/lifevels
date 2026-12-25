@@ -62,10 +62,10 @@ describe("configuration", () => {
     expect(signInRedirectUri("http://localhost:3000")).toBe(
       "http://localhost:3000/api/auth/google/callback",
     );
-    process.env.APP_URL = "https://planvell.example.com/";
-    expect(resolveAppUrl("http://10.0.0.5:3000")).toBe("https://planvell.example.com");
+    process.env.APP_URL = "https://lifevels.example.com/";
+    expect(resolveAppUrl("http://10.0.0.5:3000")).toBe("https://lifevels.example.com");
     expect(signInRedirectUri("http://10.0.0.5:3000")).toBe(
-      "https://planvell.example.com/api/auth/google/callback",
+      "https://lifevels.example.com/api/auth/google/callback",
     );
   });
 });

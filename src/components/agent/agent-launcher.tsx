@@ -15,7 +15,7 @@ function createConversationId(): string {
   }
 }
 
-/** Mounts the floating Ask Planvell launcher and panel once; opens from it, the palette, quick add or ⌘/Ctrl+J. */
+/** Mounts the floating Ask Lifevels launcher and panel once; opens from it, the palette, quick add or ⌘/Ctrl+J. */
 export function AgentLauncher({ pendingCount = 0 }: { pendingCount?: number }) {
   const [open, setOpen] = React.useState(false);
   const [conversationId, setConversationId] = React.useState("");
@@ -78,11 +78,11 @@ export function AgentLauncher({ pendingCount = 0 }: { pendingCount?: number }) {
 
   const pendingBadge = pendingCount > 99 ? "99+" : String(pendingCount);
   const launcherName =
-    pendingCount > 0 ? `Ask Planvell, ${pendingBadge} waiting for you` : "Ask Planvell";
+    pendingCount > 0 ? `Ask Lifevels, ${pendingBadge} waiting for you` : "Ask Lifevels";
   const launcherTitle =
     pendingCount > 0
-      ? `Ask Planvell — ${pendingBadge} waiting for you · Cmd/Ctrl J`
-      : "Ask Planvell, Cmd/Ctrl J";
+      ? `Ask Lifevels — ${pendingBadge} waiting for you · Cmd/Ctrl J`
+      : "Ask Lifevels, Cmd/Ctrl J";
 
   return (
     <>
@@ -92,7 +92,7 @@ export function AgentLauncher({ pendingCount = 0 }: { pendingCount?: number }) {
         data-agent-launcher=""
         aria-label={launcherName}
         title={launcherTitle}
-        className="fixed bottom-[calc(80px+env(safe-area-inset-bottom))] right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-accent-solid text-on-accent transition-colors duration-150 ease-out hover:bg-accent-solid-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:bottom-6 md:right-6 md:z-20"
+        className="fixed bottom-[calc(80px+env(safe-area-inset-bottom))] left-4 right-auto z-30 flex h-12 w-12 items-center justify-center rounded-full bg-accent-solid text-on-accent transition-colors duration-150 ease-out hover:bg-accent-solid-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:bottom-6 md:left-auto md:right-6 md:z-20"
       >
         <Bot className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
         {pendingCount > 0 ? (

@@ -28,7 +28,7 @@ Run: `E2E_PORT=4780 npx playwright test e2e/21-keyboard.spec.ts e2e/22-pwa-offli
   - `/finance/transactions`: `n` focuses the amount field, Tab to Note and submit button, Enter saves
     the transaction; focus indicator asserted on each step.
 - `e2e/22-pwa-offline.spec.ts` (3 tests):
-  - Manifest: `name` Planvell, `display` standalone, `start_url` `/dashboard`, 192×192 and 512×512 `any`
+  - Manifest: `name` Lifevels, `display` standalone, `start_url` `/dashboard`, 192×192 and 512×512 `any`
     icons exist and return 200 `image/png` bytes.
   - Service worker registers, activates and controls the page.
   - After a first visit, offline navigation to an uncached page renders `offline.html` (not a browser

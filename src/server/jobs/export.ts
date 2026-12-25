@@ -60,7 +60,7 @@ export async function exportAllTables(): Promise<{
   for (const table of await listExportTables()) {
     tables[table] = await exportTableRows(table);
   }
-  return { app: "Planvell", exportedAt: new Date().toISOString(), tables };
+  return { app: "Lifevels", exportedAt: new Date().toISOString(), tables };
 }
 
 function csvCell(value: unknown): string {

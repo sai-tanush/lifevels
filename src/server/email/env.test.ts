@@ -6,8 +6,8 @@ const secret = "x".repeat(48);
 const base = { SESSION_SECRET: secret, APP_PASSWORD: "a-real-password" };
 const requiredMsg91 = {
   MSG91_AUTH_KEY: "super-secret-key-value",
-  MSG91_EMAIL_DOMAIN: "planvell.example.com",
-  MSG91_FROM_EMAIL: "no-reply@planvell.example.com",
+  MSG91_EMAIL_DOMAIN: "lifevels.example.com",
+  MSG91_FROM_EMAIL: "no-reply@lifevels.example.com",
   MSG91_TEMPLATE_VERIFY_EMAIL: "t1",
   MSG91_TEMPLATE_PASSWORD_RESET: "t3",
 };
@@ -58,7 +58,7 @@ describe("email env checks", () => {
         ...base,
         ...fullMsg91,
         NODE_ENV: "production",
-        APP_URL: "https://planvell.example.com",
+        APP_URL: "https://lifevels.example.com",
       }),
     ).toEqual([]);
   });

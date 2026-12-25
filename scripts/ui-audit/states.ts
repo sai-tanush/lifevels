@@ -410,7 +410,7 @@ async function collectStateExtras(
       }
 
       if (opts.tourTarget) {
-        const popover = document.querySelector(".driver-popover.planvell-tour-popover");
+        const popover = document.querySelector(".driver-popover.lifevels-tour-popover");
         if (!popover || !isVisible(popover)) {
           out.push({
             type: "state",
@@ -773,7 +773,7 @@ async function runCombo(
       try {
         await goto(owner, tour.path);
         await owner.page
-          .locator(".driver-popover.planvell-tour-popover")
+          .locator(".driver-popover.lifevels-tour-popover")
           .waitFor({ state: "visible", timeout: 8000 });
         await owner.page.waitForTimeout(250);
         await capture(owner, stateId, "tours", {
@@ -1282,7 +1282,7 @@ async function runCombo(
       await fresh.page.goto("/dashboard", { waitUntil: "load" });
       await fresh.page
         .getByRole("dialog")
-        .filter({ hasText: "What's new in Planvell" })
+        .filter({ hasText: "What's new in Lifevels" })
         .waitFor({ state: "visible", timeout: 8000 });
       await capture(fresh, "whats-new-dialog", "dialogs", { fullPage: false });
     } catch (error) {

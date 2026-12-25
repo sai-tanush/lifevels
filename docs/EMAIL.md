@@ -1,6 +1,6 @@
 # Transactional email
 
-Planvell sends a small set of transactional emails: confirming an address, welcome, password
+Lifevels sends a small set of transactional emails: confirming an address, welcome, password
 reset, password changed and account deleted. Everything goes through a database outbox first, so
 a slow or broken mail provider never blocks sign-up or password reset requests.
 
@@ -60,8 +60,8 @@ one-line change there. The request times out after 10 seconds via `AbortSignal.t
 
 1. Create a free MSG91 account at <https://control.msg91.com/signin/> and open **Email** from the
    dashboard.
-2. Add your sending domain (for example `planvell.example.com`) under Email → Domains and
-   verify it. Use a subdomain like `mail.planvell.example.com` if you prefer to keep the root
+2. Add your sending domain (for example `lifevels.example.com`) under Email → Domains and
+   verify it. Use a subdomain like `mail.lifevels.example.com` if you prefer to keep the root
    domain's mail separate.
 3. Add the DNS records MSG91 shows for that domain. In a typical setup these are:
    - **SPF**: a `TXT` record on your sending domain (or the host MSG91 gives you) that
@@ -69,8 +69,8 @@ one-line change there. The request times out after 10 seconds via `AbortSignal.t
      value from the dashboard).
    - **DKIM**: one or more `TXT` (or `CNAME`) records with the selector MSG91 provides on your
      domain, carrying the public key from the dashboard.
-   - **DMARC**: a `TXT` record on `_dmarc.planvell.example.com`, e.g.
-     `v=DMARC1; p=none; rua=mailto:you@planvell.example.com` while you are testing, then
+   - **DMARC**: a `TXT` record on `_dmarc.lifevels.example.com`, e.g.
+     `v=DMARC1; p=none; rua=mailto:you@lifevels.example.com` while you are testing, then
      `p=quarantine` once SPF and DKIM pass.
    - Add these records at your DNS provider and wait for MSG91's verification check to turn
      green. MX records are only needed for receiving mail; not for sending.
@@ -95,8 +95,8 @@ one-line change there. The request times out after 10 seconds via `AbortSignal.t
 6. Set the sender and API settings in `.env`:
    - `MSG91_AUTH_KEY` — from MSG91 → Settings → API keys (use an email-scoped key if available).
    - `MSG91_EMAIL_DOMAIN` — the verified sending domain.
-   - `MSG91_FROM_EMAIL` — an address on that domain, e.g. `no-reply@planvell.example.com`.
-   - `MSG91_FROM_NAME` — defaults to `Planvell`.
+   - `MSG91_FROM_EMAIL` — an address on that domain, e.g. `no-reply@lifevels.example.com`.
+   - `MSG91_FROM_NAME` — defaults to `Lifevels`.
    - `MSG91_REPLY_TO` — optional reply address.
 7. Restart the app and check `[env]` lines at boot. A complete setup prints no MSG91 warning.
 8. Send a real test:
@@ -115,27 +115,27 @@ Every variable is HTML-escaped in the HTML version, and any URL variable must st
 
 ### `verify_email`
 
-- Subject: `Confirm your email for Planvell`
+- Subject: `Confirm your email for Lifevels`
 - Variables: `name`, `verifyUrl` (http/https), `expiresInHours`, `appUrl` (http/https)
 
 ### `welcome`
 
-- Subject: `You're in. Welcome to Planvell`
+- Subject: `You're in. Welcome to Lifevels`
 - Variables: `name`, `appUrl` (http/https)
 
 ### `password_reset`
 
-- Subject: `Reset your Planvell password`
+- Subject: `Reset your Lifevels password`
 - Variables: `name`, `resetUrl` (http/https), `expiresInMinutes`, `appUrl` (http/https)
 
 ### `password_changed`
 
-- Subject: `Your Planvell password was changed`
+- Subject: `Your Lifevels password was changed`
 - Variables: `name`, `changedAt`, `appUrl` (http/https)
 
 ### `account_deleted`
 
-- Subject: `Your Planvell account was deleted`
+- Subject: `Your Lifevels account was deleted`
 - Variables: `name`, `deletedAt`
 
 Each template also receives `subject` in the variables sent to MSG91 (MSG91 templates own the
@@ -148,9 +148,9 @@ links, and a shared footer explaining why the message was sent.
 | --- | --- |
 | `EMAIL_PROVIDER` | `msg91` or `log`. Default: `msg91` when `MSG91_AUTH_KEY` is set, else `log` outside production, else off. |
 | `MSG91_AUTH_KEY` | MSG91 API auth key (secret; never printed). |
-| `MSG91_EMAIL_DOMAIN` | Verified sending domain, e.g. `planvell.example.com`. |
+| `MSG91_EMAIL_DOMAIN` | Verified sending domain, e.g. `lifevels.example.com`. |
 | `MSG91_FROM_EMAIL` | From address on that domain. |
-| `MSG91_FROM_NAME` | From display name; default `Planvell`. |
+| `MSG91_FROM_NAME` | From display name; default `Lifevels`. |
 | `MSG91_REPLY_TO` | Optional Reply-To address. |
 | `MSG91_API_BASE` | Optional API base override for tests (default `https://control.msg91.com`). |
 | `MSG91_TEMPLATE_VERIFY_EMAIL` | **Required.** MSG91 template id for `verify_email`. |

@@ -4,7 +4,7 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-strava-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-strava-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
 process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "planner.system.db");
 process.env.USERS_DIR = path.join(tmpDir, "planner-users");
@@ -90,6 +90,10 @@ beforeAll(async () => {
   legacyClient = await import("@/server/db/client");
   const seed = await import("@/server/db/seed");
   seed.seedDefaultsOnFirstBoot(legacyClient.db);
+  legacyClient.sqlite.exec(`
+    insert into trackers (id, name, kind, unit, target_value, target_period)
+    values ('test-badminton', 'Badminton', 'duration', 'min', 60, 'week');
+  `);
 
   const systemMigrate = await import("@/server/system/migrate");
   systemMigrate.runSystemMigrations();
@@ -241,6 +245,24 @@ describe("activity import and idempotency", () => {
       .all()
       .filter((row) => row.sourceId === "strava:90001" && row.reason === "workout.finish");
     expect(xpAfter).toHaveLength(1);
+  });
+
+  it("caps a long imported activity at 400 session XP", async () => {
+    const activity = strava.normalizeStravaActivity(
+      rawActivity({ id: 90003, name: "Ultra Run", elapsed_time: 36000, moving_time: 36000 }),
+    );
+    expect(activity).not.toBeNull();
+    const imported = await strava.importStravaActivity(activity!);
+    expect(imported.workoutId).toBeTruthy();
+
+    const rows = legacyClient.db
+      .select()
+      .from(schema.xpEvents)
+      .all()
+      .filter((row) => row.module === "gym");
+    expect(rows.reduce((sum, row) => sum + row.xp, 0)).toBe(400);
+    const workoutXp = rows.find((row) => row.reason === "workout.finish");
+    expect(workoutXp?.xp).toBe(300);
   });
 
   it("logs badminton to the matching tracker and tennis as a generic sport workout", async () => {
@@ -703,7 +725,7 @@ describe("sync, subscription and disconnect", () => {
 
   it("creates the webhook subscription once when APP_URL is https", async () => {
     const previousAppUrl = process.env.APP_URL;
-    process.env.APP_URL = "https://planvell.example.com";
+    process.env.APP_URL = "https://lifevels.example.com";
     try {
       const calls: Array<{ method: string; url: string; body: string }> = [];
       let existing: unknown[] = [];
@@ -719,7 +741,7 @@ describe("sync, subscription and disconnect", () => {
       expect(calls).toHaveLength(2);
       const post = calls.find((call) => call.method === "POST");
       expect(post?.body).toContain(
-        "https://planvell.example.com/api/integrations/strava/webhook",
+        "https://lifevels.example.com/api/integrations/strava/webhook",
       );
       expect(post?.body).toContain("test-verify-token");
       expect(strava.getStoredStravaSubscriptionId()).toBe("42");

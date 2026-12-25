@@ -7,8 +7,16 @@ import { uniqueName } from "./helpers";
 const TEST_LOGIN_SECRET =
   process.env.E2E_TEST_LOGIN_SECRET ?? "e2e-test-login-secret-please-change-0123456789";
 
-const SYSTEM_DB_PATH = path.resolve(process.cwd(), "data/e2e.system.db");
-const USERS_DIR = path.resolve(process.cwd(), "data/e2e-users");
+const DATABASE_PATH = path.resolve(
+  process.cwd(),
+  process.env.DATABASE_PATH?.trim() || "data/e2e.db",
+);
+const SYSTEM_DB_PATH = process.env.SYSTEM_DATABASE_PATH?.trim()
+  ? path.resolve(process.cwd(), process.env.SYSTEM_DATABASE_PATH.trim())
+  : DATABASE_PATH.replace(/\.db$/i, ".system.db");
+const USERS_DIR = process.env.USERS_DIR?.trim()
+  ? path.resolve(process.cwd(), process.env.USERS_DIR.trim())
+  : DATABASE_PATH.replace(/\.db$/i, "-users");
 
 type CreatedUser = { id: string; email: string; context: BrowserContext; page: Page };
 type SeededData = {
@@ -40,8 +48,7 @@ function systemUserExists(userId: string): boolean {
   try {
     sqlite.pragma("busy_timeout = 5000");
     const row = sqlite.prepare("select id from users where id = ?").get(userId) as
-      | { id: string }
-      | undefined;
+      { id: string } | undefined;
     return Boolean(row);
   } finally {
     sqlite.close();
@@ -99,6 +106,7 @@ async function seedUserData(
   await page.getByLabel("Quick add task").fill(taskTitle);
   await page.getByLabel("Quick add task").press("Enter");
   await expect(page.getByText(taskTitle, { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Quick add task")).toBeEnabled();
 
   const goalTitle = uniqueName(`${prefix} Goal`);
   await page.goto("/goals");
@@ -251,7 +259,12 @@ test("two users see only their own data and cannot open each other's detail page
 
       await page.goto("/finance");
       await expect(page.getByTestId("net-worth-tile")).toBeVisible();
-      for (const text of [theirs.taskTitle, theirs.goalTitle, theirs.accountName, theirs.holdingName]) {
+      for (const text of [
+        theirs.taskTitle,
+        theirs.goalTitle,
+        theirs.accountName,
+        theirs.holdingName,
+      ]) {
         await expect(page.locator("body")).not.toContainText(text);
       }
 
@@ -262,7 +275,12 @@ test("two users see only their own data and cannot open each other's detail page
 
       await page.goto("/analytics");
       await expect(page.getByRole("heading", { name: "Analytics", level: 1 })).toBeVisible();
-      for (const text of [theirs.taskTitle, theirs.goalTitle, theirs.accountName, theirs.holdingName]) {
+      for (const text of [
+        theirs.taskTitle,
+        theirs.goalTitle,
+        theirs.accountName,
+        theirs.holdingName,
+      ]) {
         await expect(page.locator("body")).not.toContainText(text);
       }
 
@@ -274,15 +292,23 @@ test("two users see only their own data and cannot open each other's detail page
       const exportResponse = await user.page.context().request.get("/api/export/json");
       expect(exportResponse.status()).toBe(200);
       expect(exportResponse.headers()["content-disposition"]).toMatch(
-        /attachment; filename="planvell-export-.*\.json"/,
+        /attachment; filename="lifevels-export-.*\.json"/,
       );
-      const data = (await exportResponse.json()) as { app?: string; tables?: Record<string, unknown[]> };
-      expect(data.app).toBe("Planvell");
+      const data = (await exportResponse.json()) as {
+        app?: string;
+        tables?: Record<string, unknown[]>;
+      };
+      expect(data.app).toBe("Lifevels");
       const raw = JSON.stringify(data);
       for (const text of [mine.taskTitle, mine.goalTitle, mine.accountName, mine.holdingName]) {
         expect(raw).toContain(text);
       }
-      for (const text of [theirs.taskTitle, theirs.goalTitle, theirs.accountName, theirs.holdingName]) {
+      for (const text of [
+        theirs.taskTitle,
+        theirs.goalTitle,
+        theirs.accountName,
+        theirs.holdingName,
+      ]) {
         expect(raw).not.toContain(text);
       }
     }
@@ -300,9 +326,9 @@ test("two users see only their own data and cannot open each other's detail page
       await expect(beta.page.getByRole("heading", { name: "Profile" })).toHaveCount(0);
     }
 
-    // A spoofed x-planvell-user header is ignored in favour of the session.
+    // A spoofed x-lifevels-user header is ignored in favour of the session.
     const spoofMe = await beta.context.request.get("/api/auth/me", {
-      headers: { "x-planvell-user": alpha.id },
+      headers: { "x-lifevels-user": alpha.id },
     });
     expect(spoofMe.status()).toBe(200);
     expect((await spoofMe.json()) as { id: string; email: string }).toMatchObject({
@@ -310,7 +336,7 @@ test("two users see only their own data and cannot open each other's detail page
       email: beta.email,
     });
     const spoofExport = await beta.context.request.get("/api/export/json", {
-      headers: { "x-planvell-user": alpha.id },
+      headers: { "x-lifevels-user": alpha.id },
     });
     expect(spoofExport.status()).toBe(200);
     const spoofRaw = await spoofExport.text();
@@ -322,7 +348,7 @@ test("two users see only their own data and cannot open each other's detail page
   }
 });
 
-test("a signed-out client gets 401 or a login redirect from protected APIs, even with x-planvell-user", async ({
+test("a signed-out client gets 401 or a login redirect from protected APIs, even with x-lifevels-user", async ({
   browser,
   baseURL,
 }) => {
@@ -342,12 +368,11 @@ test("a signed-out client gets 401 or a login redirect from protected APIs, even
       const response = await context.request.fetch(route.path, {
         method: route.method,
         maxRedirects: 0,
-        headers: { "x-planvell-user": "spoofed-user" },
+        headers: { "x-lifevels-user": "spoofed-user" },
       });
       const status = response.status();
       const location = response.headers()["location"] ?? "";
-      const redirected =
-        [301, 302, 303, 307, 308].includes(status) && location.includes("/login");
+      const redirected = [301, 302, 303, 307, 308].includes(status) && location.includes("/login");
       expect(
         status === 401 || redirected,
         `${route.method} ${route.path} -> ${status} ${location}`,
@@ -375,6 +400,7 @@ test("deleting an account removes its file and lets the user sign up fresh witho
     await alpha.page.getByLabel("Quick add task").fill(alphaTask);
     await alpha.page.getByLabel("Quick add task").press("Enter");
     await expect(alpha.page.getByText(alphaTask, { exact: true })).toBeVisible();
+    await expect(alpha.page.getByLabel("Quick add task")).toBeEnabled();
     const alphaGoal = uniqueName("Alpha Keep Goal");
     await alpha.page.goto("/goals");
     await alpha.page.getByRole("button", { name: "New goal" }).click();
@@ -389,6 +415,7 @@ test("deleting an account removes its file and lets the user sign up fresh witho
     await beta.page.getByLabel("Quick add task").fill(betaTask);
     await beta.page.getByLabel("Quick add task").press("Enter");
     await expect(beta.page.getByText(betaTask, { exact: true })).toBeVisible();
+    await expect(beta.page.getByLabel("Quick add task")).toBeEnabled();
     expect(fs.existsSync(userDbPath(betaOldId))).toBe(true);
     expect(systemUserExists(betaOldId)).toBe(true);
 
@@ -396,16 +423,17 @@ test("deleting an account removes its file and lets the user sign up fresh witho
     await beta.page.goto("/settings/account");
     await expect(beta.page.getByRole("heading", { name: "Account", level: 1 })).toBeVisible();
     await expect(beta.page.locator("body")).toContainText(beta.email);
-    await expect(beta.page.getByRole("link", { name: /Download my data \(JSON\)/ })).toHaveAttribute(
-      "href",
-      "/api/export/json",
-    );
+    await expect(
+      beta.page.getByRole("link", { name: /Download my data \(JSON\)/ }),
+    ).toHaveAttribute("href", "/api/export/json");
     await beta.page.getByRole("button", { name: "Delete my account" }).click();
     const dialog = beta.page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     const confirm = dialog.getByRole("button", { name: "Delete forever" });
     await expect(confirm).toBeDisabled();
     await dialog.getByLabel("Email").fill(beta.email);
+    await expect(confirm).toBeDisabled();
+    await dialog.getByLabel("Type DELETE").fill("DELETE");
     await expect(confirm).toBeEnabled();
     await confirm.click();
 
@@ -428,7 +456,7 @@ test("deleting an account removes its file and lets the user sign up fresh witho
     const alphaExport = await alpha.context.request.get("/api/export/json");
     expect(alphaExport.status()).toBe(200);
     const alphaData = (await alphaExport.json()) as { app?: string };
-    expect(alphaData.app).toBe("Planvell");
+    expect(alphaData.app).toBe("Lifevels");
     const alphaRaw = JSON.stringify(alphaData);
     expect(alphaRaw).toContain(alphaTask);
     expect(alphaRaw).not.toContain(betaTask);
@@ -454,7 +482,7 @@ test("deleting an account removes its file and lets the user sign up fresh witho
       app?: string;
       tables?: { goals?: unknown[]; tasks?: unknown[] };
     };
-    expect(freshData.app).toBe("Planvell");
+    expect(freshData.app).toBe("Lifevels");
     expect(JSON.stringify(freshData)).not.toContain(betaTask);
     expect(JSON.stringify(freshData)).not.toContain(alphaTask);
   } finally {

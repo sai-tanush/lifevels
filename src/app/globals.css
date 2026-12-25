@@ -460,7 +460,7 @@ select:focus-visible {
   }
 }
 
-/* Ask Planvell chat redesign: one focus ring on the composer container, not its textarea. */
+/* Ask Lifevels chat redesign: one focus ring on the composer container, not its textarea. */
 .agent-composer textarea:focus,
 .agent-composer textarea:focus-visible {
   outline: none;

@@ -111,7 +111,7 @@ test("bank statement PDF imports transactions and transfers and dedupes on re-im
   await expect(
     page.getByText("3 new, 0 duplicates, 1 transfer, 0 unreadable lines"),
   ).toBeVisible();
-  await expect(page.getByText(/Statement closing balance ₹69,430 vs Planvell ₹50,000/)).toBeVisible();
+  await expect(page.getByText(/Statement closing balance ₹69,430 vs Lifevels ₹50,000/)).toBeVisible();
   await expect(page.getByLabel("Category for row 1").locator("option:checked")).toHaveText("Food");
   await expect(page.getByLabel("Category for row 2").locator("option:checked")).toHaveText(
     "Salary",

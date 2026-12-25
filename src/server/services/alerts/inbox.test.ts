@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { AlertEmailInput } from "./types";
 import type { AlertContext } from "./inbox";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-alert-inbox-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-alert-inbox-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 type DbClientModule = typeof import("@/server/db/client");

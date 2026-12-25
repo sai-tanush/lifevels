@@ -135,14 +135,14 @@ export default async function AccountSettingsPage({
 
       <Section
         title="Privacy"
-        description="What the owner of this Planvell can see — and what they never can."
+        description="What the owner of this Lifevels can see — and what they never can."
       >
         <div
           className="max-w-[640px] space-y-3 text-[13px] leading-relaxed text-text-muted"
           data-testid="account-privacy-note"
         >
           <p>
-            The owner of this Planvell can see a small amount of metadata about how you use the app:
+            The owner of this Lifevels can see a small amount of metadata about how you use the app:
             that you signed in, when you were last active, which area of the app you used and how
             often, errors the app reported, how many assistant runs happened and how they ended, and
             whether account emails were delivered.
@@ -155,7 +155,7 @@ export default async function AccountSettingsPage({
       </Section>
 
       <Section title="Delete account" description="Permanent and immediate.">
-        <DeleteAccountSection email={user.email} ownerBlocked={ownerBlocked} />
+        <DeleteAccountSection email={user.email} ownerBlocked={ownerBlocked} hasPassword={hasPassword} />
       </Section>
     </SettingsFrame>
   );

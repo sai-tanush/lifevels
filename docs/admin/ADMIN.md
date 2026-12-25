@@ -1,7 +1,7 @@
 # Super-admin panel
 
 The owner account (`users.role = 'owner'`) has a separate, metadata-only admin area at `/admin`.
-It answers who uses Planvell, what fails and what the owner changes — never what anyone wrote.
+It answers who uses Lifevels, what fails and what the owner changes — never what anyone wrote.
 This page is the index for the whole admin area and links the detailed docs:
 
 - [Users & user controls](USERS.md)
@@ -58,9 +58,10 @@ This page is the index for the whole admin area and links the detailed docs:
    email variables.
 3. **Append-only audit.** `admin_audit` has only insert and read helpers; the module exports
    no update, delete or purge functions (asserted by a unit test). Every admin write appends
-   one row with redacted detail.
+   one row with redacted detail. On `/admin/audit` and the user detail page the already-redacted
+   detail JSON renders as readable key/value chips with a collapsed **Raw** toggle.
 4. **Fresh sign-in for destructive actions.** `requireRecentAuth(userId)` checks a signed
-   httpOnly cookie valid for 10 minutes (`planvell_admin_reauth`), paired with the
+   httpOnly cookie valid for 10 minutes (`lifevels_admin_reauth`), paired with the
    `ReAuthDialog` component. See the controls table below.
 5. **Bounded input.** Filter and cursor strings are trimmed/capped, enum filters are
    allow-listed, raw SQL is parameterised, and every page size is capped (users 100, activity
@@ -121,8 +122,9 @@ and writes one `admin_audit` row on success.
 | Error triage (`resolveErrorAction` / `ignoreErrorAction` / `reopenErrorAction`)                                                                                        | Reversible status change on a grouped error                                                        | `error.resolve` / `.ignore` / `.reopen`                                                                                                                                                                                   | No (still owner-only + audited)                              |
 | User detail access/agent controls (disable/enable, sign out everywhere, resend verification, send password reset, revoke token(s), auto-apply and daily-cap overrides) | Metadata/account changes; each has its own confirmation sheet                                      | `user.disable`, `user.enable`, `user.sign_out_everywhere`, `user.resend_verification`, `user.send_password_reset`, `user.revoke_api_token`, `user.revoke_all_api_tokens`, `user.agent_auto_apply`, `user.agent_daily_cap` | No (owner-only + audited; delete is the irreversible action) |
 
-Re-authentication (`reauthAction`) verifies the owner's password when a credential exists and
-stores the 10-minute cookie; Google-only owners use "Sign in with Google again". A successful
+Re-authentication (`reauthAction`) verifies the owner's account password when a credential
+exists, or the configured `APP_PASSWORD` / `APP_PASSWORD_HASH` when none is stored, and stores
+the 10-minute cookie; five wrong passwords per owner are allowed per 15 minutes. A successful
 owner sign-in also sets the cookie. See [USERS.md](USERS.md) and [system.md](system.md) for
 each control's effect and refusal cases.
 
@@ -152,7 +154,7 @@ redacted errors (open/resolved/ignored plus one regressed), 18 agent runs across
 providers/models with ok/error/capped outcomes and latencies, system job runs including a failure,
 and sent/failed/dead outbox rows with empty variables.
 
-**Safety and exact marking.** Fake users have `demo-` ids, `<name>@demo.planvell.invalid` emails
+**Safety and exact marking.** Fake users have `demo-` ids, `<name>@demo.lifevels.invalid` emails
 and non-existent `dbPath`s under the users directory; nothing opens or creates their database
 files. They have no credentials or Google identity and never sign in (blocked by domain prefix,
 no-credential checks, flow guards and `openUserDb`). Every seeded row in `user_presence`,
@@ -255,7 +257,9 @@ Demo data screenshots (light/dark, 1280 and 390, all under 150 KB) are in
   filesystem to assert every page and API route is owner-only (member 404, signed-out
   redirect/401, owner 200, no-store/noindex); `e2e/53-admin-accessibility.spec.ts` runs axe on
   every admin page at 1280 and 390 in light and dark and asserts no horizontal page overflow at
-  390; `e2e/54-privacy-note.spec.ts` checks the Settings → Account privacy note and owner link.
+  390; `e2e/54-privacy-note.spec.ts` checks the Settings → Account privacy note and owner link;
+  `e2e/63-admin-polish.spec.ts` covers audit detail chips/raw toggle, human sizes and member
+  `/admin` 404 presence exclusion.
 - Flake fixes: `e2e/47` uses a unique masked domain and `resetAdminState()`;
   `e2e/50` resets agent state and waits for the hydrated model form; `e2e/12` analytics spec
   stabilises custom-range/tab switching.

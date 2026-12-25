@@ -12,7 +12,7 @@ let financeMod: typeof import("@/server/services/finance");
 let insightsMod: typeof import("./finance-insights");
 
 beforeAll(async () => {
-  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-insights-test-"));
+  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-insights-test-"));
   process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
   (await import("@/server/db/migrate")).runMigrations();
   dbMod = await import("@/server/db/client");

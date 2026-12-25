@@ -1,4 +1,4 @@
-# Planvell
+# Lifevels
 
 Personal, single-user life planner: Notion-style pages for goals, days, habits, body,
 learning and money (₹), plus a gamified "Hunter System" for the gym. Built for 2027.
@@ -67,7 +67,7 @@ that file. `npm run setup` fills the secrets, and the app validates the rest at 
 
 | Variable                      | Purpose                                                                                     |
 | ----------------------------- | ------------------------------------------------------------------------------------------- |
-| `APP_URL`                     | Public address, e.g. `https://planvell.example.com` (production; used for Google redirects) |
+| `APP_URL`                     | Public address, e.g. `https://lifevels.example.com` (production; used for Google redirects) |
 | `GOOGLE_CLIENT_ID`            | Google OAuth client ID, used for sign-in and Calendar                                       |
 | `GOOGLE_CLIENT_SECRET`        | Google OAuth client secret                                                                  |
 | `ALLOWED_EMAILS`              | Comma-separated Google accounts allowed to sign in; empty means nobody                      |
@@ -79,7 +79,7 @@ that file. `npm run setup` fills the secrets, and the app validates the rest at 
 | `VAPID_SUBJECT`               | Push contact, e.g. `mailto:you@example.com`                                                 |
 | `DATABASE_PATH`               | SQLite file path, default `./data/planner.db`                                               |
 | `BACKUP_DIR`                  | Optional backup directory, default `<DATABASE_PATH dir>/backups`                            |
-| `COOKIE_SECURE`               | Optional `true` to force `Secure` cookies (auto-set behind HTTPS)                           |
+| `COOKIE_SECURE`               | Optional `true` to force `Secure` cookies (auto-set behind HTTPS or an https `APP_URL`)      |
 | `GOOGLE_REDIRECT_URI`         | Optional Calendar redirect override; default `<APP_URL>/api/integrations/google/callback`   |
 | `AMFI_NAV_URL`                | Optional override for AMFI's public NAV file used by the daily CAS NAV refresh job          |
 | `STRAVA_CLIENT_ID`            | Optional Strava API app client ID (see Strava integration)                                  |
@@ -94,7 +94,7 @@ Transactional email (address confirmation, welcome and password reset) uses the 
 
 ### Agent API
 
-- **Agent access** (Settings → Agent access): scoped, revocable bearer tokens for `/api/v1` plus the in-app Ask Planvell assistant. An agent can read and propose tasks, habits, journal entries, expenses and workouts; opt-in auto-apply can run only simple non-money tools (with an inline Done/Undo and a daily cap), money tools always ask, an optional evening check-in sends one push when habits/journal/workout/tasks are still open, and clean bank alerts become suggested entries to confirm or reject. See [docs/AGENT.md](docs/AGENT.md) for tools, scopes, flows, check-in, privacy, security rules and curl examples. Set `AGENT_ENABLED=false` to turn it off.
+- **Agent access** (Settings → Agent access): scoped, revocable bearer tokens for `/api/v1` plus the in-app Ask Lifevels assistant. An agent can read and propose tasks, habits, journal entries, expenses and workouts; opt-in auto-apply can run only simple non-money tools (with an inline Done/Undo and a daily cap), money tools always ask, an optional evening check-in sends one push when habits/journal/workout/tasks are still open, and clean bank alerts become suggested entries to confirm or reject. See [docs/AGENT.md](docs/AGENT.md) for tools, scopes, flows, check-in, privacy, security rules and curl examples. Set `AGENT_ENABLED=false` to turn it off.
 - **Voice input** (Settings → Agent → Voice): free on-device speech-to-text using open-source Whisper via Transformers.js in a Web Worker (WebGPU when available, WASM fallback), with a one-time model download, English/Hindi/Hinglish, an optional English-only Moonshine model, and the browser speech service kept as an option. Audio never leaves the device on the on-device engine; see [docs/AGENT.md](docs/AGENT.md), [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) and [docs/agent/VOICE_REPORT.md](docs/agent/VOICE_REPORT.md).
 
 ## First-run setup wizard
@@ -122,8 +122,8 @@ Sign-in asks Google only for your name and email (`openid email profile`), so th
 no Google review. Only addresses in `ALLOWED_EMAILS` can get in; everyone else sees "That Google
 account doesn't have access". Password sign-in stays available if `APP_PASSWORD` is set.
 
-1. [Google Cloud Console](https://console.cloud.google.com/) → create a project (e.g. "Planvell").
-2. **Google Auth Platform → Branding**: app name "Planvell", support email, logo, and once you
+1. [Google Cloud Console](https://console.cloud.google.com/) → create a project (e.g. "Lifevels").
+2. **Google Auth Platform → Branding**: app name "Lifevels", support email, logo, and once you
    have a domain, the home page, privacy policy and terms links plus the authorized domain.
 3. **Audience**: External. While in _Testing_, add your Gmail as a test user (testing allows at
    most 100 users and asks them to sign in again after 7 days). Click **Publish app** for real use.
@@ -139,7 +139,7 @@ Use a separate client for development and production if you like; only `.env` ch
 
 ### Email and password
 
-Planvell also supports email + password accounts: sign up at `/signup` (following the same
+Lifevels also supports email + password accounts: sign up at `/signup` (following the same
 `SIGNUP_MODE` / `ALLOWED_EMAILS` / `MAX_USERS` rules), confirm the address from the email, then
 sign in. Forgot password, verification resend and Settings → Account password changes are all
 included. Transactional mail goes through the outbox (`docs/EMAIL.md`); if email is not
@@ -213,10 +213,10 @@ Icons live in `public/icons/`. Regenerate them with `npm run icons` (edit
   the running app container):
 
   ```cron
-  30 2 * * * /opt/planvell/scripts/backup.sh >> /var/log/planvell-backup.log 2>&1
+  30 2 * * * /opt/lifevels/scripts/backup.sh >> /var/log/lifevels-backup.log 2>&1
   ```
 
-- **Off-VM copy (optional):** `rsync -av --delete /opt/planvell/data/backups/ backup-host:/srv/planvell-backups/`
+- **Off-VM copy (optional):** `rsync -av --delete /opt/lifevels/data/backups/ backup-host:/srv/lifevels-backups/`
   from the same cron or a second line, e.g. `15 3 * * *`.
 
 To restore locally: stop the app, replace `data/planner.db` with a backup (remove stale
@@ -336,7 +336,7 @@ preview, categorisation, transfer detection and duplicate checks.
    (enter the password if it is locked) and choose **Read statement**.
 3. Review the preview: category and type per row, New / Duplicate / Possible duplicate /
    Transfer chips, bulk actions (**Skip duplicates**, **Set category…**, **Always categorise like
-   this**) and the balance check against Planvell's balance on the statement date.
+   this**) and the balance check against Lifevels's balance on the statement date.
 4. Confirm to import everything in one database transaction. Transfer candidates become
    transfers between accounts instead of spending; re-importing an overlapping statement shows
    already-imported rows as duplicates.
@@ -425,7 +425,7 @@ shows a **Merge** option in **Settings → Integrations**. Tokens are encrypted 
 New Strava API apps start in **Single Player Mode**, so only the developer's own account can
 connect. To let more people connect, self-upgrade to 10 athletes from the API dashboard, or ask
 Strava for a review (approval can take time). Disconnecting removes the stored tokens and you
-can choose whether to keep or remove the imported workouts. Deauthorizing Planvell inside
+can choose whether to keep or remove the imported workouts. Deauthorizing Lifevels inside
 Strava removes the tokens and the athlete mapping on the next webhook event.
 
 Optional overrides: `STRAVA_API_BASE` (default `https://www.strava.com/api/v3`) and
@@ -507,9 +507,9 @@ docker --version && docker compose version
 ### 2. Clone and configure
 
 ```bash
-sudo mkdir -p /opt/planvell && sudo chown "$USER":"$USER" /opt/planvell
-git clone <repo> /opt/planvell
-cd /opt/planvell
+sudo mkdir -p /opt/lifevels && sudo chown "$USER":"$USER" /opt/lifevels
+git clone <repo> /opt/lifevels
+cd /opt/lifevels
 # creates .env with generated secrets; needs only Docker
 docker run --rm -v "$PWD":/app -w /app node:22-alpine node scripts/setup-env.mjs
 ```
@@ -575,7 +575,7 @@ sudo tailscale up`, browse to the VM's Tailscale IP, then remove public HTTP:
 ### 6. Updating
 
 ```bash
-cd /opt/planvell
+cd /opt/lifevels
 git pull
 docker compose up -d --build
 docker compose ps          # app: (healthy)
@@ -593,15 +593,15 @@ before downgrading if a migration changed the schema).
 - **Host cron (extra copy, optional):**
 
   ```cron
-  30 2 * * * /opt/planvell/scripts/backup.sh >> /var/log/planvell-backup.log 2>&1
+  30 2 * * * /opt/lifevels/scripts/backup.sh >> /var/log/lifevels-backup.log 2>&1
   ```
 
 - **Off-site (optional Litestream):** if you want continuous replication instead of nightly
   copies, run Litestream on the host (or as a sidecar) with its replica pointed at an S3/B2
-  bucket and its database path at `/opt/planvell/data/planner.db`, e.g. a
-  `litestream replicate /opt/planvell/data/planner.db s3://<bucket>/planvell` systemd
+  bucket and its database path at `/opt/lifevels/data/planner.db`, e.g. a
+  `litestream replicate /opt/lifevels/data/planner.db s3://<bucket>/lifevels` systemd
   unit. SQLite runs in WAL mode, which Litestream handles. Alternatively keep it simple and
-  `rsync -av --delete /opt/planvell/data/backups/ backup-host:/srv/planvell-backups/`
+  `rsync -av --delete /opt/lifevels/data/backups/ backup-host:/srv/lifevels-backups/`
   from the same cron or a second line.
 
 ## Project structure

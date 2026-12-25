@@ -13,6 +13,7 @@ import {
   setStatAllocations,
   type StatMap,
 } from "./hunterSettings";
+import { isPlausibleSet } from "@/lib/gym-limits";
 import { levelProgress } from "./curve";
 
 export const STAT_META: Record<GymStat, { label: string; code: string; blurb: string }> = {
@@ -33,6 +34,7 @@ export function setLoad(set: {
   distanceKm?: number | null;
   durationSec?: number | null;
 }): number {
+  if (!isPlausibleSet(set)) return 0;
   const reps = set.reps ?? 0;
   const weight = set.weightKg ?? 0;
   const base = weight > 0 ? reps * weight : reps * 10;

@@ -1,4 +1,5 @@
 import { isValidISODate } from "@/lib/dates";
+import { parseAmount } from "@/lib/money";
 import type { IngestedTxn } from "@/server/services/ingest/types";
 
 export type CsvMapping = {
@@ -113,7 +114,7 @@ export function parseDateCell(raw: string): string | null {
   return null;
 }
 
-export function parseSignedAmount(raw: string): number | null {
+function parseSignedPaise(raw: string): number | null {
   let value = raw.trim();
   if (!value) return null;
   let negative = false;
@@ -121,17 +122,21 @@ export function parseSignedAmount(raw: string): number | null {
     negative = true;
     value = value.slice(1, -1);
   }
-  value = value.replace(/(?:₹|rs\.?|inr)/gi, "").replace(/[,\s]/g, "");
+  value = value.replace(/(?:₹|rs\.?|inr)/gi, "").trim();
   if (value.startsWith("-")) {
     negative = !negative;
     value = value.slice(1);
   } else if (value.startsWith("+")) {
     value = value.slice(1);
   }
-  if (!/^\d+(\.\d{1,2})?$/.test(value)) return null;
-  const amount = Number(value);
-  if (!Number.isFinite(amount)) return null;
-  return negative ? -amount : amount;
+  const parsed = parseAmount(value, { allowZero: true });
+  if (!parsed.ok) return null;
+  return negative ? -parsed.paise : parsed.paise;
+}
+
+export function parseSignedAmount(raw: string): number | null {
+  const paise = parseSignedPaise(raw);
+  return paise === null ? null : paise / 100;
 }
 
 export function guessMapping(headers: string[]): CsvMapping {
@@ -170,34 +175,34 @@ export function mapCsvRows(
     const date = inRange(mapping.dateCol) ? parseDateCell(cells[mapping.dateCol] ?? "") : null;
     const narration = inRange(mapping.descCol) ? (cells[mapping.descCol] ?? "").trim() : "";
     let type: "income" | "expense" | null = null;
-    let rupees = 0;
+    let amountPaise = 0;
 
     if (hasAmount) {
-      const signed = parseSignedAmount(cells[mapping.amountCol] ?? "");
+      const signed = parseSignedPaise(cells[mapping.amountCol] ?? "");
       if (signed !== null && signed !== 0) {
         type = signed < 0 ? "expense" : "income";
-        rupees = Math.abs(signed);
+        amountPaise = Math.abs(signed);
       }
     }
     if (type === null && (hasDebit || hasCredit)) {
-      const debit = hasDebit ? parseSignedAmount(cells[mapping.debitCol] ?? "") : null;
-      const credit = hasCredit ? parseSignedAmount(cells[mapping.creditCol] ?? "") : null;
+      const debit = hasDebit ? parseSignedPaise(cells[mapping.debitCol] ?? "") : null;
+      const credit = hasCredit ? parseSignedPaise(cells[mapping.creditCol] ?? "") : null;
       if (debit !== null && debit !== 0) {
         type = "expense";
-        rupees = Math.abs(debit);
+        amountPaise = Math.abs(debit);
       } else if (credit !== null && credit !== 0) {
         type = "income";
-        rupees = Math.abs(credit);
+        amountPaise = Math.abs(credit);
       }
     }
-    if (!date || type === null || rupees <= 0) {
+    if (!date || type === null || amountPaise <= 0) {
       invalid += 1;
       continue;
     }
     rows.push({
       date,
       narration,
-      amountPaise: Math.round(rupees * 100),
+      amountPaise,
       type,
     });
   }

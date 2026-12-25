@@ -12,7 +12,7 @@ let finance: typeof import("@/server/services/finance");
 let legacy: typeof import("./legacy-assign");
 
 beforeAll(async () => {
-  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-accounts-test-"));
+  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-accounts-test-"));
   process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
   (await import("@/server/db/migrate")).runMigrations();
   dbMod = await import("@/server/db/client");

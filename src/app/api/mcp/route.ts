@@ -8,7 +8,7 @@ import {
   errorBody,
   jsonNoStore,
 } from "@/server/agent/http";
-import { createPlanvellMcpServer, MCP_BODY_LIMIT_BYTES } from "@/server/agent/mcp";
+import { createLifevelsMcpServer, MCP_BODY_LIMIT_BYTES } from "@/server/agent/mcp";
 import { isAgentDisabled } from "@/server/agent/kill-switch";
 
 export const dynamic = "force-dynamic";
@@ -195,7 +195,7 @@ export async function POST(request: NextRequest) {
     body: body.text,
   });
 
-  const server = createPlanvellMcpServer({ auth, appUrl: resolveAppUrl(request) });
+  const server = createLifevelsMcpServer({ auth, appUrl: resolveAppUrl(request) });
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-agent-auto-apply-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-agent-auto-apply-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
 process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "planner.system.db");
 process.env.USERS_DIR = path.join(tmpDir, "planner-users");
@@ -68,6 +68,11 @@ beforeAll(async () => {
   trackers = await import("@/server/services/trackers");
   settingsActions = await import("@/app/(lifeos)/settings/agent/actions");
   registry = await import("./registry");
+  context.openUserDb(USER).sqlite.exec(`
+    insert into trackers (id, name, kind, unit, target_value) values
+      ('test-meditation', 'Meditation', 'bool', '', 1),
+      ('test-reading', 'Reading', 'count', 'pages', 20);
+  `);
 });
 
 function asUser<T>(fn: () => Promise<T> | T): Promise<T> {

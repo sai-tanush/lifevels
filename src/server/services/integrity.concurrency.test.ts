@@ -14,7 +14,7 @@ let questsMod: typeof import("@/server/gamification/quests");
 let playerMod: typeof import("@/server/gamification/player");
 
 beforeAll(async () => {
-  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-integrity-test-"));
+  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-integrity-test-"));
   process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
   const migrateMod = await import("@/server/db/migrate");
   migrateMod.runMigrations();

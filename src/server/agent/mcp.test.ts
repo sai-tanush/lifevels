@@ -6,7 +6,7 @@ import { NextRequest } from "next/server";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-agent-mcp-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-agent-mcp-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
 process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "planner.system.db");
 process.env.USERS_DIR = path.join(tmpDir, "planner-users");
@@ -155,7 +155,7 @@ function routeFetch() {
 }
 
 async function connectClient(token: string) {
-  const client = new Client({ name: "planvell-test-client", version: "1.0.0" });
+  const client = new Client({ name: "lifevels-test-client", version: "1.0.0" });
   const transport = new StreamableHTTPClientTransport(new URL(MCP_ENDPOINT), {
     requestInit: { headers: { Authorization: `Bearer ${token}` } },
     fetch: routeFetch(),
@@ -324,13 +324,13 @@ describe("/api/mcp transport and auth", () => {
       },
     });
 
-    process.env.APP_URL = "https://planvell.example.com";
+    process.env.APP_URL = "https://lifevels.example.com";
     try {
-      const appOrigin = await postRaw(body, token, { origin: "https://planvell.example.com" });
+      const appOrigin = await postRaw(body, token, { origin: "https://lifevels.example.com" });
       expect(appOrigin.status).toBe(200);
-      const appHost = await postRaw(body, token, { host: "planvell.example.com" });
+      const appHost = await postRaw(body, token, { host: "lifevels.example.com" });
       expect(appHost.status).toBe(200);
-      const wrongOrigin = await postRaw(body, token, { origin: "http://planvell.example.com" });
+      const wrongOrigin = await postRaw(body, token, { origin: "http://lifevels.example.com" });
       expect(wrongOrigin.status).toBe(403);
       const otherHost = await postRaw(body, token, { host: "evil.example" });
       expect(otherHost.status).toBe(403);
@@ -463,7 +463,7 @@ describe("/api/mcp tools", () => {
     expect(result.text).toContain("Proposed: Add task: Call the bank.");
     expect(result.text).toContain("It is not saved yet.");
     expect(result.text).toContain(
-      "Confirm it in Planvell (http://localhost/settings/agent or the Ask Planvell panel).",
+      "Confirm it in Lifevels (http://localhost/settings/agent or the Ask Lifevels panel).",
     );
     const id = result.structured.id as string;
     expect(id).toBeTruthy();
@@ -485,7 +485,7 @@ describe("/api/mcp tools", () => {
     const write = await callTool(token, "add_task", { title: "Auto task" });
     expect(write.isError).toBe(false);
     expect(write.text).toContain("Applied: Add task: Auto task.");
-    expect(write.text).toContain("Undo it in Planvell within 24 hours");
+    expect(write.text).toContain("Undo it in Lifevels within 24 hours");
     expect(
       (await asUser(USER_A, () => taskService.listTasks({}))).map((task) => task.title),
     ).toContain("Auto task");

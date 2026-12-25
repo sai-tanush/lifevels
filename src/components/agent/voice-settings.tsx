@@ -124,7 +124,7 @@ export function VoiceSettings({ settings }: { settings: VoiceSettings }) {
     <AgentSection
       id="agent-section-voice"
       title="Voice"
-      description="Choose how Ask Planvell listens. The on-device engine is free and runs in your browser; it needs a one-time model download."
+      description="Choose how Ask Lifevels listens. The on-device engine is free and runs in your browser; it needs a one-time model download."
     >
       <div className="max-w-[640px] space-y-4" data-testid="agent-voice-settings">
         <div className="space-y-1.5">
@@ -207,7 +207,7 @@ export function VoiceSettings({ settings }: { settings: VoiceSettings }) {
           <div className="min-w-0">
             <p className="text-[13px] font-medium text-text">Send when I stop talking</p>
             <p className="mt-0.5 text-[12px] leading-snug text-text-muted">
-              Off by default. When on, the finished transcript is sent to Ask Planvell; proposed
+              Off by default. When on, the finished transcript is sent to Ask Lifevels; proposed
               changes still wait for your confirmation.
             </p>
           </div>

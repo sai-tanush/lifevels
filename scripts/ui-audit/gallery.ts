@@ -447,7 +447,7 @@ async function main(): Promise<void> {
   }
 
   const lines: string[] = [];
-  lines.push("# Planvell screenshots");
+  lines.push("# Lifevels screenshots");
   lines.push("");
   lines.push(
     "Final build screenshots captured from the production build with the demo data set. Life OS pages are shown in light mode, the Hunter System and a few sample pages in dark mode. Pages show laptop (1280px) and phone (390px) side by side.",

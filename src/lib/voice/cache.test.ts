@@ -38,9 +38,9 @@ describe("voice model cache", () => {
   });
 
   it("resolves a relative mirror host for cache keys", () => {
-    const relativeUrls = modelFileUrls("/models/", repo, "main", "https://planvell.example.com");
+    const relativeUrls = modelFileUrls("/models/", repo, "main", "https://lifevels.example.com");
     expect(relativeUrls[0]).toBe(
-      "https://planvell.example.com/models/onnx-community/whisper-base/resolve/main/config.json",
+      "https://lifevels.example.com/models/onnx-community/whisper-base/resolve/main/config.json",
     );
     expect(modelFileUrls("/models/", repo, "main", undefined)[0]).toContain("/models/onnx-community/");
   });
