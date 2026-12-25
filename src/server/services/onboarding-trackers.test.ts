@@ -115,4 +115,98 @@ describe("tracker checklist detection", () => {
     const facts = await progress.loadOnboardingChecklistFacts();
     expect(facts.nonSeededTrackers).toBe(1);
   });
+
+  it("keeps legacy seeded trackers ignored while other planner data exists", async () => {
+    insertLegacySeededTrackers();
+    exec(
+      "insert into tasks (id, title, status) values ('t1', 'Existing task', 'done')",
+    );
+    exec(
+      "insert into goals (id, title, level, period_start, period_end) values ('g1', 'Existing goal', 'year', '2027-01-01', '2027-12-31')",
+    );
+    exec(
+      "insert into transactions (id, date, amount_paise, type) values ('tx1', '2026-12-20', 1000, 'expense')",
+    );
+    const facts = await progress.loadOnboardingChecklistFacts();
+    expect(facts.nonSeededTrackers).toBe(0);
+    const checklist = await progress.syncOnboardingChecklist();
+    expect(checklist.items.find((item) => item.key === "tracker")?.done).toBe(false);
+    expect(checklist.items.find((item) => item.key === "task")?.done).toBe(true);
+
+    client.sqlite.prepare("delete from tasks").run();
+    client.sqlite.prepare("delete from goals").run();
+    client.sqlite.prepare("delete from transactions").run();
+  });
+
+  it("ignores default-named trackers when the database never had a seed marker", async () => {
+    SEEDED_TRACKER_NAMES.forEach((name, index) => {
+      exec(
+        "insert into trackers (id, name, kind, sort_order, created_at, updated_at) values (?, ?, ?, ?, ?, ?)",
+        `legacy-${index}`,
+        name,
+        name === "Badminton" ? "duration" : name === "Reading" ? "count" : "bool",
+        index + 1,
+        Date.now() - 60_000,
+        Date.now() - 60_000,
+      );
+    });
+    expect((await progress.loadOnboardingChecklistFacts()).nonSeededTrackers).toBe(0);
+
+    exec(
+      "insert into trackers (id, name, kind, sort_order, created_at, updated_at) values ('user-1', 'Piano', 'count', 4, ?, ?)",
+      Date.now() - 120_000,
+      Date.now() - 120_000,
+    );
+    expect((await progress.loadOnboardingChecklistFacts()).nonSeededTrackers).toBe(1);
+  });
+
+  it("ignores default-named trackers when the seed marker is malformed", async () => {
+    insertLegacySeededTrackers();
+    exec("update settings set value = 'not-a-date' where key = 'system.seeded_at'");
+    expect((await progress.loadOnboardingChecklistFacts()).nonSeededTrackers).toBe(0);
+
+    exec(
+      "insert into trackers (id, name, kind, sort_order, created_at, updated_at) values ('user-1', 'Piano', 'count', 4, ?, ?)",
+      Date.now() - 120_000,
+      Date.now() - 120_000,
+    );
+    expect((await progress.loadOnboardingChecklistFacts()).nonSeededTrackers).toBe(1);
+  });
+
+  it("treats a tracker created at the exact seed timestamp as legacy", async () => {
+    const seededMs = Date.now();
+    exec(
+      "insert into settings (key, value, updated_at) values ('system.seeded_at', ?, ?)",
+      new Date(seededMs).toISOString(),
+      Date.now(),
+    );
+    exec(
+      "insert into trackers (id, name, kind, sort_order, created_at, updated_at) values ('edge-1', 'Reading', 'count', 1, ?, ?)",
+      seededMs,
+      seededMs,
+    );
+    expect((await progress.loadOnboardingChecklistFacts()).nonSeededTrackers).toBe(0);
+
+    exec(
+      "insert into trackers (id, name, kind, sort_order, created_at, updated_at) values ('edge-2', 'Meditation', 'bool', 2, ?, ?)",
+      seededMs + 1,
+      seededMs + 1,
+    );
+    expect((await progress.loadOnboardingChecklistFacts()).nonSeededTrackers).toBe(1);
+  });
+
+  it("does not rewrite legacy tracker rows on first-boot seeding", async () => {
+    insertLegacySeededTrackers();
+    const seedMod = await import("@/server/db/seed");
+    const before = client.sqlite.prepare("select * from trackers order by id").all();
+    expect(seedMod.seedDefaultsOnFirstBoot(client.db)).toBe(false);
+    expect(client.sqlite.prepare("select * from trackers order by id").all()).toEqual(before);
+
+    // Older databases that never got a seed marker still keep their trackers.
+    exec("insert into areas (id, name) values ('legacy-area', 'Health')");
+    exec("delete from settings where key = 'system.seeded_at'");
+    expect(seedMod.seedDefaultsOnFirstBoot(client.db)).toBe(false);
+    expect(client.sqlite.prepare("select * from trackers order by id").all()).toEqual(before);
+    exec("delete from areas where id = 'legacy-area'");
+  });
 });

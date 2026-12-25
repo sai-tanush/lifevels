@@ -139,6 +139,7 @@ const OWNER_CONTENT_TABLES = [
   "agent_messages",
   "agent_usage",
   "categorize_rules",
+  "vision",
 ];
 
 const SEEDED_AREA_SQL = "('Health', 'Career', 'Finance', 'Learning', 'Hobbies', 'Relationships')";
@@ -146,7 +147,7 @@ const SEEDED_AREA_SQL = "('Health', 'Career', 'Finance', 'Learning', 'Hobbies', 
 type OwnerSnapshot = {
   tables: Array<{ table: string; rows: Array<Record<string, unknown>> }>;
   customAreas: Array<Record<string, unknown>>;
-  statusRow: { key: string; value: string; updated_at: number } | null;
+  settings: Array<{ key: string; value: string; updated_at: number }>;
 };
 
 function withOwnerDb<T>(fn: (sqlite: Database.Database) => T): T {
@@ -182,13 +183,12 @@ function snapshotAndClearOwnerContent(): OwnerSnapshot {
       .prepare(`select * from areas where name not in ${SEEDED_AREA_SQL}`)
       .all() as Array<Record<string, unknown>>;
     sqlite.prepare(`delete from areas where name not in ${SEEDED_AREA_SQL}`).run();
-    const statusRow =
-      (sqlite
-        .prepare("select key, value, updated_at from settings where key = 'onboarding.status'")
-        .get() as { key: string; value: string; updated_at: number } | undefined) ?? null;
-    sqlite.prepare("delete from settings where key = 'onboarding.status'").run();
+    const settings = sqlite
+      .prepare("select key, value, updated_at from settings")
+      .all() as Array<{ key: string; value: string; updated_at: number }>;
+    sqlite.prepare("delete from settings").run();
     sqlite.pragma("foreign_keys = ON");
-    return { tables: snapshots, customAreas, statusRow };
+    return { tables: snapshots, customAreas, settings };
   });
 }
 
@@ -214,12 +214,12 @@ function restoreOwnerContent(snapshot: OwnerSnapshot): void {
         )
         .run(...columns.map((column) => area[column]));
     }
-    if (snapshot.statusRow) {
-      sqlite
-        .prepare(
-          "insert into settings (key, value, updated_at) values (?, ?, ?) on conflict(key) do update set value = excluded.value, updated_at = excluded.updated_at",
-        )
-        .run(snapshot.statusRow.key, snapshot.statusRow.value, snapshot.statusRow.updated_at);
+    sqlite.prepare("delete from settings").run();
+    const upsertSetting = sqlite.prepare(
+      "insert into settings (key, value, updated_at) values (?, ?, ?) on conflict(key) do update set value = excluded.value, updated_at = excluded.updated_at",
+    );
+    for (const setting of snapshot.settings) {
+      upsertSetting.run(setting.key, setting.value, setting.updated_at);
     }
     sqlite.pragma("foreign_keys = ON");
   });
