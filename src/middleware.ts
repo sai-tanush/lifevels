@@ -35,7 +35,13 @@ const PUBLIC_PATHS = new Set([
 ]);
 
 function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATHS.has(pathname);
+  if (PUBLIC_PATHS.has(pathname)) return true;
+  // Allow the canonical trailing-slash variant (Next redirects it to the
+  // slashless route), while keeping every other path exact.
+  if (pathname.length > 1 && pathname.endsWith("/")) {
+    return PUBLIC_PATHS.has(pathname.slice(0, -1));
+  }
+  return false;
 }
 
 function forwardedHeaders(request: NextRequest, session: SessionPayload | null): Headers {
