@@ -143,9 +143,10 @@ again when it is missing or expired.
   a stored credential or configured owner password exists; an owner with neither sees Google
   only.
 - The Google start route treats `reauth=1` specially **only for a signed-in owner** (other
-  callers get the ordinary sign-in flow, with no recent-auth cookie). It reuses the existing
-  state + PKCE cookie, restricts `next` through `safeAdminNextPath` (`safeNextPath` plus
-  `/admin/**` only) and uses `prompt=login` so Google asks the user to confirm again.
+  callers get the ordinary sign-in flow; `reauth=1` has no effect for them). It reuses the
+  existing state + PKCE cookie, restricts `next` through `safeAdminNextPath` (`safeNextPath`
+  plus `/admin/**` only, after decoding) and uses `prompt=login` so Google asks the user to
+  confirm again.
 - The callback reuses the same state/CSRF and token checks, requires the Google email to be
   verified, and requires the returned account to be the **same owner**: matching current owner
   user id and email. A different Google account or a non-owner session is refused with a
