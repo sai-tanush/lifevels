@@ -15,7 +15,7 @@ async function main() {
     console.error(`Unknown template "${templateArg}". Choose one of: ${EMAIL_TEMPLATES.join(", ")}`);
     process.exit(1);
   }
-  const appUrl = process.env.APP_URL?.trim() || "https://planvell.example.com";
+  const appUrl = process.env.APP_URL?.trim() || "https://lifevels.example.com";
   const variables = sampleVariables(templateArg, appUrl);
   const provider = resolveEmailProvider();
   const result = await sendNow({ to, template: templateArg, variables });

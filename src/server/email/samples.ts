@@ -1,6 +1,6 @@
 import type { EmailTemplate, EmailVariables } from "./types";
 
-const DEFAULT_APP_URL = "https://planvell.example.com";
+const DEFAULT_APP_URL = "https://lifevels.example.com";
 
 /** Deterministic sample variables for previews, exports and the CLI test script. */
 export function sampleVariables(

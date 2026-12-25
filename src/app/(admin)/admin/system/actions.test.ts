@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-admin-system-actions-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-admin-system-actions-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
 process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "planner.system.db");
 process.env.USERS_DIR = path.join(tmpDir, "planner-users");
@@ -31,7 +31,7 @@ vi.mock("next/headers", () => ({
       new Headers({
         host: "localhost:3000",
         "x-forwarded-for": "203.0.113.9",
-        "x-planvell-user": "owner-system-actions",
+        "x-lifevels-user": "owner-system-actions",
       }),
   ),
 }));

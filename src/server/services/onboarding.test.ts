@@ -62,7 +62,7 @@ const TABLES = [
 ];
 
 beforeAll(async () => {
-  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-onboarding-test-"));
+  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-onboarding-test-"));
   process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
   const migrateMod = await import("@/server/db/migrate");
   migrateMod.runMigrations();

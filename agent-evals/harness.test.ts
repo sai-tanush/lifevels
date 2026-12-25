@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadScenarios } from "./schema";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-agent-evals-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-agent-evals-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "legacy.db");
 process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "system.db");
 process.env.USERS_DIR = path.join(tmpDir, "users");

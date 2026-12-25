@@ -37,20 +37,20 @@ export const ERROR_NAME_MAX = 120;
 export const ERROR_ROUTE_MAX = 300;
 
 type StormState = { bucket: number; fullWrites: number };
-type GlobalWithStorm = typeof globalThis & { __planvellErrorStorm?: StormState };
+type GlobalWithStorm = typeof globalThis & { __lifevelsErrorStorm?: StormState };
 
 const globalForErrors = globalThis as GlobalWithStorm;
 
 function getStormState(): StormState {
-  if (!globalForErrors.__planvellErrorStorm) {
-    globalForErrors.__planvellErrorStorm = { bucket: -1, fullWrites: 0 };
+  if (!globalForErrors.__lifevelsErrorStorm) {
+    globalForErrors.__lifevelsErrorStorm = { bucket: -1, fullWrites: 0 };
   }
-  return globalForErrors.__planvellErrorStorm;
+  return globalForErrors.__lifevelsErrorStorm;
 }
 
 /** Resets the per-minute full-write budget (tests and maintenance). */
 export function resetErrorStormControl(): void {
-  globalForErrors.__planvellErrorStorm = { bucket: -1, fullWrites: 0 };
+  globalForErrors.__lifevelsErrorStorm = { bucket: -1, fullWrites: 0 };
 }
 
 function reserveFullWrite(nowMs: number): boolean {

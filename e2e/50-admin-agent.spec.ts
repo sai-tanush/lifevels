@@ -133,7 +133,7 @@ test("logs a chat run, shows metadata only, and flips the global kill switch", a
   await page.goto("/dashboard");
   await page.waitForLoadState("networkidle");
   await waitForHydrated(page);
-  await page.getByRole("button", { name: "Ask Planvell" }).click();
+  await page.getByRole("button", { name: "Ask Lifevels" }).click();
   const panel = page.getByTestId("agent-panel");
   await expect(panel).toBeVisible();
   await panel.getByTestId("agent-input").fill(promptText);
@@ -197,7 +197,7 @@ test("logs a chat run, shows metadata only, and flips the global kill switch", a
   await page.goto("/dashboard");
   await page.waitForLoadState("networkidle");
   await waitForHydrated(page);
-  await page.getByRole("button", { name: "Ask Planvell" }).click();
+  await page.getByRole("button", { name: "Ask Lifevels" }).click();
   const blockedPanel = page.getByTestId("agent-panel");
   await expect(blockedPanel).toBeVisible();
   await expect(blockedPanel.getByText("The assistant is turned off right now.")).toBeVisible();

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Host-side SQLite backup for Planvell.
+# Host-side SQLite backup for Lifevels.
 #
 # Runs outside the app container, e.g. from the host's crontab:
-#   30 2 * * * /opt/planvell/scripts/backup.sh >> /var/log/planvell-backup.log 2>&1
+#   30 2 * * * /opt/lifevels/scripts/backup.sh >> /var/log/lifevels-backup.log 2>&1
 #
 # Writes <BACKUP_DIR>/<YYYY-MM-DD>/system.db, users/<userId>.db for every user
 # database and the owner database, using sqlite3's online .backup when available

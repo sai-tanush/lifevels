@@ -26,7 +26,7 @@ export class VoiceInputError extends Error {
 export function voiceErrorMessage(code: VoiceErrorCode): string {
   switch (code) {
     case "insecure-context":
-      return "Voice input needs a secure (https) connection. Open Planvell over https or localhost.";
+      return "Voice input needs a secure (https) connection. Open Lifevels over https or localhost.";
     case "permission-denied":
       return "Microphone access is blocked. Allow it in your browser settings and try again.";
     case "no-microphone":

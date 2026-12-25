@@ -336,8 +336,8 @@ export function CommandPalette({ hunterEnabled = true }: { hunterEnabled?: boole
 
             <Command.Group heading="Assistant" className={groupClass}>
               <Command.Item
-                value="Ask Planvell"
-                keywords={["agent", "chat", "assistant", "ai", "ask", "planvell"]}
+                value="Ask Lifevels"
+                keywords={["agent", "chat", "assistant", "ai", "ask", "lifevels"]}
                 onSelect={() => {
                   close();
                   window.setTimeout(() => openAgentPanel(), 0);
@@ -345,7 +345,7 @@ export function CommandPalette({ hunterEnabled = true }: { hunterEnabled?: boole
                 className={itemClass}
               >
                 <Bot className="h-4 w-4 text-text-muted" strokeWidth={1.75} aria-hidden="true" />
-                <span className="min-w-0 flex-1 truncate">Ask Planvell</span>
+                <span className="min-w-0 flex-1 truncate">Ask Lifevels</span>
                 <kbd className="ml-auto inline-flex shrink-0 items-center rounded-[4px] border border-border bg-bg-subtle px-1.5 py-0.5 font-mono text-[11px] leading-none text-text-muted">
                   ⌘J
                 </kbd>

@@ -34,11 +34,11 @@ function Snippet({
 /** Endpoint URL and copy-paste MCP client configs with a token placeholder. */
 export function McpConnect({ appUrl }: { appUrl: string }) {
   const endpoint = `${appUrl.replace(/\/+$/, "")}/api/mcp`;
-  const claudeCode = `claude mcp add --transport http planvell ${endpoint} --header "Authorization: Bearer <token>"`;
+  const claudeCode = `claude mcp add --transport http lifevels ${endpoint} --header "Authorization: Bearer <token>"`;
   const claudeDesktop = JSON.stringify(
     {
       mcpServers: {
-        planvell: {
+        lifevels: {
           command: "npx",
           args: ["-y", "mcp-remote", endpoint, "--header", "Authorization: Bearer <token>"],
         },
@@ -50,7 +50,7 @@ export function McpConnect({ appUrl }: { appUrl: string }) {
   const genericHttp = JSON.stringify(
     {
       mcpServers: {
-        planvell: {
+        lifevels: {
           url: endpoint,
           headers: { Authorization: "Bearer <token>" },
         },

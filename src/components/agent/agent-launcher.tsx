@@ -15,7 +15,7 @@ function createConversationId(): string {
   }
 }
 
-/** Mounts the floating Ask Planvell launcher and panel once; opens from it, the palette, quick add or ⌘/Ctrl+J. */
+/** Mounts the floating Ask Lifevels launcher and panel once; opens from it, the palette, quick add or ⌘/Ctrl+J. */
 export function AgentLauncher({ pendingCount = 0 }: { pendingCount?: number }) {
   const [open, setOpen] = React.useState(false);
   const [conversationId, setConversationId] = React.useState("");
@@ -78,11 +78,11 @@ export function AgentLauncher({ pendingCount = 0 }: { pendingCount?: number }) {
 
   const pendingBadge = pendingCount > 99 ? "99+" : String(pendingCount);
   const launcherName =
-    pendingCount > 0 ? `Ask Planvell, ${pendingBadge} waiting for you` : "Ask Planvell";
+    pendingCount > 0 ? `Ask Lifevels, ${pendingBadge} waiting for you` : "Ask Lifevels";
   const launcherTitle =
     pendingCount > 0
-      ? `Ask Planvell — ${pendingBadge} waiting for you · Cmd/Ctrl J`
-      : "Ask Planvell, Cmd/Ctrl J";
+      ? `Ask Lifevels — ${pendingBadge} waiting for you · Cmd/Ctrl J`
+      : "Ask Lifevels, Cmd/Ctrl J";
 
   return (
     <>

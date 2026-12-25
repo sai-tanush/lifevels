@@ -1,7 +1,7 @@
 /**
  * Which database a piece of server code talks to.
  *
- * Planvell keeps one SQLite file per user (plus a small shared "system"
+ * Lifevels keeps one SQLite file per user (plus a small shared "system"
  * database of accounts, see docs/MULTI_USER.md). All app code gets the
  * current user's database through `getDb()`; nothing imports a global `db`.
  *
@@ -55,13 +55,13 @@ const scope = new AsyncLocalStorage<UserDb>();
 const USER_DB_CACHE_LIMIT = 64;
 
 type GlobalWithContextCaches = typeof globalThis & {
-  __planvellUserDbCache?: Map<string, UserDb>;
+  __lifevelsUserDbCache?: Map<string, UserDb>;
 };
 
 const globalForContext = globalThis as GlobalWithContextCaches;
-const userDbCache = globalForContext.__planvellUserDbCache ?? new Map<string, UserDb>();
+const userDbCache = globalForContext.__lifevelsUserDbCache ?? new Map<string, UserDb>();
 if (process.env.NODE_ENV !== "production") {
-  globalForContext.__planvellUserDbCache = userDbCache;
+  globalForContext.__lifevelsUserDbCache = userDbCache;
 }
 
 function legacyUserDb(): UserDb {
@@ -96,10 +96,10 @@ export async function getUserDb(): Promise<UserDb> {
     throw error;
   }
 
-  const userId = headerList.get("x-planvell-user")?.trim();
+  const userId = headerList.get("x-lifevels-user")?.trim();
   if (!userId) throw new UnauthorizedError("Missing signed-in user.");
 
-  const rawVersion = headerList.get("x-planvell-sv")?.trim();
+  const rawVersion = headerList.get("x-lifevels-sv")?.trim();
   let sessionVersion = 0;
   if (rawVersion) {
     const parsed = Number(rawVersion);
@@ -116,7 +116,7 @@ export async function getUserDb(): Promise<UserDb> {
   if (sessionVersion !== user.sessionVersion) {
     throw new UnauthorizedError("Session expired.");
   }
-  const requestPath = headerList.get("x-planvell-path") ?? "";
+  const requestPath = headerList.get("x-lifevels-path") ?? "";
   if (shouldRecordPresence(requestPath)) {
     recordPresence(user.id, {
       area: areaForPath(requestPath),

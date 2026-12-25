@@ -127,7 +127,7 @@ export function QuickAddSheet({
           >
             <span className="flex items-center gap-2 text-[13px] font-medium text-text">
               <Bot className="h-4 w-4 text-accent-text" strokeWidth={1.75} aria-hidden="true" />
-              Ask Planvell
+              Ask Lifevels
             </span>
             <span className="pl-6 text-[11px] text-text-muted">Chat</span>
           </button>

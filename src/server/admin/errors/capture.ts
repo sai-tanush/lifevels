@@ -74,6 +74,6 @@ export function captureRequestError(
   return captureServerError(error, {
     source: sourceForRouteType(context.routeType),
     route: context.routePath || request.path || "",
-    userId: headerValue(request.headers, "x-planvell-user"),
+    userId: headerValue(request.headers, "x-lifevels-user"),
   });
 }

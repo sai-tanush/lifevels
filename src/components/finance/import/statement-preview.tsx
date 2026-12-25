@@ -206,7 +206,7 @@ export function StatementPreview({
   }
 
   const closing = preview.balance.statementClosingPaise;
-  const planvell = preview.balance.planvellBalancePaise;
+  const lifevels = preview.balance.lifevelsBalancePaise;
   const possible = preview.summary.possibleDuplicateCount;
 
   return (
@@ -221,12 +221,12 @@ export function StatementPreview({
         </p>
         {closing != null ? (
           <p data-balance-check className="text-[12px] tabular-nums text-text-muted">
-            Statement closing balance {formatINR(closing)} vs Planvell{" "}
-            {planvell != null ? formatINR(planvell) : "—"}
+            Statement closing balance {formatINR(closing)} vs Lifevels{" "}
+            {lifevels != null ? formatINR(lifevels) : "—"}
             {preview.balance.matches === true
               ? " · They match."
-              : preview.balance.matches === false && planvell != null
-                ? ` · They differ by ${formatINR(Math.abs(closing - planvell))}.`
+              : preview.balance.matches === false && lifevels != null
+                ? ` · They differ by ${formatINR(Math.abs(closing - lifevels))}.`
                 : ""}
           </p>
         ) : null}

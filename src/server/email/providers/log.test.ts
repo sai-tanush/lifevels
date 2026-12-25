@@ -11,7 +11,7 @@ import { EmailSendError } from "./types";
 const tmpDirs: string[] = [];
 
 function tmpDir(): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-log-mail-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-log-mail-"));
   tmpDirs.push(dir);
   return dir;
 }
@@ -25,8 +25,8 @@ afterEach(() => {
 
 const fullMsg91 = {
   MSG91_AUTH_KEY: "key",
-  MSG91_EMAIL_DOMAIN: "planvell.example.com",
-  MSG91_FROM_EMAIL: "no-reply@planvell.example.com",
+  MSG91_EMAIL_DOMAIN: "lifevels.example.com",
+  MSG91_FROM_EMAIL: "no-reply@lifevels.example.com",
   MSG91_TEMPLATE_VERIFY_EMAIL: "t1",
   MSG91_TEMPLATE_WELCOME: "t2",
   MSG91_TEMPLATE_PASSWORD_RESET: "t3",

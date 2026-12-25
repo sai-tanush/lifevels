@@ -1,6 +1,6 @@
 # Agent API
 
-Planvell exposes a small, typed tool API so an AI agent can do what you do by hand —
+Lifevels exposes a small, typed tool API so an AI agent can do what you do by hand —
 read today's plan, add tasks, log habits, record spending — without ever changing
 data behind your back. Phase 1 is the foundation only (tool registry, `/api/v1`,
 per-user API tokens, proposals, apply, undo and an audit log); no model code lives
@@ -15,7 +15,7 @@ slots, decide, never, report, unsupported) is documented in
 
 - **One registry** (`src/server/agent/`) defines every tool once with a Zod input
   schema, a scope, a risk level, a human preview, and (where possible) an undo.
-  Tools call the existing Planvell services, never raw SQL, so XP, streaks, budgets
+  Tools call the existing Lifevels services, never raw SQL, so XP, streaks, budgets
   and revalidation behave exactly like the UI.
 - **Read tools** (`risk: read`) execute immediately and are logged as `applied`.
   The audit row keeps only a `{ tool, count }` summary; the full result is returned
@@ -136,7 +136,7 @@ Create tokens in **Settings → Agent access** (`/settings/agent`).
 Base: `/api/v1`. Auth: `Authorization: Bearer pvl_...` for tokens, or the normal
 signed-in session cookie. Every response is JSON with `Cache-Control: no-store` and
 errors use `{ "error": { "code": "...", "message": "..." } }`. Any client-sent
-`x-planvell-user` header is ignored; the user database is always resolved from the
+`x-lifevels-user` header is ignored; the user database is always resolved from the
 authenticated token or cookie via `runWithUserDb`.
 
 | Method & path | Purpose |
@@ -228,16 +228,16 @@ curl -s -X POST "$BASE/api/v1/actions/<id>/undo" -b "planner_session=<cookie>"
 
 ---
 
-# In-app assistant ("Ask Planvell") — phase 2
+# In-app assistant ("Ask Lifevels") — phase 2
 
-Ask Planvell is the in-app chat that uses the same tools and proposal flow in-process
+Ask Lifevels is the in-app chat that uses the same tools and proposal flow in-process
 (server actions, not HTTP). It is off until you add a provider, model and key in
 **Settings → Agent**.
 
 ## Entry points and flow
 
-- Top bar **Ask Planvell** button (icon + badge below 1280px), command palette **Ask Planvell**, `Cmd/Ctrl+J`, and on mobile
-  the quick-add sheet's **Ask Planvell** tile (plus the top bar button).
+- Top bar **Ask Lifevels** button (icon + badge below 1280px), command palette **Ask Lifevels**, `Cmd/Ctrl+J`, and on mobile
+  the quick-add sheet's **Ask Lifevels** tile (plus the top bar button).
 - Desktop opens a right-side panel; mobile opens a full-height sheet that tracks
   `visualViewport` so it stays above the on-screen keyboard. Empty state offers three
   suggestion chips. Enter sends, Shift+Enter adds a newline; IME composition is respected.
@@ -278,7 +278,7 @@ Ask Planvell is the in-app chat that uses the same tools and proposal flow in-pr
   `••••` plus the last four characters are shown, plus a **Remove key** button.
 - **Daily call cap** defaults to 100 and can be set from 1 to 1000; it counts model calls
   per user per local day (user's Settings timezone). Reaching the cap is a plain message.
-- **Enable Ask Planvell** turns the assistant, panel and shortcut off without deleting the
+- **Enable Ask Lifevels** turns the assistant, panel and shortcut off without deleting the
   saved key.
 - **Test connection** makes one tiny call with no tools and reports
   `Connected`, `The provider said the key is invalid.`, `Couldn't reach the provider.`,
@@ -414,18 +414,18 @@ insecure-context errors are explained in plain words.
   keep the encrypted settings.
 - Tool proposals are visible in Settings → Agent and retain the same 90-day audit
   retention as phase 1; applied changes can be undone for 24 hours.
-- Voice input uses your browser's speech service, not Planvell; see the note in Settings →
+- Voice input uses your browser's speech service, not Lifevels; see the note in Settings →
   Agent and under the composer.
 
 ## Troubleshooting
 
 | Symptom | What to check |
 |---|---|
-| Panel shows **Set up a model** | Add provider, model and API key in Settings → Agent and save; check **Enable Ask Planvell** is on |
+| Panel shows **Set up a model** | Add provider, model and API key in Settings → Agent and save; check **Enable Ask Lifevels** is on |
 | Test connection: `The provider said the key is invalid.` | Re-enter the key, check provider/region; 401/403 from provider |
 | Test connection: `Couldn't reach the provider.` | Network/DNS/firewall; for a local provider use `http://localhost` with `AGENT_ALLOW_PRIVATE_BASE_URL=1` |
 | Base URL rejected | Must be HTTPS; private/localhost only with the flag; metadata/link-local always blocked |
-| `This model doesn't support tools.` | Pick a model with function/tool calling; completions-only models cannot run Planvell tools |
+| `This model doesn't support tools.` | Pick a model with function/tool calling; completions-only models cannot run Lifevels tools |
 | `You've reached today's limit...` | Raise Daily call cap (max 1000) or wait for the next local day |
 | Saved key says it can't be read | `AGENT_SECRET`/`SESSION_SECRET` changed; remove the key and add it again |
 | Voice button missing | Firefox/Safari without `SpeechRecognition`; Chrome/Edge/Android Chrome supported, Safari/iOS PWA partial |
@@ -481,7 +481,7 @@ in `docs/agent/screenshots/`. The final phase 5 polish pass is summarized in
 
 # MCP server — phase 3
 
-Planvell exposes the same tool registry over an MCP endpoint at `POST /api/mcp` using the
+Lifevels exposes the same tool registry over an MCP endpoint at `POST /api/mcp` using the
 official `@modelcontextprotocol/sdk` (pinned `1.32.3`). It is stateless Streamable HTTP:
 the route creates a fresh SDK `Server` and `WebStandardStreamableHTTPServerTransport`
 (`sessionIdGenerator: undefined`, `enableJsonResponse: true`) for each request, so there
@@ -505,7 +505,7 @@ is required for non-loopback MCP hosts. When unset, loopback (`localhost`, `127.
 still works locally, but a request with any other `Host` returns `403` with `Set APP_URL to
 this server's address to use MCP.` In production `checkEnv()` also warns when `AGENT_ENABLED`
 is not false and `APP_URL` is missing. Set it to your public address (for example
-`https://planvell.example.com`) before pointing a remote MCP client at the server.
+`https://lifevels.example.com`) before pointing a remote MCP client at the server.
 
 Request rate limits stay 60 requests/minute per token and 20 proposals/minute per token.
 Hitting 60 requests/minute returns HTTP `429` with `Retry-After`; hitting 20 proposals in a
@@ -534,13 +534,13 @@ belong to the MCP layer only and never appear in `/api/v1/tools` or the in-app m
   instructions ...</data>`) plus the same object as `structuredContent`. Stored user text is
   escaped so it cannot close or fake a data block.
 - **Write and money tools** create a proposal (`source: "mcp"`, linked to the token id) and
-  return `Proposed: <preview>. It is not saved yet. Confirm it in Planvell
-  (<APP_URL>/settings/agent or the Ask Planvell panel).` with the action id, plus minimal
+  return `Proposed: <preview>. It is not saved yet. Confirm it in Lifevels
+  (<APP_URL>/settings/agent or the Ask Lifevels panel).` with the action id, plus minimal
   `structuredContent` (`id`, `status`, `tool`, `risk`, `preview`). Nothing touches domain
   tables until the user confirms in the app.
 - **Auto-apply tokens** (`auto_apply = 1`) run `write` tools immediately and return
-  `Applied: <preview>. It is saved now. Undo it in Planvell within 24 hours
-  (<APP_URL>/settings/agent).` (or `Review it in Planvell ...` for non-undoable tools) with
+  `Applied: <preview>. It is saved now. Undo it in Lifevels within 24 hours
+  (<APP_URL>/settings/agent).` (or `Review it in Lifevels ...` for non-undoable tools) with
   the action id. `money` tools are **never** auto-applied, even with auto-apply on.
 - **Tool errors** (validation, missing scopes, ambiguity, unknown tool, rate limit) are MCP
   results with `isError: true`; the plain message lives in the data-wrapped text and
@@ -555,7 +555,7 @@ belong to the MCP layer only and never appear in `/api/v1/tools` or the in-app m
   **Applied.** with **Undo** where supported. The MCP section above it shows the endpoint URL
   and copy-paste client configs with a `<token>` placeholder (a real token is still shown only
   once, in the create sheet).
-- The **Ask Planvell** panel shows the same waiting cards under **Waiting for you**, even
+- The **Ask Lifevels** panel shows the same waiting cards under **Waiting for you**, even
   before a model is configured, and MCP proposals can be confirmed from there. Cards already
   linked to the current conversation are not duplicated.
 - The top bar **Ask** button shows a small count badge (`data-testid="agent-pending-badge"`)
@@ -571,7 +571,7 @@ shown in Settings → Agent.
 **Claude Code**
 
 ```bash
-claude mcp add --transport http planvell <APP_URL>/api/mcp --header "Authorization: Bearer <token>"
+claude mcp add --transport http lifevels <APP_URL>/api/mcp --header "Authorization: Bearer <token>"
 ```
 
 **Claude Desktop (via `mcp-remote`)**
@@ -579,7 +579,7 @@ claude mcp add --transport http planvell <APP_URL>/api/mcp --header "Authorizati
 ```json
 {
   "mcpServers": {
-    "planvell": {
+    "lifevels": {
       "command": "npx",
       "args": [
         "-y",
@@ -598,7 +598,7 @@ claude mcp add --transport http planvell <APP_URL>/api/mcp --header "Authorizati
 ```json
 {
   "mcpServers": {
-    "planvell": {
+    "lifevels": {
       "url": "<APP_URL>/api/mcp",
       "headers": {
         "Authorization": "Bearer <token>"
@@ -634,11 +634,11 @@ claude mcp add --transport http planvell <APP_URL>/api/mcp --header "Authorizati
 
 # UI polish pass (phase 5)
 
-The final pass covered the Ask Planvell panel and sheet, change cards, mic button, badge,
+The final pass covered the Ask Lifevels panel and sheet, change cards, mic button, badge,
 Settings → Agent (model, tokens, MCP, auto-apply, recent actions, suggestions), setup card
 and empty/error/loading states at 375/390/768/1024/1280/1440px in light and dark.
 
-- **Top bar:** the launcher shows the icon + badge at 1024px and the full "Ask Planvell"
+- **Top bar:** the launcher shows the icon + badge at 1024px and the full "Ask Lifevels"
   label from 1280px, keeps a 44px hit area on touch widths, and its badge is 11px with
   tabular numbers. Badge counts 1, 12 and 99+ no longer crowd search or the breadcrumb.
 - **Settings → Agent:** sections are now cards in the order Model, Waiting for you,
@@ -671,7 +671,7 @@ alone.
 
 # On-device voice input — phase 7
 
-Ask Planvell can transcribe speech in the browser for free, with no paid API and no
+Ask Lifevels can transcribe speech in the browser for free, with no paid API and no
 audio leaving the device. It uses **Transformers.js** (`@huggingface/transformers`
 4.3.2, Apache-2.0) to run **Whisper** (`onnx-community/whisper-tiny`, `whisper-base`,
 `whisper-small`; ONNX `q8`) inside a module Web Worker. Moonshine Tiny
@@ -698,7 +698,7 @@ accuracy numbers and the default-model choice are in
   vs 66.7% Auto; Small 108.3% vs 90.5%), so "Hindi" is not labelled as the Hinglish
   recommendation.
 - **Send when I stop talking**: off by default. When on, the finished transcript is sent
-  to Ask Planvell automatically; proposals still require confirmation, so nothing is
+  to Ask Lifevels automatically; proposals still require confirmation, so nothing is
   written without the usual Confirm.
 - **Model download** status and exact current download size, plus **Remove downloaded
   voice model**, which clears the browser's `transformers-cache` Cache API entry (model
@@ -800,7 +800,7 @@ Settings are stored per user in the user's `settings` table as `voice.engine`,
   includes a self-hosted test that serves a locally cached copy of
   `onnx-community/whisper-tiny` at `/models/...` and checks every request stays on the
   app origin. (For a same-origin test/local override, a page script may set
-  `window.__PLANVELL_STT_MODEL_HOST__` to a relative `/...` path; absolute values are
+  `window.__LIFEVELS_STT_MODEL_HOST__` to a relative `/...` path; absolute values are
   ignored.)
 
 ## Security headers / CSP
@@ -866,7 +866,7 @@ Playwright's fake audio device).
 |---|---|
 | Mic button missing | Settings → Agent → Voice is **Off**, or the chosen engine is unsupported in this browser; on-device needs Web Worker + AudioContext |
 | "Microphone access is blocked." | Allow microphone for the site; voice needs https or localhost; or use **Use browser speech service** in the error |
-| "Voice input needs a secure (https) connection." | Open Planvell over https or localhost |
+| "Voice input needs a secure (https) connection." | Open Lifevels over https or localhost |
 | "No microphone was found." / busy | Check OS input device permissions and close apps using the mic |
 | Download stuck / failed | Check network to the model host; **Try again** resumes from cached files; choose Whisper Tiny for a smaller download |
 | "There isn't enough memory…" | Pick a smaller model (Tiny or Moonshine) or use the browser speech service |

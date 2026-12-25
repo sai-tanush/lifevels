@@ -10,7 +10,7 @@ const flag = (name, fallback) => {
   const index = args.indexOf(name);
   return index >= 0 && args[index + 1] ? args[index + 1] : fallback;
 };
-const cacheDir = flag("--cache", path.join(os.tmpdir(), "planvell-voice-eval-cache"));
+const cacheDir = flag("--cache", path.join(os.tmpdir(), "lifevels-voice-eval-cache"));
 const modelKeys = flag("--models", "tiny,base,small,moonshine").split(",");
 env.cacheDir = cacheDir;
 env.logLevel = "error";
@@ -77,7 +77,7 @@ function buildLongFixture() {
   header.writeUInt16LE(16, 34);
   header.write("data", 36);
   header.writeUInt32LE(pcm.length, 40);
-  const out = path.join(os.tmpdir(), `planvell-voice-eval-long-${process.pid}.wav`);
+  const out = path.join(os.tmpdir(), `lifevels-voice-eval-long-${process.pid}.wav`);
   fs.writeFileSync(out, Buffer.concat([header, pcm]));
   return out;
 }

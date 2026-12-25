@@ -64,7 +64,7 @@ export default async function LoginPage({
 
   return (
     <AuthCard
-      title="Welcome to Planvell"
+      title="Welcome to Lifevels"
       description="Your 2027: goals, habits, money and training in one place."
       footer="Private by default. Your data stays yours."
     >

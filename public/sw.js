@@ -107,7 +107,7 @@ self.addEventListener("push", (event) => {
   } catch {
     payload = { body: event.data ? event.data.text() : "" };
   }
-  const title = payload.title || "Planvell";
+  const title = payload.title || "Lifevels";
   const options = {
     body: payload.body || "",
     icon: "/icons/icon-192.png",

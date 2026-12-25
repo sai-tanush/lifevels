@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: {
     default: "Admin",
-    template: "%s · Admin · Planvell",
+    template: "%s · Admin · Lifevels",
   },
   robots: { index: false, follow: false },
 };

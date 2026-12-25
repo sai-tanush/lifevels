@@ -162,7 +162,7 @@ test("export endpoints match database counts, keep paise and omit secrets", asyn
       app: string;
       tables: Record<string, Array<Record<string, unknown>>>;
     };
-    expect(payload.app).toBe("Planvell");
+    expect(payload.app).toBe("Lifevels");
     expect(Object.keys(payload.tables).sort()).toEqual(tables);
     for (const table of tables) {
       expect(payload.tables[table].length, `${table} JSON rows`).toBe(counts[table]);
@@ -327,7 +327,7 @@ test("backup round trip preserves counts/totals and serves the restored DB on a 
     const bytes = await download.body();
     expect(bytes.byteLength).toBe(backupBody.size);
 
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-roundtrip-"));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-roundtrip-"));
     const freshPath = path.join(tmpDir, "restored.db");
     fs.writeFileSync(freshPath, bytes);
 

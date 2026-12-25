@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 type ChatToolsModule = typeof import("./chat-tools");
 let chatTools: ChatToolsModule;
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-agent-chat-tools-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-agent-chat-tools-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
 process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "planner.system.db");
 process.env.USERS_DIR = path.join(tmpDir, "planner-users");

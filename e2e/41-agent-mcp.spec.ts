@@ -53,7 +53,7 @@ test("MCP token proposes over JSON-RPC, shows in badge, panel and Settings, and 
   const endpoint = page.getByTestId("mcp-endpoint");
   await expect(endpoint).toContainText("/api/mcp");
   const claudeCode = page.getByTestId("mcp-snippet-claude-code");
-  await expect(claudeCode).toContainText("claude mcp add --transport http planvell");
+  await expect(claudeCode).toContainText("claude mcp add --transport http lifevels");
   await expect(claudeCode).toContainText("<token>");
   await expect(page.getByTestId("mcp-snippet-claude-desktop")).toContainText("mcp-remote");
   await expect(page.getByTestId("mcp-snippet-http")).toContainText("Authorization");
@@ -71,7 +71,7 @@ test("MCP token proposes over JSON-RPC, shows in badge, panel and Settings, and 
     },
   });
   expect(init.response.headers()["cache-control"]).toBe("no-store");
-  expect((init.body.result as { serverInfo: { name: string } }).serverInfo.name).toBe("planvell");
+  expect((init.body.result as { serverInfo: { name: string } }).serverInfo.name).toBe("lifevels");
 
   const listed = await mcpPost(request, token, {
     jsonrpc: "2.0",
@@ -97,7 +97,7 @@ test("MCP token proposes over JSON-RPC, shows in badge, panel and Settings, and 
   };
   expect(firstResult.content[0]?.text).toContain(`Proposed: Add task: ${firstTitle}.`);
   expect(firstResult.content[0]?.text).toContain("It is not saved yet.");
-  expect(firstResult.content[0]?.text).toContain("Confirm it in Planvell");
+  expect(firstResult.content[0]?.text).toContain("Confirm it in Lifevels");
   expect(firstResult.structuredContent.status).toBe("proposed");
   const firstId = firstResult.structuredContent.id;
   expect(firstId).toBeTruthy();
@@ -109,7 +109,7 @@ test("MCP token proposes over JSON-RPC, shows in badge, panel and Settings, and 
   // Badge and in-app panel show the waiting proposal; confirm it from the panel.
   await page.goto("/dashboard");
   await expect(page.getByTestId("agent-pending-badge")).toHaveText("1");
-  await page.getByRole("button", { name: "Ask Planvell" }).click();
+  await page.getByRole("button", { name: "Ask Lifevels" }).click();
   const panel = page.getByTestId("agent-panel");
   await expect(panel).toBeVisible();
   await expect(panel.getByTestId("panel-pending")).toBeVisible();

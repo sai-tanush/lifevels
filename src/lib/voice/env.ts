@@ -69,20 +69,20 @@ export function parseVoiceModelEnv(input: VoiceModelEnvInput): VoiceModelEnv {
 }
 
 type VoiceRuntimeScope = {
-  __PLANVELL_STT_MODEL_HOST__?: unknown;
-  __PLANVELL_STT_MODEL_ID__?: unknown;
+  __LIFEVELS_STT_MODEL_HOST__?: unknown;
+  __LIFEVELS_STT_MODEL_ID__?: unknown;
 };
 
 export function getVoiceModelEnv(): VoiceModelEnv {
   const scope = typeof window !== "undefined" ? (window as unknown as VoiceRuntimeScope) : null;
   const runtimeHost =
-    typeof scope?.__PLANVELL_STT_MODEL_HOST__ === "string" &&
-    scope.__PLANVELL_STT_MODEL_HOST__.startsWith("/")
-      ? scope.__PLANVELL_STT_MODEL_HOST__
+    typeof scope?.__LIFEVELS_STT_MODEL_HOST__ === "string" &&
+    scope.__LIFEVELS_STT_MODEL_HOST__.startsWith("/")
+      ? scope.__LIFEVELS_STT_MODEL_HOST__
       : undefined;
   const runtimeModelId =
-    typeof scope?.__PLANVELL_STT_MODEL_ID__ === "string"
-      ? scope.__PLANVELL_STT_MODEL_ID__
+    typeof scope?.__LIFEVELS_STT_MODEL_ID__ === "string"
+      ? scope.__LIFEVELS_STT_MODEL_ID__
       : undefined;
   return parseVoiceModelEnv({
     host: runtimeHost ?? process.env.NEXT_PUBLIC_STT_MODEL_HOST,

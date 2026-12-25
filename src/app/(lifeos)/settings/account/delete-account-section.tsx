@@ -30,7 +30,7 @@ export function DeleteAccountSection({
     return (
       <div className="max-w-[640px] space-y-2">
         <p className="text-[13px] leading-relaxed text-text-muted">
-          You&rsquo;re the owner of this Planvell. You can&rsquo;t delete your own account while
+          You&rsquo;re the owner of this Lifevels. You can&rsquo;t delete your own account while
           other accounts exist, because you own the main database. Remove the other accounts
           first.
         </p>

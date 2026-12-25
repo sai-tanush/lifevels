@@ -46,11 +46,11 @@ describe("voice env parsing", () => {
     const env = parseVoiceModelEnv({ host: "/models/" });
     expect(env.host).toBe("/models/");
     expect(env.customHost).toBe(true);
-    expect(resolveVoiceHost("/models/", "https://planvell.example.com")).toBe(
-      "https://planvell.example.com/models/",
+    expect(resolveVoiceHost("/models/", "https://lifevels.example.com")).toBe(
+      "https://lifevels.example.com/models/",
     );
     expect(resolveVoiceHost("/models/")).toBe("/models/");
-    expect(resolveVoiceHost("https://mirror.example.com/m/", "https://planvell.example.com")).toBe(
+    expect(resolveVoiceHost("https://mirror.example.com/m/", "https://lifevels.example.com")).toBe(
       "https://mirror.example.com/m/",
     );
   });

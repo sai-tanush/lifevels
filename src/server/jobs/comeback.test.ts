@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-comeback-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-comeback-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 type RemindersModule = typeof import("./reminders");

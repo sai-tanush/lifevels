@@ -180,7 +180,7 @@ test.describe("admin route matrix", () => {
         expect(response.status(), `member GET ${route}`).toBe(404);
         const body = await response.text();
         expect(body, `member ${route} body`).not.toContain("Admin navigation");
-        expect(body, `member ${route} body`).not.toContain("Who is using Planvell right now");
+        expect(body, `member ${route} body`).not.toContain("Who is using Lifevels right now");
       }
       for (const api of apis) {
         for (const method of api.methods) {

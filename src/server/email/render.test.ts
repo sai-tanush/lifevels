@@ -53,7 +53,7 @@ describe("email templates", () => {
       expect(rendered.html).toContain('dir="ltr"');
       expect(rendered.html).toContain("color-scheme");
       expect(rendered.html).toContain("max-width:600px");
-      expect(rendered.html).toContain("Planvell");
+      expect(rendered.html).toContain("Lifevels");
       expect(rendered.html).toContain(EMAIL_TEMPLATE_META[template].footer);
       expect(rendered.html).not.toContain("<style");
       expect(rendered.html).not.toContain("<img");
@@ -69,7 +69,7 @@ describe("email templates", () => {
     const reset = renderEmail("password_reset", sampleVariables("password_reset")).html;
     expect(reset).toContain(">Choose a new password</a>");
     const welcome = renderEmail("welcome", sampleVariables("welcome")).html;
-    expect(welcome).toContain(">Open Planvell</a>");
+    expect(welcome).toContain(">Open Lifevels</a>");
     expect(welcome).toContain("Set your theme and goals");
     expect(welcome).toContain("Drop your first task");
     expect(welcome).toContain("Connect Google Calendar");
@@ -83,15 +83,15 @@ describe("email templates", () => {
   it("uses natural per-template footer wording in html and text", () => {
     const footers: Record<EmailTemplate, string> = {
       verify_email:
-        "You got this email because someone used this address to create a Planvell account. If that wasn't you, you can ignore it.",
+        "You got this email because someone used this address to create a Lifevels account. If that wasn't you, you can ignore it.",
       welcome:
-        "You got this email because someone used this address to create a Planvell account. If that wasn't you, you can ignore it.",
+        "You got this email because someone used this address to create a Lifevels account. If that wasn't you, you can ignore it.",
       password_reset:
-        "You got this email because someone used this address to ask for a Planvell password reset. If that wasn't you, you can ignore it.",
+        "You got this email because someone used this address to ask for a Lifevels password reset. If that wasn't you, you can ignore it.",
       password_changed:
-        "Your Planvell password was just changed. If that wasn't you, reset your password now.",
+        "Your Lifevels password was just changed. If that wasn't you, reset your password now.",
       account_deleted:
-        "You got this email because someone used this address to delete a Planvell account. If that wasn't you, you can ignore it.",
+        "You got this email because someone used this address to delete a Lifevels account. If that wasn't you, you can ignore it.",
     };
     for (const template of EMAIL_TEMPLATES) {
       const rendered = renderEmail(template, sampleVariables(template));
@@ -104,10 +104,10 @@ describe("email templates", () => {
 
   it("builds sample links for the real verify-email and reset-password routes", () => {
     expect(sampleVariables("verify_email").verifyUrl).toBe(
-      "https://planvell.example.com/verify-email?token=sample-token",
+      "https://lifevels.example.com/verify-email?token=sample-token",
     );
     expect(sampleVariables("password_reset").resetUrl).toBe(
-      "https://planvell.example.com/reset-password?token=sample-token",
+      "https://lifevels.example.com/reset-password?token=sample-token",
     );
   });
 

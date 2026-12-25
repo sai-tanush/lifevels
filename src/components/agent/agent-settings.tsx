@@ -280,7 +280,7 @@ function CreateTokenSheet() {
         <div className="space-y-4">
           <p className="text-[13px] leading-relaxed text-text-muted">
             Token for <span className="font-medium text-text">{createdName}</span>. Store it
-            somewhere private; Planvell only keeps its hash.
+            somewhere private; Lifevels only keeps its hash.
           </p>
           <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-bg-subtle p-3">
             <code
@@ -629,7 +629,7 @@ export function AgentSettings({
       <AgentSection
         id="agent-section-access"
         title="Access tokens & MCP"
-        description="Create a token for an agent, or point an MCP client at your Planvell tools. Nothing changes until you confirm."
+        description="Create a token for an agent, or point an MCP client at your Lifevels tools. Nothing changes until you confirm."
         action={<CreateTokenSheet />}
       >
         <div className="space-y-5">
@@ -640,7 +640,7 @@ export function AgentSettings({
                 No tokens yet
               </p>
               <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
-                Create a token when you want an AI agent to use Planvell through{" "}
+                Create a token when you want an AI agent to use Lifevels through{" "}
                 <code className="font-mono">/api/v1</code>. You can revoke it any time.
               </p>
             </div>

@@ -63,7 +63,7 @@ console.log(names.length > 0 ? `Generated: ${names.join(", ")}.` : "No secrets n
 
 const google = current.get("GOOGLE_CLIENT_ID") && current.get("GOOGLE_CLIENT_SECRET");
 const todo = [];
-if (!current.get("APP_URL")) todo.push("APP_URL: your public address, e.g. https://planvell.example.com (production only)");
+if (!current.get("APP_URL")) todo.push("APP_URL: your public address, e.g. https://lifevels.example.com (production only)");
 if (!google) todo.push("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET: from Google Cloud Console (see .env.example)");
 if (!current.get("ALLOWED_EMAILS")) todo.push("ALLOWED_EMAILS: your Gmail address");
 if (!google && !current.get("APP_PASSWORD") && !current.get("APP_PASSWORD_HASH")) {

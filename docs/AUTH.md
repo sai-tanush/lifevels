@@ -1,6 +1,6 @@
 # Authentication
 
-Planvell has three ways to sign in, all ending in the same kind of session:
+Lifevels has three ways to sign in, all ending in the same kind of session:
 
 1. **Google** (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ALLOWED_EMAILS` / `SIGNUP_MODE`).
 2. **Email and password** — self-serve accounts with email confirmation and password reset.
@@ -148,8 +148,8 @@ address and signs out.
 
   Limited requests reply `Too many tries. Wait a few minutes and try again.` Client IP is the
   first `x-forwarded-for` entry (set by Caddy), then `x-real-ip`, then `unknown`.
-- Sessions carry `sv`. Middleware strips any client-supplied `x-planvell-user` and
-  `x-planvell-sv` headers and forwards the verified values; `getUserDb()` rejects with
+- Sessions carry `sv`. Middleware strips any client-supplied `x-lifevels-user` and
+  `x-lifevels-sv` headers and forwards the verified values; `getUserDb()` rejects with
   `UnauthorizedError` when `sv` differs from `users.session_version`, which routes to the
   existing session-expired screen and clears the cookie.
 - Auth pages and actions send `Cache-Control: no-store`. Forms use proper `autocomplete`

@@ -187,7 +187,7 @@ test("configures a model, proposes a task and expense, confirms and undoes one",
   await page.getByRole("button", { name: "Test connection" }).click();
   await expect(page.getByTestId("agent-test-result")).toHaveText("Connected");
 
-  await page.getByRole("button", { name: "Ask Planvell" }).click();
+  await page.getByRole("button", { name: "Ask Lifevels" }).click();
   const panel = page.getByTestId("agent-panel");
   await expect(panel).toBeVisible();
   await expect(panel.getByTestId("agent-input")).toBeVisible();
@@ -225,9 +225,9 @@ test("configures a model, proposes a task and expense, confirms and undoes one",
   await page.keyboard.press("Control+k");
   const commandDialog = page.getByRole("dialog", { name: "Command menu" });
   await expect(commandDialog).toBeVisible();
-  await commandDialog.getByPlaceholder("Search pages or run a command…").fill("Ask Planvell");
+  await commandDialog.getByPlaceholder("Search pages or run a command…").fill("Ask Lifevels");
   await commandDialog
-    .getByRole("option", { name: /Ask Planvell/ })
+    .getByRole("option", { name: /Ask Lifevels/ })
     .first()
     .click();
   const reopened = page.getByTestId("agent-panel");
@@ -264,9 +264,9 @@ test("asks one question when an account is ambiguous, then proposes after the an
   await page.keyboard.press("Control+k");
   const commandDialog = page.getByRole("dialog", { name: "Command menu" });
   await expect(commandDialog).toBeVisible();
-  await commandDialog.getByPlaceholder("Search pages or run a command…").fill("Ask Planvell");
+  await commandDialog.getByPlaceholder("Search pages or run a command…").fill("Ask Lifevels");
   await commandDialog
-    .getByRole("option", { name: /Ask Planvell/ })
+    .getByRole("option", { name: /Ask Lifevels/ })
     .first()
     .click();
 
@@ -319,7 +319,7 @@ test("mobile panel opens from quick add at 390 and hides voice when unsupported"
   await page.getByRole("button", { name: "Quick add" }).click();
   const sheet = page.getByRole("dialog");
   await expect(sheet).toBeVisible();
-  await sheet.getByRole("button", { name: /Ask Planvell/ }).click();
+  await sheet.getByRole("button", { name: /Ask Lifevels/ }).click();
 
   const panel = page.getByTestId("agent-panel");
   await expect(panel).toBeVisible();
@@ -403,7 +403,7 @@ test("voice button appears with a speech stub, streams text and never auto-sends
   await configureModelForm(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dashboard");
-  await page.getByRole("button", { name: "Ask Planvell" }).click();
+  await page.getByRole("button", { name: "Ask Lifevels" }).click();
   const panel = page.getByTestId("agent-panel");
   await expect(panel).toBeVisible();
   const mic = panel.getByTestId("agent-mic-button");
@@ -477,7 +477,7 @@ test("voice button appears with a speech stub, streams text and never auto-sends
 test("shows a plain setup card when no model is configured", async ({ page }) => {
   resetAgentState();
   await page.goto("/dashboard");
-  await page.getByRole("button", { name: "Ask Planvell" }).click();
+  await page.getByRole("button", { name: "Ask Lifevels" }).click();
   const panel = page.getByTestId("agent-panel");
   await expect(panel).toBeVisible();
   const card = panel.getByTestId("agent-setup-card");

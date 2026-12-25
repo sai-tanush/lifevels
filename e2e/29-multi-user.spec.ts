@@ -274,10 +274,10 @@ test("two users see only their own data and cannot open each other's detail page
       const exportResponse = await user.page.context().request.get("/api/export/json");
       expect(exportResponse.status()).toBe(200);
       expect(exportResponse.headers()["content-disposition"]).toMatch(
-        /attachment; filename="planvell-export-.*\.json"/,
+        /attachment; filename="lifevels-export-.*\.json"/,
       );
       const data = (await exportResponse.json()) as { app?: string; tables?: Record<string, unknown[]> };
-      expect(data.app).toBe("Planvell");
+      expect(data.app).toBe("Lifevels");
       const raw = JSON.stringify(data);
       for (const text of [mine.taskTitle, mine.goalTitle, mine.accountName, mine.holdingName]) {
         expect(raw).toContain(text);
@@ -300,9 +300,9 @@ test("two users see only their own data and cannot open each other's detail page
       await expect(beta.page.getByRole("heading", { name: "Profile" })).toHaveCount(0);
     }
 
-    // A spoofed x-planvell-user header is ignored in favour of the session.
+    // A spoofed x-lifevels-user header is ignored in favour of the session.
     const spoofMe = await beta.context.request.get("/api/auth/me", {
-      headers: { "x-planvell-user": alpha.id },
+      headers: { "x-lifevels-user": alpha.id },
     });
     expect(spoofMe.status()).toBe(200);
     expect((await spoofMe.json()) as { id: string; email: string }).toMatchObject({
@@ -310,7 +310,7 @@ test("two users see only their own data and cannot open each other's detail page
       email: beta.email,
     });
     const spoofExport = await beta.context.request.get("/api/export/json", {
-      headers: { "x-planvell-user": alpha.id },
+      headers: { "x-lifevels-user": alpha.id },
     });
     expect(spoofExport.status()).toBe(200);
     const spoofRaw = await spoofExport.text();
@@ -322,7 +322,7 @@ test("two users see only their own data and cannot open each other's detail page
   }
 });
 
-test("a signed-out client gets 401 or a login redirect from protected APIs, even with x-planvell-user", async ({
+test("a signed-out client gets 401 or a login redirect from protected APIs, even with x-lifevels-user", async ({
   browser,
   baseURL,
 }) => {
@@ -342,7 +342,7 @@ test("a signed-out client gets 401 or a login redirect from protected APIs, even
       const response = await context.request.fetch(route.path, {
         method: route.method,
         maxRedirects: 0,
-        headers: { "x-planvell-user": "spoofed-user" },
+        headers: { "x-lifevels-user": "spoofed-user" },
       });
       const status = response.status();
       const location = response.headers()["location"] ?? "";
@@ -428,7 +428,7 @@ test("deleting an account removes its file and lets the user sign up fresh witho
     const alphaExport = await alpha.context.request.get("/api/export/json");
     expect(alphaExport.status()).toBe(200);
     const alphaData = (await alphaExport.json()) as { app?: string };
-    expect(alphaData.app).toBe("Planvell");
+    expect(alphaData.app).toBe("Lifevels");
     const alphaRaw = JSON.stringify(alphaData);
     expect(alphaRaw).toContain(alphaTask);
     expect(alphaRaw).not.toContain(betaTask);
@@ -454,7 +454,7 @@ test("deleting an account removes its file and lets the user sign up fresh witho
       app?: string;
       tables?: { goals?: unknown[]; tasks?: unknown[] };
     };
-    expect(freshData.app).toBe("Planvell");
+    expect(freshData.app).toBe("Lifevels");
     expect(JSON.stringify(freshData)).not.toContain(betaTask);
     expect(JSON.stringify(freshData)).not.toContain(alphaTask);
   } finally {

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ThemeToggle } from "@/components/lifeos/theme-toggle";
 
 export const metadata: Metadata = {
-  title: "Set up Planvell",
+  title: "Set up Lifevels",
 };
 
 export default function WelcomeLayout({ children }: { children: React.ReactNode }) {

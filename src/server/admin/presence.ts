@@ -111,16 +111,16 @@ type PresenceState = {
 };
 
 type GlobalWithPresence = typeof globalThis & {
-  __planvellPresenceState?: PresenceState;
+  __lifevelsPresenceState?: PresenceState;
 };
 
 const globalForPresence = globalThis as GlobalWithPresence;
-const state: PresenceState = globalForPresence.__planvellPresenceState ?? {
+const state: PresenceState = globalForPresence.__lifevelsPresenceState ?? {
   lastWrite: new Map(),
   pending: new Map(),
   timer: null,
 };
-globalForPresence.__planvellPresenceState = state;
+globalForPresence.__lifevelsPresenceState = state;
 
 function scheduleFlush(): void {
   if (state.timer) return;

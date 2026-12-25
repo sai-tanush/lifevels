@@ -5,7 +5,7 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-cas-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-cas-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 let dbMod: typeof import("@/server/db/client");

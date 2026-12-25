@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-admin-errors-capture-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-admin-errors-capture-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
 process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "planner.system.db");
 process.env.USERS_DIR = path.join(tmpDir, "planner-users");
@@ -41,14 +41,14 @@ describe("captureServerError", () => {
   it("maps request error contexts to route/server_action sources with user attribution", () => {
     const route = capture.captureRequestError(
       new Error("route handler failed"),
-      { path: "/api/things", headers: { "x-planvell-user": "user-1" } },
+      { path: "/api/things", headers: { "x-lifevels-user": "user-1" } },
       { routeType: "route", routePath: "/api/things" },
     );
     expect(route?.recorded).toBe(true);
 
     const action = capture.captureRequestError(
       new Error("server action failed"),
-      { path: "/tasks", headers: { "x-planvell-user": ["user-2"] } },
+      { path: "/tasks", headers: { "x-lifevels-user": ["user-2"] } },
       { routeType: "action", routePath: "/tasks" },
     );
     expect(action?.recorded).toBe(true);

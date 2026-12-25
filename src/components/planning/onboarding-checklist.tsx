@@ -65,7 +65,7 @@ export function OnboardingChecklist({ items }: { items: OnboardingItem[] }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
             <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.02em] text-text">
-              Get Planvell set up
+              Get Lifevels set up
             </h2>
             <span className="flex items-center gap-1.5 text-[12px] tabular-nums text-text-muted">
               <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />

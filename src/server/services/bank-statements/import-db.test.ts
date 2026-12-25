@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-bank-import-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-bank-import-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "test.db");
 
 let dbMod: typeof import("@/server/db/client");
@@ -167,7 +167,7 @@ describe("bank statement import into the user database", () => {
     });
     expect(preview.balance).toMatchObject({
       statementClosingPaise: 5_818_950,
-      planvellBalancePaise: 5_000_000,
+      lifevelsBalancePaise: 5_000_000,
       asOf: "2025-04-30",
       matches: false,
     });

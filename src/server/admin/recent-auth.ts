@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import { isSecureCookieRequest } from "@/server/auth/session-cookie";
 
-export const ADMIN_REAUTH_COOKIE = "planvell_admin_reauth";
+export const ADMIN_REAUTH_COOKIE = "lifevels_admin_reauth";
 export const ADMIN_REAUTH_TTL_MS = 10 * 60 * 1000;
 export const ADMIN_REAUTH_MAX_AGE_SECONDS = 10 * 60;
 

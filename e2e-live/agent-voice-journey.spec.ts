@@ -211,7 +211,7 @@ async function launchVoiceContext(options: LaunchOptions): Promise<BrowserContex
 async function openAssistantPanel(page: Page): Promise<Locator> {
   await page.goto(`${BASE_URL}/dashboard`);
   await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Ask Planvell" }).click();
+  await page.getByRole("button", { name: "Ask Lifevels" }).click();
   const panel = page.getByTestId("agent-panel");
   await expect(panel).toBeVisible();
   await expect(panel.getByTestId("agent-input")).toBeVisible();

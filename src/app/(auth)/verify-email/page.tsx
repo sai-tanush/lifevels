@@ -44,7 +44,7 @@ export default async function VerifyEmailPage({
     return (
       <AuthCard
         title="Confirm your email"
-        description="Click the button to confirm this address for your Planvell account."
+        description="Click the button to confirm this address for your Lifevels account."
       >
         <TokenUrlCleanup />
         <VerifyEmailForm token={token} />

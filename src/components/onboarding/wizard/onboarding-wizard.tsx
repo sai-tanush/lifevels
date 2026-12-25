@@ -399,7 +399,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
             </div>
           </div>
           <p className="text-[14px] leading-relaxed text-text">
-            Planvell keeps your goals, days, money and training in one calm place.
+            Lifevels keeps your goals, days, money and training in one calm place.
           </p>
 
           <div className="space-y-1.5">
@@ -1027,7 +1027,7 @@ export function OnboardingWizard(props: OnboardingWizardProps) {
         <header className="flex w-full items-center justify-between gap-4 pb-2 pr-12 pt-[calc(1.25rem+env(safe-area-inset-top))] md:pr-0 md:pt-10">
           <span className="flex items-center gap-2">
             <BrandMark />
-            <span className="text-[13px] font-semibold tracking-[-0.01em] text-text">Planvell</span>
+            <span className="text-[13px] font-semibold tracking-[-0.01em] text-text">Lifevels</span>
           </span>
           <button
             type="button"

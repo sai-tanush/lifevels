@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { AGENT_DISABLED_MESSAGE, AGENT_KILL_SWITCH_KEY } from "@/lib/agent-kill-switch";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-admin-agent-kill-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-admin-agent-kill-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
 process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "planner.system.db");
 process.env.USERS_DIR = path.join(tmpDir, "planner-users");

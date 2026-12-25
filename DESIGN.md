@@ -1,4 +1,4 @@
-# Design System — Planvell 2027
+# Design System — Lifevels 2027
 
 Every UI change must follow this file. The bar: it should feel like Notion, Linear or Things 3,
 **not** an AI-generated template. If unsure, do less: fewer colors, fewer borders, more whitespace.

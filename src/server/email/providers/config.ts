@@ -6,7 +6,7 @@ function value(env: EnvSource, name: string): string {
   return env[name]?.trim() ?? "";
 }
 
-export const MSG91_DEFAULT_FROM_NAME = "Planvell";
+export const MSG91_DEFAULT_FROM_NAME = "Lifevels";
 export const MSG91_DEFAULT_API_BASE = "https://control.msg91.com";
 
 export const MSG91_TEMPLATE_ENV_VARS: Record<EmailTemplate, string> = {

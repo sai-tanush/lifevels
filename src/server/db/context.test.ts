@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "planvell-context-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lifevels-context-test-"));
 process.env.DATABASE_PATH = path.join(tmpDir, "planner.db");
 process.env.SYSTEM_DATABASE_PATH = path.join(tmpDir, "planner.system.db");
 process.env.USERS_DIR = path.join(tmpDir, "planner-users");
@@ -23,8 +23,8 @@ vi.mock("next/headers", () => ({
       );
     }
     const values = new Headers();
-    if (headerState.userId) values.set("x-planvell-user", headerState.userId);
-    if (headerState.sv !== null) values.set("x-planvell-sv", headerState.sv);
+    if (headerState.userId) values.set("x-lifevels-user", headerState.userId);
+    if (headerState.sv !== null) values.set("x-lifevels-sv", headerState.sv);
     return values;
   },
 }));

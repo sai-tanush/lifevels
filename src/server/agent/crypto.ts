@@ -6,6 +6,7 @@ import crypto from "node:crypto";
  * Format: v1.<iv>.<tag>.<ciphertext> (base64url).
  */
 
+// Kept from before the Lifevels rename: changing it would make stored API keys undecryptable.
 export const AGENT_KEY_INFO = "planvell-agent-key-v1";
 export const AGENT_KEY_FORMAT = "v1";
 
