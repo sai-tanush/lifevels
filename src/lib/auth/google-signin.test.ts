@@ -93,6 +93,11 @@ describe("safeAdminNextPath", () => {
     expect(safeAdminNextPath("/dashboard")).toBe("/admin");
     expect(safeAdminNextPath("/login")).toBe("/admin");
     expect(safeAdminNextPath("/admin/../login")).toBe("/admin");
+    expect(safeAdminNextPath("/admin/%2e%2e/login")).toBe("/admin");
+    expect(safeAdminNextPath("/admin/%252e%252e/login")).toBe("/admin");
+    expect(safeAdminNextPath("/admin/..%2flogin")).toBe("/admin");
+    expect(safeAdminNextPath("/admin/..%5clogin")).toBe("/admin");
+    expect(safeAdminNextPath("/admin/%2e%2e%5c/login")).toBe("/admin");
     expect(safeAdminNextPath("https://evil.com/admin")).toBe("/admin");
     expect(safeAdminNextPath("//evil.com/admin")).toBe("/admin");
     expect(safeAdminNextPath("/\\evil.com/admin")).toBe("/admin");

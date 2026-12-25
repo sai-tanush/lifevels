@@ -82,7 +82,9 @@ export function safeAdminNextPath(value: string | null | undefined): string {
   try {
     const parsed = new URL(next, "http://lifevels.local");
     if (parsed.origin !== "http://lifevels.local") return "/admin";
-    if (parsed.pathname !== "/admin" && !parsed.pathname.startsWith("/admin/")) {
+    const decoded = new URL(decodeURIComponent(parsed.pathname), "http://lifevels.local");
+    if (decoded.origin !== "http://lifevels.local") return "/admin";
+    if (decoded.pathname !== "/admin" && !decoded.pathname.startsWith("/admin/")) {
       return "/admin";
     }
     return `${parsed.pathname}${parsed.search}${parsed.hash}`;

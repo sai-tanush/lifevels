@@ -34,7 +34,7 @@ function readStoredState(request: NextRequest): StoredState | null {
     return {
       state: parsed.state,
       codeVerifier: parsed.codeVerifier,
-      next: parsed.next ?? "",
+      next: typeof parsed.next === "string" ? parsed.next : "",
       reauth: parsed.reauth === true,
     };
   } catch {

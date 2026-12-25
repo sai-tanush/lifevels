@@ -159,6 +159,9 @@ describe("Google callback recent-auth flow", () => {
     const cookie = response.cookies.get(recentAuth.ADMIN_REAUTH_COOKIE);
     expect(cookie?.value).toBeTruthy();
     expect(await recentAuth.verifyRecentAuthToken(cookie?.value, OWNER.id)).toBe(true);
+    expect(response.headers.get("set-cookie")).toContain(
+      `${googleSignIn.GOOGLE_SIGNIN_STATE_COOKIE}=;`,
+    );
     expect(auditMocks.recordAdminAudit).toHaveBeenCalledWith(
       expect.objectContaining({
         actorId: OWNER.id,
@@ -168,6 +171,102 @@ describe("Google callback recent-auth flow", () => {
         detail: { method: "google" },
       }),
     );
+  });
+
+  it("refuses a mismatched state and clears the start cookie", async () => {
+    const response = await route.GET(requestWithState(reauthState(), "other-state"));
+
+    expect(response.headers.get("location")).toBe(
+      "http://localhost/admin/users?q=x&reauth_error=state_mismatch",
+    );
+    expect(response.headers.get("set-cookie")).toContain(
+      `${googleSignIn.GOOGLE_SIGNIN_STATE_COOKIE}=;`,
+    );
+    expect(response.cookies.get(recentAuth.ADMIN_REAUTH_COOKIE)).toBeUndefined();
+    expect(oauthMocks.getToken).not.toHaveBeenCalled();
+    expect(userMocks.upsertUserOnSignIn).not.toHaveBeenCalled();
+    expect(auditMocks.recordAdminAudit).not.toHaveBeenCalled();
+  });
+
+  it("refuses a reauth callback without the start cookie", async () => {
+    const response = await route.GET(
+      new NextRequest(
+        "http://localhost/api/auth/google/callback?code=code-1&state=state-1",
+        { headers: { host: "localhost", "x-forwarded-proto": "http" } },
+      ),
+    );
+
+    expect(response.headers.get("location")).toBe(
+      "http://localhost/login?error=state_mismatch",
+    );
+    expect(response.cookies.get(recentAuth.ADMIN_REAUTH_COOKIE)).toBeUndefined();
+    expect(auditMocks.recordAdminAudit).not.toHaveBeenCalled();
+  });
+
+  it("refuses an unverified email even when it matches the owner", async () => {
+    oauthMocks.verifyIdToken.mockResolvedValue({
+      getPayload: () => ({
+        email: "owner@example.com",
+        email_verified: false,
+      }),
+    });
+
+    const response = await route.GET(requestWithState(reauthState()));
+
+    expect(response.headers.get("location")).toBe(
+      "http://localhost/admin/users?q=x&reauth_error=unverified",
+    );
+    expect(response.cookies.get(recentAuth.ADMIN_REAUTH_COOKIE)).toBeUndefined();
+    expect(userMocks.upsertUserOnSignIn).not.toHaveBeenCalled();
+    expect(auditMocks.recordAdminAudit).not.toHaveBeenCalled();
+  });
+
+  it("refuses when the owner is disabled before the callback finishes", async () => {
+    state.upsertResult = { ok: false, reason: "disabled" };
+
+    const response = await route.GET(requestWithState(reauthState()));
+
+    expect(response.headers.get("location")).toBe(
+      "http://localhost/admin/users?q=x&reauth_error=not_allowed",
+    );
+    expect(response.cookies.get(recentAuth.ADMIN_REAUTH_COOKIE)).toBeUndefined();
+    expect(response.cookies.get("planner_session")).toBeUndefined();
+    expect(auditMocks.recordAdminAudit).not.toHaveBeenCalled();
+    expect(loginEventMocks.recordLoginEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ success: false, reason: "disabled" }),
+    );
+  });
+
+  it("keeps normal non-owner Google sign-in unchanged", async () => {
+    oauthMocks.verifyIdToken.mockResolvedValue({
+      getPayload: () => ({
+        email: "member@example.com",
+        email_verified: true,
+        name: "Member",
+        picture: null,
+      }),
+    });
+    state.upsertResult = {
+      ok: true,
+      user: {
+        id: "member-1",
+        email: "member@example.com",
+        role: "member",
+        sessionVersion: 0,
+      },
+      created: false,
+      reason: null,
+    };
+
+    const response = await route.GET(
+      requestWithState({ state: "state-1", codeVerifier: "verifier-1", next: "/dashboard" }),
+    );
+
+    expect(response.headers.get("location")).toBe("http://localhost/dashboard");
+    expect(response.cookies.get("planner_session")?.value).toBeTruthy();
+    expect(response.cookies.get(recentAuth.ADMIN_REAUTH_COOKIE)).toBeUndefined();
+    expect(guardMocks.getAdminUser).not.toHaveBeenCalled();
+    expect(auditMocks.recordAdminAudit).not.toHaveBeenCalled();
   });
 
   it("refuses a different Google account and sets no recent-auth cookie", async () => {
@@ -208,6 +307,8 @@ describe("Google callback recent-auth flow", () => {
       "https://evil.com",
       "//evil.com/admin",
       "/admin/../login",
+      "/admin/%252e%252e/login",
+      "/admin/..%5clogin",
       "/dashboard",
       "/login",
       "/administrator",
