@@ -52,7 +52,7 @@ const FEATURES: { icon: LucideIcon; title: string; body: string }[] = [
   {
     icon: Bot,
     title: "AI agent, on your terms",
-    body: "Ask Lifevels to read your day and draft tasks, habits, journal entries, expenses or workouts. Every change waits for Confirm, Edit or Reject; money actions always ask, and auto-apply can be limited to simple non-money tools. Voice input runs on-device in English, Hindi and Hinglish.",
+    body: "Ask Lifevels to read your day, add tasks, log habits, append journal entries, record expenses or log workouts. By default every change waits for Confirm, Edit or Reject; money actions always ask, and auto-apply is opt-in for only the simple non-money tools you pick. Voice input defaults to on-device transcription in English, Hindi and Hinglish.",
   },
   {
     icon: Smartphone,
@@ -68,11 +68,11 @@ const STEPS = [
   },
   {
     title: "Onboard once",
-    body: "Choose the areas that matter this year — health, career, finance, learning, hobbies or your own — then set your 2027 theme, goals, trackers and accounts. Skip any step and change it later in Settings.",
+    body: "Choose the areas that matter this year — health, career, finance, learning, hobbies, relationships or your own — then set a 2027 theme, up to three yearly goals, trackers and accounts. Use Skip setup if you want to add any of it later from its page or Settings.",
   },
   {
     title: "Run the daily loop",
-    body: "Open Today: review your top three, check habits, log expenses, train for XP and write the evening journal. Weekly and monthly reviews pull the week together.",
+    body: "Open Today for your top three, habits, wins and journal; log expenses in Finance and train for XP in Gym. Weekly and monthly reviews look back before you plan the next period.",
   },
 ];
 
@@ -159,7 +159,7 @@ const FAQS = [
   {
     question: "How is money formatted?",
     answer:
-      "Amounts use Indian rupees with Indian digit grouping (₹1,25,000), financial dates use Asia/Kolkata, and weeks start on Monday.",
+      "Amounts use Indian rupees with Indian digit grouping (₹1,25,000), weeks start on Monday, and dates follow your timezone (Asia/Kolkata by default).",
   },
 ];
 
@@ -416,7 +416,7 @@ export default async function LandingPage() {
           <div className="mt-8 max-w-[760px] border-t border-border">
             {FAQS.map((faq) => (
               <details key={faq.question} className="group border-b border-border">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-4 text-[14px] font-medium text-text transition-colors duration-150 ease-out hover:text-text [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-md py-4 text-[14px] font-medium text-text transition-colors duration-150 ease-out hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
                   <span>{faq.question}</span>
                   <Plus
                     className="h-4 w-4 shrink-0 text-text-muted transition-transform duration-150 ease-out group-open:rotate-45"
