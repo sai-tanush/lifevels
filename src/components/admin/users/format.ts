@@ -81,6 +81,8 @@ export function emailTemplateLabel(template: string): string {
       return "Password changed";
     case "account_deleted":
       return "Account deleted";
+    case "account_deletion_scheduled":
+      return "Account deletion scheduled";
     default:
       return template;
   }

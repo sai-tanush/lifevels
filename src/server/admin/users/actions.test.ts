@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { eq } from "drizzle-orm";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -283,5 +284,30 @@ describe("admin user actions", () => {
         .all()
         .some((row) => row.id === TARGET),
     ).toBe(false);
+  });
+});
+
+describe("cancelScheduledDeletionAction", () => {
+  it("requires recent auth and lets only the owner cancel a scheduled deletion", async () => {
+    client.systemDb
+      .update(schema.users)
+      .set({ deletionScheduledAt: new Date(Date.now() + 60 * 60 * 1000) })
+      .where(eq(schema.users.id, TARGET))
+      .run();
+    expect(
+      await asUser(MEMBER, () => actions.cancelScheduledDeletionAction({ userId: TARGET })),
+    ).toEqual({ error: "Not found." });
+    expect(
+      await asUser(OWNER, () => actions.cancelScheduledDeletionAction({ userId: TARGET })),
+    ).toEqual({ error: "Confirm it's you again to cancel this deletion." });
+
+    await grantRecentAuth(OWNER);
+    expect(
+      await asUser(OWNER, () => actions.cancelScheduledDeletionAction({ userId: TARGET })),
+    ).toEqual({ ok: true });
+    expect(auditRows().filter((row) => row.action === "user.deletion_cancel")).toHaveLength(1);
+    expect(
+      await asUser(OWNER, () => actions.cancelScheduledDeletionAction({ userId: TARGET })),
+    ).toEqual({ error: "This account doesn't have a scheduled deletion." });
   });
 });

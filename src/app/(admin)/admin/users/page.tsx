@@ -11,6 +11,7 @@ import { requireSuperAdmin } from "@/server/admin/guard";
 import { formatDbSize } from "@/server/admin/users/db-size";
 import { SIGN_IN_METHOD_LABELS } from "@/server/admin/users/methods";
 import { listAdminUsers, type AdminUserListRow, type UserSort } from "@/server/admin/users/queries";
+import { DeletionScheduledChip } from "@/components/admin/users/deletion-scheduled-chip";
 import { formatIstDate, formatRelative } from "@/components/admin/users/format";
 
 export const dynamic = "force-dynamic";
@@ -374,7 +375,12 @@ export default async function AdminUsersPage({
                           {row.name?.trim() || "—"}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2.5">
-                          <StatusLabel status={row.status} />
+                          <span className="inline-flex flex-wrap items-center gap-1">
+                            <StatusLabel status={row.status} />
+                            {row.deletionScheduledAt ? (
+                              <DeletionScheduledChip date={row.deletionScheduledAt} />
+                            ) : null}
+                          </span>
                         </td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-text-muted">
                           {row.verified ? "Yes" : "No"}
@@ -403,7 +409,12 @@ export default async function AdminUsersPage({
                 <li key={row.id} className="px-3 py-3" data-testid="admin-user-row-mobile">
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                     <UserRowLink row={row} />
-                    <StatusLabel status={row.status} />
+                    <span className="inline-flex flex-wrap items-center gap-1">
+                      <StatusLabel status={row.status} />
+                      {row.deletionScheduledAt ? (
+                        <DeletionScheduledChip date={row.deletionScheduledAt} />
+                      ) : null}
+                    </span>
                   </div>
                   <p
                     className="mt-0.5 truncate text-[12px] text-text-muted"

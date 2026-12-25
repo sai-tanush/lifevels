@@ -58,6 +58,7 @@ function createUser(
     status?: "active" | "disabled";
     verified?: boolean;
     image?: string | null;
+    deletionScheduledAt?: Date | null;
   } = {},
 ) {
   client.systemDb
@@ -71,6 +72,7 @@ function createUser(
       role: options.role ?? "member",
       status: options.status ?? "active",
       emailVerifiedAt: options.verified === false ? null : new Date(),
+      deletionScheduledAt: options.deletionScheduledAt ?? null,
       sessionVersion: 0,
     })
     .run();
@@ -429,5 +431,55 @@ describe("deleteUserByAdmin", () => {
         })
       ).ok,
     ).toBe(false);
+  });
+});
+
+describe("cancelScheduledUserDeletion", () => {
+  it("requires recent auth, clears the schedule and writes user.deletion_cancel", async () => {
+    const scheduledAt = new Date(Date.now() + 60 * 60 * 1000);
+    createUser("scheduled-user", "scheduled@example.com", { deletionScheduledAt: scheduledAt });
+
+    expect(
+      await mutations.cancelScheduledUserDeletion({
+        actorId: OWNER,
+        targetId: "scheduled-user",
+      }),
+    ).toEqual({ ok: false, error: "Confirm it's you again to cancel this deletion." });
+    expect(userRow("scheduled-user")?.deletionScheduledAt?.toISOString()).toBe(
+      scheduledAt.toISOString(),
+    );
+
+    await giveRecentAuth(OWNER);
+    expect(
+      await mutations.cancelScheduledUserDeletion({
+        actorId: MEMBER_ACTOR,
+        targetId: "scheduled-user",
+      }),
+    ).toEqual({ ok: false, error: "Not found." });
+    expect(
+      await mutations.cancelScheduledUserDeletion({ actorId: OWNER, targetId: OWNER }),
+    ).toEqual({ ok: false, error: "You can't change your own account here." });
+    expect(
+      await mutations.cancelScheduledUserDeletion({
+        actorId: OWNER,
+        targetId: "scheduled-user",
+      }),
+    ).toEqual({ ok: true });
+    expect(userRow("scheduled-user")?.deletionScheduledAt).toBeNull();
+    const audit = auditRows("user.deletion_cancel");
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({
+      actorId: OWNER,
+      targetType: "user",
+      targetId: "scheduled-user",
+    });
+    expect(audit[0].detailJson).not.toContain("scheduled@example.com");
+
+    expect(
+      await mutations.cancelScheduledUserDeletion({
+        actorId: OWNER,
+        targetId: "scheduled-user",
+      }),
+    ).toEqual({ ok: false, error: "This account doesn't have a scheduled deletion." });
   });
 });

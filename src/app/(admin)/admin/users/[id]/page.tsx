@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Users } from "lucide-react";
 import { UserUsage } from "@/components/admin/activity/user-usage";
 import { AgentControls } from "@/components/admin/users/agent-controls";
+import { CancelScheduledDeletionControl } from "@/components/admin/users/cancel-deletion-control";
 import { DeleteUserControl } from "@/components/admin/users/delete-user-control";
+import { DeletionScheduledChip } from "@/components/admin/users/deletion-scheduled-chip";
 import {
   emailStatusLabel,
   emailTemplateLabel,
@@ -93,11 +95,19 @@ export default async function AdminUserDetailPage({
             <span className="capitalize">{detail.role}</span>
           </PropertyRow>
           <PropertyRow label="Status">
-            <span
-              data-testid="admin-user-status"
-              className={detail.status === "active" ? "font-medium text-success" : "font-medium text-danger"}
-            >
-              {detail.status === "active" ? "Active" : "Disabled"}
+            <span className="inline-flex flex-wrap items-center gap-1.5">
+              <span
+                data-testid="admin-user-status"
+                className={detail.status === "active" ? "font-medium text-success" : "font-medium text-danger"}
+              >
+                {detail.status === "active" ? "Active" : "Disabled"}
+              </span>
+              {detail.deletionScheduledAt ? (
+                <DeletionScheduledChip
+                  date={detail.deletionScheduledAt}
+                  testId="admin-user-deletion-scheduled"
+                />
+              ) : null}
             </span>
           </PropertyRow>
           <PropertyRow label="Created">
@@ -303,6 +313,26 @@ export default async function AdminUserDetailPage({
           </ul>
         )}
       </Section>
+
+      {detail.deletionScheduledAt ? (
+        <Section
+          title="Scheduled deletion"
+          description="Permanent removal is scheduled after the 24-hour cooling-off. Cancel to keep the account."
+        >
+          <div className="space-y-3">
+            <p className="max-w-[640px] text-[13px] leading-relaxed text-text-muted">
+              Deletion is scheduled for {formatIstDateTime(detail.deletionScheduledAt)}. Signing
+              in before then cancels it automatically.
+            </p>
+            <CancelScheduledDeletionControl
+              userId={detail.id}
+              email={detail.email}
+              hasPassword={adminHasPassword}
+              hasRecentAuth={hasRecentAuth}
+            />
+          </div>
+        </Section>
+      ) : null}
 
       <Section
         title="Delete user"
