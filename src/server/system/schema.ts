@@ -426,3 +426,23 @@ export const jobRunsSystem = sqliteTable(
 
 export type JobRunSystemRow = typeof jobRunsSystem.$inferSelect;
 export type NewJobRunSystemRow = typeof jobRunsSystem.$inferInsert;
+
+/** Landing-page waitlist emails (system-wide, lowercased). Admin later adds them to the allowlist. */
+export const waitlist = sqliteTable(
+  "waitlist",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    email: text("email").notNull(),
+    createdAt: createdAt(),
+    source: text("source").notNull().default("landing"),
+  },
+  (t) => [
+    uniqueIndex("waitlist_email_unique").on(t.email),
+    index("waitlist_created_idx").on(t.createdAt),
+  ],
+);
+
+export type WaitlistRow = typeof waitlist.$inferSelect;
+export type NewWaitlistRow = typeof waitlist.$inferInsert;
