@@ -3,16 +3,17 @@
 import * as React from "react";
 import { retryEmailAction } from "@/app/(admin)/admin/system/actions";
 import { Button } from "@/components/ui/button";
+import type { ReauthFlags } from "@/components/admin/re-auth-options";
 import { ReauthMount } from "./reauth-mount";
 
 export function RetryEmailButton({
   id,
   maskedEmail,
-  hasPassword,
+  reauth,
 }: {
   id: string;
   maskedEmail: string;
-  hasPassword: boolean;
+  reauth: ReauthFlags;
 }) {
   const [state, formAction, pending] = React.useActionState(retryEmailAction, undefined);
   const [reauthOpen, setReauthOpen] = React.useState(false);
@@ -46,7 +47,7 @@ export function RetryEmailButton({
           </span>
         ) : null}
       </form>
-      <ReauthMount open={reauthOpen} onOpenChange={setReauthOpen} hasPassword={hasPassword} />
+      <ReauthMount open={reauthOpen} onOpenChange={setReauthOpen} reauth={reauth} />
     </>
   );
 }

@@ -7,15 +7,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { ReAuthDialog } from "@/components/admin/re-auth-dialog";
+import type { ReauthFlags } from "@/components/admin/re-auth-options";
 import { setAgentKillSwitchAction } from "@/app/(admin)/admin/agent-logs/actions";
 
 export function AgentKillSwitch({
   enabled,
-  hasPassword,
+  reauth,
   recentAuth,
 }: {
   enabled: boolean;
-  hasPassword: boolean;
+  reauth: ReauthFlags;
   recentAuth: boolean;
 }) {
   const router = useRouter();
@@ -93,7 +94,7 @@ export function AgentKillSwitch({
       {!recentAuth ? (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <ReAuthDialog
-            hasPassword={hasPassword}
+            {...reauth}
             trigger={
               <Button type="button" variant="outline" size="sm">
                 Confirm it&rsquo;s you
@@ -114,7 +115,7 @@ export function AgentKillSwitch({
           </p>
           {needsReauth ? (
             <ReAuthDialog
-              hasPassword={hasPassword}
+              {...reauth}
               trigger={
                 <Button type="button" variant="outline" size="sm">
                   Confirm it&rsquo;s you

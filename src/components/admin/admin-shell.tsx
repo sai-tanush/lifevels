@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { BrandMark } from "@/components/lifeos/brand";
 import { ThemeToggle } from "@/components/lifeos/theme-toggle";
+import { signInErrorMessage } from "@/lib/auth/google-signin";
 import { cn } from "@/lib/utils";
 import { ADMIN_NAV, type AdminNavItem } from "./admin-nav";
 
@@ -24,6 +25,12 @@ export function AdminShell({
   demoLoaded?: boolean;
 }) {
   const pathname = usePathname();
+  const [reauthError, setReauthError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setReauthError(signInErrorMessage(params.get("reauth_error")));
+  }, [pathname]);
 
   const renderNavLink = (item: AdminNavItem, mobile: boolean) => {
     const Icon = item.icon;
@@ -128,6 +135,15 @@ export function AdminShell({
 
         <main className="@container flex-1 px-4 pb-16 pt-6 md:px-12 md:pt-12 lg:px-16">
           <div className="mx-auto w-full max-w-[1120px]">
+            {reauthError ? (
+              <div
+                role="alert"
+                data-testid="admin-reauth-error"
+                className="mb-5 rounded-md border border-danger/40 bg-danger/10 px-3 py-2.5 text-[13px] leading-snug text-danger md:mb-6"
+              >
+                {reauthError}
+              </div>
+            ) : null}
             {demoLoaded ? (
               <div
                 role="status"

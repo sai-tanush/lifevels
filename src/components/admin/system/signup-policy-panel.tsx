@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { ReauthFlags } from "@/components/admin/re-auth-options";
 import { ReauthMount } from "./reauth-mount";
 
 type Mode = "allowlist" | "open";
@@ -26,15 +27,15 @@ export type SignupPolicyPanelProps = {
     maxUsers: number | null;
     allowedEmails: string[];
   };
-  hasPassword: boolean;
+  reauth: ReauthFlags;
 };
 
 function RemoveAllowlistButton({
   email,
-  hasPassword,
+  reauth,
 }: {
   email: string;
-  hasPassword: boolean;
+  reauth: ReauthFlags;
 }) {
   const [state, formAction, pending] = React.useActionState(removeAllowlistEmailAction, undefined);
   const [reauthOpen, setReauthOpen] = React.useState(false);
@@ -62,12 +63,12 @@ function RemoveAllowlistButton({
           </span>
         ) : null}
       </form>
-      <ReauthMount open={reauthOpen} onOpenChange={setReauthOpen} hasPassword={hasPassword} />
+      <ReauthMount open={reauthOpen} onOpenChange={setReauthOpen} reauth={reauth} />
     </>
   );
 }
 
-function ResetSignupPolicyButton({ hasPassword }: { hasPassword: boolean }) {
+function ResetSignupPolicyButton({ reauth }: { reauth: ReauthFlags }) {
   const [state, formAction, pending] = React.useActionState(resetSignupPolicyAction, undefined);
   const [reauthOpen, setReauthOpen] = React.useState(false);
   React.useEffect(() => {
@@ -97,7 +98,7 @@ function ResetSignupPolicyButton({ hasPassword }: { hasPassword: boolean }) {
           </span>
         ) : null}
       </form>
-      <ReauthMount open={reauthOpen} onOpenChange={setReauthOpen} hasPassword={hasPassword} />
+      <ReauthMount open={reauthOpen} onOpenChange={setReauthOpen} reauth={reauth} />
     </>
   );
 }
@@ -110,7 +111,7 @@ export function SignupPolicyPanel({
   overridden,
   overridePresent,
   envDefaults,
-  hasPassword,
+  reauth,
 }: SignupPolicyPanelProps) {
   const [saveState, saveAction, savePending] = React.useActionState(
     saveSignupPolicyAction,
@@ -207,7 +208,7 @@ export function SignupPolicyPanel({
       </form>
       {overridePresent ? (
         <div className="max-w-[720px]">
-          <ResetSignupPolicyButton hasPassword={hasPassword} />
+          <ResetSignupPolicyButton reauth={reauth} />
         </div>
       ) : null}
 
@@ -266,7 +267,7 @@ export function SignupPolicyPanel({
                 className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-[13px]"
               >
                 <span className="min-w-0 break-all text-text">{allowed}</span>
-                <RemoveAllowlistButton email={allowed} hasPassword={hasPassword} />
+                <RemoveAllowlistButton email={allowed} reauth={reauth} />
               </li>
             ))}
           </ul>
@@ -279,16 +280,8 @@ export function SignupPolicyPanel({
         ) : null}
       </div>
 
-      <ReauthMount
-        open={saveReauthOpen}
-        onOpenChange={setSaveReauthOpen}
-        hasPassword={hasPassword}
-      />
-      <ReauthMount
-        open={inviteReauthOpen}
-        onOpenChange={setInviteReauthOpen}
-        hasPassword={hasPassword}
-      />
+      <ReauthMount open={saveReauthOpen} onOpenChange={setSaveReauthOpen} reauth={reauth} />
+      <ReauthMount open={inviteReauthOpen} onOpenChange={setInviteReauthOpen} reauth={reauth} />
     </div>
   );
 }

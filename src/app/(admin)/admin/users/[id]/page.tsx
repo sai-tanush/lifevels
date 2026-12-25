@@ -29,7 +29,7 @@ import { requireRecentAuth } from "@/server/admin/recent-auth";
 import { formatDbSize } from "@/server/admin/users/db-size";
 import { SIGN_IN_METHOD_LABELS } from "@/server/admin/users/methods";
 import { getUserDetail } from "@/server/admin/users/queries";
-import { hasPasswordCredential } from "@/server/system/credentials";
+import { getAdminReauthFlags } from "@/server/admin/reauth-flags";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "User" };
@@ -46,7 +46,7 @@ export default async function AdminUserDetailPage({
 
   const now = new Date();
   const hasRecentAuth = await requireRecentAuth(admin.id);
-  const adminHasPassword = hasPasswordCredential(admin.id);
+  const adminReauth = getAdminReauthFlags(admin.id);
   const displayName = detail.name?.trim() || detail.email;
 
   const tokenRows: TokenControlRow[] = detail.tokens.map((token) => ({
@@ -312,7 +312,7 @@ export default async function AdminUserDetailPage({
           userId={detail.id}
           email={detail.email}
           displayName={displayName}
-          hasPassword={adminHasPassword}
+          reauth={adminReauth}
           hasRecentAuth={hasRecentAuth}
         />
       </Section>
