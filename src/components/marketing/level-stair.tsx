@@ -68,8 +68,8 @@ function loadKernel(): Promise<void> {
 const STAGE_VARS = {
   "--hairline-plate": "var(--bg)",
   "--hairline-hi": "var(--accent)",
-  "--hairline-edge": "var(--text-muted)",
-  "--hairline-mid": "var(--border)",
+  "--hairline-edge": "var(--text)",
+  "--hairline-mid": "var(--text-muted)",
   "--hairline-lo": "var(--border)",
 } as React.CSSProperties;
 
@@ -129,23 +129,24 @@ export function LevelStair({ className }: { className?: string }) {
   }, []);
 
   return (
-    <figure className={cn("relative m-0 h-full w-full text-text", className)} data-level-stair>
+    <figure
+      className={cn("relative m-0 flex aspect-[5/4] h-full w-full flex-col text-text", className)}
+      data-level-stair
+    >
       <div
         ref={stageRef}
         aria-hidden="true"
-        className="relative aspect-[5/4] h-full w-full"
+        className="relative aspect-auto min-h-0 w-full flex-1"
         style={STAGE_VARS}
       />
-      <span
-        ref={readRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute right-4 top-4 select-none text-[11px] tabular-nums leading-none text-text-muted"
-      >
-        rest
-      </span>
-      <figcaption className="sr-only">
-        A level stair of six blocks climbs from rank E to rank S, with one to six pips on each step.
-        Move the pointer across it to send the climber to that rank.
+      <figcaption className="mt-2 flex shrink-0 justify-end text-[11px] tabular-nums leading-none text-text-muted">
+        <span className="sr-only">
+          A level stair of six blocks climbs from rank E to rank S, with one to six pips on each
+          step. Move the pointer across it to send the climber to that rank.
+        </span>
+        <span ref={readRef} aria-hidden="true" className="select-none">
+          rest
+        </span>
       </figcaption>
     </figure>
   );

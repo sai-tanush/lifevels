@@ -36,6 +36,7 @@ const PUBLIC_PATHS = new Set([
 
 function isPublicPath(pathname: string): boolean {
   if (PUBLIC_PATHS.has(pathname)) return true;
+  if (pathname.startsWith("/hairline/")) return true;
   // Allow the canonical trailing-slash variant (Next redirects it to the
   // slashless route), while keeping every other path exact.
   if (pathname.length > 1 && pathname.endsWith("/")) {
