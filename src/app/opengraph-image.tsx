@@ -1,17 +1,72 @@
 import { ImageResponse } from "next/og";
-import { SITE_NAME, SITE_TITLE } from "@/lib/site";
+import { SITE_TITLE } from "@/lib/site";
 
 export const alt = SITE_TITLE;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 const COLORS = {
-  bg: "#FFFFFF",
-  text: "#37352F",
+  paper: "#FFFFFF",
+  ink: "#37352F",
   muted: "#6B6A66",
-  border: "#E9E9E7",
   accent: "#2383E2",
+  empty: "#F1F1EF",
 };
+
+const AREA = [
+  "#9B9B98",
+  "#A2775E",
+  "#D9730D",
+  "#DFAB01",
+  "#0F7B6C",
+  "#2383E2",
+  "#6940A5",
+  "#AD1A72",
+  "#E03E3E",
+];
+
+function mix(i: number): number {
+  let x = Math.imul(i + 1, 0x9e3779b1);
+  x = Math.imul(x ^ (x >>> 15), 0x85ebca6b);
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+  x ^= x >>> 16;
+  return (x >>> 0) / 4294967296;
+}
+
+function dayColor(day: number): string {
+  if (day === 0) return COLORS.accent;
+  if (mix(day) > 0.48) return COLORS.empty;
+  return AREA[Math.floor(mix(day + 7919) * AREA.length)] ?? COLORS.empty;
+}
+
+/** 365 squares as 53 week columns of 7, the last week holding the 365th day. */
+function YearStrip() {
+  return (
+    <div style={{ display: "flex", gap: 4, alignItems: "flex-start" }}>
+      {Array.from({ length: 53 }, (_, col) => {
+        const count = col < 52 ? 7 : 1;
+        return (
+          <div key={col} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {Array.from({ length: count }, (_, row) => {
+              const day = col * 7 + row;
+              return (
+                <div
+                  key={day}
+                  style={{
+                    width: 16,
+                    height: 16,
+                    borderRadius: 2,
+                    backgroundColor: dayColor(day),
+                  }}
+                />
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function OpengraphImage() {
   return new ImageResponse(
@@ -22,65 +77,82 @@ export default function OpengraphImage() {
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        backgroundColor: COLORS.bg,
-        color: COLORS.text,
-        padding: "72px 80px",
+        backgroundColor: COLORS.paper,
+        color: COLORS.ink,
+        padding: 64,
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <div
           style={{
-            width: 64,
-            height: 64,
-            borderRadius: 12,
-            backgroundColor: COLORS.text,
-            color: COLORS.bg,
+            width: 40,
+            height: 40,
             display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 28,
-            fontWeight: 700,
+            position: "relative",
           }}
         >
-          27
+          <div
+            style={{
+              position: "absolute",
+              left: 5,
+              top: 25,
+              width: 10,
+              height: 10,
+              backgroundColor: COLORS.accent,
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              left: 15,
+              top: 15,
+              width: 10,
+              height: 10,
+              backgroundColor: COLORS.accent,
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              left: 25,
+              top: 5,
+              width: 10,
+              height: 10,
+              backgroundColor: COLORS.accent,
+            }}
+          />
         </div>
-        <div style={{ fontSize: 32, fontWeight: 600, letterSpacing: "-0.02em" }}>{SITE_NAME}</div>
-      </div>
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
         <div
           style={{
-            fontSize: 64,
-            fontWeight: 600,
-            lineHeight: 1.12,
+            fontSize: 34,
+            fontWeight: 700,
             letterSpacing: "-0.03em",
-            maxWidth: 920,
+            lineHeight: 1,
+            color: COLORS.ink,
           }}
         >
-          Your year, planned to the rupee and the rep.
-        </div>
-        <div style={{ fontSize: 28, lineHeight: 1.4, color: COLORS.muted, maxWidth: 880 }}>
-          Goals, habits, journal, money in rupees and a Hunter-style gym log in one private Life OS.
+          lifevels
         </div>
       </div>
 
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 16,
-          paddingTop: 24,
-          borderTop: `1px solid ${COLORS.border}`,
-          fontSize: 22,
-          color: COLORS.muted,
-        }}
-      >
-        <span style={{ color: COLORS.accent }}>lifevels.cloud</span>
-        <span>·</span>
-        <span>laptop and phone</span>
-        <span>·</span>
-        <span>your own database</span>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div
+          style={{
+            fontSize: 72,
+            fontWeight: 700,
+            lineHeight: 1.05,
+            letterSpacing: "-0.03em",
+            maxWidth: 960,
+          }}
+        >
+          One year. Every day a level.
+        </div>
+        <div style={{ fontSize: 26, lineHeight: 1.4, color: COLORS.muted, maxWidth: 780 }}>
+          Plan goals, habits, money and training in one calm place, and level up as you go.
+        </div>
       </div>
+
+      <YearStrip />
     </div>,
     size,
   );
