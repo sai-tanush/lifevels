@@ -45,6 +45,10 @@ function setSignupOverride(mode: "allowlist" | null): void {
 test.describe("landing (signed out)", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
+  test.afterEach(() => {
+    setSignupOverride(null);
+  });
+
   test("shows one h1, the sign-in links, primary CTA and footer links", async ({ page }) => {
     const response = await page.goto("/");
     expect(response?.status()).toBe(200);
@@ -60,7 +64,8 @@ test.describe("landing (signed out)", () => {
     await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeVisible();
     const primaryCta = page.getByTestId("landing-primary-cta");
     await expect(primaryCta).toBeVisible();
-    await expect(primaryCta).toHaveAttribute("href", /^(\/signup|#waitlist)$/);
+    await expect(primaryCta).toHaveText("Open Lifevels");
+    await expect(primaryCta).toHaveAttribute("href", "/dashboard");
 
     const footer = page.getByRole("contentinfo");
     await expect(footer.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
@@ -69,6 +74,173 @@ test.describe("landing (signed out)", () => {
       "href",
       "mailto:hello@lifevels.cloud",
     );
+  });
+
+  test("Open Lifevels is the primary CTA everywhere and the secondary follows signup mode", async ({
+    page,
+  }) => {
+    setSignupOverride(null);
+    try {
+      await page.goto("/");
+      await waitForHydrated(page);
+      for (const testId of [
+        "header-primary-cta",
+        "landing-primary-cta",
+        "final-primary-cta",
+      ]) {
+        const cta = page.getByTestId(testId);
+        await expect(cta).toHaveText("Open Lifevels");
+        await expect(cta).toHaveAttribute("href", "/dashboard");
+      }
+      const hero = page.locator('[aria-labelledby="hero-title"]');
+      await expect(hero.getByRole("link", { name: "Sign in" })).toHaveCount(0);
+      const secondary = page.getByTestId("hero-secondary-cta");
+      await expect(secondary).toHaveText("Create account");
+      await expect(secondary).toHaveAttribute("href", "/signup");
+      await expect(secondary).toHaveClass(/border-border/);
+      const finalSecondary = page.getByTestId("final-secondary-cta");
+      await expect(finalSecondary).toHaveText("Create account");
+      await expect(finalSecondary).toHaveAttribute("href", "/signup");
+      await expect(page.getByTestId("waitlist-form")).toHaveCount(0);
+
+      await page.getByTestId("landing-primary-cta").focus();
+      await page.keyboard.press("Tab");
+      await expect(secondary).toBeFocused();
+
+      setSignupOverride("allowlist");
+      await page.goto("/");
+      await waitForHydrated(page);
+      const waitlistSecondary = page.getByTestId("hero-secondary-cta");
+      await expect(waitlistSecondary).toHaveText("Join the waitlist");
+      await expect(waitlistSecondary).toHaveAttribute("href", "#waitlist");
+      await expect(waitlistSecondary).toHaveClass(/border-border/);
+      await expect(page.getByTestId("final-primary-cta")).toHaveAttribute(
+        "href",
+        "/dashboard",
+      );
+      await expect(page.getByTestId("final-secondary-cta")).toHaveCount(0);
+      await expect(page.getByText("No account yet? Join the waitlist")).toBeVisible();
+      await expect(page.getByTestId("waitlist-form")).toBeVisible();
+    } finally {
+      setSignupOverride(null);
+    }
+  });
+
+  test("signed-out Open Lifevels lands on login with next dashboard", async ({ page }) => {
+    await page.goto("/");
+    await waitForHydrated(page);
+    await page.getByTestId("landing-primary-cta").click();
+    await expect(page).toHaveURL(/\/login\?next=%2Fdashboard$/);
+  });
+
+  test("floating dock follows the hero, protects FAQ and the form, and settles near the footer", async ({
+    page,
+  }) => {
+    setSignupOverride("allowlist");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await waitForHydrated(page);
+    const dock = page.getByTestId("open-app-dock");
+    const dockCta = page.getByTestId("open-app-dock-cta");
+    await expect(dock).toHaveAttribute("data-visible", "false");
+    await expect(dockCta).toBeHidden();
+
+    await page.locator("#features").scrollIntoViewIfNeeded();
+    await expect(dock).toHaveAttribute("data-visible", "true");
+    await expect(dockCta).toBeVisible();
+    await expect(dockCta).toHaveText("Open Lifevels");
+    await expect(dockCta).toHaveAttribute("href", "/dashboard");
+    await expect(page.getByRole("navigation", { name: "Open Lifevels" })).toBeVisible();
+    const width = await dock.evaluate((element) => element.getBoundingClientRect().width);
+    expect(width).toBeGreaterThan(340);
+
+    // FAQ toggles are never covered while scrolling into the section.
+    await page.locator("#faq").scrollIntoViewIfNeeded();
+    await expect(dock).toHaveAttribute("data-visible", "false");
+    const faqOverlap = await page.evaluate(() => {
+      const nav = document.querySelector('[data-testid="open-app-dock"]')!;
+      const shown =
+        nav.getAttribute("data-visible") === "true" &&
+        getComputedStyle(nav).visibility === "visible";
+      if (!shown) return false;
+      const dockRect = nav.getBoundingClientRect();
+      return Array.from(document.querySelectorAll("#faq details summary")).some((summary) => {
+        const rect = summary.getBoundingClientRect();
+        return rect.bottom > dockRect.top && rect.top < dockRect.bottom;
+      });
+    });
+    expect(faqOverlap).toBe(false);
+
+    await page.locator("#waitlist").scrollIntoViewIfNeeded();
+    await expect(dock).toHaveAttribute("data-visible", "false");
+    await expect(dockCta).toBeHidden();
+    const overlapInput = await page.evaluate(() => {
+      const nav = document.querySelector('[data-testid="open-app-dock"]')!;
+      const input = document.querySelector("#waitlist-email")!.getBoundingClientRect();
+      const rect = nav.getBoundingClientRect();
+      return getComputedStyle(nav).visibility === "visible" && input.bottom > rect.top && input.top < rect.bottom;
+    });
+    expect(overlapInput).toBe(false);
+
+    await page.locator("footer").scrollIntoViewIfNeeded();
+    await expect(dock).toHaveAttribute("data-visible", "false");
+
+    // Focusing an input hides the dock even when the section is not in view.
+    await page.evaluate(() => window.scrollTo(0, 1200));
+    await expect(dock).toHaveAttribute("data-visible", "true");
+    await page.locator("#waitlist-email").evaluate((element) => (element as HTMLInputElement).focus({ preventScroll: true }));
+    await expect(dock).toHaveAttribute("data-visible", "false");
+    await page.locator("#waitlist-email").evaluate((element) => (element as HTMLInputElement).blur());
+    await expect(dock).toHaveAttribute("data-visible", "true");
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(dock).toHaveAttribute("data-visible", "false");
+  });
+
+  test("floating dock appears without a slide under reduced motion", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await waitForHydrated(page);
+    await page.evaluate(() => window.scrollTo(0, 1200));
+    const dock = page.getByTestId("open-app-dock");
+    await expect(dock).toHaveAttribute("data-visible", "true");
+    const state = await dock.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        opacity: style.opacity,
+        transform: style.transform,
+        transitionProperty: style.transitionProperty,
+      };
+    });
+    expect(state.opacity).toBe("1");
+    expect(state.transform).toBe("none");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(dock).toHaveAttribute("data-visible", "false");
+  });
+
+  test("final CTA climbs the stair on hover and focus, resets on leave, and sets S on pointerdown", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await waitForHydrated(page);
+    await page.locator("#waitlist").scrollIntoViewIfNeeded();
+    const finalCta = page.getByTestId("final-primary-cta");
+    const read = page.getByTestId("level-stair-read");
+    await expect(read).toHaveText("Rank E");
+
+    await finalCta.hover();
+    await expect.poll(() => read.textContent(), { timeout: 2500 }).toBe("Rank S");
+    await page.mouse.move(8, 8);
+    await expect.poll(() => read.textContent()).toBe("Rank E");
+
+    await finalCta.focus();
+    await expect.poll(() => read.textContent(), { timeout: 2500 }).toBe("Rank S");
+    await page.keyboard.press("Tab");
+    await expect.poll(() => read.textContent()).toBe("Rank E");
+
+    await finalCta.dispatchEvent("pointerdown", { button: 0, pointerType: "mouse" });
+    await expect(read).toHaveText("Rank S");
   });
 
   test("shows the year sheet, module preview swap and scripted agent demo", async ({ page }) => {
@@ -137,7 +309,7 @@ test.describe("landing (signed out)", () => {
       .toBe("landing-nav-step");
 
     const countdown = page.getByTestId("hero-countdown");
-    await expect(countdown).toContainText(/Starts in \d+ days|Day \d+ of 365/);
+    await expect(countdown).toContainText(/2027 begins in \d+ days|Day \d+ of 365/);
     await expect(page.locator("[data-rolling-digit]").first()).toBeVisible();
 
     await expect(page.locator(".chapter-numeral-outline")).toHaveText([

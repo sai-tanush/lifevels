@@ -210,14 +210,22 @@ test.describe("landing toys", () => {
 
     for (let index = 0; index < 3; index += 1) await log.click();
     await expect(progress).toHaveAttribute("aria-valuenow", "140");
-    await expect(live).toHaveText("Rank S");
+    await expect(live).toHaveText("You reached S. Open Lifevels");
     await expect(ladder).toHaveAttribute("aria-label", /current rank S/);
-    await expect(log).toBeDisabled();
-    await expect(reset).toBeFocused();
+    const payoff = section.getByTestId("hunter-open-cta");
+    await expect(payoff).toBeVisible();
+    await expect(payoff).toHaveText("You reached S. Open Lifevels");
+    await expect(payoff).toHaveAttribute("href", "/dashboard");
+    await expect(payoff).toHaveCSS("animation-name", "hunter-payoff-in");
+    await expect(log).toHaveCount(0);
+    await expect(payoff).not.toBeFocused();
+    await expect(reset).not.toBeFocused();
 
     await reset.click();
     await expect(progress).toHaveAttribute("aria-valuenow", "20");
     await expect(live).toHaveText("Rank E");
+    await expect(payoff).toHaveCount(0);
+    await expect(log).toBeVisible();
     await expect(log).toBeEnabled();
     await expect(section.locator('[data-rank="S"]')).toHaveAttribute("data-achieved", "false");
   });

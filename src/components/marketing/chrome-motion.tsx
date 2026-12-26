@@ -627,7 +627,7 @@ export function HeroCountdown() {
       data-testid="hero-countdown"
       className="mt-5 flex h-5 items-center gap-1 text-[12px] leading-none text-text-muted tabular-nums"
     >
-      <span>Starts in</span>{" "}
+      <span>2027 begins in</span>{" "}
       <RollingDigits value={days} length={Math.max(2, String(days).length)} />{" "}
       <span>{days === 1 ? "day," : "days,"}</span>{" "}
       <RollingDigits value={hours} length={2} />{" "}

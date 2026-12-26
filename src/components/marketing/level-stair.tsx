@@ -2,6 +2,11 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import {
+  OPEN_APP_CLIMB_COMPLETE,
+  OPEN_APP_CLIMB_END,
+  OPEN_APP_CLIMB_START,
+} from "@/components/marketing/open-app-cta";
 
 type FigureHandle = {
   set(value: number): void;
@@ -107,6 +112,12 @@ export function LevelStair({ className }: { className?: string }) {
     const rankFromNumber = (value: number): number =>
       Math.max(0, Math.min(5, Math.round(Number.isFinite(value) ? value : 0)));
 
+    let inputRank = 0;
+    let restRank = 0;
+    let climbRank = -1;
+    let climbing = false;
+    let climbTimer: number | null = null;
+
     const applyRank = (rank: number) => {
       formRank = rank;
       stage.dataset.rank = String(rank);
@@ -117,14 +128,62 @@ export function LevelStair({ className }: { className?: string }) {
       }
     };
 
+    const stopClimbTimer = () => {
+      if (climbTimer !== null) {
+        window.clearInterval(climbTimer);
+        climbTimer = null;
+      }
+    };
+
+    const completeClimb = () => {
+      stopClimbTimer();
+      climbing = true;
+      climbRank = 5;
+      applyRank(5);
+    };
+
+    const startClimb = () => {
+      if (climbing) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        completeClimb();
+        return;
+      }
+      climbing = true;
+      climbRank = 0;
+      applyRank(0);
+      climbTimer = window.setInterval(() => {
+        climbRank = Math.min(5, climbRank + 1);
+        applyRank(climbRank);
+        if (climbRank >= 5) stopClimbTimer();
+      }, 150);
+    };
+
+    const endClimb = () => {
+      if (!climbing) return;
+      stopClimbTimer();
+      climbing = false;
+      climbRank = -1;
+      applyRank(restRank);
+    };
+
     const onProgress = (event: Event) => {
       const detail = (event as CustomEvent<{ rank?: number }>).detail;
-      applyRank(rankFromNumber(typeof detail?.rank === "number" ? detail.rank : 0));
+      const rank = rankFromNumber(typeof detail?.rank === "number" ? detail.rank : 0);
+      inputRank = rank;
+      restRank = rank;
+      if (!climbing) applyRank(inputRank);
     };
-    const onSuccess = () => applyRank(5);
+    const onSuccess = () => {
+      inputRank = 5;
+      restRank = 5;
+      if (!climbing) applyRank(5);
+    };
 
     window.addEventListener("waitlist:progress", onProgress);
     window.addEventListener("waitlist:success", onSuccess);
+    window.addEventListener(OPEN_APP_CLIMB_START, startClimb);
+    window.addEventListener(OPEN_APP_CLIMB_COMPLETE, completeClimb);
+    window.addEventListener(OPEN_APP_CLIMB_END, endClimb);
 
     const host = (figure: HairlineFigure) => {
       const HL = window.HL;
@@ -153,8 +212,12 @@ export function LevelStair({ className }: { className?: string }) {
 
     return () => {
       disposed = true;
+      stopClimbTimer();
       window.removeEventListener("waitlist:progress", onProgress);
       window.removeEventListener("waitlist:success", onSuccess);
+      window.removeEventListener(OPEN_APP_CLIMB_START, startClimb);
+      window.removeEventListener(OPEN_APP_CLIMB_COMPLETE, completeClimb);
+      window.removeEventListener(OPEN_APP_CLIMB_END, endClimb);
       handle?.destroy();
       handle = null;
       if (window.hairline === host) delete window.hairline;

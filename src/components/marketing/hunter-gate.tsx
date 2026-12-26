@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { OpenAppCta } from "@/components/marketing/open-app-cta";
 
 const RANKS = ["E", "D", "C", "B", "A", "S"] as const;
 const RANK_HEIGHTS = ["h-10", "h-14", "h-20", "h-24", "h-28", "h-36"] as const;
@@ -115,7 +116,6 @@ export function HunterGate() {
   const gateTimerRef = React.useRef<number | null>(null);
   const gateFrameRef = React.useRef<number | null>(null);
   const prevRankRef = React.useRef(rankIndexFor(START_XP));
-  const atMaxRef = React.useRef(false);
 
   const rankIndex = rankIndexFor(xp);
   const atMax = xp >= MAX_XP;
@@ -242,11 +242,6 @@ export function HunterGate() {
     return () => window.clearTimeout(timer);
   }, [burst]);
 
-  React.useEffect(() => {
-    if (xp >= MAX_XP && !atMaxRef.current) resetRef.current?.focus();
-    atMaxRef.current = xp >= MAX_XP;
-  }, [xp]);
-
   function logSet() {
     if (xp >= MAX_XP) return;
     const previousRank = rankIndexFor(xp);
@@ -255,7 +250,9 @@ export function HunterGate() {
     setXp(next);
     animateXp(displayedRef.current, next, cssMs("--dur-3", 400));
     if (nextRank > previousRank) {
-      setLiveMessage(`Rank ${RANKS[nextRank]}`);
+      setLiveMessage(
+        next >= MAX_XP ? "You reached S. Open Lifevels" : `Rank ${RANKS[nextRank]}`,
+      );
       if (motionAllowed()) {
         setBurst((current) => ({ step: nextRank, nonce: (current?.nonce ?? 0) + 1 }));
       }
@@ -415,14 +412,22 @@ export function HunterGate() {
           </div>
 
           <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <button
-              type="button"
-              onClick={logSet}
-              disabled={atMax}
-              className="inline-flex h-11 items-center rounded-md border border-accent bg-accent-solid px-4 text-[13px] font-medium text-on-accent transition-[background-color,transform] duration-[150ms] ease-[var(--ease-out,cubic-bezier(0.16,1,0.3,1))] hover:bg-accent-solid-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.98] disabled:cursor-not-allowed disabled:border-border disabled:bg-bg-muted disabled:text-text-muted disabled:active:scale-100 motion-reduce:transition-none sm:h-9"
-            >
-              Log a set
-            </button>
+            {atMax ? (
+              <OpenAppCta
+                size="lg"
+                label="You reached S. Open Lifevels"
+                testId="hunter-open-cta"
+                className="hunter-payoff h-11 px-4 text-[13px] sm:h-9"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={logSet}
+                className="inline-flex h-11 items-center rounded-md border border-accent bg-accent-solid px-4 text-[13px] font-medium text-on-accent transition-[background-color,transform] duration-[150ms] ease-[var(--ease-out,cubic-bezier(0.16,1,0.3,1))] hover:bg-accent-solid-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.98] disabled:cursor-not-allowed disabled:border-border disabled:bg-bg-muted disabled:text-text-muted disabled:active:scale-100 motion-reduce:transition-none sm:h-9"
+              >
+                Log a set
+              </button>
+            )}
             <button
               type="button"
               ref={resetRef}

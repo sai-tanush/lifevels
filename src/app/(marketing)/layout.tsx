@@ -3,13 +3,12 @@ import Link from "next/link";
 import { Bricolage_Grotesque } from "next/font/google";
 import { BrandMark } from "@/components/lifeos/brand";
 import { ThemeToggle } from "@/components/lifeos/theme-toggle";
-import { Button } from "@/components/ui/button";
-import { getPublicSignupMode } from "@/server/system/public-signup";
 import {
   Magnetic,
   SmoothScroll,
   ThemeViewTransition,
 } from "@/components/marketing/chrome-motion";
+import { OpenAppCta } from "@/components/marketing/open-app-cta";
 import "./marketing.css";
 
 const CHROME_CSS = `
@@ -113,16 +112,16 @@ const NAV_LINKS = [
 ] as const;
 
 export default async function MarketingLayout({ children }: { children: React.ReactNode }) {
-  const signupMode = await getPublicSignupMode();
-  const openSignup = signupMode === "open";
-  const primaryHref = openSignup ? "/signup" : "/#waitlist";
-  const primaryLabel = openSignup ? "Create account" : "Join the waitlist";
-
   return (
     <div
       data-marketing-root
       className={`${bricolage.variable} flex min-h-dvh flex-col bg-bg font-sans text-text`}
     >
+      <script
+        dangerouslySetInnerHTML={{
+          __html: "document.documentElement.classList.add('js');",
+        }}
+      />
       <style dangerouslySetInnerHTML={{ __html: CHROME_CSS }} />
       <SmoothScroll />
       <a
@@ -166,11 +165,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
               Sign in
             </Link>
             <Magnetic>
-              <Button asChild size="lg" className="px-4">
-                <Link href={primaryHref} data-testid="header-primary-cta">
-                  {primaryLabel}
-                </Link>
-              </Button>
+              <OpenAppCta size="lg" className="px-4" testId="header-primary-cta" />
             </Magnetic>
           </div>
         </div>
@@ -181,7 +176,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
       </div>
 
       <footer className="border-t border-border">
-        <div className="mx-auto w-full max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10 lg:py-24">
+        <div className="mx-auto w-full max-w-[1280px] px-5 pt-16 pb-28 sm:px-8 lg:px-10 lg:pt-24 lg:pb-32">
           <div className="flex flex-col gap-10 md:flex-row md:items-end md:justify-between">
             <div className="min-w-0">
               <Link

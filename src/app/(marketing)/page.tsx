@@ -8,6 +8,7 @@ import { ModuleIndex } from "@/components/marketing/module-index";
 import { HunterGate } from "@/components/marketing/hunter-gate";
 import { AgentDemo } from "@/components/marketing/agent-demo";
 import { LevelStairFigure } from "@/components/marketing/level-stair-figure";
+import { FloatingOpenApp, OpenAppCta } from "@/components/marketing/open-app-cta";
 import {
   ChapterSection,
   ChromeMotion,
@@ -107,24 +108,28 @@ export default async function LandingPage() {
               Plan goals, habits, money and training in one calm place, and level up as you go.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Magnetic>
-                {openSignup ? (
-                  <Button asChild size="lg" className="h-12 px-5 text-[14px] active:opacity-100 disabled:opacity-50">
-                    <Link href="/signup" data-testid="landing-primary-cta">
-                      Create your account
-                    </Link>
-                  </Button>
-                ) : (
-                  <Button asChild size="lg" className="h-12 px-5 text-[14px] active:opacity-100 disabled:opacity-50">
-                    <a href="#waitlist" data-testid="landing-primary-cta">
-                      Join the waitlist
-                    </a>
-                  </Button>
-                )}
-              </Magnetic>
-              <Button asChild variant="outline" size="lg" className="h-12 px-5 text-[14px]">
-                <Link href="/login">Sign in</Link>
-              </Button>
+              <span data-dock-hero-cta className="inline-flex">
+                <Magnetic>
+                  <OpenAppCta
+                    size="lg"
+                    className="h-12 px-5 text-[14px]"
+                    testId="landing-primary-cta"
+                  />
+                </Magnetic>
+              </span>
+              {openSignup ? (
+                <Button asChild variant="outline" size="lg" className="h-12 px-5 text-[14px]">
+                  <Link href="/signup" data-testid="hero-secondary-cta">
+                    Create account
+                  </Link>
+                </Button>
+              ) : (
+                <Button asChild variant="outline" size="lg" className="h-12 px-5 text-[14px]">
+                  <a href="#waitlist" data-testid="hero-secondary-cta">
+                    Join the waitlist
+                  </a>
+                </Button>
+              )}
             </div>
             <HeroCountdown />
           </div>
@@ -240,24 +245,34 @@ export default async function LandingPage() {
               habits, money, gym and journal.
             </p>
             <div className="mt-8 w-full max-w-[420px]">
+              <Magnetic>
+                <OpenAppCta
+                  size="lg"
+                  className="h-12 px-5 text-[14px]"
+                  testId="final-primary-cta"
+                  climbStair
+                />
+              </Magnetic>
               {openSignup ? (
-                <div className="flex flex-wrap items-center gap-3">
-                  <Magnetic>
-                    <Button asChild size="lg" className="h-12 px-5 text-[14px]">
-                      <Link href="/signup">Create your account</Link>
-                    </Button>
-                  </Magnetic>
-                  <Button asChild variant="outline" size="lg" className="h-12 px-5 text-[14px]">
-                    <Link href="/login">Sign in</Link>
+                <div className="mt-4">
+                  <Button asChild variant="outline" size="lg" className="h-11 px-5 text-[14px]">
+                    <Link href="/signup" data-testid="final-secondary-cta">
+                      Create account
+                    </Link>
                   </Button>
                 </div>
               ) : (
-                <>
-                  <WaitlistForm />
+                <div className="mt-6">
+                  <p className="text-[13px] font-medium leading-snug text-text">
+                    No account yet? Join the waitlist
+                  </p>
+                  <div className="mt-3">
+                    <WaitlistForm />
+                  </div>
                   <p className="mt-3 text-[12px] leading-relaxed text-text-muted">
                     Leave your email and we&rsquo;ll add you to the allowlist when an invite opens.
                   </p>
-                </>
+                </div>
               )}
             </div>
           </div>
@@ -266,6 +281,7 @@ export default async function LandingPage() {
           </div>
         </div>
       </section>
+      <FloatingOpenApp />
     </main>
   );
 }
