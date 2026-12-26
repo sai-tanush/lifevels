@@ -129,8 +129,8 @@ function Caption({
       style={style}
       className="absolute inset-0 flex flex-col justify-center"
     >
-      <h3 className={CAPTION_TITLE_CLASS}>{caption.title}</h3>
-      <p className="mt-3 max-w-[36ch] text-pretty text-[15px] leading-relaxed text-text-muted">
+      <p className={CAPTION_TITLE_CLASS}>{caption.title}</p>
+      <p className="mt-3 max-w-[36ch] text-pretty text-[16px] leading-relaxed text-text-muted">
         {caption.body}
       </p>
     </motion.div>
@@ -143,23 +143,23 @@ function StaticStoryboard() {
       <div className="grid gap-10 lg:grid-cols-2">
         <div className="min-w-0">
           <DayCard />
-          <h3 className={`mt-6 ${CAPTION_TITLE_CLASS}`}>{CAPTIONS[0].title}</h3>
-          <p className="mt-3 text-pretty text-[15px] leading-relaxed text-text-muted">
+          <p className={`mt-6 ${CAPTION_TITLE_CLASS}`}>{CAPTIONS[0].title}</p>
+          <p className="mt-3 text-pretty text-[16px] leading-relaxed text-text-muted">
             {CAPTIONS[0].body}
           </p>
         </div>
         <div className="min-w-0">
           <WeekStrip />
-          <h3 className={`mt-6 ${CAPTION_TITLE_CLASS}`}>{CAPTIONS[1].title}</h3>
-          <p className="mt-3 text-pretty text-[15px] leading-relaxed text-text-muted">
+          <p className={`mt-6 ${CAPTION_TITLE_CLASS}`}>{CAPTIONS[1].title}</p>
+          <p className="mt-3 text-pretty text-[16px] leading-relaxed text-text-muted">
             {CAPTIONS[1].body}
           </p>
         </div>
       </div>
       <div className="mt-12 min-w-0 lg:max-w-[672px]">
         <YearSheet />
-        <h3 className={`mt-6 ${CAPTION_TITLE_CLASS}`}>{CAPTIONS[2].title}</h3>
-        <p className="mt-3 text-pretty text-[15px] leading-relaxed text-text-muted">
+        <p className={`mt-6 ${CAPTION_TITLE_CLASS}`}>{CAPTIONS[2].title}</p>
+        <p className="mt-3 text-pretty text-[16px] leading-relaxed text-text-muted">
           {CAPTIONS[2].body}
         </p>
       </div>
@@ -195,7 +195,7 @@ function ScrollScene() {
   return (
     <div ref={sceneRef} className="relative h-[190vh]">
       <div className="sticky top-16 flex min-h-[calc(100dvh-4rem)] items-center">
-        <div className="mx-auto grid w-full max-w-[1280px] min-w-0 gap-6 px-5 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-12 lg:px-10">
+        <div className="mx-auto grid w-full max-w-[1280px] min-w-0 gap-6 px-5 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-16 lg:px-10">
           <div className="relative flex min-h-[120px] min-w-0 items-center sm:min-h-[200px]">
             <Caption index={0} style={{ opacity: cap1Opacity, y: cap1Y }} />
             <Caption index={1} style={{ opacity: cap2Opacity, y: cap2Y }} />
@@ -252,7 +252,7 @@ export function DayWeekYear() {
   }, [reduced]);
 
   return (
-    <section id="how-it-works" aria-labelledby="how-it-works-title" className="bg-bg">
+    <section id="how-it-works" aria-labelledby="how-it-works-title" className="border-t border-border bg-bg">
       <div className="mx-auto w-full max-w-[1280px] px-5 pt-16 sm:px-8 lg:px-10 lg:pt-24">
         <h2
           id="how-it-works-title"

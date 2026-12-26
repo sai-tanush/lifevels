@@ -87,8 +87,8 @@ export function AgentDemo() {
   }
 
   return (
-    <section id="agent" aria-labelledby="agent-title" className="bg-bg">
-      <div className="mx-auto grid w-full max-w-[1280px] gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-16 lg:px-10 lg:py-24">
+    <section id="agent" aria-labelledby="agent-title" className="border-t border-border bg-bg">
+      <div className="mx-auto grid w-full max-w-[1280px] gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-16 lg:px-10 lg:py-24">
         <div className="min-w-0">
           <h2
             id="agent-title"
@@ -96,7 +96,7 @@ export function AgentDemo() {
           >
             An agent that asks first.
           </h2>
-          <div className="mt-6 max-w-[46ch] space-y-4 text-pretty text-[15px] leading-relaxed text-text-muted">
+          <div className="mt-6 max-w-[46ch] space-y-4 text-pretty text-[16px] leading-relaxed text-text-muted">
             <p>
               Ask Lifevels to read your day, add tasks, log habits, append journal entries, record
               expenses or log workouts.

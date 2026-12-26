@@ -83,7 +83,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
       </div>
 
       <footer className="border-t border-border">
-        <div className="mx-auto w-full max-w-[1280px] px-5 py-12 sm:px-8 lg:px-10">
+        <div className="mx-auto w-full max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10 lg:py-24">
           <div className="flex flex-col gap-10 md:flex-row md:items-end md:justify-between">
             <div className="min-w-0">
               <Link
@@ -94,7 +94,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
                   lifevels
                 </span>
               </Link>
-              <p className="mt-5 max-w-[44ch] text-[13px] leading-relaxed text-text-muted">
+              <p className="mt-5 max-w-[44ch] text-[16px] leading-relaxed text-text-muted">
                 A private year planner: goals, habits, money in ₹, journal and a gym log that
                 levels you up.
               </p>

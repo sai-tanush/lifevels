@@ -79,7 +79,7 @@ export default async function LandingPage() {
   return (
     <main>
       <section aria-labelledby="hero-title" className="bg-bg">
-        <div className="mx-auto grid w-full max-w-[1280px] min-w-0 gap-12 px-5 pb-16 pt-10 sm:px-8 sm:pt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-12 lg:px-10 lg:pb-24 lg:pt-14">
+        <div className="mx-auto grid w-full max-w-[1280px] min-w-0 gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-16 lg:px-10 lg:py-24">
           <div className="min-w-0">
             <h1
               id="hero-title"
@@ -88,7 +88,7 @@ export default async function LandingPage() {
               One year. Every day a level.
               <span className="sr-only"> Your year, planned to the rupee and the rep.</span>
             </h1>
-            <p className="mt-6 max-w-[42ch] text-pretty text-[17px] leading-relaxed text-text-muted sm:text-[18px]">
+            <p className="mt-6 max-w-[42ch] text-pretty text-[16px] leading-relaxed text-text-muted">
               Plan goals, habits, money and training in one calm place, and level up as you go.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -123,7 +123,7 @@ export default async function LandingPage() {
 
       <AgentDemo />
 
-      <section id="trust" aria-labelledby="trust-title" className="bg-bg-subtle">
+      <section id="trust" aria-labelledby="trust-title" className="border-t border-border bg-bg">
         <div className="mx-auto w-full max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10 lg:py-24">
           <h2
             id="trust-title"
@@ -141,17 +141,17 @@ export default async function LandingPage() {
                 key={row.title}
                 className="grid gap-2 border-t border-border py-6 last:border-b md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:gap-8"
               >
-                <h3 className="font-marketing text-[22px] font-semibold leading-snug tracking-[-0.02em] text-text">
+                <h3 className="font-marketing text-[24px] font-semibold leading-snug tracking-[-0.02em] text-text">
                   {row.title}
                 </h3>
-                <p className="max-w-[62ch] text-pretty text-[14px] leading-relaxed text-text-muted">
+                <p className="max-w-[62ch] text-pretty text-[16px] leading-relaxed text-text-muted">
                   {row.body}
                 </p>
               </div>
             ))}
           </div>
 
-          <p className="mt-8 max-w-[62ch] text-[13px] leading-relaxed text-text-muted">
+          <p className="mt-8 max-w-[62ch] text-[16px] leading-relaxed text-text-muted">
             Read the{" "}
             <Link
               href="/privacy"
@@ -171,7 +171,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <section id="faq" aria-labelledby="faq-title" className="bg-bg">
+      <section id="faq" aria-labelledby="faq-title" className="border-t border-border bg-bg">
         <div className="mx-auto w-full max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10 lg:py-24">
           <h2
             id="faq-title"
@@ -190,7 +190,7 @@ export default async function LandingPage() {
                     aria-hidden="true"
                   />
                 </summary>
-                <p className="max-w-[62ch] pb-5 pr-8 text-pretty text-[14px] leading-relaxed text-text-muted">
+                <p className="max-w-[62ch] pb-5 pr-8 text-pretty text-[16px] leading-relaxed text-text-muted">
                   {faq.answer}
                 </p>
               </details>
@@ -199,12 +199,12 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <section id="waitlist" aria-labelledby="cta-title" className="bg-bg-subtle">
+      <section id="waitlist" aria-labelledby="cta-title" className="border-t border-border bg-bg-subtle">
         <div className="mx-auto grid w-full max-w-[1280px] min-w-0 gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-16 lg:px-10 lg:py-24">
           <div className="min-w-0">
             <h2
               id="cta-title"
-              className="min-w-0 max-w-[12ch] break-words font-marketing text-[clamp(2.5rem,5.5vw,4.5rem)] font-extrabold leading-[0.95] tracking-[-0.04em] text-text"
+              className="min-w-0 max-w-[12ch] break-words font-marketing text-[clamp(2.25rem,5vw,4rem)] font-extrabold leading-[0.98] tracking-[-0.04em] text-text"
             >
               Start 2027 with one place to look.
             </h2>

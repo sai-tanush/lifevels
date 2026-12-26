@@ -96,7 +96,7 @@ export function ModuleIndex() {
   const current = MODULES[active];
 
   return (
-    <section id="features" aria-labelledby="features-title" className="bg-bg py-16 lg:py-24">
+    <section id="features" aria-labelledby="features-title" className="border-t border-border bg-bg py-16 lg:py-24">
       <div className="mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-10">
         <h2
           id="features-title"
@@ -114,12 +114,12 @@ export function ModuleIndex() {
         id="screenshots"
         className="mx-auto mt-10 w-full max-w-[1280px] scroll-mt-24 px-5 sm:px-8 lg:mt-14 lg:px-10"
       >
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-12">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-16">
           <ul aria-label="Lifevels modules" className="min-w-0">
             {MODULES.map((module, index) => {
               const selected = active === index;
               return (
-                <li key={module.number} className="border-t border-border last:border-b">
+                <li key={module.number} className="border-b border-border last:border-b-0">
                   <button
                     type="button"
                     aria-pressed={selected}
@@ -143,13 +143,13 @@ export function ModuleIndex() {
                     </span>
                     <span className="min-w-0">
                       <span
-                        className={`block font-marketing text-[24px] font-semibold leading-tight tracking-[-0.02em] transition-colors duration-150 ease-out sm:text-[28px] ${
+                        className={`block font-marketing text-[24px] font-semibold leading-snug tracking-[-0.02em] transition-colors duration-150 ease-out ${
                           selected ? "text-text" : "text-text-muted"
                         }`}
                       >
                         {module.title}
                       </span>
-                      <span className="mt-2 block text-pretty text-[14px] leading-relaxed text-text-muted">
+                      <span className="mt-2 block text-pretty text-[16px] leading-relaxed text-text-muted">
                         {module.body}
                       </span>
                     </span>
