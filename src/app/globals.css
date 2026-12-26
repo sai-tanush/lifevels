@@ -73,6 +73,7 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", monospace;
   --font-display: var(--font-rajdhani), var(--font-inter), sans-serif;
+  --font-marketing: var(--font-bricolage), var(--font-inter), sans-serif;
 
   --color-bg: var(--bg);
   --color-bg-subtle: var(--bg-subtle);
@@ -141,6 +142,7 @@
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
     overscroll-behavior-y: none;
+    overflow-x: clip;
   }
 
   body {
@@ -152,6 +154,7 @@
     letter-spacing: -0.011em;
     font-feature-settings: "cv11", "ss01", "ss03";
     overscroll-behavior-y: none;
+    overflow-x: clip;
   }
 
   * {

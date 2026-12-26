@@ -1,17 +1,43 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-/** The "27" monogram tile used across the product. 24px / 6px radius by default. */
+const WORDMARK_FONT =
+  "var(--font-bricolage, var(--font-bricolage-grotesque, var(--font-display, var(--font-sans))))";
+
+/** The Lifevels mark: three ascending squares on a 24px grid. */
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <span
+    <svg
       aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={cn("h-6 w-6 shrink-0 select-none", className)}
+    >
+      <rect x="3" y="15" width="6" height="6" />
+      <rect x="9" y="9" width="6" height="6" />
+      <rect x="15" y="3" width="6" height="6" />
+    </svg>
+  );
+}
+
+/** The mark with the lowercase wordmark, set in the display face. */
+export function Wordmark({
+  className,
+  markClassName,
+}: {
+  className?: string;
+  markClassName?: string;
+}) {
+  return (
+    <span
       className={cn(
-        "flex h-6 w-6 shrink-0 select-none items-center justify-center rounded-md bg-text font-mono text-[11px] font-bold leading-none tracking-[-0.04em] text-bg",
+        "inline-flex select-none items-center gap-2 text-[16px] font-bold lowercase leading-none tracking-[-0.03em]",
         className,
       )}
+      style={{ fontFamily: WORDMARK_FONT }}
     >
-      27
+      <BrandMark className={markClassName} />
+      <span>lifevels</span>
     </span>
   );
 }

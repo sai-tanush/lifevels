@@ -13,6 +13,7 @@ import { RateLimitForm } from "@/components/admin/system/rate-limit-form";
 import { RunJobButton } from "@/components/admin/system/run-job-button";
 import { RetryEmailButton } from "@/components/admin/system/retry-email-button";
 import { SignupPolicyPanel } from "@/components/admin/system/signup-policy-panel";
+import { WaitlistPanel } from "@/components/admin/system/waitlist-panel";
 import { DemoDataPanel } from "@/components/admin/system/demo-data-panel";
 import { requireSuperAdmin } from "@/server/admin/guard";
 import { getAdminDemoStatus } from "@/server/admin/demo";
@@ -23,6 +24,7 @@ import { getMaintenanceBanner } from "@/server/admin/system/maintenance";
 import { getRuntimeOverview } from "@/server/admin/system/runtime";
 import { getSecurityOverview } from "@/server/admin/system/security";
 import { getSignupPolicyView } from "@/server/admin/system/signup-policy";
+import { listWaitlistEntries } from "@/server/system/waitlist";
 import { getStorageOverview } from "@/server/admin/system/storage";
 import { getAdminReauthFlags } from "@/server/admin/reauth-flags";
 import { cn } from "@/lib/utils";
@@ -110,6 +112,12 @@ export default async function AdminSystemPage() {
   const runtime = getRuntimeOverview();
   const banner = getMaintenanceBanner() ?? "";
   const signup = getSignupPolicyView();
+  const waitlistEntries = listWaitlistEntries().map((entry) => ({
+    id: entry.id,
+    email: entry.email,
+    source: entry.source,
+    createdAt: entry.createdAt.toISOString(),
+  }));
   const demo = getAdminDemoStatus();
   const reauth = getAdminReauthFlags(admin.id);
 
@@ -737,7 +745,7 @@ export default async function AdminSystemPage() {
 
       <Section
         title="Sign-up & allowlist"
-        description="View and override sign-up mode, MAX_USERS and the allowlist in system_settings. Environment values remain the defaults."
+        description="View and override sign-up mode, MAX_USERS and the allowlist in system_settings. Environment values remain the defaults. Landing-page waitlist entries can be added to the allowlist here."
       >
         <SignupPolicyPanel
           mode={signup.mode}
@@ -749,6 +757,13 @@ export default async function AdminSystemPage() {
           envDefaults={signup.envDefaults}
           reauth={reauth}
         />
+        <div className="mt-6 max-w-[720px]">
+          <WaitlistPanel
+            entries={waitlistEntries}
+            allowedEmails={signup.allowedEmails}
+            reauth={reauth}
+          />
+        </div>
       </Section>
     </Page>
   );
