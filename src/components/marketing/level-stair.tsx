@@ -82,14 +82,22 @@ export function LevelStair({ className }: { className?: string }) {
     if (!stage) return;
     let disposed = false;
     let handle: FigureHandle | null = null;
-    let text = "rest";
+    let text = "Rank E";
 
     const read = {
       get textContent() {
         return text;
       },
       set textContent(value: string | null) {
-        text = value == null ? "" : value;
+        if (value == null) {
+          text = "";
+        } else {
+          const trimmed = value.trim();
+          const rank = /^rank\s+([A-Za-z])$/i.exec(trimmed);
+          if (trimmed === "" || trimmed.toLowerCase() === "rest") text = "Rank E";
+          else if (rank) text = `Rank ${rank[1].toUpperCase()}`;
+          else text = trimmed;
+        }
         if (readRef.current) readRef.current.textContent = text;
       },
     };
@@ -139,13 +147,13 @@ export function LevelStair({ className }: { className?: string }) {
         className="relative aspect-auto min-h-0 w-full flex-1"
         style={STAGE_VARS}
       />
-      <figcaption className="mt-2 flex shrink-0 justify-end text-[11px] tabular-nums leading-none text-text-muted">
+      <figcaption className="mt-2 flex shrink-0 justify-center text-center text-[12px] tabular-nums leading-none text-text-muted">
         <span className="sr-only">
           A level stair of six blocks climbs from rank E to rank S, with one to six pips on each
           step. Move the pointer across it to send the climber to that rank.
         </span>
         <span ref={readRef} aria-hidden="true" className="select-none">
-          rest
+          Rank E
         </span>
       </figcaption>
     </figure>

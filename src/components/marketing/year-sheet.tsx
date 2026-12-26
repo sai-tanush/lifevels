@@ -93,12 +93,29 @@ export function YearSheet() {
             >
               <span
                 style={{ animationDelay: `${day.col * 11 + day.row * 4}ms` }}
-                className={`year-cell-fill absolute inset-0 block rounded-[2px] ${day.tone}`}
+                className={`year-cell-fill absolute inset-0 block rounded-[2px] ${
+                  day.dayIndex === 0 ? "bg-accent" : day.tone
+                }`}
               />
             </span>
           );
         })}
       </div>
     </div>
+  );
+}
+
+export function YearSheetFigure() {
+  return (
+    <figure className="min-w-0">
+      <YearSheet />
+      <figcaption className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-text-muted">
+        <span
+          aria-hidden="true"
+          className="inline-block h-3 w-3 rounded-[2px] bg-accent ring-2 ring-accent ring-offset-2 ring-offset-bg"
+        />
+        <span>Starts 1 Jan 2027</span>
+      </figcaption>
+    </figure>
   );
 }

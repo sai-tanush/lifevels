@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { WaitlistForm } from "@/components/marketing/waitlist-form";
-import { YearSheet } from "@/components/marketing/year-sheet";
+import { YearSheetFigure } from "@/components/marketing/year-sheet";
 import { DayWeekYear } from "@/components/marketing/day-week-year";
 import { ModuleIndex } from "@/components/marketing/module-index";
 import { HunterGate } from "@/components/marketing/hunter-gate";
@@ -111,16 +111,7 @@ export default async function LandingPage() {
             </div>
           </div>
 
-          <figure className="min-w-0">
-            <YearSheet />
-            <figcaption className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-text-muted">
-              <span
-                aria-hidden="true"
-                className="inline-block h-3 w-3 rounded-[2px] bg-bg-muted ring-2 ring-accent ring-offset-2 ring-offset-bg"
-              />
-              <span>Starts 1 Jan 2027</span>
-            </figcaption>
-          </figure>
+          <YearSheetFigure />
         </div>
       </section>
 
@@ -209,7 +200,7 @@ export default async function LandingPage() {
       </section>
 
       <section id="waitlist" aria-labelledby="cta-title" className="bg-bg-subtle">
-        <div className="mx-auto grid w-full max-w-[1280px] min-w-0 gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-16 lg:px-10 lg:py-24">
+        <div className="mx-auto grid w-full max-w-[1280px] min-w-0 gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-16 lg:px-10 lg:py-24">
           <div className="min-w-0">
             <h2
               id="cta-title"
@@ -221,28 +212,28 @@ export default async function LandingPage() {
               Set up your areas and goals once, then let the daily loop carry the year: top three,
               habits, money, gym and journal.
             </p>
-            <div className="mt-8">
-              <LevelStairFigure />
+            <div className="mt-8 w-full max-w-[420px]">
+              {openSignup ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button asChild size="lg" className="h-12 px-5 text-[14px]">
+                    <Link href="/signup">Create your account</Link>
+                  </Button>
+                  <Button asChild variant="outline" size="lg" className="h-12 px-5 text-[14px]">
+                    <Link href="/login">Sign in</Link>
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <WaitlistForm />
+                  <p className="mt-3 text-[12px] leading-relaxed text-text-muted">
+                    Leave your email and we&rsquo;ll add you to the allowlist when an invite opens.
+                  </p>
+                </>
+              )}
             </div>
           </div>
-          <div className="w-full min-w-0 lg:max-w-[420px] lg:justify-self-end">
-            {openSignup ? (
-              <div className="flex flex-wrap items-center gap-3">
-                <Button asChild size="lg" className="h-12 px-5 text-[14px]">
-                  <Link href="/signup">Create your account</Link>
-                </Button>
-                <Button asChild variant="outline" size="lg" className="h-12 px-5 text-[14px]">
-                  <Link href="/login">Sign in</Link>
-                </Button>
-              </div>
-            ) : (
-              <>
-                <WaitlistForm />
-                <p className="mt-3 text-[12px] leading-relaxed text-text-muted">
-                  Leave your email and we&rsquo;ll add you to the allowlist when an invite opens.
-                </p>
-              </>
-            )}
+          <div className="w-full min-w-0 lg:justify-self-center">
+            <LevelStairFigure />
           </div>
         </div>
       </section>

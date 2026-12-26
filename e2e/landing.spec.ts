@@ -44,7 +44,7 @@ test.describe("landing (signed out)", () => {
 
     const heading = page.getByRole("heading", { level: 1 });
     await expect(heading).toContainText("One year. Every day a level.");
-    await expect(page.locator("[data-day]")).toHaveCount(365);
+    await expect(page.locator('[aria-labelledby="hero-title"] [data-day]')).toHaveCount(365);
     await expect(page.getByText("Starts 1 Jan 2027")).toBeVisible();
 
     const hunterRow = page.getByRole("button", { name: /Hunter gym log/ });

@@ -9,7 +9,7 @@ const LevelStair = dynamic(() => import("@/components/marketing/level-stair").th
 
 export function LevelStairFigure() {
   return (
-    <div className="mx-auto flex h-[320px] w-full max-w-[400px] items-center justify-center">
+    <div className="mx-auto w-full max-w-[400px]">
       <LevelStair />
     </div>
   );

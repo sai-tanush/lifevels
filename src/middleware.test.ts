@@ -61,6 +61,7 @@ describe("middleware public marketing routes", () => {
     "/terms/extra",
     "/opengraph-image/extra",
     "/robots.txt.extra",
+    "/hairline/other.js",
   ])("redirects %s to /login instead of opening it by prefix", async (path) => {
     const response = await middleware(request(path));
     expect(response.status).toBe(307);
