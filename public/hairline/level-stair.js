@@ -18,7 +18,7 @@ const FOOT = 5.2, NECK = 3.2, BODY = 13, HEAD = 3.8;
 
 function mount({ stage, svg, read }, value) {
   const bag = disposer();
-  let lift = value;
+  let lift = value, base = -1;
 
   const C = Cam(45, 0.5, 1.38);
   const fitPts = [[0, -5 * PITCH, H0 + 5 * RISE + 12 + 24]];
@@ -117,11 +117,18 @@ function mount({ stage, svg, read }, value) {
   setActive(-1);
   drawClimber(0);
 
-  bag.add(pointer(stage, { move: (p) => setActive(hit(p)), leave: () => setActive(-1) }));
+  function setRank(rank) {
+    const n = Math.max(0, Math.min(N - 1, Math.round(Number(rank))));
+    base = Number.isFinite(n) ? n : -1;
+    setActive(base);
+  }
+
+  bag.add(pointer(stage, { move: (p) => setActive(hit(p)), leave: () => setActive(base) }));
   bag.add(() => svg.replaceChildren());
 
   return {
     set: (v) => { lift = v; drawn = NaN; drawClimber(tval(tw, performance.now())); B.wake(); },
+    setRank,
     destroy: bag.dispose,
   };
 }

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { WaitlistForm } from "@/components/marketing/waitlist-form";
 import { YearSheetFigure } from "@/components/marketing/year-sheet";
@@ -9,6 +8,13 @@ import { ModuleIndex } from "@/components/marketing/module-index";
 import { HunterGate } from "@/components/marketing/hunter-gate";
 import { AgentDemo } from "@/components/marketing/agent-demo";
 import { LevelStairFigure } from "@/components/marketing/level-stair-figure";
+import {
+  ChapterSection,
+  ChromeMotion,
+  FaqList,
+  HeroCountdown,
+  Magnetic,
+} from "@/components/marketing/chrome-motion";
 import { getPublicSignupMode } from "@/server/system/public-signup";
 import { SITE_DESCRIPTION, SITE_TITLE } from "@/lib/site";
 
@@ -78,6 +84,7 @@ export default async function LandingPage() {
 
   return (
     <main>
+      <ChromeMotion />
       <section aria-labelledby="hero-title" className="bg-bg">
         <div className="mx-auto grid w-full max-w-[1280px] min-w-0 gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-16 lg:px-10 lg:py-24">
           <div className="min-w-0">
@@ -85,44 +92,64 @@ export default async function LandingPage() {
               id="hero-title"
               className="min-w-0 max-w-[12ch] break-words font-marketing text-[clamp(2.9rem,6vw,5rem)] font-extrabold leading-[0.93] tracking-[-0.045em] text-text"
             >
-              One year. Every day a level.
+              <span data-hero-line="0">
+                <span data-hero-line-inner>One year.</span>
+              </span>{" "}
+              <span data-hero-line="1">
+                <span data-hero-line-inner>Every day</span>
+              </span>{" "}
+              <span data-hero-line="2">
+                <span data-hero-line-inner>a level.</span>
+              </span>
               <span className="sr-only"> Your year, planned to the rupee and the rep.</span>
             </h1>
             <p className="mt-6 max-w-[42ch] text-pretty text-[16px] leading-relaxed text-text-muted">
               Plan goals, habits, money and training in one calm place, and level up as you go.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              {openSignup ? (
-                <Button asChild size="lg" className="h-12 px-5 text-[14px]">
-                  <Link href="/signup" data-testid="landing-primary-cta">
-                    Create your account
-                  </Link>
-                </Button>
-              ) : (
-                <Button asChild size="lg" className="h-12 px-5 text-[14px]">
-                  <a href="#waitlist" data-testid="landing-primary-cta">
-                    Join the waitlist
-                  </a>
-                </Button>
-              )}
+              <Magnetic>
+                {openSignup ? (
+                  <Button asChild size="lg" className="h-12 px-5 text-[14px] active:opacity-100 disabled:opacity-50">
+                    <Link href="/signup" data-testid="landing-primary-cta">
+                      Create your account
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button asChild size="lg" className="h-12 px-5 text-[14px] active:opacity-100 disabled:opacity-50">
+                    <a href="#waitlist" data-testid="landing-primary-cta">
+                      Join the waitlist
+                    </a>
+                  </Button>
+                )}
+              </Magnetic>
               <Button asChild variant="outline" size="lg" className="h-12 px-5 text-[14px]">
                 <Link href="/login">Sign in</Link>
               </Button>
             </div>
+            <HeroCountdown />
           </div>
 
           <YearSheetFigure />
         </div>
       </section>
 
-      <DayWeekYear />
+      <ChapterSection chapter="01">
+        <DayWeekYear />
+      </ChapterSection>
 
-      <ModuleIndex />
+      <ChapterSection chapter="02">
+        <ModuleIndex />
+      </ChapterSection>
 
-      <HunterGate />
+      <ChapterSection chapter="03">
+        <HunterGate />
+      </ChapterSection>
 
-      <AgentDemo />
+      <ChapterSection chapter="04">
+        <AgentDemo />
+      </ChapterSection>
 
+      <ChapterSection chapter="05">
       <section id="trust" aria-labelledby="trust-title" className="border-t border-border bg-bg">
         <div className="mx-auto w-full max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10 lg:py-24">
           <h2
@@ -136,17 +163,30 @@ export default async function LandingPage() {
           </p>
 
           <div className="mt-12">
-            {TRUST_ROWS.map((row) => (
+            {TRUST_ROWS.map((row, index) => (
               <div
                 key={row.title}
-                className="grid gap-2 border-t border-border py-6 last:border-b md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:gap-8"
+                data-trust-row
+                className="relative grid gap-2 py-6 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:gap-8"
               >
+                <span
+                  aria-hidden="true"
+                  data-trust-hairline
+                  className="pointer-events-none absolute inset-x-0 top-0 h-px bg-border"
+                />
                 <h3 className="font-marketing text-[24px] font-semibold leading-snug tracking-[-0.02em] text-text">
                   {row.title}
                 </h3>
                 <p className="max-w-[62ch] text-pretty text-[16px] leading-relaxed text-text-muted">
                   {row.body}
                 </p>
+                {index === TRUST_ROWS.length - 1 ? (
+                  <span
+                    aria-hidden="true"
+                    data-trust-hairline
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-border"
+                  />
+                ) : null}
               </div>
             ))}
           </div>
@@ -155,14 +195,14 @@ export default async function LandingPage() {
             Read the{" "}
             <Link
               href="/privacy"
-              className="font-medium text-accent-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="landing-link font-medium text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               privacy policy
             </Link>{" "}
             or email{" "}
             <a
               href="mailto:hello@lifevels.cloud"
-              className="font-medium text-accent-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="landing-link font-medium text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               hello@lifevels.cloud
             </a>{" "}
@@ -170,7 +210,9 @@ export default async function LandingPage() {
           </p>
         </div>
       </section>
+      </ChapterSection>
 
+      <ChapterSection chapter="06">
       <section id="faq" aria-labelledby="faq-title" className="border-t border-border bg-bg">
         <div className="mx-auto w-full max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10 lg:py-24">
           <h2
@@ -179,25 +221,10 @@ export default async function LandingPage() {
           >
             Questions people ask before signing up.
           </h2>
-          <div className="mt-12 max-w-[800px] border-t border-border">
-            {FAQS.map((faq) => (
-              <details key={faq.question} className="group border-b border-border">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-md py-5 text-[16px] font-medium text-text transition-colors duration-150 ease-out hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-                  <span>{faq.question}</span>
-                  <Plus
-                    className="h-4 w-4 shrink-0 text-text-muted transition-transform duration-150 ease-out group-open:rotate-45 motion-reduce:transition-none"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                </summary>
-                <p className="max-w-[62ch] pb-5 pr-8 text-pretty text-[16px] leading-relaxed text-text-muted">
-                  {faq.answer}
-                </p>
-              </details>
-            ))}
-          </div>
+          <FaqList items={FAQS} />
         </div>
       </section>
+      </ChapterSection>
 
       <section id="waitlist" aria-labelledby="cta-title" className="border-t border-border bg-bg-subtle">
         <div className="mx-auto grid w-full max-w-[1280px] min-w-0 gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-16 lg:px-10 lg:py-24">
@@ -215,9 +242,11 @@ export default async function LandingPage() {
             <div className="mt-8 w-full max-w-[420px]">
               {openSignup ? (
                 <div className="flex flex-wrap items-center gap-3">
-                  <Button asChild size="lg" className="h-12 px-5 text-[14px]">
-                    <Link href="/signup">Create your account</Link>
-                  </Button>
+                  <Magnetic>
+                    <Button asChild size="lg" className="h-12 px-5 text-[14px]">
+                      <Link href="/signup">Create your account</Link>
+                    </Button>
+                  </Magnetic>
                   <Button asChild variant="outline" size="lg" className="h-12 px-5 text-[14px]">
                     <Link href="/login">Sign in</Link>
                   </Button>

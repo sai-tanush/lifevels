@@ -7,11 +7,18 @@ import { joinWaitlist } from "@/server/system/waitlist-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { emailRank } from "@/components/marketing/chrome-motion";
 
 export function WaitlistForm(): JSX.Element {
   const [state, formAction, pending] = React.useActionState(joinWaitlist, undefined);
   const errorId = "waitlist-error";
   const hintId = "waitlist-hint";
+  const succeeded = Boolean(state?.ok && state.message);
+
+  React.useEffect(() => {
+    if (!succeeded) return;
+    window.dispatchEvent(new Event("waitlist:success"));
+  }, [succeeded]);
 
   if (state?.ok && state.message) {
     return (
@@ -46,13 +53,19 @@ export function WaitlistForm(): JSX.Element {
               disabled={pending}
               aria-invalid={state?.error ? true : undefined}
               aria-describedby={state?.error ? `${hintId} ${errorId}` : hintId}
+              onChange={(event) => {
+                const rank = emailRank(event.currentTarget.value);
+                window.dispatchEvent(
+                  new CustomEvent<{ rank: number }>("waitlist:progress", { detail: { rank } }),
+                );
+              }}
               className="sm:flex-1"
             />
             <Button
               type="submit"
               disabled={pending}
               data-testid="waitlist-submit"
-              className="sm:shrink-0"
+              className="sm:shrink-0 active:opacity-100 disabled:opacity-50"
             >
               {pending ? "Joining…" : "Join the waitlist"}
             </Button>
@@ -75,7 +88,7 @@ export function WaitlistForm(): JSX.Element {
                 {" "}
                 <Link
                   href="/signup"
-                  className="font-medium text-accent-text underline-offset-2 hover:underline"
+                  className="landing-link font-medium text-accent-text"
                 >
                   Create an account
                 </Link>
