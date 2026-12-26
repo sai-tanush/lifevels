@@ -11,8 +11,7 @@ export function LegalDocument({
   return (
     <article className="mx-auto w-full max-w-[720px] px-4 py-12 sm:px-6 md:py-16">
       <header className="border-b border-border pb-6">
-        <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-text-muted">Legal</p>
-        <h1 className="mt-2 text-[30px] font-semibold leading-tight tracking-[-0.02em] text-text">
+        <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.02em] text-text">
           {title}
         </h1>
         <p className="mt-2 text-[12px] tabular-nums text-text-muted">Last updated: 2026-12-25</p>

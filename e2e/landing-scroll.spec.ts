@@ -16,6 +16,17 @@ test.describe("landing scroll lane", () => {
     const sheet = page.getByTestId("year-sheet");
     await expect(sheet).toHaveAttribute("data-sweep-state", /running|done/);
     await expect(sheet).toHaveAttribute("data-sweep-state", "done", { timeout: 6_000 });
+    await expect(
+      page
+        .locator('[aria-labelledby="hero-title"]')
+        .getByText("Example data. Click a day to change its level.", { exact: true }),
+    ).toBeVisible();
+    await expect(hero.locator('[role="group"]')).toHaveAttribute(
+      "aria-describedby",
+      "year-sheet-hint",
+    );
+    await expect(page.locator("#year-sheet-hint")).toHaveClass(/sr-only/);
+    await expect(hero.getByText(/arrow keys move across the grid/)).toHaveCount(0);
 
     const tabbableCount = await cells.evaluateAll(
       (elements) => elements.filter((element) => (element as HTMLElement).tabIndex === 0).length,
@@ -102,6 +113,9 @@ test.describe("landing scroll lane", () => {
       await page.waitForTimeout(160);
     };
 
+    const spineBox = await spine.boundingBox();
+    expect(spineBox?.x).toBeCloseTo(12, 1);
+
     await scrollToProgress(0.16);
     await expect(stage).toHaveAttribute("data-phase", "day");
     const dayTransform = await page
@@ -109,8 +123,50 @@ test.describe("landing scroll lane", () => {
       .evaluate((element) => (element as HTMLElement).style.transform);
     expect(dayTransform).toContain("scale(");
 
-    await scrollToProgress(0.86);
+    // The day card lands exactly on the Tue cell, whose content is already visible.
+    await scrollToProgress(0.34);
+    const landing = await page.evaluate(() => {
+      const rect = (selector: string) => {
+        const box = document.querySelector(selector)!.getBoundingClientRect();
+        return { x: box.left, y: box.top, w: box.width, h: box.height };
+      };
+      const day = rect('[data-shared="day-card"]');
+      const tue = rect('[data-week-index="1"]');
+      const content = document.querySelector(
+        '[data-week-index="1"] [data-week-content]',
+      ) as HTMLElement;
+      return {
+        diff: Math.max(
+          Math.abs(day.x - tue.x),
+          Math.abs(day.y - tue.y),
+          Math.abs(day.w - tue.w),
+          Math.abs(day.h - tue.h),
+        ),
+        tueContent: Number(getComputedStyle(content).opacity),
+      };
+    });
+    expect(landing.diff).toBeLessThan(1.5);
+    expect(landing.tueContent).toBeGreaterThan(0.95);
+
+    // Every sampled scroll position keeps a caption at 0.4 opacity or more.
+    for (const progress of [0, 0.15, 0.29, 0.34, 0.5, 0.66, 0.68, 0.7, 0.75, 0.86, 0.99]) {
+      await scrollToProgress(progress);
+      const captions = await page
+        .locator("[data-caption]")
+        .evaluateAll((elements) => elements.map((element) => Number(getComputedStyle(element).opacity)));
+      expect(Math.max(...captions), `caption at ${progress}`).toBeGreaterThanOrEqual(0.4);
+    }
+
+    // At 75% the week cells have collapsed to squares, not tall bars.
+    await scrollToProgress(0.75);
     await expect(stage).toHaveAttribute("data-phase", "year");
+    const fold = await page.locator('[data-week-index="0"]').evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return box.height / box.width;
+    });
+    expect(fold).toBeLessThan(1.2);
+
+    await scrollToProgress(0.86);
     const weekTransform = await page
       .locator('[data-week-index="0"]')
       .evaluate((element) => (element as HTMLElement).style.transform);
@@ -122,6 +178,34 @@ test.describe("landing scroll lane", () => {
       .locator('[data-shared="day-card"]')
       .evaluate((element) => (element as HTMLElement).style.transform);
     expect(dayBack).not.toBe(dayTransform);
+
+    // The spine is clipped to the main content and stops before the footer.
+    await page.evaluate(() => {
+      const footer = document.querySelector("footer")!;
+      window.scrollTo(0, footer.getBoundingClientRect().top + window.scrollY - 400);
+    });
+    await page.waitForTimeout(200);
+    const clip = await page.evaluate(() => {
+      const spineNode = document.querySelector('[data-testid="progress-spine"]')!;
+      const main = document.querySelector("main")!.getBoundingClientRect();
+      return { clipPath: getComputedStyle(spineNode).clipPath, mainBottom: main.bottom };
+    });
+    const bottomInset = Number(/inset\([^)]*?([\d.]+)px\)/.exec(clip.clipPath)?.[1] ?? NaN);
+    expect(800 - bottomInset).toBeCloseTo(clip.mainBottom, 0);
+  });
+
+  test("module instructions stay screen-reader only", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await waitForHydrated(page);
+    const hint = page.locator("#modules-hint");
+    await expect(hint).toHaveClass(/sr-only/);
+    const width = await hint.evaluate((element) => element.getBoundingClientRect().width);
+    expect(width).toBeLessThanOrEqual(1);
+    await expect(page.locator("#features ul button").first()).toHaveAttribute(
+      "aria-describedby",
+      "modules-hint",
+    );
   });
 
   test("mobile uses a horizontal swipe storyboard without page overflow", async ({ page }) => {

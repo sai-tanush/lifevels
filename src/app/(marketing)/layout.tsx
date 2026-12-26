@@ -60,7 +60,7 @@ const CHROME_CSS = `
 .landing-digit-roll { animation: landing-digit-roll 400ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both; }
 @keyframes landing-digit-roll { from { transform: translateY(70%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
-.chapter-numeral { right: max(1.25rem, calc((100vw - 1280px) / 2 + 2.5rem)); }
+.chapter-numeral { right: max(1.25rem, calc((100vw - 1280px) / 2 + 2.5rem)); width: 1.12em; }
 .chapter-numeral-outline { color: transparent; -webkit-text-stroke: 1px var(--border); }
 .chapter-numeral-fill { color: var(--text); }
 
@@ -140,7 +140,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
             <span data-nav-mark className="inline-flex">
               <BrandMark />
             </span>
-            <span className="font-marketing text-[20px] font-bold lowercase leading-none tracking-[-0.03em] text-text">
+            <span className="inline-block w-[65px] whitespace-nowrap font-marketing text-[20px] font-bold lowercase leading-none tracking-[-0.03em] text-text">
               lifevels
             </span>
           </Link>

@@ -728,8 +728,7 @@ export function YearSheetFigure() {
         <span>Starts 1 Jan 2027</span>
       </figcaption>
       <p className="mt-1.5 text-[12px] leading-relaxed text-text-muted">
-        Example data. Click a day or press Enter to change its level; arrow keys move across the
-        grid.
+        Example data. Click a day to change its level.
       </p>
     </figure>
   );

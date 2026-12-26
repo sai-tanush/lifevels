@@ -315,10 +315,7 @@ export function ModuleIndex() {
           Most of Lifevels is a calm Notion-style planner. Inside the gym module it turns into a
           blue Hunter System.
         </p>
-        <p
-          id="modules-hint"
-          className="mt-3 max-w-[54ch] text-[12px] leading-relaxed text-text-muted"
-        >
+        <p id="modules-hint" className="sr-only">
           {reduced
             ? "Use the arrow keys to move between rows."
             : "Advances every 5 seconds; hover, focus or scroll away to pause. Arrow keys move between rows."}

@@ -173,26 +173,15 @@ function range(value: number, from: number, to: number): number {
   return clamp01((value - from) / (to - from));
 }
 
-function relativeRect(ancestor: HTMLElement, element: HTMLElement): Rect {
-  let x = 0;
-  let y = 0;
-  let node: HTMLElement | null = element;
-  while (node && node !== ancestor) {
-    x += node.offsetLeft;
-    y += node.offsetTop;
-    node = node.offsetParent as HTMLElement | null;
-  }
-  if (node !== ancestor) {
-    const ancestorRect = ancestor.getBoundingClientRect();
-    const elementRect = element.getBoundingClientRect();
-    return {
-      x: elementRect.left - ancestorRect.left,
-      y: elementRect.top - ancestorRect.top,
-      w: element.offsetWidth,
-      h: element.offsetHeight,
-    };
-  }
-  return { x, y, w: element.offsetWidth, h: element.offsetHeight };
+function rectInStage(stage: HTMLElement, element: HTMLElement): Rect {
+  const stageRect = stage.getBoundingClientRect();
+  const rect = element.getBoundingClientRect();
+  return {
+    x: rect.left - stageRect.left,
+    y: rect.top - stageRect.top,
+    w: rect.width,
+    h: rect.height,
+  };
 }
 
 const useIsomorphicLayoutEffect =
@@ -231,31 +220,36 @@ function ScrollScene() {
       const source = geometry.day;
       const target = geometry.week[1];
       if (target && source.w > 0 && source.h > 0) {
-        const dx = target.x - source.x;
-        const dy = target.y - source.y;
+        const sourceCx = source.x + source.w / 2;
+        const sourceCy = source.y + source.h / 2;
+        const targetCx = target.x + target.w / 2;
+        const targetCy = target.y + target.h / 2;
+        const dx = (targetCx - sourceCx) * move;
+        const dy = (targetCy - sourceCy) * move;
         const sx = 1 + (target.w / source.w - 1) * move;
         const sy = 1 + (target.h / source.h - 1) * move;
-        dayCard.style.transform = `translate3d(${(dx * move).toFixed(2)}px, ${(dy * move).toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+        dayCard.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
       }
       const content = dayCard.querySelector<HTMLElement>("[data-day-content]");
-      if (content) content.style.opacity = String(1 - range(p, 0.02, 0.2));
+      if (content) content.style.opacity = String(1 - range(p, 0.25, 0.35));
     }
 
     const dayLayer = dayLayerRef.current;
-    if (dayLayer) dayLayer.style.opacity = String(1 - range(p, 0.3, 0.37));
+    if (dayLayer) dayLayer.style.opacity = String(1 - range(p, 0.27, 0.37));
 
     const weekLayer = weekLayerRef.current;
-    if (weekLayer) weekLayer.style.opacity = String(range(p, 0.14, 0.3));
+    if (weekLayer) weekLayer.style.opacity = String(range(p, 0.04, 0.16));
 
     const chrome = weekChromeRef.current;
     if (chrome) {
-      const chromeFade = 1 - range(p, 0.6, 0.68);
+      const chromeFade = 1 - range(p, 0.58, 0.66);
       chrome.style.opacity = String(chromeFade);
       chrome.style.transform = `translate3d(0, ${((1 - chromeFade) * -8).toFixed(2)}px, 0)`;
     }
 
-    const fold = range(p, 0.62, 0.98);
-    const toneIn = range(p, 0.62, 0.9);
+    const collapse = range(p, 0.6, 0.76);
+    const moveToGrid = range(p, 0.73, 0.98);
+    const toneIn = range(p, 0.6, 0.78);
     const cellFadeOut = 1 - range(p, 0.93, 1);
 
     for (let index = 0; index < WEEK_DAYS.length; index += 1) {
@@ -264,15 +258,21 @@ function ScrollScene() {
       const source = geometry.week[index];
       const target = geometry.target[index];
       if (target && source.w > 0 && source.h > 0) {
-        const dx = target.x - source.x;
-        const dy = target.y - source.y;
-        const sx = 1 + (target.w / source.w - 1) * fold;
-        const sy = 1 + (target.h / source.h - 1) * fold;
-        cell.style.transform = `translate3d(${(dx * fold).toFixed(2)}px, ${(dy * fold).toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+        const squareHeight = source.w;
+        const collapsedHeight = source.h + (squareHeight - source.h) * collapse;
+        const width = source.w + (target.w - source.w) * moveToGrid;
+        const height = collapsedHeight + (target.h - collapsedHeight) * moveToGrid;
+        const sourceCx = source.x + source.w / 2;
+        const sourceCy = source.y + source.h / 2;
+        const targetCx = target.x + target.w / 2;
+        const targetCy = target.y + target.h / 2;
+        const dx = (targetCx - sourceCx) * moveToGrid;
+        const dy = (targetCy - sourceCy) * moveToGrid;
+        cell.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${(width / source.w).toFixed(4)}, ${(height / source.h).toFixed(4)})`;
       }
       const content = cell.querySelector<HTMLElement>("[data-week-content]");
       if (content) {
-        const appear = index === 1 ? range(p, 0.3, 0.36) : 1;
+        const appear = index === 1 ? range(p, 0.1, 0.24) : 1;
         const contentFade = 1 - range(p, 0.6, 0.68);
         content.style.opacity = String(Math.min(appear, contentFade));
       }
@@ -298,20 +298,21 @@ function ScrollScene() {
       node.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
     };
 
-    const c0Out = range(p, 0.16, 0.28);
-    setCaption(0, 1 - c0Out, -16 * c0Out, 1 - 0.02 * c0Out);
+    const CAPTION_TRAVEL = 120;
+    const c0Out = range(p, 0.275, 0.3);
+    setCaption(0, 1 - c0Out, -CAPTION_TRAVEL * c0Out, 1 - 0.02 * c0Out);
 
-    const c1In = range(p, 0.26, 0.36);
-    const c1Out = range(p, 0.58, 0.68);
+    const c1In = range(p, 0.275, 0.3);
+    const c1Out = range(p, 0.67, 0.7);
     setCaption(
       1,
       c1In * (1 - c1Out),
-      (1 - c1In) * 14 - c1Out * 12,
-      0.97 + 0.03 * c1In - 0.02 * c1Out,
+      (1 - c1In) * CAPTION_TRAVEL - c1Out * CAPTION_TRAVEL,
+      0.98 + 0.02 * c1In - 0.02 * c1Out,
     );
 
-    const c2In = range(p, 0.7, 0.82);
-    setCaption(2, c2In, (1 - c2In) * 14, 0.97 + 0.03 * c2In);
+    const c2In = range(p, 0.67, 0.7);
+    setCaption(2, c2In, (1 - c2In) * CAPTION_TRAVEL, 0.98 + 0.02 * c2In);
   }, []);
 
   useMotionValueEvent(scrollYProgress, "change", (value) => {
@@ -328,24 +329,24 @@ function ScrollScene() {
       const dayCard = dayCardRef.current;
       const yearLayer = yearLayerRef.current;
       if (!stageNode || !dayCard || !yearLayer) return;
-      const weekRects: Rect[] = [];
-      for (let index = 0; index < WEEK_DAYS.length; index += 1) {
-        const cell = weekCellsRef.current[index];
-        if (!cell) return;
-        weekRects.push(relativeRect(stageNode, cell));
-      }
-      const targetRects: Rect[] = [];
+      const cells = WEEK_DAYS.map((_, index) => weekCellsRef.current[index]);
+      if (cells.some((cell) => !cell)) return;
+      const targets: HTMLElement[] = [];
       for (let index = 0; index < WEEK_DAYS.length; index += 1) {
         const target = yearLayer.querySelector<HTMLElement>(
           `[data-day="${WEEK_START_DAY_INDEX + index}"]`,
         );
         if (!target) return;
-        targetRects.push(relativeRect(stageNode, target));
+        targets.push(target);
       }
+
+      const animated: HTMLElement[] = [dayCard, yearLayer, ...(cells as HTMLElement[])];
+      for (const node of animated) node.style.transform = "none";
+
       geometryRef.current = {
-        day: relativeRect(stageNode, dayCard),
-        week: weekRects,
-        target: targetRects,
+        day: rectInStage(stageNode, dayCard),
+        week: (cells as HTMLElement[]).map((cell) => rectInStage(stageNode, cell)),
+        target: targets.map((target) => rectInStage(stageNode, target)),
       };
       const current = scrollYProgress.get();
       latestProgressRef.current = current;
@@ -357,6 +358,7 @@ function ScrollScene() {
     observer.observe(stage);
     if (dayCardRef.current) observer.observe(dayCardRef.current);
     if (weekLayerRef.current) observer.observe(weekLayerRef.current);
+    if (yearLayerRef.current) observer.observe(yearLayerRef.current);
     return () => observer.disconnect();
   }, [applyProgress, scrollYProgress]);
 
@@ -407,21 +409,15 @@ function ScrollScene() {
             className="relative h-[340px] min-w-0 sm:h-[420px]"
           >
             <div
-              ref={dayLayerRef}
-              data-visual="day"
-              style={{ opacity: 1 }}
+              ref={yearLayerRef}
+              data-visual="year"
+              style={{ opacity: 0 }}
               className="absolute inset-0 flex items-center justify-center"
             >
-              <div
-                ref={dayCardRef}
-                data-shared="day-card"
-                style={{ transformOrigin: "top left" }}
-                className="w-full max-w-[320px]"
-              >
-                <DayCard />
+              <div className="w-full min-w-0">
+                <YearSheet interactive={false} />
               </div>
             </div>
-
             <div
               ref={weekLayerRef}
               data-visual="week"
@@ -440,7 +436,7 @@ function ScrollScene() {
                           weekCellsRef.current[index] = node;
                         }}
                         data-week-index={index}
-                        style={{ transformOrigin: "top left" }}
+                        style={{ transformOrigin: "center" }}
                         className={`relative min-w-0 rounded-lg border p-2 sm:p-3 ${
                           active ? "border-accent bg-bg" : "border-border bg-bg-subtle"
                         }`}
@@ -479,15 +475,21 @@ function ScrollScene() {
             </div>
 
             <div
-              ref={yearLayerRef}
-              data-visual="year"
-              style={{ opacity: 0 }}
+              ref={dayLayerRef}
+              data-visual="day"
+              style={{ opacity: 1 }}
               className="absolute inset-0 flex items-center justify-center"
             >
-              <div className="w-full min-w-0">
-                <YearSheet interactive={false} />
+              <div
+                ref={dayCardRef}
+                data-shared="day-card"
+                style={{ transformOrigin: "center" }}
+                className="w-full max-w-[320px]"
+              >
+                <DayCard />
               </div>
             </div>
+
           </div>
         </div>
       </div>
