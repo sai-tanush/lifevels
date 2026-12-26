@@ -41,14 +41,18 @@ export function AgentDemo() {
     if (!node) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+    const rect = node.getBoundingClientRect();
+    if (rect.top < window.innerHeight && rect.bottom > 0) return;
+
     let timer: number | undefined;
     let started = false;
     let index = 0;
-    setTyped("");
 
     function type() {
       if (started) return;
       started = true;
+      index = 0;
+      setTyped("");
       timer = window.setInterval(() => {
         index += 1;
         setTyped(PROMPT.slice(0, index));
@@ -68,7 +72,7 @@ export function AgentDemo() {
           }
         }
       },
-      { threshold: 0.35 },
+      { threshold: 0.25 },
     );
     observer.observe(node);
 
@@ -84,7 +88,7 @@ export function AgentDemo() {
 
   return (
     <section id="agent" aria-labelledby="agent-title" className="bg-bg">
-      <div className="mx-auto grid w-full max-w-[1200px] gap-12 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-16 lg:px-10 lg:py-28">
+      <div className="mx-auto grid w-full max-w-[1280px] gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-16 lg:px-10 lg:py-24">
         <div className="min-w-0">
           <h2
             id="agent-title"

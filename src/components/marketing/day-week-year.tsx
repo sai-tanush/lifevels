@@ -142,7 +142,7 @@ function Caption({
 }) {
   const caption = CAPTIONS[index];
   return (
-    <motion.div style={style} className="absolute inset-0">
+    <motion.div data-caption={index} style={style} className="absolute inset-0">
       <h3 className="font-marketing text-[36px] font-semibold leading-[1.02] tracking-[-0.03em] text-text sm:text-[44px]">
         {caption.title}
       </h3>
@@ -187,31 +187,94 @@ function StaticStoryboard() {
   );
 }
 
-export function DayWeekYear() {
-  const reduced = useReducedMotion();
+function ScrollScene() {
   const sceneRef = React.useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: sceneRef,
     offset: ["start start", "end end"],
   });
 
-  const dayOpacity = useTransform(scrollYProgress, [0, 0.28, 0.4], [1, 1, 0]);
-  const dayScale = useTransform(scrollYProgress, [0, 0.4], [1, 0.58]);
-  const weekOpacity = useTransform(scrollYProgress, [0.28, 0.4, 0.66, 0.78], [0, 1, 1, 0]);
-  const weekScale = useTransform(scrollYProgress, [0.28, 0.4, 0.66, 0.78], [0.82, 1, 1, 0.6]);
-  const yearOpacity = useTransform(scrollYProgress, [0.66, 0.78], [0, 1]);
-  const yearScale = useTransform(scrollYProgress, [0.66, 0.78], [0.84, 1]);
+  const dayOpacity = useTransform(scrollYProgress, [0, 0.27, 0.3], [1, 1, 0]);
+  const dayScale = useTransform(scrollYProgress, [0, 0.3], [1, 0.82]);
+  const weekOpacity = useTransform(scrollYProgress, [0.35, 0.38, 0.62, 0.65], [0, 1, 1, 0]);
+  const weekScale = useTransform(
+    scrollYProgress,
+    [0.35, 0.38, 0.62, 0.65],
+    [0.86, 1, 1, 0.86],
+  );
+  const yearOpacity = useTransform(scrollYProgress, [0.7, 0.73, 1], [0, 1, 1]);
+  const yearScale = useTransform(scrollYProgress, [0.7, 0.73, 1], [0.86, 1, 1]);
 
-  const cap1Opacity = useTransform(scrollYProgress, [0, 0.27, 0.36], [1, 1, 0]);
-  const cap2Opacity = useTransform(scrollYProgress, [0.27, 0.36, 0.65, 0.74], [0, 1, 1, 0]);
-  const cap3Opacity = useTransform(scrollYProgress, [0.65, 0.74], [0, 1]);
-  const cap1Y = useTransform(scrollYProgress, [0, 0.36], [0, -14]);
-  const cap2Y = useTransform(scrollYProgress, [0.27, 0.36, 0.65, 0.74], [14, 0, 0, -14]);
-  const cap3Y = useTransform(scrollYProgress, [0.65, 0.74], [14, 0]);
+  const cap1Opacity = useTransform(scrollYProgress, [0, 0.27, 0.3], [1, 1, 0]);
+  const cap2Opacity = useTransform(scrollYProgress, [0.35, 0.38, 0.62, 0.65], [0, 1, 1, 0]);
+  const cap3Opacity = useTransform(scrollYProgress, [0.7, 0.73, 1], [0, 1, 1]);
+  const cap1Y = useTransform(scrollYProgress, [0, 0.3], [0, -14]);
+  const cap2Y = useTransform(scrollYProgress, [0.35, 0.38, 0.62, 0.65], [14, 0, 0, -14]);
+  const cap3Y = useTransform(scrollYProgress, [0.7, 0.73, 1], [14, 0, 0]);
+
+  return (
+    <div ref={sceneRef} className="relative h-[220vh]">
+      <div className="sticky top-16 flex min-h-[calc(100dvh-4rem)] items-center">
+        <div className="mx-auto grid w-full max-w-[1280px] min-w-0 gap-10 px-5 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-12 lg:px-10">
+          <div className="relative min-h-[188px] min-w-0 sm:min-h-[200px]">
+            <Caption index={0} style={{ opacity: cap1Opacity, y: cap1Y }} />
+            <Caption index={1} style={{ opacity: cap2Opacity, y: cap2Y }} />
+            <Caption index={2} style={{ opacity: cap3Opacity, y: cap3Y }} />
+          </div>
+          <div className="relative h-[380px] min-w-0 sm:h-[420px]">
+            <motion.div
+              data-visual="day"
+              style={{ opacity: dayOpacity, scale: dayScale }}
+              className="absolute inset-0 flex items-center justify-center"
+            >
+              <DayCard />
+            </motion.div>
+            <motion.div
+              data-visual="week"
+              style={{ opacity: weekOpacity, scale: weekScale }}
+              className="absolute inset-0 flex items-center justify-center"
+            >
+              <WeekStrip />
+            </motion.div>
+            <motion.div
+              data-visual="year"
+              style={{ opacity: yearOpacity, scale: yearScale }}
+              className="absolute inset-0 flex items-center justify-center"
+            >
+              <YearMini />
+            </motion.div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function DayWeekYear() {
+  const reduced = useReducedMotion();
+  const [enhanced, setEnhanced] = React.useState(false);
+  const rootRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (reduced) return;
+    const node = rootRef.current;
+    if (!node) return;
+    const rect = node.getBoundingClientRect();
+    const alreadyInView = rect.top < window.innerHeight && rect.bottom > 0;
+    if (alreadyInView) return;
+    const onScroll = () => {
+      if (window.scrollY > 0) {
+        setEnhanced(true);
+        window.removeEventListener("scroll", onScroll);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [reduced]);
 
   return (
     <section id="how-it-works" aria-labelledby="how-it-works-title" className="bg-bg">
-      <div className="mx-auto w-full max-w-[1200px] px-5 pt-20 sm:px-8 sm:pt-24 lg:px-10 lg:pt-28">
+      <div className="mx-auto w-full max-w-[1280px] px-5 pt-16 sm:px-8 lg:px-10 lg:pt-24">
         <h2
           id="how-it-works-title"
           className="min-w-0 max-w-[14ch] break-words font-marketing text-[clamp(2.25rem,5vw,4rem)] font-extrabold leading-[0.98] tracking-[-0.04em] text-text"
@@ -219,44 +282,16 @@ export function DayWeekYear() {
           One day, then the whole year.
         </h2>
         <p className="mt-5 max-w-[48ch] text-pretty text-[16px] leading-relaxed text-text-muted">
-          The same loop at three scales, so a single Tuesday still points at 2027.
+          The same loop at three scales, so a single Tuesday still points at the year.
         </p>
       </div>
 
-      <div ref={sceneRef} className={reduced ? "relative" : "relative h-[240vh]"}>
-        {reduced ? (
-          <div className="mx-auto w-full max-w-[1200px] px-5 py-16 sm:px-8 lg:px-10">
-            <StaticStoryboard />
-          </div>
+      <div ref={rootRef} className="relative">
+        {enhanced && !reduced ? (
+          <ScrollScene />
         ) : (
-          <div className="sticky top-16 flex min-h-[calc(100dvh-4rem)] items-center py-10">
-            <div className="mx-auto grid w-full max-w-[1200px] min-w-0 gap-10 px-5 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-12 lg:px-10">
-              <div className="relative min-h-[188px] min-w-0 sm:min-h-[200px]">
-                <Caption index={0} style={{ opacity: cap1Opacity, y: cap1Y }} />
-                <Caption index={1} style={{ opacity: cap2Opacity, y: cap2Y }} />
-                <Caption index={2} style={{ opacity: cap3Opacity, y: cap3Y }} />
-              </div>
-              <div className="relative h-[380px] min-w-0 sm:h-[420px]">
-                <motion.div
-                  style={{ opacity: dayOpacity, scale: dayScale }}
-                  className="absolute inset-0 flex items-center justify-center"
-                >
-                  <DayCard />
-                </motion.div>
-                <motion.div
-                  style={{ opacity: weekOpacity, scale: weekScale }}
-                  className="absolute inset-0 flex items-center justify-center"
-                >
-                  <WeekStrip />
-                </motion.div>
-                <motion.div
-                  style={{ opacity: yearOpacity, scale: yearScale }}
-                  className="absolute inset-0 flex items-center justify-center"
-                >
-                  <YearMini />
-                </motion.div>
-              </div>
-            </div>
+          <div className="mx-auto w-full max-w-[1280px] px-5 pt-12 pb-16 sm:px-8 lg:px-10 lg:pt-16 lg:pb-24">
+            <StaticStoryboard />
           </div>
         )}
       </div>

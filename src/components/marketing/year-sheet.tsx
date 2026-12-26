@@ -22,8 +22,7 @@ function toneFor(dayIndex: number): string {
   hash ^= hash >>> 15;
   hash = Math.imul(hash, 2246822519) >>> 0;
   hash ^= hash >>> 13;
-  if (hash % 100 < 14) return "bg-bg-muted";
-  return AREA_TONES[(hash >>> 8) % AREA_TONES.length];
+  return AREA_TONES[hash % AREA_TONES.length];
 }
 
 export const YEAR_GRID_DAYS = Array.from({ length: DAY_COUNT }, (_, dayIndex) => {
@@ -62,12 +61,12 @@ export function YearSheet() {
       onPointerOver={handlePointerOver}
       onPointerLeave={() => setHot(null)}
     >
-      <div className="hidden grid-cols-[repeat(53,minmax(0,1fr))] sm:grid">
+      <div className="grid grid-cols-[repeat(53,minmax(0,1fr))] gap-[2px] pb-2 sm:gap-[3px]">
         {MONTHS.map((month) => (
           <span
             key={month.name}
-            style={{ gridColumnStart: month.col + 1 }}
-            className="whitespace-nowrap pb-2 text-[12px] leading-none text-text-muted"
+            style={{ gridColumnStart: month.col + 1, gridRowStart: 1 }}
+            className="whitespace-nowrap text-[12px] leading-none text-text-muted"
           >
             {month.name}
           </span>
@@ -77,21 +76,26 @@ export function YearSheet() {
         {YEAR_GRID_DAYS.map((day) => {
           const lifted = hot === day.dayIndex;
           const style = {
-            "--col": day.col,
-            "--row": day.row,
-            transform: lifted ? "translateY(-3px) scale(1.25)" : undefined,
+            gridColumnStart: day.col + 1,
+            gridRowStart: day.row + 1,
+            transform: lifted ? "translateY(-3px) scale(1.2)" : undefined,
           } as React.CSSProperties;
           return (
             <span
               key={day.dayIndex}
               data-day={day.dayIndex}
               style={style}
-              className={`year-cell block aspect-square w-full rounded-[2px] ${day.tone} ${
+              className={`year-cell relative block aspect-square w-full rounded-[2px] bg-bg-muted ${
                 day.dayIndex === 0
                   ? "z-10 ring-2 ring-accent ring-offset-1 ring-offset-bg"
                   : ""
               }`}
-            />
+            >
+              <span
+                style={{ animationDelay: `${day.col * 11 + day.row * 4}ms` }}
+                className={`year-cell-fill absolute inset-0 block rounded-[2px] ${day.tone}`}
+              />
+            </span>
           );
         })}
       </div>

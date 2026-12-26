@@ -40,7 +40,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
         Skip to content
       </a>
       <header className="sticky top-0 z-30 bg-bg">
-        <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center gap-3 px-5 sm:px-8 lg:px-10">
+        <div className="mx-auto flex h-16 w-full max-w-[1280px] items-center gap-3 px-5 sm:px-8 lg:px-10">
           <Link
             href="/"
             className="flex h-11 shrink-0 items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -83,7 +83,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
       </div>
 
       <footer className="border-t border-border">
-        <div className="mx-auto w-full max-w-[1200px] px-5 py-12 sm:px-8 lg:px-10">
+        <div className="mx-auto w-full max-w-[1280px] px-5 py-12 sm:px-8 lg:px-10">
           <div className="flex flex-col gap-10 md:flex-row md:items-end md:justify-between">
             <div className="min-w-0">
               <Link

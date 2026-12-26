@@ -20,9 +20,8 @@ export function HunterGate() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (typeof Element === "undefined" || typeof Element.prototype.animate !== "function") return;
 
-    setLitCount(0);
-    if (overlay) overlay.style.transform = "scaleY(1)";
-    if (bar) bar.style.transform = "scaleX(0)";
+    const rect = section.getBoundingClientRect();
+    if (rect.top < window.innerHeight && rect.bottom > 0) return;
 
     let frame = 0;
     let started = false;
@@ -31,6 +30,9 @@ export function HunterGate() {
     function start() {
       if (started) return;
       started = true;
+      setLitCount(0);
+      if (overlay) overlay.style.transform = "scaleY(1)";
+      if (bar) bar.style.transform = "scaleX(0)";
       if (overlay) {
         const reveal = overlay.animate(
           [{ transform: "scaleY(1)" }, { transform: "scaleY(0)" }],
@@ -69,7 +71,7 @@ export function HunterGate() {
           }
         }
       },
-      { threshold: 0.2 },
+      { threshold: 0.15 },
     );
     observer.observe(section);
 
@@ -93,7 +95,7 @@ export function HunterGate() {
         style={{ transform: "scaleY(0)" }}
         className="pointer-events-none absolute inset-0 z-20 origin-top bg-bg"
       />
-      <div className="relative z-10 mx-auto w-full max-w-[1200px] px-5 py-24 sm:px-8 lg:px-10 lg:py-32">
+      <div className="relative z-10 mx-auto w-full max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10 lg:py-24">
         <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center">
           <div className="min-w-0">
             <h2
@@ -124,9 +126,9 @@ export function HunterGate() {
               {RANKS.map((rank, index) => {
                 const lit = index < litCount;
                 const top = index === RANKS.length - 1;
-                const litClasses = top
-                  ? "border-hunter-gold bg-hunter-gold/10 text-hunter-gold rank-glow"
-                  : "border-hunter-accent bg-hunter-accent/10 text-hunter-text";
+                const litClasses = `border-hunter-accent bg-hunter-accent/10 text-hunter-text${
+                  top ? " rank-glow" : ""
+                }`;
                 return (
                   <span
                     key={rank}

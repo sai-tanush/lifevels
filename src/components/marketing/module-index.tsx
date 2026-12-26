@@ -96,8 +96,8 @@ export function ModuleIndex() {
   const current = MODULES[active];
 
   return (
-    <section id="features" aria-labelledby="features-title" className="bg-bg">
-      <div className="mx-auto w-full max-w-[1200px] px-5 pt-20 sm:px-8 sm:pt-24 lg:px-10 lg:pt-28">
+    <section id="features" aria-labelledby="features-title" className="bg-bg py-16 lg:py-24">
+      <div className="mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-10">
         <h2
           id="features-title"
           className="min-w-0 max-w-[16ch] break-words font-marketing text-[clamp(2.25rem,5vw,4rem)] font-extrabold leading-[0.98] tracking-[-0.04em] text-text"
@@ -112,9 +112,9 @@ export function ModuleIndex() {
 
       <div
         id="screenshots"
-        className="mx-auto mt-12 w-full max-w-[1200px] scroll-mt-24 px-5 sm:px-8 lg:mt-16 lg:px-10"
+        className="mx-auto mt-10 w-full max-w-[1280px] scroll-mt-24 px-5 sm:px-8 lg:mt-14 lg:px-10"
       >
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-12">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-12">
           <ul aria-label="Lifevels modules" className="min-w-0">
             {MODULES.map((module, index) => {
               const selected = active === index;
@@ -126,10 +126,14 @@ export function ModuleIndex() {
                     onMouseEnter={() => setActive(index)}
                     onFocus={() => setActive(index)}
                     onClick={() => setActive(index)}
-                    className={`grid w-full grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4 rounded-sm px-2 py-5 text-left transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent sm:gap-x-6 sm:py-6 ${
-                      selected ? "bg-bg-subtle" : "bg-bg hover:bg-bg-subtle"
-                    }`}
+                    className="relative grid w-full grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4 px-4 py-5 text-left transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent sm:gap-x-6 sm:py-6"
                   >
+                    {selected ? (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-y-0 left-0 w-0.5 bg-accent"
+                      />
+                    ) : null}
                     <span
                       className={`text-[12px] tabular-nums leading-7 ${
                         selected ? "text-accent-text" : "text-text-muted"
@@ -138,7 +142,11 @@ export function ModuleIndex() {
                       {module.number}
                     </span>
                     <span className="min-w-0">
-                      <span className="block font-marketing text-[24px] font-semibold leading-tight tracking-[-0.02em] text-text sm:text-[28px]">
+                      <span
+                        className={`block font-marketing text-[24px] font-semibold leading-tight tracking-[-0.02em] transition-colors duration-150 ease-out sm:text-[28px] ${
+                          selected ? "text-text" : "text-text-muted"
+                        }`}
+                      >
                         {module.title}
                       </span>
                       <span className="mt-2 block text-pretty text-[14px] leading-relaxed text-text-muted">
@@ -147,7 +155,7 @@ export function ModuleIndex() {
                     </span>
                   </button>
                   {selected ? (
-                    <figure className="px-2 pb-6 lg:hidden">
+                    <figure className="px-4 pb-6 lg:hidden">
                       <div className="overflow-hidden rounded-lg border border-border bg-bg-subtle">
                         <Image
                           src={module.image.src}

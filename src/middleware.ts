@@ -32,6 +32,8 @@ const PUBLIC_PATHS = new Set([
   "/sitemap.xml",
   "/opengraph-image",
   "/twitter-image",
+  "/hairline/kernel.js",
+  "/hairline/level-stair.js",
 ]);
 
 function isPublicPath(pathname: string): boolean {

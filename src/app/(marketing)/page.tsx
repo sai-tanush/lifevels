@@ -79,7 +79,7 @@ export default async function LandingPage() {
   return (
     <main>
       <section aria-labelledby="hero-title" className="bg-bg">
-        <div className="mx-auto grid w-full max-w-[1200px] min-w-0 gap-12 px-5 pb-16 pt-10 sm:px-8 sm:pb-20 sm:pt-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)] lg:items-center lg:gap-14 lg:px-10 lg:pb-24 lg:pt-14">
+        <div className="mx-auto grid w-full max-w-[1280px] min-w-0 gap-12 px-5 pb-16 pt-10 sm:px-8 sm:pt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-12 lg:px-10 lg:pb-24 lg:pt-14">
           <div className="min-w-0">
             <h1
               id="hero-title"
@@ -109,29 +109,14 @@ export default async function LandingPage() {
                 <Link href="/login">Sign in</Link>
               </Button>
             </div>
-            <p className="mt-5 text-[13px] leading-relaxed text-text-muted">
-              Google Calendar and Strava sync. JSON and CSV export. One database per account.
-            </p>
           </div>
 
           <figure className="min-w-0">
-            <div className="flex items-baseline justify-between gap-4">
-              <p className="font-marketing text-[clamp(4.25rem,9.5vw,8rem)] font-extrabold leading-[0.8] tracking-[-0.06em] text-text tabular-nums">
-                2027
-              </p>
-              <p className="hidden text-right text-[13px] leading-snug text-text-muted sm:block">
-                53 weeks
-                <br />
-                365 squares
-              </p>
-            </div>
-            <div className="mt-8 sm:mt-10">
-              <YearSheet />
-            </div>
-            <figcaption className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-text-muted">
+            <YearSheet />
+            <figcaption className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-text-muted">
               <span
                 aria-hidden="true"
-                className="inline-block h-3 w-3 rounded-[2px] bg-area-blue ring-2 ring-accent ring-offset-2 ring-offset-bg"
+                className="inline-block h-3 w-3 rounded-[2px] bg-bg-muted ring-2 ring-accent ring-offset-2 ring-offset-bg"
               />
               <span>Starts 1 Jan 2027</span>
             </figcaption>
@@ -148,7 +133,7 @@ export default async function LandingPage() {
       <AgentDemo />
 
       <section id="trust" aria-labelledby="trust-title" className="bg-bg-subtle">
-        <div className="mx-auto w-full max-w-[1200px] px-5 py-20 sm:px-8 sm:py-24 lg:px-10 lg:py-28">
+        <div className="mx-auto w-full max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10 lg:py-24">
           <h2
             id="trust-title"
             className="min-w-0 max-w-[15ch] break-words font-marketing text-[clamp(2.25rem,5vw,4rem)] font-extrabold leading-[0.98] tracking-[-0.04em] text-text"
@@ -196,7 +181,7 @@ export default async function LandingPage() {
       </section>
 
       <section id="faq" aria-labelledby="faq-title" className="bg-bg">
-        <div className="mx-auto w-full max-w-[1200px] px-5 py-20 sm:px-8 sm:py-24 lg:px-10 lg:py-28">
+        <div className="mx-auto w-full max-w-[1280px] px-5 py-16 sm:px-8 lg:px-10 lg:py-24">
           <h2
             id="faq-title"
             className="min-w-0 max-w-[16ch] break-words font-marketing text-[clamp(2.25rem,5vw,4rem)] font-extrabold leading-[0.98] tracking-[-0.04em] text-text"
@@ -224,7 +209,7 @@ export default async function LandingPage() {
       </section>
 
       <section id="waitlist" aria-labelledby="cta-title" className="bg-bg-subtle">
-        <div className="mx-auto grid w-full max-w-[1200px] min-w-0 gap-10 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-16 lg:px-10 lg:py-28">
+        <div className="mx-auto grid w-full max-w-[1280px] min-w-0 gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-16 lg:px-10 lg:py-24">
           <div className="min-w-0">
             <h2
               id="cta-title"
@@ -236,7 +221,7 @@ export default async function LandingPage() {
               Set up your areas and goals once, then let the daily loop carry the year: top three,
               habits, money, gym and journal.
             </p>
-            <div className="mt-10">
+            <div className="mt-8">
               <LevelStairFigure />
             </div>
           </div>

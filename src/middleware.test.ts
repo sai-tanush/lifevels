@@ -46,6 +46,8 @@ describe("middleware public marketing routes", () => {
     "/sitemap.xml",
     "/opengraph-image",
     "/twitter-image",
+    "/hairline/kernel.js",
+    "/hairline/level-stair.js",
   ])("lets a signed-out visitor view %s", async (path) => {
     const response = await middleware(request(path));
     expect(response.status).toBe(200);
