@@ -1,0 +1,152 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "@/lib/utils";
+
+type FigureHandle = {
+  set(value: number): void;
+  destroy(): void;
+};
+
+type HairlineFigure = {
+  name: string;
+  means: string;
+  range: [number, number, number];
+  mount(
+    context: {
+      stage: HTMLElement;
+      svg: SVGElement;
+      read: { textContent: string | null };
+    },
+    value: number,
+  ): FigureHandle;
+};
+
+type HairlineKernel = {
+  inject(root: Document): void;
+  mk(tag: string, attrs?: Record<string, string>, parent?: Element): SVGElement;
+};
+
+declare global {
+  interface Window {
+    HL?: HairlineKernel;
+    hairline?: (figure: HairlineFigure) => void;
+  }
+}
+
+let kernelPromise: Promise<void> | null = null;
+
+function appendScript(src: string, type?: "module"): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.async = true;
+    if (type) script.type = type;
+    script.addEventListener("load", () => {
+      script.remove();
+      resolve();
+    });
+    script.addEventListener("error", () => {
+      script.remove();
+      reject(new Error(`Failed to load ${src}`));
+    });
+    document.head.appendChild(script);
+  });
+}
+
+function loadKernel(): Promise<void> {
+  if (window.HL) return Promise.resolve();
+  if (!kernelPromise) {
+    kernelPromise = appendScript("/hairline/kernel.js").catch((error: unknown) => {
+      kernelPromise = null;
+      throw error;
+    });
+  }
+  return kernelPromise;
+}
+
+const STAGE_VARS = {
+  "--hairline-plate": "var(--bg)",
+  "--hairline-hi": "var(--accent)",
+  "--hairline-edge": "var(--text-muted)",
+  "--hairline-mid": "var(--border)",
+  "--hairline-lo": "var(--border)",
+} as React.CSSProperties;
+
+export function LevelStair({ className }: { className?: string }) {
+  const stageRef = React.useRef<HTMLDivElement>(null);
+  const readRef = React.useRef<HTMLSpanElement>(null);
+
+  React.useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    let disposed = false;
+    let handle: FigureHandle | null = null;
+    let text = "rest";
+
+    const read = {
+      get textContent() {
+        return text;
+      },
+      set textContent(value: string | null) {
+        text = value == null ? "" : value;
+        if (readRef.current) readRef.current.textContent = text;
+      },
+    };
+
+    const host = (figure: HairlineFigure) => {
+      const HL = window.HL;
+      if (disposed || !HL) return;
+      try {
+        HL.inject(document);
+        stage.setAttribute("data-hairline", figure.name);
+        const svg = HL.mk("svg", { viewBox: "0 0 400 320", "aria-hidden": "true" }, stage);
+        handle = figure.mount({ stage, svg, read }, figure.range[1]);
+      } catch {
+        stage.replaceChildren();
+      }
+    };
+
+    void (async () => {
+      try {
+        await loadKernel();
+        if (disposed) return;
+        window.hairline = host;
+        await appendScript("/hairline/level-stair.js", "module");
+      } catch {
+        // The text fallback in the caption stays in place if the drawing cannot load.
+      }
+    })();
+
+    return () => {
+      disposed = true;
+      handle?.destroy();
+      handle = null;
+      if (window.hairline === host) delete window.hairline;
+      stage.removeAttribute("data-hairline");
+      stage.replaceChildren();
+    };
+  }, []);
+
+  return (
+    <figure className={cn("relative m-0 h-full w-full text-text", className)} data-level-stair>
+      <div
+        ref={stageRef}
+        aria-hidden="true"
+        className="relative aspect-[5/4] h-full w-full"
+        style={STAGE_VARS}
+      />
+      <span
+        ref={readRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute right-4 top-4 select-none text-[11px] tabular-nums leading-none text-text-muted"
+      >
+        rest
+      </span>
+      <figcaption className="sr-only">
+        A level stair of six blocks climbs from rank E to rank S, with one to six pips on each step.
+        Move the pointer across it to send the climber to that rank.
+      </figcaption>
+    </figure>
+  );
+}
