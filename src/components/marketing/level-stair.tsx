@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 
 type FigureHandle = {
   set(value: number): void;
+  setRank?(rank: number): void;
   destroy(): void;
 };
 
@@ -83,6 +84,7 @@ export function LevelStair({ className }: { className?: string }) {
     let disposed = false;
     let handle: FigureHandle | null = null;
     let text = "Rank E";
+    let formRank = -1;
 
     const read = {
       get textContent() {
@@ -102,6 +104,28 @@ export function LevelStair({ className }: { className?: string }) {
       },
     };
 
+    const rankFromNumber = (value: number): number =>
+      Math.max(0, Math.min(5, Math.round(Number.isFinite(value) ? value : 0)));
+
+    const applyRank = (rank: number) => {
+      formRank = rank;
+      stage.dataset.rank = String(rank);
+      if (handle?.setRank) {
+        handle.setRank(rank);
+      } else {
+        read.textContent = `Rank ${"EDCBAS"[rank]}`;
+      }
+    };
+
+    const onProgress = (event: Event) => {
+      const detail = (event as CustomEvent<{ rank?: number }>).detail;
+      applyRank(rankFromNumber(typeof detail?.rank === "number" ? detail.rank : 0));
+    };
+    const onSuccess = () => applyRank(5);
+
+    window.addEventListener("waitlist:progress", onProgress);
+    window.addEventListener("waitlist:success", onSuccess);
+
     const host = (figure: HairlineFigure) => {
       const HL = window.HL;
       if (disposed || !HL) return;
@@ -110,6 +134,7 @@ export function LevelStair({ className }: { className?: string }) {
         stage.setAttribute("data-hairline", figure.name);
         const svg = HL.mk("svg", { viewBox: "0 0 400 320", "aria-hidden": "true" }, stage);
         handle = figure.mount({ stage, svg, read }, figure.range[1]);
+        if (formRank >= 0) handle.setRank?.(formRank);
       } catch {
         stage.replaceChildren();
       }
@@ -128,10 +153,13 @@ export function LevelStair({ className }: { className?: string }) {
 
     return () => {
       disposed = true;
+      window.removeEventListener("waitlist:progress", onProgress);
+      window.removeEventListener("waitlist:success", onSuccess);
       handle?.destroy();
       handle = null;
       if (window.hairline === host) delete window.hairline;
       stage.removeAttribute("data-hairline");
+      delete stage.dataset.rank;
       stage.replaceChildren();
     };
   }, []);
@@ -150,9 +178,16 @@ export function LevelStair({ className }: { className?: string }) {
       <figcaption className="mt-2 flex shrink-0 justify-center text-center text-[12px] tabular-nums leading-none text-text-muted">
         <span className="sr-only">
           A level stair of six blocks climbs from rank E to rank S, with one to six pips on each
-          step. Move the pointer across it to send the climber to that rank.
+          step. Move the pointer across it or type your email below to send the climber to that
+          rank.
         </span>
-        <span ref={readRef} aria-hidden="true" className="select-none">
+        <span
+          ref={readRef}
+          data-testid="level-stair-read"
+          data-level-stair-read
+          aria-hidden="true"
+          className="select-none"
+        >
           Rank E
         </span>
       </figcaption>
