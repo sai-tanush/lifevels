@@ -32,3 +32,233 @@ body {
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------
+   Landing v3 motion tokens and lane A scroll rules
+   ------------------------------------------------------------------ */
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-1: 150ms;
+  --dur-2: 240ms;
+  --dur-3: 400ms;
+  --dur-4: 700ms;
+}
+
+/* Final states are the base; JS adds .year-sheet--intro once in view. */
+.year-cell-fill {
+  animation: none;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+
+.year-cell {
+  transition: transform var(--dur-2) var(--ease-out);
+}
+
+.year-first-ring {
+  transform-origin: center;
+}
+
+@keyframes year-assemble {
+  from {
+    opacity: 0.85;
+    transform: translate3d(var(--scatter-x, 0px), var(--scatter-y, 0px), 0)
+      rotate(var(--scatter-r, 0deg)) scale(var(--scatter-s, 0.6));
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes year-fill-sweep {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: var(--fill-alpha, 1);
+    transform: scale(1);
+  }
+}
+
+@keyframes year-first-pulse {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  40% {
+    opacity: 0.35;
+    transform: scale(1.9);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .year-sheet--sweep .year-cell {
+    animation: year-assemble 600ms var(--ease-out) backwards;
+    animation-delay: var(--assemble-delay, 0ms);
+  }
+
+  @supports (animation-timing-function: linear(0, 1)) {
+    .year-sheet--sweep .year-cell {
+      /* Spring: stiffness 170, damping 26, sampled over 0.6s. */
+      animation-timing-function: linear(
+        0,
+        0.043,
+        0.139,
+        0.256,
+        0.375,
+        0.485,
+        0.583,
+        0.666,
+        0.735,
+        0.792,
+        0.838,
+        0.874,
+        0.903,
+        0.925,
+        0.943,
+        0.957,
+        0.967,
+        0.975,
+        0.981,
+        0.986,
+        0.989,
+        0.992,
+        0.994,
+        0.996,
+        1
+      );
+    }
+  }
+
+  .year-sheet--sweep .year-cell-fill {
+    animation-name: year-fill-sweep;
+    animation-duration: var(--dur-2);
+    animation-timing-function: var(--ease-out);
+    animation-fill-mode: backwards;
+    animation-delay: var(--fill-delay, 0ms);
+  }
+
+  .year-sheet--sweep .year-first-ring {
+    animation: year-first-pulse var(--dur-4) var(--ease-out) 600ms 1;
+  }
+
+  /* Pause intro work while the sheet is off-screen. */
+  .year-sheet--sweep.year-sheet--paused .year-cell,
+  .year-sheet--sweep.year-sheet--paused .year-cell-fill,
+  .year-sheet--sweep.year-sheet--paused .year-first-ring {
+    animation-play-state: paused;
+  }
+}
+
+/* Without scripting the sheet is static and complete. */
+@media (scripting: none) {
+  .year-sheet--sweep .year-cell,
+  .year-sheet--sweep .year-cell-fill,
+  .year-sheet--sweep .year-first-ring {
+    animation: none;
+  }
+}
+
+.year-sheet.is-magnetic .year-cell {
+  transition: none;
+}
+
+.year-cell:active {
+  transform: scale(0.88);
+}
+
+.year-breath {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.year-breath-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 18%;
+  opacity: 0.2;
+  pointer-events: none;
+  transform: translate3d(0, 0, 0);
+}
+
+.year-breath-band span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  background: var(--bg);
+  transform: translateX(-50%);
+}
+
+.year-breath-band span:nth-child(1) {
+  width: 100%;
+  opacity: 0.45;
+}
+
+.year-breath-band span:nth-child(2) {
+  width: 62%;
+  opacity: 0.65;
+}
+
+.year-breath-band span:nth-child(3) {
+  width: 28%;
+  opacity: 0.85;
+}
+
+.year-tooltip {
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+
+/* Reading progress spine; hidden in the mobile gutter. */
+.progress-spine {
+  display: none;
+}
+
+@media (min-width: 40rem) {
+  .progress-spine {
+    display: block;
+  }
+}
+
+/* Mobile / tablet horizontal snap storyboard. */
+.dwy-carousel {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.dwy-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .year-cell,
+  .year-cell-fill,
+  .year-tooltip {
+    transition: none;
+  }
+
+  .year-sheet--sweep .year-cell,
+  .year-sheet--sweep .year-cell-fill,
+  .year-sheet--sweep .year-first-ring {
+    animation: none;
+  }
+
+  .progress-spine-fill {
+    transform: scaleY(1) !important;
+  }
+
+  .dwy-carousel {
+    scroll-snap-type: none !important;
+  }
+}
