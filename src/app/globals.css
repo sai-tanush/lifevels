@@ -10,6 +10,12 @@
   --chart-grid: #e4e4e1;
   --overlay: rgba(0, 0, 0, 0.32);
   --hunter-accent: #3fa9ff;
+  --hunter-bg: #05070f;
+  --hunter-panel: #0a1224;
+  --hunter-text: #dcebff;
+  --hunter-muted: #a9bed8;
+  --hunter-gold: #f5c451;
+  --hunter-danger: #ff4d5e;
   --text: #37352f;
   --text-muted: #6b6a66;
   --accent: #2383e2;
@@ -73,6 +79,7 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", monospace;
   --font-display: var(--font-rajdhani), var(--font-inter), sans-serif;
+  --font-marketing: var(--font-bricolage), var(--font-inter), sans-serif;
 
   --color-bg: var(--bg);
   --color-bg-subtle: var(--bg-subtle);
@@ -81,6 +88,12 @@
   --color-chart-grid: var(--chart-grid);
   --color-overlay: var(--overlay);
   --color-hunter-accent: var(--hunter-accent);
+  --color-hunter-bg: var(--hunter-bg);
+  --color-hunter-panel: var(--hunter-panel);
+  --color-hunter-text: var(--hunter-text);
+  --color-hunter-muted: var(--hunter-muted);
+  --color-hunter-gold: var(--hunter-gold);
+  --color-hunter-danger: var(--hunter-danger);
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-accent: var(--accent);
@@ -141,6 +154,7 @@
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
     overscroll-behavior-y: none;
+    overflow-x: clip;
   }
 
   body {
@@ -152,6 +166,7 @@
     letter-spacing: -0.011em;
     font-feature-settings: "cv11", "ss01", "ss03";
     overscroll-behavior-y: none;
+    overflow-x: clip;
   }
 
   * {

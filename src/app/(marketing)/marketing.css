@@ -1,0 +1,33 @@
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: V, the year sheet carries one continuous idea instead of stacked feature cards */
+html,
+body {
+  overflow-x: clip;
+}
+
+@keyframes year-cell-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.year-cell {
+  animation: year-cell-in 420ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+  animation-delay: calc(var(--col, 0) * 11ms + var(--row, 0) * 4ms);
+  transition: transform 140ms ease-out;
+}
+
+.rank-glow {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--hunter-accent) 34%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .year-cell {
+    animation: none;
+    transition: none;
+  }
+}

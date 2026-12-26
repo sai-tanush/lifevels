@@ -39,6 +39,34 @@ test.describe("landing (signed out)", () => {
     );
   });
 
+  test("shows the year sheet, module preview swap and scripted agent demo", async ({ page }) => {
+    await page.goto("/");
+
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toContainText("One year. Every day a level.");
+    await expect(page.locator("[data-day]")).toHaveCount(365);
+    await expect(page.getByText("Starts 1 Jan 2027")).toBeVisible();
+
+    const hunterRow = page.getByRole("button", { name: /Hunter gym log/ });
+    await hunterRow.hover();
+    await expect(hunterRow).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("module-preview").locator("img")).toHaveAttribute(
+      "alt",
+      /Hunter System gym screen/,
+    );
+
+    await expect(
+      page.getByRole("heading", { name: "Every session becomes XP.", level: 2 }),
+    ).toBeVisible();
+
+    const agent = page.locator("#agent");
+    await agent.scrollIntoViewIfNeeded();
+    await expect(agent.getByText("Log 2 km walk and ₹240 lunch")).toBeVisible();
+    await expect(agent.getByRole("button", { name: "Confirm" })).toHaveCount(2);
+    await agent.getByRole("button", { name: "Confirm" }).first().click();
+    await expect(agent.getByText("Confirmed", { exact: true })).toBeVisible();
+  });
+
   test("FAQ uses native details and opens on click", async ({ page }) => {
     await page.goto("/");
     const firstQuestion = page.getByText("Is my data shared with other people?");
