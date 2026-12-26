@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Rajdhani } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ServiceWorkerRegister } from "@/components/platform/service-worker-register";
+import { isProductionSite, siteUrl, SITE_DESCRIPTION, SITE_TITLE } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({
@@ -97,13 +98,37 @@ const SPLASH_IMAGES = [
 ];
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: {
-    default: "Lifevels",
+    default: SITE_TITLE,
     template: "%s · Lifevels",
   },
-  description: "Personal life planner for goals, days, money, learning and the gym.",
+  description: SITE_DESCRIPTION,
   applicationName: "Lifevels",
   manifest: "/manifest.webmanifest",
+  openGraph: {
+    type: "website",
+    siteName: "Lifevels",
+    locale: "en_IN",
+    url: "/",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: SITE_TITLE,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: ["/opengraph-image"],
+  },
+  robots: isProductionSite() ? undefined : { index: false, follow: false },
   appleWebApp: {
     capable: true,
     title: "Lifevels",
